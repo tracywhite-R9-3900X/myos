@@ -104,7 +104,7 @@ not finished.
 6. First-start page (written, first tested in build 12). It asks, with two pictures, whether windows open freely
    or arranged. No default is forced on people. The pages are `usr/share/myos/welcome/Pages.qml`, which knows nothing
    about the system, so it can be tried without a build: PySide6 in a venv, `QT_QPA_PLATFORM=offscreen`. The choices
-   are carried out by `libexec/myos/welcome`. Tests skip the window unless they call `log_in first`.
+   are carried out by `libexec/myos/welcome`. Tests skip the window unless `first_login=yes`.
 7. Easier to see and use: bigger text, contrast, less movement, on-screen keyboard, screen reader
    (Orca; niri supports it, see its wiki page Accessibility.md). Say honestly what does not work yet.
    Then **bring my files over**: find a Windows drive, copy documents, pictures and browser bookmarks.

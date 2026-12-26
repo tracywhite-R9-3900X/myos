@@ -68,8 +68,8 @@ login_ready() { # not just running, but drawn on the screen. Before that, nobody
 }
 no_background_downloads() { root "systemctl stop myos-first-boot.timer myos-first-boot.service" || true; }
 keys() { monitor "$(printf 'sendkey %s\n' "$@")"; }
-log_in() { # skip the password from here on, and the welcome window too, unless this is about the "first" login
-    [[ "${1:-}" == first ]] || vm "mkdir -p ~/.local/state/myos; touch ~/.local/state/myos/welcomed"
+log_in() { # skip the password from here on, and the welcome window too, unless this is about the first login
+    [[ "${first_login:-}" == yes ]] || vm "mkdir -p ~/.local/state/myos; touch ~/.local/state/myos/welcomed"
     root "printf '\n[initial_session]\ncommand = \"niri-session\"\nuser = \"tester\"\n' >> /etc/greetd/config.toml; rm -f /run/greetd.run; systemctl restart greetd"
     wait_for 90 vm "systemctl --user is-active niri.service" && wait_for 90 vm "systemctl --user is-active dms.service"
 }
@@ -127,7 +127,7 @@ test_desktop() {
     sleep 10; photo 1-login
     no_background_downloads
     check "Keyboard layout can be changed" root "localectl set-x11-keymap pt"
-    check "Desktop, bar and menus start" log_in first
+    first_login=yes check "Desktop, bar and menus start" log_in
     welcomed=.local/state/myos/welcomed
     check "The welcome window opens at the first login, and nothing else" wait_for 60 desk "niri msg --json windows | jq -e 'map(.app_id) == [\"org.myos.welcome\"]'"
     sleep 5; photo 2a-welcome; vm "[ ! -e $welcomed ]"
