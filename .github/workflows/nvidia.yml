@@ -41,7 +41,11 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with: { persist-credentials: false }
+        with:
+          persist-credentials: false
+          # The tests must belong to the version they test, not to whatever was saved since. Only our own
+          # commits on main get here, see "if" above.
+          ref: ${{ github.event.workflow_run.head_sha || github.ref }}
 
       # Build on the published version, because that one passed every test. Until there is one, this
       # builds it here to try the driver, and publishes nothing.
