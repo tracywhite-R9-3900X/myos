@@ -15,6 +15,13 @@ for unit in avahi-daemon.service avahi-daemon.socket; do
 done
 systemctl --global preset dms.service pipewire.socket pipewire-pulse.socket wireplumber.service myos-update-notice.service myos-drive-notice.timer myos-welcome.service
 
+# "preset" says nothing about a name that is missing from our list in system-preset or user-preset: it stays off.
+for unit in /usr/lib/systemd/{system,user}/myos-*.{service,timer}; do
+    grep -qs '^\[Install\]' "$unit" || continue
+    scope=--system; [[ "$unit" != */user/* ]] || scope=--global
+    systemctl "$scope" is-enabled "${unit##*/}" >/dev/null || { echo "${unit##*/} would never start" >&2; exit 1; }
+done
+
 # The base image restarts the PC by itself to apply updates. Never do that to a desktop user.
 systemctl mask bootc-fetch-apply-updates.timer
 

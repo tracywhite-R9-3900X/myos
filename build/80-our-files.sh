@@ -37,5 +37,13 @@ cp -R "$(dirname "${shell_files[0]}")" /usr/share/myos/dms-shell
 chown -R root: /usr/share/myos/dms-shell; chmod -R u=rwX,go=rX /usr/share/myos/dms-shell
 rm -rf "$unpacked"
 
+# The print service stops after a minute without work, but only with these settings. No own web pages (Settings has a
+# printer page), no sharing of our printers with the network, and no copy of every printed document for a day.
+for setting in "IdleExitTimeout 60" "WebInterface No" "Browsing No" "PreserveJobFiles No"; do
+    sed -i "/^${setting% *} /d" /etc/cups/cupsd.conf
+    echo "$setting" >>/etc/cups/cupsd.conf
+done
+cupsd -t
+
 # Which release of the desktop shell this is ("2.2"), so its own release advert can be skipped.
 rpm -q --qf '%{VERSION}' dms | grep -oE '^[0-9]+\.[0-9]+' >/usr/share/myos/shell-version

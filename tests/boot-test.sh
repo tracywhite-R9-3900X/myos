@@ -93,7 +93,7 @@ test_print() { # on a pretend network printer, which the build machine runs
     check "Desktop starts for the printing test" log_in
     sleep 20
     check "Nothing for printing runs before someone prints" vm 'systemctl is-active cups.socket && ! systemctl is-active cups.service avahi-daemon.service ipp-usb.service'
-    check "The printer page wakes the print service" desk 'dms ipc call settings openWith printers; sleep 3; systemctl is-active cups.socket; curl -fsS http://localhost:631/ >/dev/null && systemctl is-active cups.service'
+    check "The printer page wakes the print service" desk 'dms ipc call settings openWith printers; sleep 3; systemctl is-active cups.socket; lpstat -h localhost:631 -r | grep "is running" && systemctl is-active cups.service'
     sleep 5; photo printers
     check "An app can look for printers on the network" vm 'busctl --system call org.freedesktop.Avahi / org.freedesktop.Avahi.Server GetVersionString && systemctl is-active avahi-daemon.service'
     check "A printer can be added without a driver" root 'lpadmin -p Test_printer -E -v ipp://10.0.2.2:8631/ipp/print -m everywhere && lpstat -p -d'
@@ -103,6 +103,7 @@ test_print() { # on a pretend network printer, which the build machine runs
     check "The scan app opens" wait_for 30 window_open "simple.?scan"
     sleep 3; photo scan
     root "systemctl stop avahi-daemon.service"; desk "dms ipc call settings close"
+    check "What was printed is not kept on the PC" root "ls /var/spool/cups; ! ls /var/spool/cups | grep '^d'"
     check "The print service stops again by itself" wait_for 240 vm "! systemctl is-active cups.service"
     save print.txt root "lpstat -t; systemctl status cups.service cups.socket --no-pager; journalctl -b -u cups -u avahi-daemon --no-pager | tail -60; ls -la /etc/cups; ls /etc/cups/ppd"
 }

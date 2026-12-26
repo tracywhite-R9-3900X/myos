@@ -4,3 +4,4 @@ enable pipewire-pulse.socket
 enable wireplumber.service
 enable myos-update-notice.service
 enable myos-drive-notice.timer
+enable myos-welcome.service

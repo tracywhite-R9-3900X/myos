@@ -97,7 +97,7 @@ not finished.
    parts that play normal MP4 files. PDF opens in Firefox. An app added to `myos.preinstall` also reaches PCs
    that are already installed, and one that someone removed stays away.
 5. (Written, first tested in build 12.) Printing and scanning, started only when used. `cups.socket` wakes the
-   print service and it stops after a minute. Avahi finds network printers but also tells the network this PC's
+   print service and it stops after a minute (only without its web pages, sharing and kept documents: see `80-our-files.sh`). Avahi finds network printers but also tells the network this PC's
    name, so it starts only when an app looks for printers or a USB printer is plugged in, and then runs until the
    PC is switched off. Drivers for older HP, Brother, Samsung, Epson and Canon printers are in. The test prints a
    real page to a pretend printer. Not tested: a real printer, a real scanner, finding one on a real network.
