@@ -1,0 +1,23 @@
+// This file only lists other files. Later ones win.
+// Want to change something? Use the Settings app (Super+I), or create user.kdl next to this file.
+
+// 1. Defaults that come with the OS. Updated safely with every OS update.
+include "/usr/share/myos/niri/defaults.kdl"
+
+// 2. Written by the Settings app.
+include optional=true "dms/colors.kdl"
+include optional=true "dms/layout.kdl"
+include optional=true "dms/alttab.kdl"
+include optional=true "dms/animations.kdl"
+include optional=true "dms/binds.kdl"
+include optional=true "dms/outputs.kdl"
+include optional=true "dms/cursor.kdl"
+include optional=true "dms/input.kdl"
+include optional=true "dms/windowrules.kdl"
+include optional=true "dms/wpblur.kdl"
+
+// 3. Tiling or floating windows. Written by: myos windows floating
+include optional=true "myos-windows.kdl"
+
+// 4. Yours. The OS never touches this file.
+include optional=true "user.kdl"

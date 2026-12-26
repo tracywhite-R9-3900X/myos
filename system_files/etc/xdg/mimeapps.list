@@ -1,0 +1,9 @@
+[Default Applications]
+application/x-ms-dos-executable=myos-run-exe.desktop
+application/vnd.microsoft.portable-executable=myos-run-exe.desktop
+application/x-msdownload=myos-run-exe.desktop
+application/x-msi=myos-run-exe.desktop
+inode/directory=thunar.desktop
+x-scheme-handler/http=org.mozilla.firefox.desktop
+x-scheme-handler/https=org.mozilla.firefox.desktop
+text/html=org.mozilla.firefox.desktop

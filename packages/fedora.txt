@@ -1,0 +1,73 @@
+# Every package here needs a reason. Format: name  # why
+
+# --- Desktop
+niri                          # arranges windows on screen
+xwayland-satellite            # lets older (X11) apps run, including most Windows apps
+greetd                        # login service
+greetd-selinux                # security rules for the login service
+foot                          # terminal
+/usr/bin/thunar               # file manager
+tumbler                       # thumbnails in the file manager
+gvfs                          # trash and USB sticks in the file manager
+wl-clipboard                  # clipboard
+xdg-user-dirs                 # creates Downloads, Pictures and so on
+xdg-utils                     # opens links and files in the right app
+xdg-desktop-portal-gtk        # file picker for sandboxed apps
+xdg-desktop-portal-gnome      # screen sharing
+gnome-keyring                 # stores app passwords
+gnome-keyring-pam             # unlocks them at login
+libnotify                     # lets our scripts show notifications
+default-fonts-core-sans       # normal text
+default-fonts-core-mono       # terminal text
+default-fonts-core-emoji      # emoji
+adwaita-icon-theme            # app icons
+
+# --- Sound
+pipewire                      # sound system
+pipewire-pulseaudio           # sound for most apps
+pipewire-alsa                 # sound for older apps
+wireplumber                   # picks the right speaker or microphone
+alsa-ucm                      # sound card profiles
+alsa-sof-firmware             # sound on newer laptops
+
+# --- Hardware
+NetworkManager-wifi           # Wi-Fi
+wpa_supplicant                # Wi-Fi passwords
+usb_modeswitch                # USB Wi-Fi sticks that first appear as a fake CD drive
+bluez                         # Bluetooth
+power-profiles-daemon         # battery and performance modes
+upower                        # battery level
+accountsservice               # user names and pictures at login
+fwupd                         # firmware updates
+linux-firmware                # firmware for most devices
+realtek-firmware              # Realtek Wi-Fi and network
+mt7xxx-firmware               # MediaTek Wi-Fi
+atheros-firmware              # Qualcomm Wi-Fi
+iwlwifi-mvm-firmware          # Intel Wi-Fi
+brcmfmac-firmware             # Broadcom Wi-Fi
+amd-gpu-firmware              # AMD graphics
+intel-gpu-firmware            # Intel graphics
+nvidia-gpu-firmware           # NVIDIA graphics with the open driver
+pciutils                      # hardware report
+usbutils                      # hardware report
+
+# --- Graphics (64-bit, then 32-bit because many Windows apps still need it)
+mesa-dri-drivers              # OpenGL
+mesa-vulkan-drivers           # Vulkan
+mesa-libGL
+mesa-libEGL
+vulkan-loader
+mesa-dri-drivers.i686
+mesa-vulkan-drivers.i686
+mesa-libGL.i686
+mesa-libEGL.i686
+vulkan-loader.i686
+
+# --- Apps and system
+flatpak                       # installs apps in their own sandbox
+bubblewrap                    # the sandbox around Windows apps
+python3                       # umu-launcher is written in it
+jq                            # our scripts read system status with it
+nano                          # simple text editor for the terminal
+zram-generator-defaults       # compresses memory so low-RAM PCs cope better
+btrfs-progs                   # tools for the disk format we use

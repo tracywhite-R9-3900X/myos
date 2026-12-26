@@ -1,0 +1,100 @@
+#!/usr/bin/bash
+# Opens a Windows program (.exe or .msi) in its own box.
+#
+# Wine is not a sandbox: normally a Windows program can read your whole home folder. So each
+# program gets a private, empty home of its own. It can see its own folder, the screen, sound and
+# the internet. It cannot see your files, saved logins or SSH keys.
+set -euo pipefail
+
+title="Windows app"
+tell() {
+    printf '%s\n' "$*" >&2
+    notify-send --app-name="$title" "$title" "$*" 2>/dev/null || true
+}
+fail() { tell "$*"; exit 1; }
+
+(($# >= 1)) || fail "Usage: myos-run-exe program.exe"
+exe=$(realpath -e -- "$1") || fail "Could not find $1"
+shift
+[[ -f "$exe" ]] || fail "$exe is not a file."
+
+home=$(realpath -- "$HOME")
+data="$home/.local/share/myos/windows"
+runtime=$(realpath -- "${XDG_RUNTIME_DIR:?not in a desktop session}")
+exe_dir=$(dirname -- "$exe")
+
+# A program that was installed inside an existing box keeps using that box.
+if [[ "$exe" == "$data"/apps/*/* ]]; then
+    box=${exe#"$data"/apps/}
+    box="$data/apps/${box%%/*}"
+else
+    name=$(basename -- "${exe%.*}" | tr -cs 'A-Za-z0-9._-' '-')
+    box="$data/apps/${name%-}-$(sha256sum <<<"$exe" | cut -c1-8)"
+fi
+
+# in_box HOME_FOLDER [extra bwrap options] -- command
+in_box() {
+    local private_home=$1; shift
+    local args=(
+        --ro-bind / / --dev-bind /dev /dev --proc /proc
+        --tmpfs /tmp --tmpfs /var/tmp --tmpfs "$runtime"
+        --bind "$private_home" "$home"
+        --unshare-pid --die-with-parent --new-session
+        --clearenv
+        --setenv HOME "$home" --setenv USER "$USER" --setenv LOGNAME "$USER"
+        --setenv PATH /usr/bin --setenv XDG_RUNTIME_DIR "$runtime"
+        --setenv LANG "${LANG:-C.UTF-8}"
+    )
+    # Other drives and USB sticks
+    local place
+    for place in /run/media /var/mnt /var/srv; do
+        if [[ -d "$place" ]]; then args+=(--tmpfs "$place"); fi
+    done
+    # Screen and sound only. Not the session bus: it can start programs outside the box.
+    if [[ -n "${DISPLAY:-}" ]]; then
+        args+=(--setenv DISPLAY "$DISPLAY" --ro-bind-try /tmp/.X11-unix /tmp/.X11-unix)
+    fi
+    if [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
+        args+=(--setenv WAYLAND_DISPLAY "$WAYLAND_DISPLAY"
+            --ro-bind-try "$runtime/$WAYLAND_DISPLAY" "$runtime/$WAYLAND_DISPLAY")
+    fi
+    args+=(--ro-bind-try "$runtime/pulse" "$runtime/pulse"
+        --ro-bind-try "$runtime/pipewire-0" "$runtime/pipewire-0")
+    while [[ "$1" != "--" ]]; do args+=("$1"); shift; done
+    shift
+    bwrap "${args[@]}" -- "$@"
+}
+
+# First use on this PC: fetch Proton and its libraries into a clean master copy.
+master="$data/master"
+if [[ ! -e "$master/.ready" ]]; then
+    tell "Setting up support for Windows apps. This happens once and can take several minutes."
+    rm -rf -- "$master"
+    mkdir -p -- "$master"
+    in_box "$master" --setenv WINEPREFIX "$home/prefix" --setenv GAMEID umu-default \
+        -- umu-run "" || true   # with no program to run, umu may report an error after setup
+    [[ -f "$master/prefix/system.reg" ]] ||
+        fail "Setup did not finish. Check your internet connection and try again."
+    touch "$master/.ready"
+fi
+
+# First use of this program: copy the master. On our disk format the copy takes almost no space.
+if [[ ! -e "$box/.ready" ]]; then
+    rm -rf -- "$box"
+    mkdir -p -- "$data/apps"
+    cp -a --reflink=auto -- "$master" "$box"
+fi
+
+# Let the program see its own folder, but never a folder full of your other things.
+extra=()
+case "$exe_dir" in
+    "$box" | "$box"/*) exe="$home/${exe#"$box"/}" ;;
+    / | /tmp | /var | /var/tmp | /var/home | "$home" | "$home/Downloads" | "$home/Desktop" | "$home/Documents")
+        extra=(--ro-bind "$exe" "$exe") ;;
+    "$home"/.*) fail "Move the program out of the hidden folder first." ;;
+    *) extra=(--bind "$exe_dir" "$exe_dir") ;;
+esac
+
+in_box "$box" "${extra[@]}" --chdir "$(dirname -- "$exe")" \
+    --setenv WINEPREFIX "$home/prefix" --setenv GAMEID umu-default --setenv UMU_RUNTIME_UPDATE 0 \
+    -- umu-run "$exe" "$@" || fail "$(basename -- "$exe") stopped with an error."

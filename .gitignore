@@ -1,0 +1,10 @@
+key
+key.pub
+results/
+out/
+*.iso
+*.iso.sha256
+/installer.toml
+test-disk.toml
+digests.txt
+image-size.txt

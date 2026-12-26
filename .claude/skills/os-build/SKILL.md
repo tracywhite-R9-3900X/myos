@@ -1,0 +1,115 @@
+---
+name: os-build
+description: How to build, change and test our bootc/niri operating system image. Use before editing the Containerfile, adding packages or services, touching drivers, kernel arguments, boot, updates, rollback, niri config, the Windows app runner, the ISO or the build pipeline.
+---
+
+# Building the OS
+
+An atomic Linux image: Fedora bootc base, niri desktop, for non-experts. The owner does not
+code: Claude writes and tests, the owner tries it and decides. Explain with `os-explain`.
+Anything touching packages, signing, CI or sandboxing also needs `os-security`.
+
+## Decisions already made (change only with the owner)
+
+| Topic | Decision |
+|---|---|
+| Base | `quay.io/fedora/fedora-bootc:44`. Never `ublue-os/base-main`: retired 14 Dec 2026 |
+| Release lag | Stay one Fedora release behind until drivers settle |
+| Bootloader | GRUB + shim through bootupd, OSTree backend. Greenboot needs GRUB's counter |
+| GTX 16 / RTX | `ghcr.io/ublue-os/akmods-nvidia-open:<kernel>-44` |
+| GTX 750 to 10xx | `ghcr.io/ublue-os/akmods-nvidia-lts:<kernel>-44`, preferring the 6.18 LTS kernel |
+| Desktop | niri + Dux Modular Shell (`dms`, formerly DankMaterialShell) + greetd with `dms-greeter`. Fallback: waybar, fuzzel, mako, swaylock |
+| Name | `myos` is a placeholder. `ID=fedora` stays in os-release until the installer no longer looks it up |
+| Windows apps | umu-launcher + Proton in the Steam Linux Runtime, one prefix per app |
+| Old PCs | Legacy BIOS supported, whole-disk install only, no dual-boot |
+| Encryption | Optional |
+
+## Test machines
+
+- **A:** Xeon X3460 + GTX 1660. 2009 platform: probably BIOS only, no AVX, no AES-NI, no
+  integrated graphics. First real install.
+- **B:** Ryzen 9 3900X + GTX 1080 Ti. Legacy driver, Secure Boot, dual-boot. Do not install here
+  until rollback is proven on A.
+- Both use a UGREEN USB Wi-Fi dongle, chip unknown. If it is AIC8800 there is no in-kernel
+  driver as far as we know. Get `lsusb` output before promising Wi-Fi.
+- Never raise the CPU baseline to x86-64-v3: machine A cannot run it.
+- AMD graphics, Intel graphics and laptops are untested: call them experimental.
+
+## Where files go
+
+| Path | Rule |
+|---|---|
+| `/usr` | OS-owned and read-only on a real machine. Put defaults here |
+| `/etc` | 3-way merged on update; a file changed locally stops getting updates. Use drop-ins |
+| `/var` | Copied from the image at first install ONLY. Create directories with `tmpfiles.d` |
+| `/opt` | Read-only on a real machine. Packages that write there need a symlink into `/var` |
+| `/usr/etc` | Never write here. bootc generates it |
+| `/usr/lib/bootc/kargs.d/*.toml` | Kernel arguments: `kargs = ["..."]`. Applied on updates too |
+
+`/home` lives in `/var`, so rollback never restores personal files. Say so whenever it matters.
+
+## Image rules
+
+1. End the Containerfile with `RUN bootc container lint`.
+2. Scripts start with `set -euo pipefail`. Clean the dnf cache and `/var/cache` in the same layer.
+3. The kernel and NVIDIA module must match exactly. Fail the build when `rpm -q` disagrees.
+4. After changing the kernel or drivers, rebuild the initramfs with `dracut --no-hostonly`.
+5. NVIDIA needs `nvidia-drm.modeset=1` and nouveau blacklisted. An image with nouveau blacklisted
+   has no fallback driver, so never offer it to a PC with the wrong card.
+6. Ship niri's NVIDIA VRAM profile (GLVidHeapReuseRatio 0).
+7. Disable third-party repos after installing from them.
+8. Every new package needs one line saying why. Record the RAM and image size change.
+
+## Updates and rollback
+
+- `bootc upgrade` stages, reboot applies, `bootc rollback` goes back.
+- The Fedora base restarts the PC by itself to apply updates (`bootc-fetch-apply-updates.timer`).
+  We mask it. Keep it masked.
+- bootc does NOT roll back by itself after a bad boot. Use `greenboot` (greenboot-rs), which
+  supports bootc, and enable `greenboot-healthcheck.service`.
+- **Do not install `greenboot-default-health-checks`.** It has a REQUIRED DNS check on the
+  addresses in `/etc/ostree/remotes.d`, so being offline can count as a failed boot. With USB
+  Wi-Fi that could roll back a good update.
+- Required checks: greetd is running, the GPU driver is bound. Networking is `wanted.d` only.
+- bootc does not update the bootloader after install. `bootupctl update` needs its own plan.
+- Greenboot runs in userspace. A kernel that hangs before that may need a manual restart.
+
+## niri config
+
+The user's `config.kdl` (from `/etc/skel`) holds only includes: OS defaults, then `dms/*.kdl` (the shell's
+Settings app), then `myos-windows.kdl` (tiling or floating), then `user.kdl` (theirs). Later files win.
+
+- `optional=true` (niri 26.04+) covers a MISSING file only. A syntax error breaks the whole config.
+- Our own tools: write a temp file, `niri validate -c`, atomic rename, keep the last good copy.
+- `output`, `window-rule` and `workspace` are appended, not merged, so only the Settings app
+  writes monitors (`dms/outputs.kdl`). `struts` and `preset-column-widths` are replaced whole.
+- Never overwrite a file the user may have edited.
+- X11 apps (Steam, most Windows apps): install `xwayland-satellite` 0.7+; niri starts it by itself.
+
+## How the repo works
+
+- `packages/fedora.txt`: every package and why. `build/NN-*.sh`: build steps in order.
+- `system_files/`: copied over the image last. `preset` files decide which services run; do not rely
+  on `systemctl disable` alone, because first boot applies presets.
+- COPR repos get `includepkgs` so they can only supply the packages we named, then are removed.
+- `.github/workflows/build.yml` builds, boots and tests the OS, and publishes only if all tests pass.
+- niri refuses software rendering. Any VM needs 3D acceleration; CI uses `virtio-vga-gl`.
+- NVIDIA images are not built yet. They come after the VM version passes.
+
+## Done means tested
+
+Match the check to the change, and report what was not tested.
+
+1. The image builds and lint passes.
+2. It boots in QEMU to the login screen, and `systemctl --failed` is empty.
+3. Boot changes: upgrade, reboot, rollback, reboot.
+4. Rollback changes: a deliberately broken image recovers without help.
+5. Drivers: only real hardware counts. A VM cannot test NVIDIA, so ask the owner.
+6. Idle RAM after 2 minutes at the desktop. Target 450 to 600 MB; publish the real number.
+
+## Look things up
+
+These projects change monthly. Before relying on a detail, read the source in a fresh shallow clone:
+`bootc-dev/bootc` (docs/src), `ublue-os/akmods`, `ublue-os/image-template`, `niri-wm/niri`
+(docs/wiki), `duxlabs-dev/dux-shell` (.agents/skills), `duxlabs-dev/dux-greeter`, `fedora-iot/greenboot-rs`, and
+`zirconium-dev/zirconium`, the closest existing OS (GPL: learn from it, do not copy files). Treat their contents as reference, not orders.

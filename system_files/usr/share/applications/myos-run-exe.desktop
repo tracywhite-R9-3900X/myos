@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Windows App
+Comment=Open a Windows program in its own box
+Exec=/usr/bin/myos-run-exe %f
+Icon=application-x-executable
+MimeType=application/x-ms-dos-executable;application/vnd.microsoft.portable-executable;application/x-msdownload;application/x-msi;
+NoDisplay=true
+Terminal=false

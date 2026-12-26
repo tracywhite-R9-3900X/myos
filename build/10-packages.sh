@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Installs everything listed in packages/fedora.txt from Fedora's own repos.
+set -euo pipefail
+
+mapfile -t wanted < <(sed -e 's/#.*//' -e 's/[[:space:]]*$//' -e '/^$/d' /ctx/packages/fedora.txt)
+
+# Report every wrong name at once instead of failing on the first.
+missing=()
+for pkg in "${wanted[@]}"; do
+    if [[ -z "$(dnf5 -q repoquery --whatprovides "$pkg" 2>/dev/null)" ]]; then
+        missing+=("$pkg")
+    fi
+done
+if ((${#missing[@]})); then
+    printf 'Not found in Fedora: %s\n' "${missing[@]}" >&2
+    exit 1
+fi
+
+# No "weak" dependencies: only what we listed and what it cannot run without.
+dnf5 -y install --setopt=install_weak_deps=False "${wanted[@]}"

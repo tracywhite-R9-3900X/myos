@@ -1,0 +1,9 @@
+enable greetd.service
+enable bluetooth.service
+enable NetworkManager.service
+enable power-profiles-daemon.service
+enable myos-first-boot.service
+# Nobody should be able to log in to a desktop over the network unless the owner asks for it.
+disable sshd.service
+disable sshd.socket
+disable bootc-fetch-apply-updates.timer

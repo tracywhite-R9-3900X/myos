@@ -1,0 +1,157 @@
+name: Build and test
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**", ".claude/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  BUILDER: quay.io/centos-bootc/bootc-image-builder:latest
+
+jobs:
+  check:
+    name: Check the scripts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - run: shellcheck -S warning build/*.sh tests/*.sh system_files/usr/bin/*
+
+  image:
+    name: Build the OS and test it in a virtual machine
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+
+      - name: Make room on the build machine
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache /usr/share/swift
+          df -h /
+
+      - name: Build the OS image
+        run: |
+          sudo podman build --pull=newer -t localhost/myos:latest .
+          sudo podman images --digests | tee digests.txt
+          sudo podman image inspect localhost/myos:latest --format '{{.Size}}' | numfmt --to=iec > image-size.txt
+
+      - name: Install the test tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy --no-install-recommends qemu-system-x86 qemu-system-gui \
+            qemu-system-modules-opengl qemu-utils ovmf xvfb libgl1-mesa-dri libegl-mesa0 libglx-mesa0 imagemagick gcc-mingw-w64-x86-64
+          test -e /dev/kvm && sudo chmod 666 /dev/kvm
+
+      - name: Turn the image into a test disk
+        run: |
+          mkdir -p results out
+          x86_64-w64-mingw32-gcc -O2 -mwindows -o results/canary.exe tests/canary.c
+          ssh-keygen -q -t ed25519 -N '' -f key
+          cat > test-disk.toml <<TOML
+          [[customizations.user]]
+          name = "tester"
+          password = "tester"
+          key = "$(cat key.pub)"
+          groups = ["wheel"]
+          [customizations.kernel]
+          append = "systemd.wants=sshd.service console=tty0 console=ttyS0"
+          [[customizations.filesystem]]
+          mountpoint = "/"
+          minsize = "25 GiB"
+          TOML
+          sudo podman run --rm --privileged --security-opt label=type:unconfined_t \
+            -v ./test-disk.toml:/config.toml:ro -v ./out:/output \
+            -v /var/lib/containers/storage:/var/lib/containers/storage \
+            "$BUILDER" --type qcow2 --rootfs btrfs localhost/myos:latest
+          sudo chown -R "$USER" out
+
+      - name: Prepare a fake "next version" to update to
+        run: |
+          printf 'FROM localhost/myos:latest\nRUN echo second > /usr/share/myos/test-version\n' |
+            sudo podman build -t localhost:5000/myos:next -
+          sudo podman run -d --name registry --network host docker.io/library/registry:2
+          sleep 3
+          sudo podman push --tls-verify=false localhost:5000/myos:next
+
+      - name: Test it
+        run: tests/boot-test.sh out/qcow2/disk.qcow2 key myos:next
+
+      - name: Show the results
+        if: always()
+        run: |
+          cat results/report.md >> "$GITHUB_STEP_SUMMARY" || true
+          echo "Image size: $(cat image-size.txt)" >> "$GITHUB_STEP_SUMMARY" || true
+          cp digests.txt image-size.txt results/ || true
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: test-results
+          path: results
+          retention-days: 14
+
+      # Only a version that passed every test gets published.
+      - name: Publish the OS image
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          target="ghcr.io/${GITHUB_REPOSITORY,,}"
+          sudo podman login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<<"$TOKEN"
+          for tag in latest "$(date +%Y%m%d)-${GITHUB_SHA::7}"; do
+            sudo podman push localhost/myos:latest "$target:$tag"
+          done
+
+  installer:
+    name: Make the installer (ISO)
+    needs: image
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - name: Make room on the build machine
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache /usr/share/swift
+      - name: Build the ISO
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:latest"
+          sudo podman login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<<"$TOKEN"
+          sudo podman pull "$image"
+          sed "s#@IMAGE@#$image#" disk_config/installer.toml > installer.toml
+          mkdir -p out
+          sudo podman run --rm --privileged --security-opt label=type:unconfined_t \
+            -v ./installer.toml:/config.toml:ro -v ./out:/output \
+            -v /var/lib/containers/storage:/var/lib/containers/storage \
+            "$BUILDER" --type anaconda-iso --rootfs btrfs "$image"
+          sudo chown -R "$USER" out
+          mv out/bootiso/install.iso myos.iso
+          sha256sum myos.iso | tee myos.iso.sha256
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installer
+          path: |
+            myos.iso
+            myos.iso.sha256
+          compression-level: 0
+          retention-days: 7

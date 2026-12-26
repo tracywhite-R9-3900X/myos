@@ -1,0 +1,84 @@
+#!/usr/bin/bash
+# The one command users need. Everything it says is in plain English.
+set -euo pipefail
+
+usage() {
+    cat <<'TXT'
+myos status              Which version is running, and is an update waiting?
+myos update              Download the newest version. It is used after a restart.
+myos rollback            Go back to the previous version. Your files are not changed.
+myos windows tiling      Windows are arranged for you.
+myos windows floating    Windows open freely, like on Windows.
+myos report              List this PC's hardware, for asking for help.
+TXT
+}
+
+say() { printf '%s\n' "$*"; }
+fail() { printf '%s\n' "$*" >&2; exit 1; }
+
+as_admin() {
+    if ((EUID == 0)); then "$@"; else sudo -- "$@"; fi
+}
+
+cmd_status() {
+    local json
+    json=$(as_admin bootc status --json) || fail "Could not read the system version."
+    jq -r '
+        def when($e): $e.image.timestamp // "unknown date" | split("T")[0];
+        "Running now:   version from " + when(.status.booted),
+        (if .status.staged then "After restart: version from " + when(.status.staged)
+         else "No update is waiting." end),
+        (if .status.rollback then "You can go back to: version from " + when(.status.rollback)
+         else "There is no earlier version to go back to yet." end),
+        (if .status.rollbackQueued then "The earlier version will start after a restart." else empty end)
+    ' <<<"$json"
+}
+
+cmd_update() {
+    say "Looking for a new version. Your PC stays usable while it downloads."
+    as_admin bootc upgrade || fail "The update did not work. Nothing was changed. Check your internet and try again."
+    cmd_status
+}
+
+cmd_rollback() {
+    as_admin bootc rollback || fail "Could not go back. There may be no earlier version yet."
+    say "Done. Restart to use the previous version. Your files are not changed."
+}
+
+cmd_windows() {
+    local dir="${XDG_CONFIG_HOME:-$HOME/.config}/niri" new
+    [[ -f "$dir/config.kdl" ]] || fail "No desktop settings found for this user."
+    new=$(mktemp "$dir/.myos-windows.XXXXXX")
+    # shellcheck disable=SC2064
+    trap "rm -f '$new'" EXIT
+    case "${1:-}" in
+        tiling) echo '// Written by: myos windows tiling' >"$new" ;;
+        floating)
+            printf '%s\n' '// Written by: myos windows floating' \
+                'window-rule {' '    open-floating true' '}' >"$new" ;;
+        *) usage; exit 2 ;;
+    esac
+    niri validate -c "$new" >/dev/null 2>&1 || fail "That setting is not valid. Nothing was changed."
+    mv -f "$new" "$dir/myos-windows.kdl"
+    say "Done. New windows will use $1. Windows that are already open stay as they are."
+}
+
+cmd_report() {
+    say "== Version"; grep PRETTY_NAME /usr/lib/os-release | cut -d'"' -f2; uname -r
+    say "== Processor"; lscpu | grep 'Model name' | sed 's/.*: *//'
+    say "== Memory"; free -h | awk '/^Mem/ {print $2 " total, " $7 " free for apps"}'
+    say "== Started with"; if [[ -d /sys/firmware/efi ]]; then say "UEFI"; else say "BIOS (older PC)"; fi
+    say "== Graphics and network"; lspci -nnk | grep -A3 -E 'VGA|3D controller|Network|Ethernet' || true
+    say "== USB"; lsusb
+    say "== Network devices"; nmcli -t -f DEVICE,TYPE,STATE device || true
+}
+
+case "${1:-}" in
+    status) cmd_status ;;
+    update) cmd_update ;;
+    rollback) cmd_rollback ;;
+    windows) cmd_windows "${2:-}" ;;
+    report) cmd_report ;;
+    help | -h | --help) usage ;;
+    *) usage; exit 2 ;;
+esac

@@ -1,0 +1,16 @@
+[Unit]
+Description=Install the web browser and app store
+Wants=network-online.target
+After=network-online.target
+ConditionPathExists=!/var/lib/myos/first-boot-done
+
+[Service]
+Type=oneshot
+StateDirectory=myos
+ExecStart=/usr/bin/flatpak preinstall -y --noninteractive
+ExecStart=/usr/bin/touch /var/lib/myos/first-boot-done
+Restart=on-failure
+RestartSec=60
+
+[Install]
+WantedBy=multi-user.target
