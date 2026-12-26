@@ -1,6 +1,9 @@
 # The installer asks for your keyboard, which disk to use and what your name is. It never picks a disk by itself.
 [customizations.installer.kickstart]
 contents = """
+# The PC's name, unless another one is typed on the network page. Without this it is "fedora": the mini-system that
+# starts first still has Fedora's default name, and the real system keeps the name it finds.
+network --hostname=@PC_NAME@
 %post
 bootc switch --mutate-in-place --transport registry @IMAGE@
 %end

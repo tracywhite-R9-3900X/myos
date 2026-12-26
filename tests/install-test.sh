@@ -74,6 +74,7 @@ else
     check "It really used UEFI mode" vm "test -d /sys/firmware/efi"
 fi
 check "Keyboard chosen in the installer is kept ($mode)" vm "localectl | grep -q 'X11 Layout: pt'"
+check "The PC has our name, not Fedora's ($mode)" vm '. /etc/os-release; echo "$(uname -n), expected $DEFAULT_HOSTNAME"; [ "$(uname -n)" = "$DEFAULT_HOSTNAME" ]'
 check "Our desktop settings are in the new home ($mode)" vm "grep -q /usr/share/myos ~/.config/niri/config.kdl && test -f ~/.config/dms/settings.json"
 check "Updates will come from our project ($mode)" vm "echo tester | sudo -S bootc status --json | jq -e '.spec.image.image | startswith(\"ghcr.io/\")'"
 vm "echo tester | sudo -S bootc status; lsblk -f; localectl; systemctl --failed --no-pager" >"$out/system.txt" 2>&1
