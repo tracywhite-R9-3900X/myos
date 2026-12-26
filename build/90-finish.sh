@@ -4,11 +4,17 @@ set -euo pipefail
 
 systemctl set-default graphical.target
 systemctl preset greetd.service bluetooth.service NetworkManager.service \
-    power-profiles-daemon.service sshd.service myos-first-boot.service
+    power-profiles-daemon.service sshd.service sshd.socket myos-first-boot.service
 systemctl --global preset dms.service pipewire.socket pipewire-pulse.socket wireplumber.service
 
 # The base image restarts the PC by itself to apply updates. Never do that to a desktop user.
 systemctl mask bootc-fetch-apply-updates.timer
+
+# Nobody should be able to log in over the network unless the owner turns it on.
+for unit in sshd.service sshd.socket; do
+    state=$(systemctl is-enabled "$unit" 2>/dev/null || true)
+    if [[ "$state" == enabled* ]]; then echo "$unit is $state, but must be off" >&2; exit 1; fi
+done
 
 # Fail now if the kernel is ambiguous: a bootable image must have exactly one.
 kernels=(/usr/lib/modules/*/vmlinuz)

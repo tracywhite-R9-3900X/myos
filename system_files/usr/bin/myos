@@ -48,6 +48,8 @@ cmd_rollback() {
 cmd_windows() {
     local dir="${XDG_CONFIG_HOME:-$HOME/.config}/niri" new
     [[ -f "$dir/config.kdl" ]] || fail "No desktop settings found for this user."
+    grep -q '"myos-windows.kdl"' "$dir/config.kdl" ||
+        fail "Your $dir/config.kdl does not load this setting. Nothing was changed."
     new=$(mktemp "$dir/.myos-windows.XXXXXX")
     # shellcheck disable=SC2064
     trap "rm -f '$new'" EXIT

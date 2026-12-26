@@ -61,7 +61,7 @@ note "Starts up" "✅ pass"
 # --- Login screen
 check "Login screen is running" wait_for 90 vm "systemctl is-active greetd && pgrep -u greeter -x niri"
 sleep 10; photo 1-login
-root "systemctl stop myos-first-boot.service" || true   # its downloads would disturb the measurements
+root "echo 'Defaults lecture=never' > /etc/sudoers.d/test; systemctl stop myos-first-boot.service" 2>/dev/null || true   # its downloads would disturb the measurements
 
 # --- Desktop: log in automatically from here on
 check "Keyboard layout can be changed" root "localectl set-x11-keymap pt"
@@ -69,6 +69,8 @@ root "printf '\n[initial_session]\ncommand = \"niri-session\"\nuser = \"tester\"
 check "Desktop starts" wait_for 90 vm "systemctl --user is-active niri.service"
 check "Bar and menus start" wait_for 90 vm "systemctl --user is-active dms.service"
 check "Desktop settings are valid" vm "niri validate"
+check "Desktop uses our settings" vm "grep -q /usr/share/myos/niri/defaults.kdl ~/.config/niri/config.kdl"
+vm "ls -laR ~/.config/niri; cat ~/.config/niri/config.kdl; systemctl is-enabled sshd.service sshd.socket" >"$out/desktop-settings.txt" 2>&1
 check "Desktop uses the chosen keyboard layout" desk "niri msg --json keyboard-layouts | grep -q Portuguese"
 sleep 60; photo 2-desktop
 vm "awk '/MemTotal/{t=\$2} /MemAvailable/{a=\$2} END{print int((t-a)/1024)}' /proc/meminfo" >"$out/ram.txt" 2>/dev/null
@@ -76,7 +78,9 @@ note "Memory in use at idle (goal: 450 to 600 MB)" "$(cat "$out/ram.txt") MB"
 root "for p in /proc/[0-9]*; do awk -v n=\$(cat \$p/comm 2>/dev/null) '/^Pss:/{print int(\$2/1024), n}' \$p/smaps_rollup 2>/dev/null; done | sort -rn | head -15" >"$out/ram-by-program.txt"
 
 check "Nothing failed to start" vm 'f=$(systemctl --failed --no-legend --plain); u=$(systemctl --user --failed --no-legend --plain); echo "$f $u"; [ -z "$f$u" ]'
-check "No remote login by default" vm '[ "$(systemctl is-enabled sshd.service)" = disabled ]'
+# This test switches sshd on for itself, only while running (see test-disk.toml). So look for anything that
+# would switch it on permanently. The build also stops if the image has it enabled.
+check "No remote login by default" vm 'f=$(find /etc/systemd/system /usr/lib/systemd/system -path "*.wants/*" -name "sshd.s*"); echo "$f"; [ -z "$f" ]'
 check "Never restarts by itself for updates" vm '[ "$(systemctl is-enabled bootc-fetch-apply-updates.timer)" = masked ]'
 check "Sound system is running" vm "systemctl --user is-active wireplumber.service"
 root "ss -tulpnH" >"$out/open-ports.txt"
@@ -94,14 +98,25 @@ vm "mkdir -p ~/.ssh ~/Documents ~/Games/canary; echo SECRET > ~/.ssh/id_test; ec
 scp -i "$key" -P 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR \
     "$out/canary.exe" tester@127.0.0.1:Games/canary/ >>"$out/log.txt" 2>&1
 desk "systemd-run --user --collect --unit=canary -E DISPLAY=\$DISPLAY -E WAYLAND_DISPLAY=\$WAYLAND_DISPLAY myos-run-exe ~/Games/canary/canary.exe" >>"$out/log.txt" 2>&1
-check "A Windows program runs" wait_for 900 vm "grep -q ran=yes ~/Games/canary/result.txt"
+# Wait until it worked, or until it gave up.
+wait_for 900 vm "grep -qs ran=yes ~/Games/canary/result.txt || ! systemctl --user is-active -q canary"
+check "A Windows program runs" vm "grep -q ran=yes ~/Games/canary/result.txt"
 sleep 5; photo 4-windows-app
 vm "cat ~/Games/canary/result.txt" >"$out/canary.txt" 2>/dev/null
 check "It cannot read private files" bash -c "grep -q own_folder=readable $out/canary.txt && grep -q blocked $out/canary.txt && ! grep -q STOLEN $out/canary.txt"
-vm "journalctl --user -u canary --no-pager | tail -60" >"$out/windows-app.log" 2>&1
+vm "journalctl --user -u canary --no-pager | tail -150; du -sh ~/.local/share/myos/windows/*; ls -la ~/.local/share/myos/windows/master; df -h /var" >"$out/windows-app.log" 2>&1
 
 # --- Update and go back
-reboot_vm() { root "systemd-run --on-active=2 systemctl reboot" >/dev/null 2>&1; sleep 15; wait_for 240 vm true; }
+# Every start has its own ID. Waiting for a new one proves the PC really restarted.
+boot_id() { vm "cat /proc/sys/kernel/random/boot_id"; }
+is_new_boot() { local now; now=$(boot_id) && [[ -n "$now" && "$now" != "$1" ]]; }
+reboot_vm() {
+    local before start=$SECONDS
+    before=$(boot_id) && [[ -n "$before" ]] || return 1
+    root "systemd-run --on-active=2 systemctl reboot" || return 1
+    wait_for 300 is_new_boot "$before" || return 1
+    echo "Restart took $((SECONDS - start)) seconds"
+}
 version() { vm "cat /usr/share/myos/test-version 2>/dev/null || echo first"; }
 root "printf '[[registry]]\nlocation = \"10.0.2.2:5000\"\ninsecure = true\n' > /etc/containers/registries.conf.d/test.conf"
 vm "echo keep-me > ~/Documents/my-file.txt"
