@@ -1,0 +1,40 @@
+#!/usr/bin/bash
+# What "myos nvidia" shows: is NVIDIA's driver working, and if not, what to do about it.
+set -euo pipefail
+key=/usr/share/myos/nvidia-key.der
+
+say() { printf '%s\n' "$*"; }
+as_admin() { if ((EUID == 0)); then "$@"; else sudo -- "$@"; fi; }
+
+cards=$(lspci -d 10de::03xx | sed 's/^[^ ]* //')
+if [[ -z "$cards" ]]; then say "This PC has no NVIDIA graphics card."; exit 0; fi
+say "$cards"
+
+if [[ -r /sys/module/nvidia/version ]]; then
+    say "NVIDIA's driver is working. Version $(cat /sys/module/nvidia/version)."
+    exit 0
+fi
+say "NVIDIA's driver is NOT running. The basic driver is used instead, so games will be slow."
+
+if [[ "$(mokutil --sb-state 2>/dev/null)" != *enabled* ]]; then
+    say "Secure Boot is not the cause. Your card may need the other NVIDIA version of the OS:"
+    say "GTX 16 series and newer use one version, GTX 750 to GTX 10 series use the other."
+    exit 1
+fi
+if [[ "$(mokutil --test-key "$key" 2>/dev/null)" == *"already enrolled"* ]]; then
+    say "Secure Boot already accepts this driver, so something else is wrong. Run: myos report"
+    exit 1
+fi
+cat <<'TXT'
+
+Secure Boot is on and does not know this driver's signature yet. You only have to do this once:
+  1. Choose a short password now. You need it one time, after the restart.
+  2. Restart. A blue screen appears for 10 seconds: press a key.
+  3. Choose "Enroll MOK", "Continue", "Yes", type the password, then "Reboot".
+This makes your PC trust drivers signed by the Universal Blue project.
+
+TXT
+read -rp "Continue? [y/N] " answer
+[[ "$answer" == [yY]* ]] || { say "Nothing was changed."; exit 1; }
+as_admin mokutil --import "$key"
+say "Now restart your PC and follow steps 2 and 3."

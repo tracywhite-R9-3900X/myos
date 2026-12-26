@@ -95,7 +95,14 @@ one "back to default" button, animation effects (niri shaders).
 - COPR repos get `includepkgs` so they can only supply the packages we named, then are removed.
 - `.github/workflows/build.yml` builds, boots and tests the OS, and publishes only if all tests pass.
 - niri refuses software rendering. Any VM needs 3D acceleration; CI uses `virtio-vga-gl`.
-- NVIDIA images are not built yet. They come after the VM version passes.
+- `nvidia/` + `Containerfile.nvidia`: NVIDIA's driver on top of the finished image, built by
+  `.github/workflows/nvidia.yml` after "Build and test" passes, or by hand. Tags: `:nvidia` (GTX 16 and
+  newer, open modules) and `:nvidia-lts` (GTX 750 to 10 series). `get-drivers.sh` picks Universal
+  Blue's package for our exact kernel and refuses unsigned ones. If theirs is not out yet the build
+  fails and users keep the previous version. Do not swap kernels to work around that.
+- If the driver cannot start (Secure Boot key not accepted, wrong card), `myos-nvidia-fallback` loads
+  nouveau before the login screen. `myos nvidia` explains and enrols the key. Tested with fake
+  hardware only. Laptops with two graphics chips are not handled.
 
 ## Done means tested
 

@@ -19,7 +19,8 @@ built_for=$(sed -n 's/^KERNEL_VERSION=//p' /drivers/kmods/nvidia-vars | tr -d '"
 # Left out: tools for the old X11 desktop, and a background service a desktop does not need.
 mapfile -t packages < <(find /drivers/nvidia /drivers/kmods -name '*.rpm' ! -name '*.src.rpm' |
     grep -vE '/(nvidia-settings|nvidia-xconfig|xorg-x11-nvidia|nvidia-libXNVCtrl|nvidia-persistenced)-[^/]*$')
-dnf5 -y install --setopt=install_weak_deps=False "${packages[@]}"
+# mokutil: lets the owner accept the driver's key when Secure Boot is on.
+dnf5 -y install --setopt=install_weak_deps=False mokutil "${packages[@]}"
 
 echo "::group::Files the driver brought"
 rpm -qa --qf '%{NAME} %{VERSION} %{ARCH}\n' | grep -i nvidia | sort

@@ -9,6 +9,7 @@ myos update              Download the newest version. It is used after a restart
 myos rollback            Go back to the previous version. Your files are not changed.
 myos windows tiling      Windows are arranged for you.
 myos windows floating    Windows open freely, like on Windows.
+myos nvidia              Is the NVIDIA driver working? Helps to fix it if not.
 myos report              List this PC's hardware, for asking for help.
 TXT
 }
@@ -68,6 +69,12 @@ cmd_windows() {
     say "Done. New windows will use $1. Windows that are already open stay as they are."
 }
 
+cmd_nvidia() {
+    local helper=/usr/libexec/myos/nvidia-status
+    [[ -x "$helper" ]] || fail "This version of the OS does not include NVIDIA's driver. The basic one is used."
+    exec "$helper"
+}
+
 cmd_report() {
     say "== Version"; grep PRETTY_NAME /usr/lib/os-release | cut -d'"' -f2; uname -r
     say "== Processor"; lscpu | grep 'Model name' | sed 's/.*: *//'
@@ -83,6 +90,7 @@ case "${1:-}" in
     update) cmd_update ;;
     rollback) cmd_rollback ;;
     windows) cmd_windows "${2:-}" ;;
+    nvidia) cmd_nvidia ;;
     report) cmd_report ;;
     help | -h | --help) usage ;;
     *) usage; exit 2 ;;

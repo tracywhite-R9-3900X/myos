@@ -191,6 +191,7 @@ test_nvidia() { # no NVIDIA card in here, so this proves everything except the p
     check "The basic driver does not get in the way" root 'grep -q modprobe.blacklist=nouveau /proc/cmdline && ! grep -q "^nouveau " /proc/modules'
     check "The safety fallback is switched on" root 'systemctl is-active myos-nvidia-fallback.service'
     check "The basic driver can still be loaded when needed" root 'modprobe nouveau && grep "^nouveau " /proc/modules'
+    check "The NVIDIA command says there is no card" vm "myos nvidia | grep -q 'no NVIDIA graphics card'"
     save nvidia.txt root 'cat /usr/share/myos/nvidia-version /proc/cmdline; dmesg | grep -i -E "nvrm|nvidia|nouveau"; systemctl list-unit-files "*nvidia*" --no-pager; cat /usr/lib/modprobe.d/*nvidia*; df -h /boot; ls -la /boot/ostree/*; flatpak list'
 }
 
