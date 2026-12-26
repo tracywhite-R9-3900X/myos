@@ -154,7 +154,7 @@ Rectangle {
         Repeater {
             model: [["contrast", "Clearer contrast", "Stronger lines and colours in apps."],
                 ["calm", "Less movement", "Windows and menus appear without gliding."],
-                ["keyboard", "Keyboard on the screen", "Type with the mouse or a touch screen. Windows key + Ctrl + O."],
+                ["keyboard", "Keyboard on the screen", "Opens when you click a text field. Or press Windows key + Ctrl + O."],
                 ["reader", "Read the screen aloud", "Not finished: some apps and parts of the desktop stay silent. Windows key + Ctrl + Enter."]]
             Toggle {
                 required property var modelData

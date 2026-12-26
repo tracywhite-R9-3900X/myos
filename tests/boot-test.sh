@@ -46,7 +46,7 @@ start_vm() { # extra qemu options...
         -device "${graphics:-virtio-vga-gl}",xres=1280,yres=800 -display sdl,gl=on \
         -device intel-hda -device hda-duplex -usb -device usb-tablet \
         -nic user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:"$port"-:22 \
-        -monitor unix:"$out/monitor",server=on,wait=off \
+        -monitor unix:"$out/monitor",server=on,wait=off -qmp unix:"$out/qmp",server=on,wait=off \
         -serial file:"$out/serial.log" >"$out/qemu.log" 2>&1 & qemu=$!
 }
 monitor() { # tell the virtual PC's hardware something
@@ -68,6 +68,20 @@ login_ready() { # not just running, but drawn on the screen. Before that, nobody
 }
 no_background_downloads() { root "systemctl stop myos-first-boot.timer myos-first-boot.service" || true; }
 keys() { monitor "$(printf 'sendkey %s\n' "$@")"; }
+click() { # x y : with the mouse, on the 1280x800 screen
+    python3 - "$out/qmp" "$@" <<'PY'
+import json, socket, sys, time
+s = socket.socket(socket.AF_UNIX); s.settimeout(10); s.connect(sys.argv[1]); f = s.makefile("rw"); f.readline()
+def do(what, **more):
+    f.write(json.dumps({"execute": what, "arguments": more}) + "\n"); f.flush()
+    while "return" not in f.readline(): pass
+    time.sleep(0.15)
+do("qmp_capabilities")
+x, y = (int(int(n) * 32767 / size) for n, size in zip(sys.argv[2:4], (1280, 800)))
+do("input-send-event", events=[{"type": "abs", "data": {"axis": a, "value": v}} for a, v in (("x", x), ("y", y))])
+for down in (True, False): do("input-send-event", events=[{"type": "btn", "data": {"down": down, "button": "left"}}])
+PY
+}
 log_in() { # skip the password from here on, and the welcome window too, unless this is about the first login
     [[ "${first_login:-}" == yes ]] || vm "mkdir -p ~/.local/state/myos; touch ~/.local/state/myos/welcomed"
     root "printf '\n[initial_session]\ncommand = \"niri-session\"\nuser = \"tester\"\n' >> /etc/greetd/config.toml; rm -f /run/greetd.run; systemctl restart greetd"
@@ -83,7 +97,7 @@ test_easier() { # the page "Easier to see and use", with only the keyboard
     easier() { [[ "$(desk "/usr/libexec/myos/easier info" | jq -c "$1")" == true ]]; }
     layer() { desk "niri msg --json layers | jq -e 'any(.namespace | test(\"$1\"; \"i\"))'"; }
     check "Nothing of it is on by itself" easier '.text == 1 and ([.contrast, .calm, .keyboard, .reader] | any | not)'
-    check "No keyboard on the screen, no reading aloud by itself" vm '! pgrep -a "wvkbd|orca|speech-disp"'
+    check "No keyboard on the screen, no reading aloud by itself" vm '! pgrep -a "phosh-osk|orca|speech-disp"'
     desk "niri msg action spawn -- gtk-launch org.myos.easier"
     check "Its page opens" wait_for 20 window_open "org.myos.welcome"
     sleep 4; photo page; keys down tab tab ret
@@ -93,17 +107,24 @@ test_easier() { # the page "Easier to see and use", with only the keyboard
     keys tab spc
     check "Less movement: for the desktop and for apps" wait_for 15 desk "dms ipc call settings get reduceMotion | grep -x true && gsettings get org.gnome.desktop.interface enable-animations | grep -x false"
     keys tab spc
-    check "A keyboard appears on the screen" wait_for 20 layer wvkbd
+    check "A keyboard appears on the screen" wait_for 20 layer osk
     sleep 3; photo keyboard
     keys tab spc
     check "Reading aloud starts" wait_for 40 vm 'systemctl --user is-active myos-screen-reader.service && pgrep -a orca && pgrep -a sd_espeak'
-    sleep 10; save easier.txt vm "/usr/libexec/myos/easier info; systemctl --user status 'myos-screen-*' --no-pager; journalctl --user -b --no-pager | grep -i -E 'orca|speech|wvkbd|easier|welcome' | tail -40; wpctl status; cat ~/.config/niri/dms/animations.kdl"
+    sleep 10; save easier.txt vm "/usr/libexec/myos/easier info; systemctl --user status 'myos-screen-*' --no-pager; journalctl --user -b --no-pager | grep -i -E 'orca|speech|osk|stevia|easier|welcome' | tail -40; wpctl status; cat ~/.config/niri/dms/animations.kdl"
     check "Reading aloud keeps running" vm "systemctl --user show -P NRestarts myos-screen-reader.service myos-screen-keyboard.service | grep . | sort -u | grep -x 0"
-    desk "niri msg action spawn -- thunar"; sleep 6; photo bigger-files
-    keys meta_l-ctrl-o
-    check "The shortcut puts the keyboard away" wait_for 15 vm '! pgrep -a wvkbd'
+    keys meta_l-ctrl-ret esc; sleep 2 # reading aloud off, so the rest is the same as without it
+    desk "niri msg action close-window; niri msg action spawn -- foot -m sh -c 'stty -icanon; cat >~/typed'"; sleep 4
+    click 640 200; sleep 3; photo keyboard-text
+    for x in 250 450 640 830 1000; do click "$x" 600; click "$x" 650; done; sleep 1; photo keyboard-typed
+    save typed.txt vm "od -c ~/typed"
+    check "Clicking its keys types letters" vm "grep -a '[a-z]' ~/typed"
+    desk "niri msg action close-window; niri msg action spawn -- thunar"; sleep 6; photo bigger-files
+    desk "busctl --user call sm.puri.OSK0 /sm/puri/OSK0 sm.puri.OSK0 SetVisible b true"; sleep 2; keys meta_l-ctrl-o
+    check "The shortcut puts the keyboard away" wait_for 15 vm '! pgrep -a phosh-osk'
     desk "for x in contrast calm reader; do /usr/libexec/myos/easier set \$x off; done; /usr/libexec/myos/easier set text 1" >>"$out/log.txt" 2>&1
     check "All of it can be switched off again" easier '.text == 1 and ([.contrast, .calm, .keyboard, .reader] | any | not)'
+    desk "dms ipc call lock lock"; sleep 5; keys shift; sleep 2; photo locked # has a keyboard of its own
 }
 
 test_old_pc() { # BIOS mode and a 2008-era processor, like a Xeon X3460

@@ -4,7 +4,9 @@ PartOf=graphical-session.target
 After=graphical-session.target
 
 [Service]
-ExecStart=/usr/bin/wvkbd-mobintl -L 280
+Type=dbus
+BusName=sm.puri.OSK0
+ExecStart=/usr/libexec/myos/screen-keyboard
 Restart=on-failure
 
 [Install]

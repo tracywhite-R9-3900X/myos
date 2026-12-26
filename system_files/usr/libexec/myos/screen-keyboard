@@ -1,0 +1,14 @@
+#!/usr/bin/bash
+# The keyboard on the screen. It opens when someone clicks a text field.
+set -uo pipefail
+chosen() { busctl --json=short get-property org.freedesktop.locale1 /org/freedesktop/locale1 org.freedesktop.locale1 "$1" 2>/dev/null | jq -r .data | cut -d, -f1; }
+
+# The same letters as the real keyboard.
+layout=$(chosen X11Layout) variant=$(chosen X11Variant)
+[[ "$layout" =~ ^[a-z_]+$ ]] || layout=us
+[[ ! "$variant" =~ ^[A-Za-z0-9_-]+$ ]] || layout+=+$variant
+gsettings set org.gnome.desktop.input-sources sources "[('xkb', '$layout')]"
+gsettings set org.gnome.desktop.a11y.applications screen-keyboard-enabled true
+# It is made for phones and stays away when a real keyboard is plugged in. Here someone asked for it.
+gsettings set mobi.phosh.osk ignore-hw-keyboards true
+exec phosh-osk-stevia
