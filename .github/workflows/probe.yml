@@ -12,14 +12,16 @@ jobs:
     env: { STEPS: "${{ inputs.steps }}", GH_TOKEN: "${{ github.token }}" }
     steps:
       - run: |
-          (gh run download 51886314908 -R "$GITHUB_REPOSITORY" -n installer) & get=$!
-          sudo apt-get update -q >/dev/null; sudo apt-get install -qy --no-install-recommends qemu-system-x86 qemu-utils ovmf imagemagick >/dev/null
-          sudo chmod 666 /dev/kvm; wait $get; ls -lh ./*.iso; sha256sum -c myos.iso.sha256
+          (gh run download 51891799431 -R "$GITHUB_REPOSITORY" -n nocturne-installer-latest) & get=$!
+          sudo apt-get update -q >/dev/null; sudo apt-get install -qy --no-install-recommends qemu-system-x86 qemu-system-gui qemu-system-modules-opengl qemu-utils ovmf xvfb libgl1-mesa-dri libegl-mesa0 libglx-mesa0 imagemagick >/dev/null
+          sudo chmod 666 /dev/kvm; wait $get; ls -lh ./*.iso; sha256sum -c ./*.sha256; mv ./*.iso myos.iso
           cp /usr/share/OVMF/OVMF_VARS_4M.fd vars.fd; qemu-img create -q -f qcow2 disk.qcow2 40G; mkdir -p results/installer
       - run: |
+          Xvfb :7 -screen 0 1600x1000x24 >/dev/null 2>&1 &
+          export DISPLAY=:7; sleep 2
           cat >pc.sh <<'PC'
           cd="-drive file=myos.iso,if=none,id=cd,media=cdrom,readonly=on -device ide-cd,drive=cd,bootindex=2"; [ "$1" = disc ] || cd=
-          exec qemu-system-x86_64 -machine q35,accel=kvm -cpu host -smp 4 -m 5120 -display none -device virtio-vga,xres=1280,yres=800 \
+          exec qemu-system-x86_64 -machine q35,accel=kvm -cpu host -smp 4 -m 5120 -display sdl,gl=on -device virtio-vga-gl,xres=1280,yres=800 \
             -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd -drive if=pflash,format=raw,file=vars.fd \
             -drive file=disk.qcow2,if=none,id=disk,format=qcow2 -device virtio-blk-pci,drive=disk,bootindex=1 \
             $cd -serial file:serial-$1.log \
@@ -48,7 +50,7 @@ jobs:
               what, _, rest = step.strip().partition(" ")
               print(f"{time.time() - start:5.0f} s  {what} {rest}", flush=True)
               if what == "wait": time.sleep(float(rest))
-              elif what == "shot": do("screendump", filename=os.path.abspath(f"results/installer/{rest}.ppm")); time.sleep(1)
+              elif what == "shot": subprocess.run(f"import -display :7 -window root x.png; convert x.png -bordercolor black -border 1 -trim +repage results/installer/{rest}.ppm", shell=True)
               elif what in ("click", "double"):
                   x, y = map(int, rest.split())
                   do("input-send-event", events=[{"type": "abs", "data": {"axis": "x", "value": x * 32767 // 1280}}, {"type": "abs", "data": {"axis": "y", "value": y * 32767 // 800}}])
