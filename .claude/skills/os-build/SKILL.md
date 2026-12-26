@@ -88,10 +88,10 @@ not finished.
 
 **Yes, in this order:**
 1. NVIDIA versions and the live ISO.
-2. Automatic rollback (greenboot). Everything below that updates by itself depends on it.
-3. Updates by themselves: download quietly, used at the next restart, never a forced restart, can be
+2. (Done, tested in a VM.) Automatic rollback (greenboot). Everything below that updates by itself depends on it.
+3. (Done, tested in a VM.) Updates by themselves: download quietly, used at the next restart, never a forced restart, can be
    switched off. Only after rollback is proven in the tests.
-   Then **drive warnings**: say in plain words when a drive starts to fail or is almost full.
+   Next: **drive warnings**: say in plain words when a drive starts to fail or is almost full.
 4. Basic apps: photo viewer, video player, text editor, calculator, zip files.
 5. Printing and scanning, started only when used.
 6. First-start page. It asks, with two pictures, whether windows open freely or arranged. No default
@@ -177,10 +177,9 @@ anti-cheat) and current Office or Adobe do not run on any Linux. Never promise t
   counter; the check in `greenboot/check/required.d` judges only the first start of a new version;
   `greenboot/green.d` remembers a version that failed. A version that freezes needs the owner to switch
   off and on twice. Never install `greenboot-default-health-checks`: it undoes updates when offline.
-- Automatic updates (`libexec/myos/auto-update`) are written but **not switched on**: enable
-  `myos-auto-update.timer` in the preset and `90-finish.sh` only after the rollback tests pass, together
-  with a test of the whole way: update by itself, broken one undone, not installed again, next good one
-  installed. It compares digests with skopeo, because `bootc upgrade --check` says "No changes" for a
+- Automatic updates (`libexec/myos/auto-update`) are switched on since build 9. The test area
+  `auto-update` proves the whole way in a VM: update by itself, broken one undone, not installed again,
+  switched off means nothing is downloaded, next good one installed. Not tried on a real PC. It compares digests with skopeo, because `bootc upgrade --check` says "No changes" for a
   version that was downloaded and then lost in a power cut.
 - Problem reports (`system_files/usr/libexec/myos/problem-report`): anything new added to it must pass
   through `hide`, and the test plants personal details to prove it. Patterns first, names last.

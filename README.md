@@ -8,7 +8,7 @@ and you can always go back. Built on Fedora, with the niri desktop and support f
 ## What happens on every change
 
 GitHub builds the OS, starts it in a virtual machine, and checks the login screen, desktop, a Windows
-program, an update and going back. It is published only if everything passes. Open the **Actions** tab
+program, updates that install themselves, and going back by itself after a bad one. It is published only if everything passes. Open the **Actions** tab
 to see results and screenshots.
 
 ## What is in here
@@ -40,7 +40,7 @@ to see results and screenshots.
 ## Not done yet
 
 - NVIDIA drivers on real PCs (built, tested only without a card)
-- Going back automatically after a bad update (written, being tested)
+- Updates and going back by themselves on real PCs (tested only in virtual machines)
 - Signed updates, community-app sandbox (Phase 2)
 - Friendly installer, Secure Boot with NVIDIA (Phase 3)
 - A name, a logo and a license
