@@ -29,12 +29,14 @@ wait_for() { # seconds command...
     local end=$((SECONDS + $1)); shift
     until "$@" >/dev/null 2>&1; do ((SECONDS < end)) || return 1; sleep 3; done
 }
-photo() { import -display "$screen" -window root "$out/$1.png" 2>>"$out/log.txt" || true; }
+photo() { # the VM window sits somewhere on a bigger black screen, so cut the black edges off
+    import -display "$screen" -window root "$out/$1.png" 2>>"$out/log.txt" && convert "$out/$1.png" -trim +repage "$out/$1.png" 2>>"$out/log.txt" || true
+}
 save() { local file=$1; shift; "$@" >"$out/$file" 2>&1; }
 
 cp /usr/share/OVMF/OVMF_VARS_4M.fd "$out/vars.fd"
 qemu-img create -q -f qcow2 -F qcow2 -b "$disk" "$out/disk.qcow2"
-Xvfb "$screen" -screen 0 1440x900x24 >/dev/null 2>&1 & xvfb=$!
+Xvfb "$screen" -screen 0 2080x1300x24 >/dev/null 2>&1 & xvfb=$!
 trap 'kill $qemu $xvfb 2>/dev/null; rm -f "$out/vars.fd" "$out/disk.qcow2"' EXIT
 qemu=
 sleep 2
@@ -97,6 +99,9 @@ test_desktop() {
     check "Never restarts by itself for updates" vm '[ "$(systemctl is-enabled bootc-fetch-apply-updates.timer)" = masked ]'
     check "Sound system is running" vm "systemctl --user is-active wireplumber.service"
     save open-ports.txt root "ss -tulpnH"
+    # Anything listening beyond this PC itself. Port 22 is this test's own way in.
+    check "Nothing listens on the network" root 'f=$(ss -tulnH | grep -vE "127\.0\.0\.|\[::1\]|:22 |:68 |:546 "); echo "$f"; [ -z "$f" ]'
+    check "No popup covers the first start" desk "niri msg --json windows | jq -e 'length == 0'"
 
     desk "dms ipc call spotlight toggle"; sleep 4; photo 3-open-an-app; desk "dms ipc call spotlight toggle"
     check "Settings app opens" desk "dms ipc call settings focusOrToggle"; sleep 6; photo 4-settings
@@ -111,6 +116,15 @@ test_desktop() {
     check "Switch back to tiling" desk "myos windows tiling && niri validate"
     check "Status command works" root "myos status"
     save system.txt root "bootc status; myos report"
+    save start-time.txt vm "systemd-analyze; systemd-analyze blame --no-pager | head -25; systemd-analyze --user blame --no-pager | head -10"
+
+    check "Low-memory protection is on" vm "systemctl is-active systemd-oomd && swapon --show --noheadings | grep zram"
+    # An app that eats memory until something stops it. The desktop has to survive that.
+    desk "systemd-run --user --collect --unit=hog python3 -c 'a=[]
+while True: a.append(b\"x\" * 20000000)'" >>"$out/log.txt" 2>&1
+    check "An app that eats all memory gets closed" wait_for 180 vm "! systemctl --user is-active -q hog"
+    check "The desktop survives it" vm "systemctl --user is-active niri.service && systemctl --user is-active dms.service && systemctl --user show -P NRestarts dms.service | grep -x 0"
+    save low-memory.txt root "journalctl -b --no-pager | grep -i -E 'oom|killed process' | tail -20"
 }
 
 test_windows() { # a Windows program, which also tries to steal a planted secret

@@ -76,6 +76,17 @@ one "back to default" button, animation effects (niri shaders).
 - Never edit `user.kdl` or the shell's `dms/*.kdl`. One owner per file.
 - niri keeps running on the last valid config if a file is broken, but still test that.
 
+## Next for stability and comfort, in this order
+
+1. Automatic rollback (greenboot) when the desktop does not come up after an update.
+2. Only then: updates that download by themselves and wait for the next restart. Never restart for the
+   user. Say in one line what changed and offer "go back".
+3. Hourly snapshots of the home folder, so a deleted or broken file can be brought back.
+4. A first-start page: pick a look, tiling or floating, browser, and learn five shortcuts.
+5. A "something is wrong" button that collects `myos report` without personal details.
+- Keep Fedora's own kernel. Tuned kernels gain little and would cost Secure Boot signing and matching
+  NVIDIA drivers on every update.
+
 ## How the repo works
 
 - `packages/fedora.txt`: every package and why. `build/NN-*.sh`: build steps in order.

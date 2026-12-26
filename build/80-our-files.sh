@@ -16,3 +16,6 @@ HOME=/etc/skel niri validate -c /etc/skel/.config/niri/config.kdl
 
 # Name shown at boot. ID stays "fedora" for now: the installer builder looks it up.
 sed -i -e 's/^NAME=.*/NAME="myos"/' -e 's/^PRETTY_NAME=.*/PRETTY_NAME="myos (alpha)"/' /usr/lib/os-release
+
+# Which release of the desktop shell this is ("2.2"), so its own release advert can be skipped.
+rpm -q --qf '%{VERSION}' dms | grep -oE '^[0-9]+\.[0-9]+' >/usr/share/myos/shell-version

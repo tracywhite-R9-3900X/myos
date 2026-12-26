@@ -4,7 +4,11 @@ set -euo pipefail
 
 systemctl set-default graphical.target
 systemctl preset greetd.service bluetooth.service NetworkManager.service \
-    power-profiles-daemon.service sshd.service sshd.socket myos-first-boot.service
+    power-profiles-daemon.service sshd.service sshd.socket \
+    systemd-oomd.service myos-first-boot.service
+for unit in avahi-daemon.service avahi-daemon.socket; do
+    if systemctl cat "$unit" >/dev/null 2>&1; then systemctl preset "$unit"; fi
+done
 systemctl --global preset dms.service pipewire.socket pipewire-pulse.socket wireplumber.service
 
 # The base image restarts the PC by itself to apply updates. Never do that to a desktop user.

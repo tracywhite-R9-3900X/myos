@@ -1,0 +1,6 @@
+#!/usr/bin/bash
+# The desktop shell shows an advert for itself after every new version. Mark it as already seen.
+set -eu
+dir="${XDG_CONFIG_HOME:-$HOME/.config}/dms"
+mkdir -p "$dir"
+touch "$dir/.changelog-$(cat /usr/share/myos/shell-version)"

@@ -70,4 +70,5 @@ python3                       # umu-launcher is written in it
 jq                            # our scripts read system status with it
 nano                          # simple text editor for the terminal
 zram-generator-defaults       # compresses memory so low-RAM PCs cope better
+systemd-oomd-defaults         # closes the app eating all memory before the whole PC freezes
 btrfs-progs                   # tools for the disk format we use

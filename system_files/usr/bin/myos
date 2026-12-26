@@ -62,6 +62,9 @@ cmd_windows() {
     esac
     niri validate -c "$new" >/dev/null 2>&1 || fail "That setting is not valid. Nothing was changed."
     mv -f "$new" "$dir/myos-windows.kdl"
+    # niri only looks for changes twice a second. Tell it now, so the next window already follows.
+    niri msg action load-config-file >/dev/null 2>&1 || true
+    sleep 0.5
     say "Done. New windows will use $1. Windows that are already open stay as they are."
 }
 
