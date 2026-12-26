@@ -89,18 +89,33 @@ not finished.
 2. Automatic rollback (greenboot). Everything below that updates by itself depends on it.
 3. Updates by themselves: download quietly, used at the next restart, never a forced restart, can be
    switched off. Only after rollback is proven in the tests.
+   Then **drive warnings**: say in plain words when a drive starts to fail or is almost full.
 4. Basic apps: photo viewer, video player, text editor, calculator, zip files.
 5. Printing and scanning, started only when used.
 6. First-start page. It asks, with two pictures, whether windows open freely or arranged. No default
    is forced on people.
 7. Easier to see and use: bigger text, contrast, less movement, on-screen keyboard, screen reader
    (Orca; niri supports it, see its wiki page Accessibility.md). Say honestly what does not work yet.
+   Then **bring my files over**: find a Windows drive, copy documents, pictures and browser bookmarks.
+   Read-only on the Windows side, always. Then the **fresh start button**: system and settings like new,
+   personal files stay.
 8. Small updates (split the image into layers). 9. Game mode. 10. One-click gaming setup.
+
+**App store:** warn first. Apps confirmed by their makers install with one click. For the others, say who
+packed it and what it can reach, then let the person decide. Never hide them: Steam is one of them.
+
+**Gear:** mouse, keyboard, controllers, racing wheels and VR should all work. The owner has no wheel and
+no VR headset, so nobody can test those: say so, and do VR last.
+
+**One PC, mostly one person.** Both owner PCs stay as they are for now: only the try-it stick. What
+happens to CachyOS on B is "decide later", so never write steps that install over it.
 
 Written, being tested: speed settings, problem report, automatic rollback, basic apps.
 
 **Offered and not chosen, so do not build unasked:** trimming features to save memory, hourly file
-snapshots, ready-made looks, phone link, choosing a language at first start. The memory target of 450 to
+snapshots, ready-made looks, phone link, choosing a language at first start, backups to a USB drive,
+locking the drive with a password, Windows shortcuts, a help app, a "which app replaces it" search, family and
+guest accounts. The memory target of 450 to
 600 MB is still one of the seven goals: keep measuring and reporting it.
 
 **A try-out by someone who does not know Linux:** "later". Offer again when the first-start page works.
