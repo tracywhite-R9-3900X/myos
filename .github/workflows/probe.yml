@@ -1,0 +1,60 @@
+name: Probe (temporary)
+on:
+  workflow_dispatch:
+    inputs:
+      steps: { required: true, description: "wait N / shot NAME / click X Y / double X Y / type TEXT / key NAME, split by ;" }
+permissions: { contents: read, actions: read }
+jobs:
+  probe:
+    name: Click through the installer
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env: { STEPS: "${{ inputs.steps }}", GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - run: |
+          (gh run download 51886314908 -R "$GITHUB_REPOSITORY" -n installer) & get=$!
+          sudo apt-get update -q >/dev/null; sudo apt-get install -qy --no-install-recommends qemu-system-x86 qemu-utils ovmf imagemagick >/dev/null
+          sudo chmod 666 /dev/kvm; wait $get; ls -lh ./*.iso; sha256sum -c myos.iso.sha256
+          cp /usr/share/OVMF/OVMF_VARS_4M.fd vars.fd; qemu-img create -q -f qcow2 disk.qcow2 40G; mkdir -p results/installer
+      - run: |
+          qemu-system-x86_64 -machine q35,accel=kvm -cpu host -smp 4 -m 5120 -display none -device virtio-vga,xres=1280,yres=800 \
+            -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd -drive if=pflash,format=raw,file=vars.fd \
+            -drive file=disk.qcow2,if=none,id=disk,format=qcow2 -device virtio-blk-pci,drive=disk,bootindex=1 \
+            -drive file=myos.iso,if=none,id=cd,media=cdrom,readonly=on -device ide-cd,drive=cd,bootindex=2 \
+            -device qemu-xhci -device usb-tablet -device usb-kbd -nic user,model=virtio-net-pci -qmp unix:qmp,server,nowait >qemu.log 2>&1 &
+          sleep 3
+          cat >drive.py <<'PY'
+          import json, os, socket, time
+          s = socket.socket(socket.AF_UNIX); s.connect("qmp"); f = s.makefile("rw")
+          def do(cmd, **args):
+              f.write(json.dumps({"execute": cmd, "arguments": args}) + "\n"); f.flush()
+              while True:
+                  r = json.loads(f.readline())
+                  if "return" in r or "error" in r:
+                      if "error" in r: print(cmd, r["error"], flush=True)
+                      return
+          f.readline(); do("qmp_capabilities")
+          names = {" ": "spc", "-": "minus", ".": "dot", "\n": "ret"}
+          def click():
+              for down in (True, False):
+                  do("input-send-event", events=[{"type": "btn", "data": {"down": down, "button": "left"}}]); time.sleep(0.1)
+          start = time.time()
+          for step in os.environ["STEPS"].split(";"):
+              what, _, rest = step.strip().partition(" ")
+              print(f"{time.time() - start:5.0f} s  {what} {rest}", flush=True)
+              if what == "wait": time.sleep(float(rest))
+              elif what == "shot": do("screendump", filename=os.path.abspath(f"results/installer/{rest}.ppm")); time.sleep(1)
+              elif what in ("click", "double"):
+                  x, y = map(int, rest.split())
+                  do("input-send-event", events=[{"type": "abs", "data": {"axis": "x", "value": x * 32767 // 1280}}, {"type": "abs", "data": {"axis": "y", "value": y * 32767 // 800}}])
+                  time.sleep(0.4); click()
+                  if what == "double": click()
+                  time.sleep(1.5)
+              elif what == "key": do("send-key", keys=[{"type": "qcode", "data": k} for k in rest.split("-")]); time.sleep(0.6)
+              elif what == "type":
+                  for c in rest:
+                      keys = (["shift"] if c.isupper() else []) + [names.get(c, c.lower())]
+                      do("send-key", keys=[{"type": "qcode", "data": k} for k in keys]); time.sleep(0.12)
+          PY
+          python3 drive.py; tail -3 qemu.log; qemu-img info disk.qcow2 --force-share | grep "disk size"
+          for p in results/installer/*.ppm; do echo "::group::picture ${p%.ppm}.png"; convert "$p" -quality 60 jpg:- | base64 -w 4000; echo "::endgroup::"; done
