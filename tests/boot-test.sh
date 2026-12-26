@@ -122,6 +122,7 @@ test_desktop() {
     save windows.txt desk "niri msg windows"; photo 6-floating
     check "Switch back to tiling" desk "myos windows tiling && niri validate"
     check "Status command works" root "myos status"
+    check "No update message at the very first login" vm "[ \"\$(cat ~/.local/state/myos/news-seen)\" = \"\$(grep -m1 -oE '^[0-9]+' /usr/share/myos/whats-new)\" ] && ! journalctl --user -u myos-update-notice --no-pager | grep -i fail"
     save system.txt root "bootc status; swapon --show; zramctl; sysctl vm.swappiness vm.page-cluster vm.dirty_ratio vm.max_map_count; head /sys/block/sd*/bdi/{strict_limit,max_bytes}"
     check "Memory settings are active" vm '[ "$(sysctl -n vm.swappiness vm.page-cluster vm.dirty_ratio vm.max_map_count | xargs)" = "150 0 10 2147483642" ] && grep -q "\[zstd\]" /sys/block/zram0/comp_algorithm'
     check "Copying to a USB stick cannot fill the memory" vm 'grep -x 1 /sys/block/sda/bdi/strict_limit && [ "$(cat /sys/block/sda/bdi/max_bytes)" -le 17000000 ]'
@@ -211,6 +212,11 @@ test_update() {
     check "Desktop still works after the update" login_ready
     # The part that undoes broken updates must not undo a good one.
     check "The new version is accepted" wait_for 120 root 'journalctl -b -u greenboot-healthcheck --no-pager | grep "The new version works" && grub2-editenv /boot/grub2/grubenv list | grep -x boot_success=1 && ! grub2-editenv /boot/grub2/grubenv list | grep -E "^(boot_counter|fallback|greenboot_)"'
+    # As if this person had logged in before the update.
+    vm "mkdir -p ~/.local/state/myos; echo 1 > ~/.local/state/myos/news-seen"
+    check "Logs in after the update" log_in
+    check "Says once what the update changed" wait_for 90 vm "grep -x 999 ~/.local/state/myos/news-seen && myos news | grep -F 'what an update message looks like'"
+    sleep 2; photo what-changed
     check "Going back works" root "myos rollback"
     check "Restarts into the old version" reboot_vm
     check "Old version is running" bash -c "[ '$(version)' = first ]"

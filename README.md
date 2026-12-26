@@ -1,4 +1,4 @@
-# myos (working name)
+# Nocturne (working name)
 
 A Linux desktop that is hard to break: every PC runs the same tested version, updates swap in whole,
 and you can always go back. Built on Fedora, with the niri desktop and support for Windows apps.

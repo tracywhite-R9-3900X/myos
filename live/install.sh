@@ -49,15 +49,16 @@ systemctl enable myos-live-space.service
 mkdir -p /boot/efi /usr/lib/image-builder/bootc
 cp -a /usr/lib/efi/*/*/EFI /boot/efi/
 python3 - <<'PY'
-import glob, tomllib
+import glob, platform, tomllib
+name = platform.freedesktop_os_release()["NAME"]
 label = "MYOS-LIVE"
 base = f"/images/pxeboot/vmlinuz root=live:CDLABEL={label} rd.live.image enforcing=0"
 # An installed system reads these settings by itself. An ISO has to be told.
 extra = [arg for f in sorted(glob.glob("/usr/lib/bootc/kargs.d/*.toml")) for arg in tomllib.load(open(f, "rb"))["kargs"]]
-menu = [("Try myos (your drives are not changed)", " ".join([base, "quiet", *extra]))]
+menu = [(f"Try {name} (your drives are not changed)", " ".join([base, "quiet", *extra]))]
 if glob.glob("/usr/share/myos/nvidia-version"):
     off = "module_blacklist=nvidia,nvidia_modeset,nvidia_drm,nvidia_uvm"
-    menu.append(("Try myos with the basic NVIDIA driver (if the first one shows no picture)", f"{base} {off}"))
+    menu.append((f"Try {name} with the basic NVIDIA driver (if the first one shows no picture)", f"{base} {off}"))
 menu.append(("Show start messages (to find problems)", " ".join([base, *extra, "systemd.show_status=1"])))
 with open("/usr/lib/image-builder/bootc/iso.yaml", "w") as out:
     out.write(f'label: "{label}"\ngrub2:\n  timeout: 5\n  entries:\n')

@@ -19,7 +19,7 @@ Anything touching packages, signing, CI or sandboxing also needs `os-security`.
 | GTX 16 / RTX | `ghcr.io/ublue-os/akmods-nvidia-open:<kernel>-44` |
 | GTX 750 to 10xx | `ghcr.io/ublue-os/akmods-nvidia-lts:<kernel>-44`, preferring the 6.18 LTS kernel |
 | Desktop | niri + Dux Modular Shell (`dms`, formerly DankMaterialShell) + greetd with `dms-greeter`. Fallback: waybar, fuzzel, mako, swaylock |
-| Name | `myos` is a placeholder. `ID=fedora` stays in os-release until the installer no longer looks it up |
+| Name | None yet. People see the stand-in from the file `NAME` ("Nocturne"); inside, everything stays `myos` until the real one. `ID=fedora` stays in os-release until the installer no longer looks it up |
 | Windows apps | umu-launcher + Proton in the Steam Linux Runtime, one prefix per app |
 | Old PCs | Legacy BIOS supported, whole-disk install only, no dual-boot |
 | Encryption | Optional |
@@ -103,6 +103,12 @@ not finished.
 
 **App store:** warn first. Apps confirmed by their makers install with one click. For the others, say who
 packed it and what it can reach, then let the person decide. Never hide them: Steam is one of them.
+
+**"What changed" after an update:** yes. One short message, once, from `system_files/usr/share/myos/whats-new`.
+Add a line there with every change people can notice. Nothing to notice means no message.
+
+**Undecided:** a public promise that the OS never sends anything home. Do not promise it, and do not add
+anything that sends data either. Ask again before the public release.
 
 **Gear:** mouse, keyboard, controllers, racing wheels and VR should all work. The owner has no wheel and
 no VR headset, so nobody can test those: say so, and do VR last.

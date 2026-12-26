@@ -7,6 +7,7 @@ usage() {
 myos status              Which version is running, and is an update waiting?
 myos update              Download the newest version now. It is used after a restart.
 myos updates on|off      Should new versions be downloaded by themselves?
+myos news                What did the last updates change?
 myos rollback            Go back to the previous version. Your files are not changed.
 myos windows tiling      Windows are arranged for you.
 myos windows floating    Windows open freely, like on Windows.
@@ -97,6 +98,7 @@ case "${1:-}" in
     status) cmd_status ;;
     update) cmd_update ;;
     updates) cmd_updates "${2:-}" ;;
+    news) awk '/^[0-9]+ / {sub(/^[0-9]+ /, "- "); print; if (++n == 20) exit}' /usr/share/myos/whats-new ;;
     rollback) cmd_rollback ;;
     windows) cmd_windows "${2:-}" ;;
     nvidia) cmd_nvidia ;;

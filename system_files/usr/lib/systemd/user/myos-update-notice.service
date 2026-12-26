@@ -1,8 +1,7 @@
 [Unit]
-Description=Tell the owner when an update was undone
+Description=Tell the owner what an update changed, or that it was undone
 PartOf=graphical-session.target
 After=graphical-session.target dms.service
-ConditionPathExists=/var/lib/myos/bad-version
 
 [Service]
 Type=oneshot

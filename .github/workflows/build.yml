@@ -69,7 +69,7 @@ jobs:
             printf 'FROM localhost/myos:latest\nRUN echo %s > /usr/share/myos/test-version\nRUN %s\n' "$2" "$3" |
               sudo podman build -t "localhost:5000/myos:$1" -
           }
-          next next second true
+          next next second "sed -i '1i 999 Test: this is what an update message looks like.' /usr/share/myos/whats-new"
           next broken broken 'rm /usr/bin/niri'
           # The kernel gives up when its first program stops at once. Like a driver crash at the start.
           next frozen frozen "mkdir -p /usr/lib/bootc/kargs.d && echo 'kargs = [\"rdinit=/bin/false\"]' > /usr/lib/bootc/kargs.d/99-frozen.toml"

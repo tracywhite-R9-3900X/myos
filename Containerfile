@@ -3,6 +3,7 @@ ARG BASE_IMAGE=quay.io/fedora/fedora-bootc:44
 
 # Our own files, kept out of the finished image except where build.sh copies them.
 FROM scratch AS ctx
+COPY NAME /NAME
 COPY build /build
 COPY packages /packages
 COPY system_files /system_files

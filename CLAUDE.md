@@ -1,4 +1,8 @@
-# myos
+# Nocturne (placeholder name)
+
+**The OS has no real name yet.** "Nocturne" is a stand-in the owner asked for. It lives in the file `NAME`
+(and the README title); that is what people see. Commands, folders and the repository stay `myos` until
+the real name is chosen, so they are renamed only once. Check a real name properly before using it.
 
 An atomic desktop OS on Fedora bootc. The owner does not code: read the `os-explain` skill before
 reporting. Use `os-build` before changing anything here, and `os-security` for packages, CI, keys and
