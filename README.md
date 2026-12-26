@@ -35,7 +35,7 @@ to see results and screenshots.
 | Super + Shift + S | Screenshot |
 | Super + L | Lock |
 | Alt + F4 | Close window |
-| Super + / | Show all shortcuts |
+| Super + F1 | Show all shortcuts |
 
 ## Not done yet
 

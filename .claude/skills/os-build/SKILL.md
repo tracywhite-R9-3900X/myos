@@ -132,6 +132,11 @@ the network was off once (cause unknown), and installing the app store by hand r
 Measured in the try-it version: installing Bazaar needs 2.5 GB in the end and more while it installs. A VM with
 4 GB fails at org.gnome.Platform ("Not enough disk space"), 5 and 6 GB work.
 
+**Keyboards:** the owner has an American keyboard (US labels, no key next to the left Shift) with the
+**Portuguese (Portugal)** layout set. When naming keys, give the American label: the `;` key makes ç. niri matches
+the sign a key gives without Shift, so `Mod+Slash` can never work on pt, es, de, it or fr. Put shortcuts that
+matter on letters, arrows or F keys. Open: on French, Super + 1 to 4 does not work, because digits need Shift.
+
 **One PC, mostly one person.** Both owner PCs stay as they are for now: only the try-it stick. What
 happens to CachyOS on B is "decide later", so never write steps that install over it.
 

@@ -72,7 +72,10 @@ binds {
     Mod+L hotkey-overlay-title="Lock the screen" { spawn "dms" "ipc" "call" "lock" "lock"; }
     Mod+X hotkey-overlay-title="Power menu" { spawn "dms" "ipc" "call" "powermenu" "toggle"; }
     Ctrl+Shift+Escape hotkey-overlay-title="Task manager" { spawn "dms" "ipc" "call" "processlist" "focusOrToggle"; }
-    Mod+Slash hotkey-overlay-title="Show all shortcuts" { show-hotkey-overlay; }
+    // Signs such as / and = need Shift on many keyboards (Portuguese, German) and then never match.
+    // So anything important sits on a letter, an arrow or an F key.
+    Mod+F1 hotkey-overlay-title="Show all shortcuts" { show-hotkey-overlay; }
+    Mod+Slash { show-hotkey-overlay; }
 
     // Screenshots
     Print hotkey-overlay-title="Screenshot" { screenshot; }
@@ -91,6 +94,7 @@ binds {
     Mod+R hotkey-overlay-title="Change width" { switch-preset-column-width; }
     Mod+Minus { set-column-width "-10%"; }
     Mod+Equal { set-column-width "+10%"; }
+    Mod+Plus { set-column-width "+10%"; }
 
     // Move between windows, and move windows
     Mod+Left hotkey-overlay-title="Window to the left" { focus-column-left; }
