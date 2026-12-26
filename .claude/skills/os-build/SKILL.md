@@ -30,6 +30,10 @@ Anything touching packages, signing, CI or sandboxing also needs `os-security`.
   integrated graphics. First real install.
 - **B:** Ryzen 9 3900X + GTX 1080 Ti. Legacy driver, Secure Boot, dual-boot. Do not install here
   until rollback is proven on A.
+- **They run Linux today, not Windows:** A runs Arch, B runs CachyOS. Both are in use. So: VM trials use
+  QEMU/KVM (never tell them to install VMware), backups mean Linux home folders, and existing
+  dotfiles must not be copied into the new home blindly. QEMU's 3D acceleration on an NVIDIA host is
+  untested here; have a fallback before asking them to try. Commands must also work in `fish`.
 - Both use a UGREEN AX900 USB stick (Wi-Fi 6 + Bluetooth 5.4). Very likely an AICSemi AIC8800D80,
   not confirmed on the owner's unit: check `myos report`. As of Dec 2026 it has no driver in the
   kernel and no Fedora package. It needs an outside driver built into the image, its matching
