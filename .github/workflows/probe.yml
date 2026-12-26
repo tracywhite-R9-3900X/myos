@@ -1,0 +1,31 @@
+name: Probe (temporary)
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  flatpak:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - run: |
+          cat > try.sh <<'SH'
+          dnf5 -yq install flatpak >/dev/null 2>&1
+          mkdir -p /etc/flatpak/remotes.d /usr/share/flatpak/preinstall.d
+          curl -fsSL -o /etc/flatpak/remotes.d/flathub.flatpakrepo https://dl.flathub.org/repo/flathub.flatpakrepo
+          cut -c1-150 /etc/flatpak/remotes.d/flathub.flatpakrepo
+          cp /src/system_files/usr/share/flatpak/preinstall.d/* /usr/share/flatpak/preinstall.d/
+          rpm -q flatpak dbus-daemon dbus-broker; command -v dbus-run-session
+          echo "=== 1. as our service does"
+          env -i PATH=/usr/bin timeout 60 flatpak preinstall -vv -y --noninteractive 2>&1 | cut -c1-220 | tail -45
+          echo "=== settings it stored"; cat /var/lib/flatpak/repo/config | grep -v -i gpg
+          echo "=== 2. each app on its own"
+          for app in org.mozilla.firefox io.github.kolunmi.Bazaar; do
+            echo "--- $app"; env -i PATH=/usr/bin timeout 100 flatpak install --system -y --noninteractive flathub $app 2>&1 | tail -4
+          done
+          echo "=== 3. with a private session"
+          env -i PATH=/usr/bin timeout 100 dbus-run-session -- flatpak preinstall -y --noninteractive 2>&1 | tail -8
+          flatpak list
+          SH
+          podman run --rm --privileged -v "$PWD:/src:ro" quay.io/fedora/fedora-bootc:44 bash /src/try.sh
