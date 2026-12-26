@@ -1,0 +1,3 @@
+# Keep the basic driver (nouveau) from grabbing the card first. It can still be loaded on purpose,
+# which myos-nvidia-fallback does when NVIDIA's driver does not work.
+kargs = ["rd.driver.blacklist=nouveau", "modprobe.blacklist=nouveau", "nvidia-drm.modeset=1"]

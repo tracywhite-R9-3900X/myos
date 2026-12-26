@@ -1,0 +1,2 @@
+enable myos-nvidia-fallback.service
+enable myos-nvidia-apps.service

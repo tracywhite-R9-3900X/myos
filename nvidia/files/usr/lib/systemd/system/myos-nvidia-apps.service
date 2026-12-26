@@ -1,0 +1,15 @@
+[Unit]
+Description=Give app store apps the matching NVIDIA driver
+Wants=network-online.target
+After=network-online.target myos-first-boot.service
+ConditionPathExists=/sys/module/nvidia/version
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/myos/nvidia-apps
+Restart=on-failure
+RestartSec=60
+
+[Install]
+WantedBy=multi-user.target

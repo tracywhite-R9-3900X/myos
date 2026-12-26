@@ -3,7 +3,7 @@ name: Build and test
 on:
   push:
     branches: [main]
-    paths-ignore: ["**.md", "docs/**", ".claude/**"]
+    paths-ignore: ["**.md", "docs/**", ".claude/**", "nvidia/**", "Containerfile.nvidia", ".github/workflows/nvidia.yml"]
   pull_request:
   workflow_dispatch:
 
@@ -25,7 +25,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
-      - run: shellcheck -S warning build/*.sh tests/*.sh system_files/usr/bin/* system_files/usr/libexec/myos/*
+      - run: shellcheck -S warning build/*.sh tests/*.sh nvidia/*.sh system_files/usr/bin/* system_files/usr/libexec/myos/* nvidia/files/usr/libexec/myos/*
 
   image:
     name: Build the OS and test it in a virtual machine
@@ -59,26 +59,9 @@ jobs:
 
       - name: Turn the image into a test disk
         run: |
-          mkdir -p results out
+          mkdir -p results
           x86_64-w64-mingw32-gcc -O2 -mwindows -o results/canary.exe tests/canary.c
-          ssh-keygen -q -t ed25519 -N '' -f key
-          cat > test-disk.toml <<TOML
-          [[customizations.user]]
-          name = "tester"
-          password = "tester"
-          key = "$(cat key.pub)"
-          groups = ["wheel"]
-          [customizations.kernel]
-          append = "systemd.wants=sshd.service console=tty0 console=ttyS0"
-          [[customizations.filesystem]]
-          mountpoint = "/"
-          minsize = "25 GiB"
-          TOML
-          sudo podman run --rm --privileged --security-opt label=type:unconfined_t \
-            -v ./test-disk.toml:/config.toml:ro -v ./out:/output \
-            -v /var/lib/containers/storage:/var/lib/containers/storage \
-            "$BUILDER" --type qcow2 --rootfs btrfs localhost/myos:latest
-          sudo chown -R "$USER" out
+          tests/make-disk.sh localhost/myos:latest "$BUILDER"
 
       - name: Prepare a fake "next version" to update to
         run: |

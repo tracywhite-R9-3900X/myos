@@ -1,0 +1,17 @@
+# The OS with NVIDIA's own driver added. Built on top of the finished, tested image.
+# DRIVERS comes from Universal Blue and must match the kernel exactly: see nvidia/get-drivers.sh.
+ARG BASE=localhost/myos:latest
+ARG DRIVERS
+
+FROM ${DRIVERS} AS drivers
+
+FROM scratch AS ctx
+COPY nvidia /nvidia
+
+FROM ${BASE}
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=bind,from=drivers,source=/rpms,target=/drivers \
+    --mount=type=tmpfs,target=/tmp \
+    /ctx/nvidia/install.sh
+
+RUN bootc container lint

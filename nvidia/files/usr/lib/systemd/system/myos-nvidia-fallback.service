@@ -1,0 +1,12 @@
+[Unit]
+Description=Use the basic graphics driver if NVIDIA's did not start
+After=systemd-modules-load.service systemd-udev-trigger.service
+Before=greetd.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/myos/nvidia-fallback
+
+[Install]
+WantedBy=graphical.target

@@ -1,0 +1,18 @@
+#!/usr/bin/bash
+# If NVIDIA's driver cannot start (Secure Boot key not accepted yet, or a card it does not support),
+# use the basic one. Slow graphics beat a black screen.
+set -u
+devices=${1:-/sys/bus/pci/devices}
+
+for card in "$devices"/*; do
+    [[ "$(cat "$card/vendor" 2>/dev/null)" == 0x10de ]] || continue
+    [[ "$(cat "$card/class" 2>/dev/null)" == 0x03* ]] || continue
+    [[ ! -e "$card/driver" ]] || continue
+    if modprobe nvidia-drm 2>/dev/null; then
+        [[ ! -e "$card/driver" ]] || continue
+        modprobe -r nvidia-drm nvidia-modeset nvidia-uvm nvidia 2>/dev/null
+    fi
+    echo "NVIDIA's driver did not start for ${card##*/}. Using the basic driver."
+    modprobe nouveau
+done
+exit 0

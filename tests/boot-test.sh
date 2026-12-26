@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Boots the finished OS in a virtual machine and checks one area of it, like a user would.
 # Usage: boot-test.sh AREA DISK.qcow2 SSH_KEY NEXT_VERSION_IMAGE
-# Areas: old-pc desktop windows apps update. Each gets a fresh copy of the disk.
+# Areas: old-pc desktop windows apps update, and nvidia (for the NVIDIA version only). Each gets a fresh copy of the disk.
 # Needs: KVM, qemu, xvfb, imagemagick. Writes report.md, logs and pictures to ./results/AREA.
 set -uo pipefail
 
 area=$1 disk=$(realpath "$2") key=$3 next_image=$4
-declare -A numbers=([old-pc]=1 [desktop]=2 [windows]=3 [apps]=4 [update]=5)
+declare -A numbers=([old-pc]=1 [desktop]=2 [windows]=3 [apps]=4 [update]=5 [nvidia]=6)
 number=${numbers[$area]:?unknown area}
 port=$((2220 + number)) screen=:$((90 + number))
 out=results/$area; mkdir -p "$out"
@@ -180,6 +180,18 @@ test_update() {
     check "Old version is running" bash -c "[ '$(version)' = first ]"
     check "Personal files are still there" vm "grep -q keep-me ~/Documents/my-file.txt"
     save system.txt root "bootc status"
+}
+
+test_nvidia() { # no NVIDIA card in here, so this proves everything except the picture on a real one
+    start_modern_vm
+    check "The driver fits this kernel" root 'modinfo -F vermagic nvidia-drm | grep -F "$(uname -r) "'
+    # Without a card the driver must load, look for one, and stop with exactly this message.
+    root "modprobe nvidia" >>"$out/log.txt" 2>&1
+    check "The driver loads and looks for a card" wait_for 20 root 'dmesg | grep -i "NVRM: No NVIDIA.*found"'
+    check "The basic driver does not get in the way" root 'grep -q modprobe.blacklist=nouveau /proc/cmdline && ! grep -q "^nouveau " /proc/modules'
+    check "The safety fallback is switched on" root 'systemctl is-active myos-nvidia-fallback.service'
+    check "The basic driver can still be loaded when needed" root 'modprobe nouveau && grep "^nouveau " /proc/modules'
+    save nvidia.txt root 'cat /usr/share/myos/nvidia-version /proc/cmdline; dmesg | grep -i -E "nvrm|nvidia|nouveau"; systemctl list-unit-files "*nvidia*" --no-pager; cat /usr/lib/modprobe.d/*nvidia*; df -h /boot; ls -la /boot/ostree/*; flatpak list'
 }
 
 "test_${area//-/_}"
