@@ -1,0 +1,20 @@
+name: Probe 2 (temporary)
+on: workflow_dispatch
+permissions: { contents: read }
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - run: |
+          cat >go.sh <<'GO'
+          i() { echo "=== $*"; dnf5 -y install --setopt=install_weak_deps=False --assumeno "$@" 2>&1 | grep -E "After this|No match|nothing|Problem| (hp|py|br|spl|gut|foo|cups-pk|system-c|sane|lib(sane|cups))[a-z0-9A-Z+._-]* +(x86_64|noarch|i686)" | cut -c1-110; }
+          dnf5 -q makecache 2>&1 | tail -1
+          base="cups cups-filters ipp-usb sane-airscan simple-scan cups-pk-helper"
+          i $base; i $base printer-driver-brlaser; i $base splix; i $base gutenprint-cups; i $base hplip; i $base hplip libsane-hpaio; i $base sane-backends-drivers-scanners
+          dnf5 -y install --setopt=install_weak_deps=False $base cups-printerapp >/dev/null 2>&1; rpm -q $base cups-printerapp
+          for f in /usr/lib/systemd/system/cups.{socket,service,path} /usr/lib/systemd/system/avahi-daemon.{service,socket} /usr/lib/systemd/system/ipp-usb.service /usr/lib/udev/rules.d/*ipp-usb* /usr/share/dbus-1/system-services/*vahi* /etc/ipp-usb/ipp-usb.conf; do echo "##### $f"; grep -vE "^ *#|^$" $f; done
+          echo "##### cupsd"; grep -vE "^ *#|^$" /etc/cups/cupsd.conf | head -20; grep -vE "^ *#|^$" /etc/cups/cups-files.conf; cat /usr/lib/systemd/system-preset/*.preset | grep -E "cups|avahi|ipp-usb"; ls /usr/share/polkit-1/actions | grep -i cups; grep -h -A4 "action id" /usr/share/polkit-1/actions/*cups* | grep -E "action id" ; grep -h -E "allow_active|action id" /usr/share/polkit-1/actions/*cups*
+          rpm -ql cups cups-filters | grep -E "/(autostart|applications|tmpfiles.d|sysusers.d)/"; rpm -q --scripts cups | head -40; ls -la /var/spool/cups /var/cache/cups /etc/cups
+          GO
+          sudo podman run --rm -v $PWD/go.sh:/go.sh:ro ghcr.io/tracywhite-r9-3900x/myos:latest bash /go.sh
