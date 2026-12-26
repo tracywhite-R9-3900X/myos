@@ -5,6 +5,8 @@ After=graphical-session.target
 
 [Service]
 ExecStart=/usr/bin/orca
+# Tell only Orca to stop. If its voice stops at the same moment, Orca waits for an answer forever.
+KillMode=mixed
 Restart=on-failure
 
 [Install]

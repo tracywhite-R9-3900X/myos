@@ -42,6 +42,9 @@ for unit in sshd.service sshd.socket; do
     if [[ "$state" == enabled* ]]; then echo "$unit is $state, but must be off" >&2; exit 1; fi
 done
 
+# The keyboard we make ourselves must find every library it needs in this image.
+if ldd /usr/bin/wvkbd-deskintl | grep "not found"; then exit 1; fi
+
 # Fail now if the kernel is ambiguous: a bootable image must have exactly one.
 kernels=(/usr/lib/modules/*/vmlinuz)
 ((${#kernels[@]} == 1)) || { echo "Expected 1 kernel, found ${#kernels[@]}" >&2; exit 1; }

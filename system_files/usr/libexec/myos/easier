@@ -10,7 +10,7 @@ set -uo pipefail
 desktop() { # setting, value
     [[ "$(dms ipc call settings set "$1" "$2" 2>&1)" == *SETTINGS_SET_SUCCESS* ]]
 }
-keyboard() { busctl --user "$1" sm.puri.OSK0 /sm/puri/OSK0 sm.puri.OSK0 "${@:2}" 2>/dev/null; }
+keyboard_shown() { niri msg --json layers 2>/dev/null | jq -e 'any(.namespace == "wvkbd")' >/dev/null; }
 unit() { echo "myos-screen-$1.service"; }
 is_on() { systemctl --user is-enabled --quiet "$(unit "$1")" 2>/dev/null; }
 bool() { if "$@"; then echo true; else echo false; fi; }
@@ -37,15 +37,20 @@ case "${1:-} ${2:-}" in
     "set keyboard" | "set reader")
         case "${3:-}" in
             on)
-                systemctl --user enable --now "$(unit "$2")" || exit 1
-                # Show it right away, so it is clear that it works. Later it opens at a text field.
-                [[ "$2" == reader ]] || keyboard call SetVisible b true >/dev/null ;;
+                # Show the keyboard right away, so it is clear that it works. Later it opens at a text field.
+                if [[ "$2" == keyboard ]]; then
+                    if systemctl --user is-active --quiet "$(unit keyboard)"; then
+                        exec systemctl --user kill -s USR2 "$(unit keyboard)"
+                    fi
+                    touch "$XDG_RUNTIME_DIR/myos-show-keyboard"
+                fi
+                systemctl --user enable --now "$(unit "$2")" ;;
             off) systemctl --user disable --now "$(unit "$2")" ;;
             *) exit 2 ;;
         esac ;;
     "toggle keyboard" | "toggle reader")
         # Switched on but not on the screen: then the shortcut means "come here", not "go away".
-        if [[ "$2" == reader ]] || [[ "$(keyboard get-property Visible)" == "b true" ]]; then on=is_on; else on=false; fi
+        if [[ "$2" == reader ]] || keyboard_shown; then on=is_on; else on=false; fi
         if "$on" "$2"; then exec "$0" set "$2" off; else exec "$0" set "$2" on; fi ;;
     *) exit 2 ;;
 esac

@@ -37,14 +37,14 @@ save() { local file=$1; shift; "$@" >"$out/$file" 2>&1; }
 cp /usr/share/OVMF/OVMF_VARS_4M.fd "$out/vars.fd"
 qemu-img create -q -f qcow2 -F qcow2 -b "$disk" "$out/disk.qcow2"
 Xvfb "$screen" -screen 0 2080x1300x24 >/dev/null 2>&1 & xvfb=$!
-trap 'kill $qemu $xvfb 2>/dev/null; rm -f "$out/vars.fd" "$out/disk.qcow2" "$out/stick.img" "$out/second.img"' EXIT
+trap 'kill $qemu $xvfb 2>/dev/null; rm -f "$out/sound.wav" "$out/vars.fd" "$out/disk.qcow2" "$out/stick.img" "$out/second.img"' EXIT
 qemu=
 sleep 2
 start_vm() { # extra qemu options...
     DISPLAY=$screen qemu-system-x86_64 -machine q35,accel=kvm -smp 2 -m 4096 "$@" \
         -drive file="$out/disk.qcow2",if=virtio,format=qcow2 \
         -device "${graphics:-virtio-vga-gl}",xres=1280,yres=800 -display sdl,gl=on \
-        -device intel-hda -device hda-duplex -usb -device usb-tablet \
+        -audiodev "${sound:-none},id=sound" -device intel-hda -device hda-duplex,audiodev=sound -usb -device usb-tablet \
         -nic user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:"$port"-:22 \
         -monitor unix:"$out/monitor",server=on,wait=off -qmp unix:"$out/qmp",server=on,wait=off \
         -serial file:"$out/serial.log" >"$out/qemu.log" 2>&1 & qemu=$!
@@ -90,14 +90,24 @@ log_in() { # skip the password from here on, and the welcome window too, unless 
 window_open() { desk "niri msg --json windows | jq -e 'any(.app_id // \"\" | test(\"$1\"; \"i\"))'"; }
 
 test_easier() { # the page "Easier to see and use", with only the keyboard
+    sound=wav,path=$out/sound.wav # writes down what a person would hear
     start_modern_vm
     login_ready; no_background_downloads
+    root "localectl set-x11-keymap pt"
     check "Desktop starts for the easy-to-use test" log_in
     sleep 15
     easier() { [[ "$(desk "/usr/libexec/myos/easier info" | jq -c "$1")" == true ]]; }
-    layer() { desk "niri msg --json layers | jq -e 'any(.namespace | test(\"$1\"; \"i\"))'"; }
+    layer() { desk "niri msg --json layers | jq -e 'any(.namespace == \"$1\")'"; }
+    no_layer() { desk "niri msg --json layers | jq -e 'any(.namespace == \"$1\") | not'"; }
+    sound_now() { stat -c %s "$out/sound.wav"; }
+    loudest() { # since that moment, from 0 (silence) to 32768
+        python3 -c 'import array, sys
+f = open(sys.argv[1], "rb"); f.seek(44 + max(0, int(sys.argv[2]) - 44) // 4 * 4); d = f.read()
+print(max(map(abs, array.array("h", d[:len(d) // 2 * 2])), default=0))' "$out/sound.wav" "$1"
+    }
+    heard() { (($(loudest "$1") > 300)); }
     check "Nothing of it is on by itself" easier '.text == 1 and ([.contrast, .calm, .keyboard, .reader] | any | not)'
-    check "No keyboard on the screen, no reading aloud by itself" vm '! pgrep -a "phosh-osk|orca|speech-disp"'
+    check "No keyboard on the screen, no reading aloud by itself" vm '! pgrep -a "wvkbd|orca|speech-disp"'
     desk "niri msg action spawn -- gtk-launch org.myos.easier"
     check "Its page opens" wait_for 20 window_open "org.myos.welcome"
     sleep 4; photo page; keys down tab tab ret
@@ -107,21 +117,36 @@ test_easier() { # the page "Easier to see and use", with only the keyboard
     keys tab spc
     check "Less movement: for the desktop and for apps" wait_for 15 desk "dms ipc call settings get reduceMotion | grep -x true && gsettings get org.gnome.desktop.interface enable-animations | grep -x false"
     keys tab spc
-    check "A keyboard appears on the screen" wait_for 20 layer osk
+    check "A keyboard appears on the screen" wait_for 20 layer wvkbd
     sleep 3; photo keyboard
-    keys tab spc
+    mark=$(sound_now); keys tab spc
     check "Reading aloud starts" wait_for 40 vm 'systemctl --user is-active myos-screen-reader.service && pgrep -a orca && pgrep -a sd_espeak'
-    sleep 10; save easier.txt vm "/usr/libexec/myos/easier info; systemctl --user status 'myos-screen-*' --no-pager; journalctl --user -b --no-pager | grep -i -E 'orca|speech|osk|stevia|easier|welcome' | tail -40; wpctl status; cat ~/.config/niri/dms/animations.kdl"
+    check "A voice can be heard" wait_for 30 heard "$mark"
+    sleep 8; mark=$(sound_now); keys shift-tab; sleep 5; echo "our page: $(loudest "$mark")" >"$out/voice.txt"
+    desk "niri msg action close-window; niri msg action spawn -- thunar"; sleep 10; photo bigger-files
+    mark=$(sound_now); keys right down
+    check "It reads the file manager" wait_for 10 heard "$mark"
+    echo "files: $(loudest "$mark")" >>"$out/voice.txt"; sleep 4
+    keys meta_l-spc; sleep 4; mark=$(sound_now); keys f i; sleep 5; echo "app menu: $(loudest "$mark")" >>"$out/voice.txt"; photo bigger-menu; keys esc
+    save easier.txt vm "/usr/libexec/myos/easier info; systemctl --user status 'myos-screen-*' --no-pager; journalctl --user -b --no-pager | grep -i -E 'orca|speech|wvkbd|easier|welcome' | tail -40; cat ~/.config/niri/dms/animations.kdl"
     check "Reading aloud keeps running" vm "systemctl --user show -P NRestarts myos-screen-reader.service myos-screen-keyboard.service | grep . | sort -u | grep -x 0"
-    keys meta_l-ctrl-ret esc; sleep 2 # reading aloud off, so the rest is the same as without it
-    desk "niri msg action close-window; niri msg action spawn -- foot -m sh -c 'stty -icanon; cat >~/typed'"; sleep 4
-    click 640 200; sleep 3; photo keyboard-text
-    for x in 250 450 640 830 1000; do click "$x" 600; click "$x" 650; done; sleep 1; photo keyboard-typed
+    keys meta_l-ctrl-ret
+    check "The shortcut stops the voice, and quickly" wait_for 8 vm '! pgrep -a "orca|speech-disp|sd_espeak"'
+
+    desk "niri msg action close-window"; sleep 2
+    check "The keyboard goes away when there is nothing to type in" wait_for 10 no_layer wvkbd
+    desk "niri msg action spawn -- foot sh -c 'stty -icanon; cat >~/typed'"
+    check "It comes by itself at a place to type" wait_for 15 layer wvkbd
+    sleep 2; photo keyboard-text
+    click 219 675; click 394 675; click 442 725; sleep 1 # a d c
+    keys semicolon; sleep 1; photo keyboard-typed # on the real keyboard, set to Portuguese
     save typed.txt vm "od -c ~/typed"
-    check "Clicking its keys types letters" vm "grep -a '[a-z]' ~/typed"
-    desk "niri msg action close-window; niri msg action spawn -- thunar"; sleep 6; photo bigger-files
-    desk "busctl --user call sm.puri.OSK0 /sm/puri/OSK0 sm.puri.OSK0 SetVisible b true"; sleep 2; keys meta_l-ctrl-o
-    check "The shortcut puts the keyboard away" wait_for 15 vm '! pgrep -a phosh-osk'
+    check "Clicking its keys types, and the real keyboard stays Portuguese" vm '[ "$(cat ~/typed)" = adcç ]'
+    keys meta_l-ctrl-o
+    check "The shortcut puts the keyboard away" wait_for 15 vm '! pgrep -a wvkbd'
+    keys meta_l-ctrl-o
+    check "And brings it back" wait_for 15 layer wvkbd
+    keys meta_l-ctrl-o; sleep 3
     desk "for x in contrast calm reader; do /usr/libexec/myos/easier set \$x off; done; /usr/libexec/myos/easier set text 1" >>"$out/log.txt" 2>&1
     check "All of it can be switched off again" easier '.text == 1 and ([.contrast, .calm, .keyboard, .reader] | any | not)'
     desk "dms ipc call lock lock"; sleep 5; keys shift; sleep 2; photo locked # has a keyboard of its own

@@ -109,7 +109,8 @@ not finished.
    (Orca; niri supports it, see its wiki page Accessibility.md). Say honestly what does not work yet.
    Written, first tested in build 17: one page of the welcome window, also in the menu. `libexec/myos/easier` sets the
    desktop and apps together. Text size instead of screen scale, because scaling makes games blurry. The keyboard
-   (stevia; Fedora has no wvkbd or squeekboard, and cosmic-osk needs something niri lacks) and Orca are user services that are off until asked. Not known: how much of the desktop Orca can read.
+   is wvkbd, made from source in `build/screen-keyboard.sh` (Fedora 44: stevia only draws on Phosh, cosmic-osk needs
+   COSMIC, no wvkbd or squeekboard). We own its updates: look for a new release now and then. It and Orca are user services that are off until asked. Not known: how much of the desktop Orca can read.
    Then **bring my files over**: find a Windows drive, copy documents, pictures and browser bookmarks.
    Read-only on the Windows side, always. Then the **fresh start button**: system and settings like new,
    personal files stay.

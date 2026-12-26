@@ -8,7 +8,13 @@ COPY build /build
 COPY packages /packages
 COPY system_files /system_files
 
+# The one program we make from source ourselves.
+FROM ${BASE_IMAGE} AS screen-keyboard
+COPY build/screen-keyboard.sh /
+RUN /screen-keyboard.sh
+
 FROM ${BASE_IMAGE}
+COPY --from=screen-keyboard /out/ /
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=tmpfs,target=/tmp \
     /ctx/build/build.sh
