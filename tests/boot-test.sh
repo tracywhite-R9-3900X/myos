@@ -128,7 +128,7 @@ test_desktop() {
     check "Copying to a USB stick cannot fill the memory" vm 'grep -x 1 /sys/block/sda/bdi/strict_limit && [ "$(cat /sys/block/sda/bdi/max_bytes)" -le 17000000 ]'
     # A shorter wait at shutdown must not cut off the service that finishes an update.
     check "Shutdown is quick, but updates get their time" vm '[ "$(systemctl show -P DefaultTimeoutStopUSec) $(systemctl show -P TimeoutStopUSec ostree-finalize-staged.service)" = "10s 5min" ]'
-    # The default name "fedora" is not personal, so give this PC a name that is.
+    # The default name is not personal, so give this PC a name that is.
     root "hostnamectl set-hostname marias-laptop"
     check "Problem report is saved" vm "myos report && test -s ~/Documents/myos-problem-report.txt"
     save problem-report.txt vm "cat ~/Documents/myos-problem-report.txt"

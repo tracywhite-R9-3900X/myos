@@ -18,6 +18,11 @@ HOME=/etc/skel niri validate -c /etc/skel/.config/niri/config.kdl
 name=$(</ctx/NAME)
 [[ "$name" =~ ^[A-Za-z][A-Za-z\ ]*$ ]] || { echo "NAME must be plain letters." >&2; exit 1; }
 sed -i -e "s/^NAME=.*/NAME=\"$name\"/" -e "s/^PRETTY_NAME=.*/PRETTY_NAME=\"$name (alpha)\"/" /usr/lib/os-release
+# The name of a new PC. It shows in the terminal and on the network, and was "fedora".
+pc_name=$(tr 'A-Z ' 'a-z-' <<<"$name")
+sed -i '/^DEFAULT_HOSTNAME=/d' /usr/lib/os-release
+echo "DEFAULT_HOSTNAME=\"$pc_name\"" >>/usr/lib/os-release
+cat /usr/lib/os-release
 
 # The "what changed" list must be readable, or people would silently stop getting it.
 grep -qE '^[0-9]+ .' /usr/share/myos/whats-new

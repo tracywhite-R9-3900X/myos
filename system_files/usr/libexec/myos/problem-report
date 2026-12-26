@@ -57,9 +57,9 @@ private_names() {
 
 hide() {
     PRIVATE=$(private_names 2>/dev/null) python3 -c '
-import os, re, sys
+import os, platform, re, sys
 text = sys.stdin.read()
-common = {"localhost", "fedora", "live", "root"}
+common = {"localhost", "fedora", "live", "root", platform.freedesktop_os_release().get("DEFAULT_HOSTNAME", "")}
 names = {name.replace("\\:", ":").strip() for name in os.environ["PRIVATE"].splitlines()}
 hexa = "[0-9a-fA-F]"
 for what, pattern in [

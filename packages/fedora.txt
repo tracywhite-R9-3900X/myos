@@ -58,6 +58,7 @@ mesa-dri-drivers              # OpenGL
 mesa-vulkan-drivers           # Vulkan
 mesa-libGL
 mesa-libEGL
+libglvnd-gles                 # drawing library that newer apps (GTK 4) stop without. Nothing asks for it by itself
 vulkan-loader
 mesa-dri-drivers.i686
 mesa-vulkan-drivers.i686
