@@ -75,6 +75,9 @@ echo "$driver" >/usr/share/myos/nvidia-version
 conf=/usr/lib/dracut/dracut.conf.d/99-nvidia.conf
 grep -q omit_drivers "$conf" || fail "$conf changed: check how the driver gets loaded at start."
 sed -i 's/omit_drivers/force_drivers/' "$conf"
+# The basic driver is blocked at start here, so do not pack it and its big firmware files. The
+# fallback loads it from the disk later.
+echo 'omit_drivers+=" nouveau nova_core nova_drm "' >/usr/lib/dracut/dracut.conf.d/98-myos-no-basic-driver.conf
 DRACUT_NO_XATTR=1 dracut --no-hostonly --kver "$kernel" --reproducible --add ostree --force \
     "/usr/lib/modules/$kernel/initramfs.img"
 chmod 0600 "/usr/lib/modules/$kernel/initramfs.img"
@@ -82,7 +85,15 @@ lsinitrd "/usr/lib/modules/$kernel/initramfs.img" >/tmp/start-files
 for needed in 'nvidia\.ko' 'nvidia-drm\.ko' ostree-prepare-root 'btrfs'; do
     grep -q "$needed" /tmp/start-files || fail "$needed is missing from the start files."
 done
-du -h "/usr/lib/modules/$kernel/initramfs.img"
+if grep -qE '/(nouveau|nova_core)\.ko' /tmp/start-files; then fail "The basic driver is still in the start files."; fi
+echo "::group::Biggest start files"
+grep -h . /usr/lib/dracut/dracut.conf.d/*compress* 2>/dev/null || true
+lsinitrd --size "/usr/lib/modules/$kernel/initramfs.img" | awk '$5 > 2000000 {printf "%d MB %s\n", $5 / 1000000, $NF}' | sort -rn | awk '!seen[$0]++' | head -40 || true
+echo "::endgroup::"
+# During an update three versions share the start partition (1 GB).
+size=$(($(stat -c %s "/usr/lib/modules/$kernel/initramfs.img" "/usr/lib/modules/$kernel/vmlinuz" | paste -sd+) ))
+echo "Start files: $((size / 1000000)) MB per version."
+((size * 3 < 900000000)) || fail "Three versions would not fit on the start partition."
 
 systemctl preset myos-nvidia-fallback.service myos-nvidia-apps.service nvidia-persistenced.service
 
