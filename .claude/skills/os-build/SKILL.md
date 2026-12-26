@@ -124,6 +124,11 @@ anti-cheat) and current Office or Adobe do not run on any Linux. Never promise t
   counter; the check in `greenboot/check/required.d` judges only the first start of a new version;
   `greenboot/green.d` remembers a version that failed. A version that freezes needs the owner to switch
   off and on twice. Never install `greenboot-default-health-checks`: it undoes updates when offline.
+- Automatic updates (`libexec/myos/auto-update`) are written but **not switched on**: enable
+  `myos-auto-update.timer` in the preset and `90-finish.sh` only after the rollback tests pass, together
+  with a test of the whole way: update by itself, broken one undone, not installed again, next good one
+  installed. It compares digests with skopeo, because `bootc upgrade --check` says "No changes" for a
+  version that was downloaded and then lost in a power cut.
 - Problem reports (`system_files/usr/libexec/myos/problem-report`): anything new added to it must pass
   through `hide`, and the test plants personal details to prove it. Patterns first, names last.
 - Speed settings live in `sysctl.d/60-myos.conf`, `udev/rules.d/61-myos-slow-disks.rules`,

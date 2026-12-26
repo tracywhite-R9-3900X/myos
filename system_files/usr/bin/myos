@@ -5,7 +5,8 @@ set -euo pipefail
 usage() {
     cat <<'TXT'
 myos status              Which version is running, and is an update waiting?
-myos update              Download the newest version. It is used after a restart.
+myos update              Download the newest version now. It is used after a restart.
+myos updates on|off      Should new versions be downloaded by themselves?
 myos rollback            Go back to the previous version. Your files are not changed.
 myos windows tiling      Windows are arranged for you.
 myos windows floating    Windows open freely, like on Windows.
@@ -33,6 +34,7 @@ cmd_status() {
          else "There is no earlier version to go back to yet." end),
         (if .status.rollbackQueued then "The earlier version will start after a restart." else empty end)
     ' <<<"$json"
+    if [[ "$(cat /var/lib/myos/updates 2>/dev/null)" == off ]]; then say "Automatic updates are off."; fi
     if [[ -s /var/lib/myos/bad-version ]]; then
         say "The last update did not work on this PC, so it was undone. Your files are fine."
     fi
@@ -42,6 +44,19 @@ cmd_update() {
     say "Looking for a new version. Your PC stays usable while it downloads."
     as_admin bootc upgrade || fail "The update did not work. Nothing was changed. Check your internet and try again."
     cmd_status
+}
+
+cmd_updates() {
+    case "${1:-}" in
+        on | off) echo "$1" | as_admin tee /var/lib/myos/updates >/dev/null || fail "Could not change it." ;;
+        *) usage; exit 2 ;;
+    esac
+    if [[ "$1" == on ]]; then
+        say "Automatic updates are on. New versions download quietly and are used after a restart."
+    else
+        say "Automatic updates are off. Get new versions with: myos update"
+        say "Old versions have known security holes, so do that at least once a month."
+    fi
 }
 
 cmd_rollback() {
@@ -81,6 +96,7 @@ cmd_nvidia() {
 case "${1:-}" in
     status) cmd_status ;;
     update) cmd_update ;;
+    updates) cmd_updates "${2:-}" ;;
     rollback) cmd_rollback ;;
     windows) cmd_windows "${2:-}" ;;
     nvidia) cmd_nvidia ;;

@@ -1,0 +1,16 @@
+[Unit]
+Description=Download a new version of the OS, to use at the next restart
+Wants=network-online.target
+After=network-online.target
+ConditionPathExists=/run/ostree-booted
+
+[Service]
+Type=oneshot
+StateDirectory=myos
+ExecStart=/usr/libexec/myos/auto-update
+# Nobody should notice it: everything else on the PC goes first.
+Nice=19
+CPUWeight=idle
+IOSchedulingClass=idle
+# Shutting down in the middle is not an error. What was downloaded is kept.
+SuccessExitStatus=SIGTERM

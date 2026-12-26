@@ -1,0 +1,30 @@
+#!/usr/bin/bash
+# Looks for a new version and downloads it quietly. It is used at the next restart.
+# This never restarts the PC and never touches the running version.
+set -u
+state=/var/lib/myos
+stop() { echo "$*"; exit 0; }
+
+[[ "$(cat "$state/updates" 2>/dev/null)" != off ]] || stop "Automatic updates are switched off."
+
+# 1 and 3 mean "yes" and "probably": a phone hotspot or another connection with a data limit.
+metered=$(busctl get-property org.freedesktop.NetworkManager /org/freedesktop/NetworkManager \
+    org.freedesktop.NetworkManager Metered 2>/dev/null)
+case "$metered" in "u 1" | "u 3") stop "This connection has a data limit. Trying again later." ;; esac
+
+status=$(bootc status --json) || exit 1
+image=$(jq -r '.spec.image | select(.transport == "registry") | .image' <<<"$status")
+[[ -n "$image" ]] || stop "This system does not come from the internet, so there is nothing to look for."
+newest=$(skopeo inspect --no-tags --format '{{.Digest}}' "docker://$image") || stop "No answer. Trying again later."
+[[ "$newest" == sha256:* ]] || exit 1
+
+have() { jq -r ".status.$1.image.imageDigest // empty" <<<"$status"; }
+[[ "$newest" != "$(have booted)" ]] || stop "This is the newest version."
+[[ "$newest" != "$(have staged)" ]] || stop "The newest version is ready. It is used after a restart."
+[[ "$newest" != "$(cat "$state/bad-version" 2>/dev/null)" ]] || stop "The newest version did not work on this PC. Waiting for the next one."
+# The owner went back by hand. Respect that until there is something newer.
+[[ "$newest" != "$(have rollback)" ]] || stop "The owner went back from the newest version. Waiting for the next one."
+
+echo "Downloading a new version."
+bootc upgrade --quiet || exit 1
+echo "Done. It is used after a restart."
