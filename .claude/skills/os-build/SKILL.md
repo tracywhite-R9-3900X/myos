@@ -105,7 +105,7 @@ snapshots, ready-made looks, phone link, choosing a language at first start. The
 
 **A try-out by someone who does not know Linux:** "later". Offer again when the first-start page works.
 
-**Windows programs:** Steam games must work: Path of Exile 2, "GD" (ask: Geometry Dash or Grim Dawn?) and
+**Windows programs:** Steam games must work: Path of Exile 2, Geometry Dash and
 Assetto Corsa first. The owner does not use Adobe or Office, so spend no time on those. Strict online games (kernel
 anti-cheat) and current Office or Adobe do not run on any Linux. Never promise them to users either.
 
