@@ -1,0 +1,14 @@
+[Unit]
+Description=Welcome window at the first login
+PartOf=graphical-session.target
+After=graphical-session.target dms.service
+ConditionPathExists=!%h/.local/state/myos/welcomed
+# Not when trying it from a USB stick: nothing chosen there is kept.
+ConditionKernelCommandLine=!rd.live.image
+
+[Service]
+Type=exec
+ExecStart=/usr/libexec/myos/welcome
+
+[Install]
+WantedBy=graphical-session.target

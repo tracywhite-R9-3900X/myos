@@ -67,7 +67,9 @@ login_ready() { # not just running, but drawn on the screen. Before that, nobody
     wait_for 90 root 'systemctl is-active greetd && pid=$(pgrep -u greeter -x niri) && s=$(ls /run/user/*/niri.*."$pid".sock) && NIRI_SOCKET=$s niri msg --json layers | jq -e "length > 0"'
 }
 no_background_downloads() { root "systemctl stop myos-first-boot.timer myos-first-boot.service" || true; }
-log_in() { # skip the password from here on
+keys() { monitor "$(printf 'sendkey %s\n' "$@")"; }
+log_in() { # skip the password from here on, and the welcome window too, unless this is about the "first" login
+    [[ "${1:-}" == first ]] || vm "mkdir -p ~/.local/state/myos; touch ~/.local/state/myos/welcomed"
     root "printf '\n[initial_session]\ncommand = \"niri-session\"\nuser = \"tester\"\n' >> /etc/greetd/config.toml; rm -f /run/greetd.run; systemctl restart greetd"
     wait_for 90 vm "systemctl --user is-active niri.service" && wait_for 90 vm "systemctl --user is-active dms.service"
 }
@@ -80,7 +82,7 @@ test_old_pc() { # BIOS mode and a 2008-era processor, like a Xeon X3460
     no_background_downloads
     sleep 8; photo password
     # The way a person does it: with one user on the PC, only the password is asked. It is "tester".
-    monitor "$(printf 'sendkey %s\n' t e s t e r ret)"
+    keys t e s t e r ret
     check "Typing the password opens the desktop on an old PC" wait_for 90 vm "systemctl --user is-active niri.service && systemctl --user is-active dms.service"
     sleep 15; photo old-pc
 }
@@ -125,7 +127,22 @@ test_desktop() {
     sleep 10; photo 1-login
     no_background_downloads
     check "Keyboard layout can be changed" root "localectl set-x11-keymap pt"
-    check "Desktop, bar and menus start" log_in
+    check "Desktop, bar and menus start" log_in first
+    welcomed=.local/state/myos/welcomed
+    check "The welcome window opens at the first login, and nothing else" wait_for 60 desk "niri msg --json windows | jq -e 'map(.app_id) == [\"org.myos.welcome\"]'"
+    sleep 5; photo 2a-welcome; vm "[ ! -e $welcomed ]"
+    save welcome.txt desk "/usr/libexec/myos/welcome info; niri msg outputs; niri msg windows; journalctl --user -u myos-welcome --no-pager"
+    keys right ret; sleep 3; photo 2b-welcome-picked
+    check "Picking a window style there works" vm "grep 'open-floating true' ~/.config/niri/myos-windows.kdl"
+    keys tab ret; sleep 1
+    # A screen that can go faster gets its own page: one button per speed, then "Leave it".
+    for n in $(desk "/usr/libexec/myos/welcome info" | jq '.screens[].options | length'); do
+        # shellcheck disable=SC2046
+        keys down $(yes tab | head -n "$n") ret
+    done
+    photo 2c-welcome-end; keys down ret
+    check "The welcome window closes and will not come back" wait_for 20 desk "[ -e $welcomed ] && niri msg --json windows | jq -e 'length == 0'"
+    desk "myos windows tiling" >>"$out/log.txt" 2>&1
     check "Desktop settings are valid" vm "niri validate"
     check "Desktop uses our settings" vm "grep -q /usr/share/myos/niri/defaults.kdl ~/.config/niri/config.kdl"
     check "Desktop uses the chosen keyboard layout" desk "niri msg --json keyboard-layouts | grep -q Portuguese"
@@ -176,6 +193,16 @@ test_desktop() {
     # "tester" is the user, 10.0.2 the network, 52:54:00 the network card.
     check "Problem report has no personal details" vm 'f=~/Documents/myos-problem-report.txt; grep -q "^== Errors since" $f && ! grep -n -i -E "tester|10\.0\.2\.|52:54:00|$(hostname | cut -d. -f1)|$(cat /etc/machine-id)" $f'
     save start-time.txt vm "systemd-analyze; systemd-analyze blame --no-pager | head -25; systemd-analyze --user blame --no-pager | head -10"
+
+    # Any other size the pretend screen has will do.
+    mode="niri msg --json outputs | jq -r '.[] | .modes[.current_mode] | \"\(.width)x\(.height)@\(.refresh_rate / 1000)\"'"
+    before=$(desk "$mode"); screen_name=$(desk "niri msg --json outputs | jq -r '.[].name'")
+    other=$(desk "niri msg --json outputs | jq -r '.[] | .modes[.current_mode] as \$now | [.modes[] | select(.width != \$now.width and .width >= 1024)][0] | \"\(.width)x\(.height)@\(.refresh_rate / 1000)\"'")
+    try="/usr/libexec/myos/welcome try-screen '$screen_name' '$other'"
+    printf 'screen %s: %s, other: %s\n' "$screen_name" "$before" "$other" >>"$out/log.txt"
+    check "A new screen speed goes back by itself without an answer" desk "(sleep 30 | $try) & sleep 5; $mode | grep -xF '$other' && sleep 17 && $mode | grep -xF '$before'"
+    check "A new screen speed stays when someone keeps it" desk "echo keep | $try && sleep 2 && $mode | grep -xF '$other' && niri validate && grep -F '$other' ~/.config/niri/dms/outputs.kdl"
+    desk ": > ~/.config/niri/dms/outputs.kdl; niri msg action load-config-file"; sleep 3
 
     look="systemctl --user start myos-drive-notice.service"; told=.local/state/myos/drives
     check "The drives are looked at regularly" vm "systemctl --user is-active myos-drive-notice.timer"

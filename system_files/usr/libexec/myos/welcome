@@ -1,0 +1,61 @@
+#!/usr/bin/bash
+# The welcome window: how windows open, and the full speed of the screen. Shown once, and again when someone asks.
+# welcome                       open it
+# welcome info                  what the window needs to know, as JSON
+# welcome try-screen NAME MODE  switch a screen for a moment. Back by itself, unless it reads "keep"
+set -uo pipefail
+niri_dir=${XDG_CONFIG_HOME:-$HOME/.config}/niri
+
+# Screens that can show more pictures a second than now. First at the same size. Then at a smaller size that is
+# much faster, for screens like 1440p at 75 Hz and 1080p at 180 Hz.
+faster_screens() {
+    # Someone chose a mode before, here or in Settings: leave it alone.
+    if grep -qsE '^[[:space:]]*mode[[:space:]]' "$niri_dir/dms/outputs.kdl" "$niri_dir/user.kdl"; then echo '[]'; return; fi
+    niri msg --json outputs | jq -c '
+        def hz: .refresh_rate / 1000 | round;
+        def mode: "\(.width)x\(.height)@\(.refresh_rate / 1000)";
+        [.[] | select(.logical != null and .current_mode != null) | . as $screen | .modes[.current_mode] as $now
+            | ([.modes[] | select(.width == $now.width and .height == $now.height)] | max_by(.refresh_rate)) as $same
+            | ([.modes[] | select(.height >= 1080 and .height < $now.height and .height > $now.height * 0.7
+                    and ((.width / .height - $now.width / $now.height) | fabs) < 0.02
+                    and .refresh_rate > $same.refresh_rate * 1.4)] | max_by([(.refresh_rate / 1000 | round), .height])) as $smaller
+            | {name, label: (if .model == "Unknown" then "" else .model // "" end), now: ($now | hz), options: [
+                ($same | select(.refresh_rate > $now.refresh_rate * 1.05) | {mode: mode, hz: hz}),
+                ($smaller | select(. != null) | {mode: mode, hz: hz, size: "\(.width)×\(.height)"})]}
+            | select(.options | length > 0)]'
+}
+
+case "${1:-}" in
+    "")
+        mkdir -p "$HOME/.local/state/myos"
+        QS_APP_ID=org.myos.welcome dms qs -p /usr/share/myos/welcome || exit
+        # Only now: after a crash or a restart in the middle, it comes again at the next login.
+        touch "$HOME/.local/state/myos/welcomed" ;;
+    info)
+        name=$(. /etc/os-release && echo "$NAME") style="" apps=true moving=true
+        [[ ! -e "$niri_dir/myos-windows.kdl" ]] || style=tiling
+        ! grep -qs 'open-floating true' "$niri_dir/myos-windows.kdl" || style=floating
+        [[ ! -e /var/lib/flatpak/app/org.mozilla.firefox ]] || apps=false
+        [[ "$(gsettings get org.gnome.desktop.interface enable-animations 2>/dev/null)" != false ]] || moving=false
+        screens=$(faster_screens) || screens=""
+        jq -nc --arg name "$name" --arg style "$style" --argjson apps "$apps" --argjson moving "$moving" --argjson screens "${screens:-[]}" \
+            '{name: $name, style: $style, appsComing: $apps, moving: $moving, screens: $screens}' ;;
+    try-screen)
+        [[ $# -eq 3 && "$2" != *[\"\\]* && "$3" =~ ^[0-9]+x[0-9]+@[0-9.]+$ ]] || exit 2
+        trap 'niri msg output "$2" mode auto >/dev/null 2>&1' EXIT
+        trap 'exit 1' TERM INT HUP
+        niri msg output "$2" mode "$3" >/dev/null || exit 1
+        answer=""
+        # The window counts from 15. This is the safety net under it: a closed or broken window ends it too.
+        read -r -t 18 answer || true
+        [[ "$answer" == keep ]] || exit 0
+        # The same file as Settings uses, so people can change it there. It can be a link to a saved look.
+        mkdir -p "$niri_dir/dms"
+        file=$(readlink -m "$niri_dir/dms/outputs.kdl")
+        new=$(mktemp "${file%/*}/.outputs.XXXXXX") || exit 1
+        { printf 'output "%s" {\n    mode "%s"\n}\n' "$2" "$3"; cat "$file" 2>/dev/null; } >|"$new"
+        niri validate -c "$new" >/dev/null 2>&1 && mv -f "$new" "$file" || { rm -f "$new"; exit 1; }
+        trap - EXIT
+        niri msg action load-config-file >/dev/null 2>&1 || true ;;
+    *) exit 2 ;;
+esac

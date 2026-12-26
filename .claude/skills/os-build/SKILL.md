@@ -101,8 +101,10 @@ not finished.
    name, so it starts only when an app looks for printers or a USB printer is plugged in, and then runs until the
    PC is switched off. Drivers for older HP, Brother, Samsung, Epson and Canon printers are in. The test prints a
    real page to a pretend printer. Not tested: a real printer, a real scanner, finding one on a real network.
-6. First-start page. It asks, with two pictures, whether windows open freely or arranged. No default
-   is forced on people.
+6. First-start page (written, first tested in build 12). It asks, with two pictures, whether windows open freely
+   or arranged. No default is forced on people. The pages are `usr/share/myos/welcome/Pages.qml`, which knows nothing
+   about the system, so it can be tried without a build: PySide6 in a venv, `QT_QPA_PLATFORM=offscreen`. The choices
+   are carried out by `libexec/myos/welcome`. Tests skip the window unless they call `log_in first`.
 7. Easier to see and use: bigger text, contrast, less movement, on-screen keyboard, screen reader
    (Orca; niri supports it, see its wiki page Accessibility.md). Say honestly what does not work yet.
    Then **bring my files over**: find a Windows drive, copy documents, pictures and browser bookmarks.
@@ -126,10 +128,11 @@ no wheel and no VR headset, so nobody can test those: say so, and do VR last.
 They use 1080p "basically always", so 1080p at 180 Hz is the right automatic choice here, not the biggest size. People
 should get the highest speed at the screen's normal size without setting anything. Screens often name a
 60 Hz mode as their "preferred" one and niri follows that, so this needs work and a check on this monitor.
-Plan, part of the first-start page: same size as the preferred mode, highest speed (`niri msg output NAME
-mode`), with "Does the picture look good?" and going back by itself after 15 seconds without an answer. A bad
-cable can turn the screen black at high speed, so never switch without that way back. Leave it alone when
-the person already chose a mode.
+Part of the first-start page: same size as now, highest speed, with "Does the picture look good?" and going back by
+itself after 15 seconds without an answer. A bad cable can turn the screen black at high speed, so never switch
+without that way back: it is in the helper, not in the window, so it also works when the window is gone. If a somewhat
+smaller size is much faster (1440p at 75 Hz, 1080p at 180 Hz), that is offered too. Someone who already chose a mode
+is not asked. Not yet seen on a real screen.
 
 **First try by the owner:** the plain live ISO in a virtual machine on A, with `live/try-in-vm.sh`. After
 that the Ventoy stick on B.

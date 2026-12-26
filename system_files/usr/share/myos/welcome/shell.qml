@@ -1,0 +1,63 @@
+// The welcome window. It shows Pages.qml and passes every choice to /usr/libexec/myos/welcome.
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+ShellRoot {
+    id: shell
+    readonly property string helper: "/usr/libexec/myos/welcome"
+
+    Process {
+        running: true
+        command: [shell.helper, "info"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const info = JSON.parse(text)
+                    pages.osName = info.name; pages.style = info.style; pages.moving = info.moving
+                    pages.appsComing = info.appsComing; pages.screens = info.screens
+                } catch (e) { console.warn("No information for the welcome window:", e) }
+            }
+        }
+    }
+    Process {
+        id: windows
+        property string wanted
+        command: ["myos", "windows", wanted]
+        onExited: code => { if (code === 0) pages.style = wanted; else pages.problem = "That did not work. Nothing was changed." }
+    }
+    // It puts the old speed back by itself, unless it reads "keep". Also when this window is gone.
+    Process {
+        id: trying
+        property bool kept: false
+        stdinEnabled: true
+        onStarted: { kept = false; pages.problem = ""; pages.seconds = 15 }
+        onExited: code => {
+            pages.seconds = 0
+            if (kept && code === 0) pages.screens = pages.screens.slice(1)
+            else if (kept || code !== 0) pages.problem = "That did not work. Your screen is as it was before."
+        }
+    }
+    Timer {
+        interval: 1000; repeat: true; running: pages.seconds > 0
+        onTriggered: if (pages.seconds > 1) pages.seconds--; else trying.write("back\n")
+    }
+
+    FloatingWindow {
+        title: "Welcome"
+        implicitWidth: 960; implicitHeight: 640
+        minimumSize: Qt.size(800, 560)
+        color: "#141218"
+        onVisibleChanged: if (!visible) Qt.quit()
+        Pages {
+            id: pages
+            anchors.fill: parent
+            onPickStyle: style => { if (!windows.running) { windows.wanted = style; windows.running = true } }
+            onTryScreen: (screen, option) => { trying.command = [shell.helper, "try-screen", screen.name, option.mode]; trying.running = true }
+            onKeepScreen: { trying.kept = true; trying.write("keep\n") }
+            onUndoScreen: trying.write("back\n")
+            onSkipScreen: { pages.screens = pages.screens.slice(1); if (pages.screens.length === 0) pages.next() }
+            onDone: Qt.quit()
+        }
+    }
+}
