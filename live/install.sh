@@ -39,7 +39,7 @@ EndSection
 CONF
 
 # These belong to an installed system.
-for unit in bootloader-update.service bootc-fetch-apply-updates.service \
+for unit in myos-auto-update.timer bootloader-update.service bootc-fetch-apply-updates.service \
     greenboot-healthcheck.service greenboot-set-rollback-trigger.service; do
     systemctl mask "$unit"
 done

@@ -5,7 +5,7 @@ set -euo pipefail
 systemctl set-default graphical.target
 systemctl preset greetd.service bluetooth.service NetworkManager.service \
     power-profiles-daemon.service sshd.service sshd.socket \
-    systemd-oomd.service myos-first-boot.timer \
+    systemd-oomd.service myos-first-boot.timer myos-auto-update.timer \
     greenboot-healthcheck.service greenboot-set-rollback-trigger.service
 for unit in avahi-daemon.service avahi-daemon.socket; do
     if systemctl cat "$unit" >/dev/null 2>&1; then systemctl preset "$unit"; fi

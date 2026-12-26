@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Boots the finished OS in a virtual machine and checks one area of it, like a user would.
 # Usage: boot-test.sh AREA DISK.qcow2 SSH_KEY NEXT_VERSION_IMAGE
-# Areas: old-pc desktop windows apps update rollback, and nvidia (for the NVIDIA version only). Each gets a fresh copy of the disk.
+# Areas: old-pc desktop windows apps update rollback auto-update, and nvidia (for the NVIDIA version only). Each gets a fresh copy of the disk.
 # Needs: KVM, qemu, xvfb, imagemagick. Writes report.md, logs and pictures to ./results/AREA.
 set -uo pipefail
 
 area=$1 disk=$(realpath "$2") key=$3 next_image=$4
-declare -A numbers=([old-pc]=1 [desktop]=2 [windows]=3 [apps]=4 [update]=5 [nvidia]=6 [rollback]=7)
+declare -A numbers=([old-pc]=1 [desktop]=2 [windows]=3 [apps]=4 [update]=5 [nvidia]=6 [rollback]=7 [auto-update]=8)
 number=${numbers[$area]:?unknown area}
 port=$((2220 + number)) screen=:$((90 + number))
 out=results/$area; mkdir -p "$out"
@@ -260,6 +260,47 @@ test_rollback() { # two broken versions: one without a login screen, one that fr
     check "Switching off and on twice brings the old version back" wait_for 240 back_on_old_version
     check "The desktop works again" wait_for 90 vm "systemctl --user is-active niri.service"
     save after-frozen.txt root "bootc status; grub2-editenv /boot/grub2/grubenv list; journalctl --list-boots --no-pager; journalctl -b -u greenboot-healthcheck --no-pager"
+}
+
+test_auto_update() { # the whole way, as on a PC whose owner does nothing: a broken version comes, then a good one
+    local offered boot
+    offer() { # which version our server gives out from now on
+        skopeo copy -q --src-tls-verify=false --dest-tls-verify=false "docker://localhost:5000/${next_image%:*}:$1" "docker://localhost:5000/${next_image%:*}:stable" &&
+            offered=$(skopeo inspect --no-tags --tls-verify=false --format '{{.Digest}}' "docker://localhost:5000/${next_image%:*}:stable") && [[ "$offered" == sha256:* ]]
+    }
+    look() { # what the timer does, and what it said
+        root "systemctl start myos-auto-update.service; systemctl show -P Result myos-auto-update.service | grep -x success; journalctl -b -u myos-auto-update.service -o cat --no-pager | tail -5"
+    }
+    waiting() { root "bootc status --json | jq -r '.status.staged.image.imageDigest // \"nothing\"'"; }
+
+    start_modern_vm
+    login_ready; no_background_downloads; use_test_registry
+    check "Automatic updates are switched on" root "systemctl is-enabled myos-auto-update.timer && systemctl is-active myos-auto-update.timer"
+    check "Our server offers the version that is installed" offer first
+    T=900 check "The PC gets its versions from there" root "bootc switch 10.0.2.2:5000/${next_image%:*}:stable"
+    check "Restarts" reboot_vm
+    check "Nothing new: it does nothing" bash -c "[[ \"\$1\" == *'This is the newest version.'* && \"\$2\" == nothing ]]" _ "$(look)" "$(waiting)"
+
+    offer broken || note "Our server offers a broken version" "❌ FAIL"
+    boot=$(vm "cat /proc/sys/kernel/random/boot_id")
+    T=900 look >>"$out/log.txt" 2>&1
+    check "A new version is downloaded by itself" [ "$(waiting)" = "$offered" ]
+    check "The PC does not restart for it" bash -c "[ '$(vm "cat /proc/sys/kernel/random/boot_id")' = '$boot' ] && [ '$(version)' = first ]"
+    root "systemd-run --on-active=2 systemctl reboot" >>"$out/log.txt" 2>&1
+    back_again() { [[ "$(version)" == first && "$(root "cat /var/lib/myos/bad-version")" == "$offered" ]]; }
+    check "It is broken, so the PC goes back by itself" wait_for 900 back_again
+    check "The broken version is not downloaded again" bash -c "[[ \"\$1\" == *'did not work on this PC'* && \"\$2\" == nothing ]]" _ "$(look)" "$(waiting)"
+
+    root "myos updates off" >>"$out/log.txt" 2>&1
+    offer next || note "Our server offers a good version" "❌ FAIL"
+    check "Switched off, it downloads nothing" bash -c "[[ \"\$1\" == *'switched off'* && \"\$2\" == nothing ]]" _ "$(look)" "$(waiting)"
+    root "myos updates on" >>"$out/log.txt" 2>&1
+    T=900 look >>"$out/log.txt" 2>&1
+    check "The next good version is downloaded by itself" [ "$(waiting)" = "$offered" ]
+    check "Restarts into it" reboot_vm
+    check "The good version is running" bash -c "[ '$(version)' = second ]"
+    check "The good version stays" wait_for 120 root 'journalctl -b -u greenboot-healthcheck --no-pager | grep "The new version works"'
+    save system.txt root "bootc status; journalctl -u myos-auto-update.service -u greenboot-healthcheck --no-pager | tail -80; systemctl list-timers --no-pager"
 }
 
 test_nvidia() { # no NVIDIA card in here, so this proves everything except the picture on a real one

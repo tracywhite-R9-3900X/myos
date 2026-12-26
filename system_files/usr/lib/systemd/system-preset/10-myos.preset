@@ -4,6 +4,7 @@ enable NetworkManager.service
 enable power-profiles-daemon.service
 enable myos-first-boot.timer
 enable systemd-oomd.service
+enable myos-auto-update.timer
 # Go back by itself when a new version does not work.
 enable greenboot-healthcheck.service
 enable greenboot-set-rollback-trigger.service

@@ -75,7 +75,8 @@ jobs:
           next frozen frozen "mkdir -p /usr/lib/bootc/kargs.d && echo 'kargs = [\"rdinit=/bin/false\"]' > /usr/lib/bootc/kargs.d/99-frozen.toml"
           sudo podman run -d --name registry --network host docker.io/library/registry:2
           sleep 3
-          for tag in next broken frozen; do sudo podman push --tls-verify=false "localhost:5000/myos:$tag"; done
+          sudo podman tag localhost/myos:latest localhost:5000/myos:first
+          for tag in first next broken frozen; do sudo podman push --tls-verify=false "localhost:5000/myos:$tag"; done
 
       - name: Test it
         run: tests/run-all.sh out/qcow2/disk.qcow2 key myos:next
@@ -148,16 +149,17 @@ jobs:
             -v /var/lib/containers/storage:/var/lib/containers/storage \
             "$BUILDER" --type anaconda-iso --rootfs btrfs "$image"
           sudo chown -R "$USER" out
-          mv out/bootiso/install.iso myos.iso
-          sha256sum myos.iso | tee myos.iso.sha256
+          echo "ISO=$(tr 'A-Z ' 'a-z-' <NAME)-installer-latest" | tee -a "$GITHUB_ENV" >/tmp/iso; . /tmp/iso
+          mv out/bootiso/install.iso "$ISO.iso"
+          sha256sum "$ISO.iso" | tee "$ISO.iso.sha256"
       - name: Install from it on two virtual PCs, a modern one and an old one
         run: |
           sudo apt-get update -q
           sudo apt-get install -qy --no-install-recommends qemu-system-x86 qemu-utils ovmf xorriso
           sudo chmod 666 /dev/kvm
           ssh-keygen -q -t ed25519 -N '' -f key
-          tests/install-test.sh modern myos.iso key & a=$!
-          tests/install-test.sh old-pc myos.iso key & b=$!
+          tests/install-test.sh modern "$ISO.iso" key & a=$!
+          tests/install-test.sh old-pc "$ISO.iso" key & b=$!
           ok=0; wait "$a" || ok=1; wait "$b" || ok=1
           exit "$ok"
       - name: Show the results
@@ -167,9 +169,9 @@ jobs:
           for f in results/*/*.log results/*/*.txt; do echo "::group::$f"; tail -c 15000 "$f"; echo; echo "::endgroup::"; done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: installer
+          name: ${{ env.ISO }}
           path: |
-            myos.iso
-            myos.iso.sha256
+            ${{ env.ISO }}.iso
+            ${{ env.ISO }}.iso.sha256
           compression-level: 0
           retention-days: 7
