@@ -21,6 +21,8 @@ fi
 name=$(. /usr/lib/os-release && echo "$NAME")
 echo "No picture: the desktop cannot use this graphics card."
 systemctl stop greetd.service
+# Linux writes its own messages to the same screen, and they would push the text away. They stay in the log.
+dmesg --console-level emerg
 {
     printf '\033c\n\n  %s has started, but it cannot show the desktop.\n\n' "$name"
     if systemd-detect-virt --quiet --vm; then

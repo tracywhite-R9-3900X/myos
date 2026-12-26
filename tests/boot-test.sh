@@ -111,7 +111,7 @@ test_no_3d() { # a virtual machine without 3D graphics, which the desktop cannot
     graphics=virtio-vga start_modern_vm
     no_background_downloads
     check "Without 3D graphics, the PC notices that there is no picture" wait_for 120 root 'journalctl -b -u myos-check-picture --no-pager | grep "No picture"'
-    sleep 5; photo no-3d
+    sleep 20; photo no-3d # long enough for something else to write over it
     check "It explains that on the screen, instead of staying black" root 'cat /dev/vcs1 | fold -w "$(stty -F /dev/tty1 size | cut -d" " -f2)"; [ "$(cat /sys/class/tty/tty0/active)" = tty1 ] && grep -q "3D acceleration" /dev/vcs1'
     save no-3d.txt root "journalctl -b -u greetd -u myos-check-picture --no-pager | tail -40; ls -l /dev/dri; grep . /sys/class/drm/*/status"
 }
