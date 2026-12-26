@@ -15,7 +15,7 @@ fedora=$(podman run --rm --network none "$image" rpm -E %fedora)
 tag="main-$fedora-${kernel%.x86_64}"
 
 # Refuse anything from Universal Blue that is not signed with their key.
-cp "$here/keys/ublue-os-image.pub" /etc/containers/ublue-os-image.pub
+mkdir -p /etc/containers/registries.d
 cat >/etc/containers/registries.d/ublue-os.yaml <<'YAML'
 docker:
   ghcr.io/ublue-os:
@@ -32,6 +32,15 @@ cat >/etc/containers/policy.json <<'JSON'
 }
 JSON
 
+# First prove the check works: with a wrong key, the download must be refused.
+trusted=/etc/containers/ublue-os-image.pub
+openssl ecparam -name prime256v1 -genkey -noout | openssl ec -pubout -out "$trusted" 2>/dev/null
+if answer=$(podman pull -q "$repo:$tag" 2>&1); then
+    echo "A driver with the wrong signature was accepted. Stopping." >&2; exit 1
+fi
+echo "With a wrong key: refused, as it should be. (${answer##*$'\n'})" >&2
+
+cp "$here/keys/ublue-os-image.pub" "$trusted"
 if ! podman pull -q "$repo:$tag" >&2; then
     echo "No signed $kind driver for kernel $kernel yet ($repo:$tag)." >&2
     echo "Universal Blue usually publishes it within a day of a new kernel. Nothing was published." >&2
