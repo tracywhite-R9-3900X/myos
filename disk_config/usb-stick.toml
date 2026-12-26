@@ -1,0 +1,21 @@
+# A stick for testing real hardware. The password is public, so never use it as a daily system.
+# Remote login is off, so only someone sitting at the PC can use it.
+[[customizations.user]]
+name = "test"
+password = "test"
+groups = ["wheel"]
+
+[[customizations.files]]
+path = "/etc/X11/xorg.conf.d/00-keyboard.conf"
+data = """
+Section "InputClass"
+    Identifier "system-keyboard"
+    MatchIsKeyboard "on"
+    Option "XkbLayout" "@KEYBOARD@"
+EndSection
+"""
+
+# Fits on a 32 GB stick.
+[[customizations.filesystem]]
+mountpoint = "/"
+minsize = "22 GiB"
