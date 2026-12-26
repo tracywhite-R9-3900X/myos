@@ -26,17 +26,20 @@ Anything touching packages, signing, CI or sandboxing also needs `os-security`.
 
 ## Test machines
 
-- **A:** Xeon X3460 + GTX 1660. 2009 platform: probably BIOS only, no AVX, no AES-NI, no
-  integrated graphics. First real install.
+- **A:** Xeon X3460 + GTX 1660. 2009 platform, 10 GB RAM: starts in BIOS mode (confirmed), no AVX,
+  no AES-NI, no integrated graphics. First real install. Has QEMU with `virtio-vga-gl` and virt-manager.
+  Uses Hyprland today, so a tiling desktop is familiar.
 - **B:** Ryzen 9 3900X + GTX 1080 Ti. Legacy driver, Secure Boot, dual-boot. Do not install here
   until rollback is proven on A.
 - **They run Linux today, not Windows:** A runs Arch, B runs CachyOS. Both are in use. So: VM trials use
   QEMU/KVM (never tell them to install VMware), backups mean Linux home folders, and existing
   dotfiles must not be copied into the new home blindly. QEMU's 3D acceleration on an NVIDIA host is
   untested here; have a fallback before asking them to try. Commands must also work in `fish`.
-- Both use a UGREEN AX900 USB stick (Wi-Fi 6 + Bluetooth 5.4). Very likely an AICSemi AIC8800D80,
-  not confirmed on the owner's unit: check `myos report`. As of Dec 2026 it has no driver in the
-  kernel and no Fedora package. It needs an outside driver built into the image, its matching
+- Both use a UGREEN AX900 USB stick (Wi-Fi 6 + Bluetooth 5.4). **Chip not known yet.** Wi-Fi works on A,
+  but no AIC driver or AIC USB ID was present there, so do not build an AIC driver on a guess. If it is
+  Realtek RTL8851BU (`0bda:b851`), the kernel's own `rtw89_8851bu` (6.17+) and `realtek-firmware` cover
+  it. Get the ID and driver name first. The rest of this item applies only if it is an AIC8800D80: as of
+  Dec 2026 that has no driver in the kernel and no Fedora package. It needs an outside driver built into the image, its matching
   firmware, a switch out of "fake CD" mode, and (for Secure Boot) signing with our own key.
   Bluetooth is separate and less reliable. Until that works: use a network cable.
   This is kernel code from a small project: read it, pin the exact commit, never fetch at runtime.

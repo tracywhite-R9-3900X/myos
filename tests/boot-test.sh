@@ -30,18 +30,31 @@ photo() { import -display :99 -window root "$out/$1.png" 2>>"$out/log.txt" || tr
 cp /usr/share/OVMF/OVMF_VARS_4M.fd "$out/vars.fd"
 Xvfb :99 -screen 0 1440x900x24 >/dev/null 2>&1 & xvfb=$!
 sleep 2
-DISPLAY=:99 qemu-system-x86_64 -machine q35,accel=kvm -cpu host -smp 2 -m 4096 \
-    -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
-    -drive if=pflash,format=raw,file="$out/vars.fd" \
-    -drive file="$disk",if=virtio,format=qcow2 \
-    -device virtio-vga-gl,xres=1280,yres=800 -display sdl,gl=on \
-    -device intel-hda -device hda-duplex -usb -device usb-tablet \
-    -nic user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:2222-:22 \
-    -serial file:"$out/serial.log" >"$out/qemu.log" 2>&1 & qemu=$!
+start_vm() { # log name, extra qemu options...
+    local log=$1; shift
+    DISPLAY=:99 qemu-system-x86_64 -machine q35,accel=kvm -smp 2 -m 4096 "$@" \
+        -drive file="$disk",if=virtio,format=qcow2 \
+        -device virtio-vga-gl,xres=1280,yres=800 -display sdl,gl=on \
+        -device intel-hda -device hda-duplex -usb -device usb-tablet \
+        -nic user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:2222-:22 \
+        -serial file:"$out/$log-serial.log" >"$out/$log-qemu.log" 2>&1 & qemu=$!
+}
 trap 'kill $qemu $xvfb 2>/dev/null; rm -f "$out/vars.fd"' EXIT
 
+# --- Old PCs: BIOS mode and a 2008-era processor. Nothing is saved to the disk (-snapshot).
+start_vm old-pc -cpu Nehalem -snapshot
+check "Starts on an old PC (BIOS mode)" wait_for 180 vm "test ! -d /sys/firmware/efi"
+check "Login screen works on an old PC" wait_for 90 vm "systemctl is-active greetd && pgrep -u greeter -x niri"
+sleep 5; photo 0-old-pc
+kill "$qemu"; wait "$qemu" 2>/dev/null
+
+# --- Everything from here on runs in modern (UEFI) mode
+start_vm main -cpu host \
+    -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
+    -drive if=pflash,format=raw,file="$out/vars.fd"
+
 if ! wait_for 240 vm true; then
-    photo boot-failed; note "Starts up" "❌ FAIL"; tail -40 "$out/serial.log" "$out/qemu.log"; exit 1
+    photo boot-failed; note "Starts up" "❌ FAIL"; tail -40 "$out/main-serial.log" "$out/main-qemu.log"; exit 1
 fi
 note "Starts up" "✅ pass"
 
