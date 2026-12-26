@@ -63,7 +63,7 @@ jobs:
           x86_64-w64-mingw32-gcc -O2 -mwindows -o results/canary.exe tests/canary.c
           tests/make-disk.sh localhost/myos:latest "$BUILDER"
 
-      - name: Prepare fake next versions (a good one and two broken ones)
+      - name: Prepare fake next versions (a good one and three broken ones)
         run: |
           next() { # tag, name, command that turns our image into that version
             printf 'FROM localhost/myos:latest\nRUN echo %s > /usr/share/myos/test-version\nRUN %s\n' "$2" "$3" |
@@ -71,12 +71,14 @@ jobs:
           }
           next next second "sed -i '1i 999 Test: this is what an update message looks like.' /usr/share/myos/whats-new"
           next broken broken 'rm /usr/bin/niri'
+          # Without its driver, the graphics card has no 3D, and the desktop cannot draw.
+          next black black "mkdir -p /usr/lib/bootc/kargs.d && echo 'kargs = [\"module_blacklist=virtio_gpu\"]' > /usr/lib/bootc/kargs.d/99-black.toml"
           # The kernel gives up when its first program stops at once. Like a driver crash at the start.
           next frozen frozen "mkdir -p /usr/lib/bootc/kargs.d && echo 'kargs = [\"rdinit=/bin/false\"]' > /usr/lib/bootc/kargs.d/99-frozen.toml"
           sudo podman run -d --name registry --network host docker.io/library/registry:2
           sleep 3
           sudo podman tag localhost/myos:latest localhost:5000/myos:first
-          for tag in first next broken frozen; do sudo podman push --tls-verify=false "localhost:5000/myos:$tag"; done
+          for tag in first next broken black frozen; do sudo podman push --tls-verify=false "localhost:5000/myos:$tag"; done
 
       - name: Test it
         run: tests/run-all.sh out/qcow2/disk.qcow2 key myos:next

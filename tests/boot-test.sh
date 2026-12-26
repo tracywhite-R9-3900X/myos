@@ -6,7 +6,7 @@
 set -uo pipefail
 
 area=$1 disk=$(realpath "$2") key=$3 next_image=$4
-declare -A numbers=([old-pc]=1 [desktop]=2 [windows]=3 [apps]=4 [update]=5 [nvidia]=6 [rollback]=7 [auto-update]=8)
+declare -A numbers=([old-pc]=1 [desktop]=2 [windows]=3 [apps]=4 [update]=5 [nvidia]=6 [rollback]=7 [auto-update]=8 [no-3d]=9)
 number=${numbers[$area]:?unknown area}
 port=$((2220 + number)) screen=:$((90 + number))
 out=results/$area; mkdir -p "$out"
@@ -43,7 +43,7 @@ sleep 2
 start_vm() { # extra qemu options...
     DISPLAY=$screen qemu-system-x86_64 -machine q35,accel=kvm -smp 2 -m 4096 "$@" \
         -drive file="$out/disk.qcow2",if=virtio,format=qcow2 \
-        -device virtio-vga-gl,xres=1280,yres=800 -display sdl,gl=on \
+        -device "${graphics:-virtio-vga-gl}",xres=1280,yres=800 -display sdl,gl=on \
         -device intel-hda -device hda-duplex -usb -device usb-tablet \
         -nic user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:"$port"-:22 \
         -monitor unix:"$out/monitor",server=on,wait=off \
@@ -80,6 +80,15 @@ test_old_pc() { # BIOS mode and a 2008-era processor, like a Xeon X3460
     sleep 15; photo old-pc
 }
 
+test_no_3d() { # a virtual machine without 3D graphics, which the desktop cannot use
+    graphics=virtio-vga start_modern_vm
+    no_background_downloads
+    check "Without 3D graphics, the PC notices that there is no picture" wait_for 120 root 'journalctl -b -u myos-check-picture --no-pager | grep "No picture"'
+    sleep 5; photo no-3d
+    check "It explains that on the screen, instead of staying black" root 'cat /dev/vcs1 | fold -w "$(stty -F /dev/tty1 size | cut -d" " -f2)"; [ "$(cat /sys/class/tty/tty0/active)" = tty1 ] && grep -q "3D acceleration" /dev/vcs1'
+    save no-3d.txt root "journalctl -b -u greetd -u myos-check-picture --no-pager | tail -40; ls -l /dev/dri; grep . /sys/class/drm/*/status"
+}
+
 test_desktop() {
     truncate -s 64M "$out/stick.img" # an empty USB stick
     truncate -s 64M "$out/second.img" # a second drive, healthy until we say otherwise
@@ -102,6 +111,7 @@ test_desktop() {
     note "Memory in use at idle (goal: 450 to 600 MB)" "$(cat "$out/ram.txt") MB"
     save ram-by-program.txt root "free -m; for p in /proc/[0-9]*; do awk -v n=\$(tr '\0' ' ' < \$p/cmdline 2>/dev/null | cut -c1-60 | tr ' ' '_') '/^Pss:/{print int(\$2/1024), n}' \$p/smaps_rollup 2>/dev/null; done | sort -rn | head -40; grep -E 'Slab|SUnreclaim|Shmem:|PageTables|KernelStack|Percpu|AnonPages|VmallocUsed|MemFree|MemAvailable|Cached' /proc/meminfo; df -h -t tmpfs; du -xh --max-depth=2 /run /run/user/1000 /tmp /dev/shm | sort -h | tail -20; cat /proc/zoneinfo | grep -E 'Node|min |low |high |managed|protection'; ls /sys/kernel/debug/dri 2>/dev/null"
 
+    check "The PC knows that it shows a picture" root 'journalctl -b -u myos-check-picture --no-pager; test -e /var/lib/myos/picture-seen && /usr/libexec/myos/has-picture'
     check "Nothing failed to start" vm 'f=$(systemctl --failed --no-legend --plain); u=$(systemctl --user --failed --no-legend --plain); echo "$f $u"; [ -z "$f$u" ]'
     # This test switches sshd on for itself, only while running. So look for anything that would
     # switch it on permanently. The build also stops if the image has it enabled.
@@ -285,6 +295,15 @@ test_rollback() { # two broken versions: one without a login screen, one that fr
     log_in
     check "The desktop tells the owner about it" wait_for 90 vm "test -s ~/.local/state/myos/told-about"
     sleep 3; photo undone-message
+
+    # The most likely bad update: the graphics driver breaks. Everything runs, but the screen stays black.
+    T=900 check "A version with a black screen is installed" install_version black
+    root "systemd-run --on-active=2 systemctl reboot" >>"$out/log.txt" 2>&1
+    sleep 100; photo black
+    check "The PC goes back from a black screen, by itself" wait_for 600 back_on_old_version
+    check "The black screen was really judged" root 'journalctl -u greenboot-healthcheck --no-pager | grep "does not work on this PC: the screen stays black"'
+    check "The picture is back" wait_for 90 root "/usr/libexec/myos/has-picture"
+    save after-black.txt root "bootc status; journalctl -u greenboot-healthcheck -u myos-check-picture --no-pager | tail -80; journalctl -b -1 -u greetd --no-pager | tail -30"
 
     T=900 check "A version that freezes at the start is installed" install_version frozen
     root "systemd-run --on-active=2 systemctl reboot" >>"$out/log.txt" 2>&1

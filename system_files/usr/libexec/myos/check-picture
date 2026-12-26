@@ -1,0 +1,40 @@
+#!/usr/bin/bash
+# At every start: is there a picture? Remember that there was one, so that an update that takes it away is undone.
+# If there is none, say why in plain text, because otherwise the screen just stays black.
+set -u
+seen=/var/lib/myos/picture-seen
+black=0
+for ((i = 0; i < 30; i++)); do
+    /usr/libexec/myos/has-picture; answer=$?
+    if ((answer == 0)); then touch "$seen"; exit 0; fi
+    if ((answer == 1)); then black=$((black + 1)); else black=0; fi
+    ((black < 8)) || break
+    sleep 3
+done
+((black >= 8)) || exit 0
+# The first start of a new version, and the one before it did show a picture: the PC goes back by itself.
+if [[ -e "$seen" ]] && grub2-editenv /boot/grub2/grubenv list | grep -qE '^greenboot_(next_deployment_id|rollback_trigger)='; then
+    echo "No picture since the update. The check for new versions takes it from here."
+    exit 0
+fi
+
+name=$(. /usr/lib/os-release && echo "$NAME")
+echo "No picture: the desktop cannot use this graphics card."
+systemctl stop greetd.service
+{
+    printf '\033c\n\n  %s has started, but it cannot show the desktop.\n\n' "$name"
+    if systemd-detect-virt --quiet --vm; then
+        printf '  This is a virtual machine without 3D graphics, and the desktop needs those.\n\n'
+        printf '    1. Shut the virtual machine down.\n'
+        printf '    2. Switch on "3D acceleration" in its display or video settings.\n'
+        printf '    3. Start it again.\n\n'
+    else
+        printf '  The desktop needs 3D graphics, and there is no working driver for this card:\n\n'
+        lspci -d ::03xx | sed 's/^[^:]*:[^:]*: */    /'
+        printf '\n  If it worked before, start the PC again and pick the second line in the start menu.\n'
+        printf '  That is the version before this one. Your files are fine.\n\n'
+    fi
+    printf '  To switch off: press the power button once.\n\n'
+} >/dev/tty1
+chvt 1
+exit 0

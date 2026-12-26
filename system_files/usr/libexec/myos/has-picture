@@ -1,0 +1,15 @@
+#!/usr/bin/bash
+# Does the desktop really draw something? niri also runs, and looks healthy, when it cannot use the graphics card.
+# Answers: 0 yes. 1 no: a screen is connected, but nothing is drawn on it. 2 no way to tell.
+set -u
+pid=$(pgrep -o -x niri) || exit 2
+sockets=(/run/user/*/niri.*."$pid".sock)
+[[ -S "${sockets[0]}" ]] || exit 2
+screens=$(NIRI_SOCKET=${sockets[0]} timeout 5 niri msg --json outputs | jq '[.[] | select(.logical != null)] | length') || exit 2
+[[ "$screens" =~ ^[0-9]+$ ]] || exit 2
+((screens == 0)) || exit 0
+# No graphics driver at all.
+compgen -G "/sys/class/drm/card*" >/dev/null || exit 1
+# A screen that is off, or switched to another PC, is not a fault.
+grep -qx connected /sys/class/drm/*/status 2>/dev/null && exit 1
+exit 2

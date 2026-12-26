@@ -180,6 +180,11 @@ anti-cheat) and current Office or Adobe do not run on any Linux. Never promise t
   counter; the check in `greenboot/check/required.d` judges only the first start of a new version;
   `greenboot/green.d` remembers a version that failed. A version that freezes needs the owner to switch
   off and on twice. Never install `greenboot-default-health-checks`: it undoes updates when offline.
+- **niri runs but draws nothing without 3D graphics** (it skips software drawing on purpose): VirtualBox and
+  virt-manager as they come, unsupported cards, a broken driver. `has-picture` finds out, `check-picture` puts a
+  plain text on the screen, and the update check undoes an update after which the screen stays black, but only on
+  a PC where `picture-seen` proves it worked before. Tests with a screen need `virtio-vga-gl`. Before a public
+  release: decide whether PCs without 3D get a simple second desktop. Most people try an OS in a VM first.
 - Automatic updates (`libexec/myos/auto-update`) are switched on since build 9. The test area
   `auto-update` proves the whole way in a VM: update by itself, broken one undone, not installed again,
   switched off means nothing is downloaded, next good one installed. Not tried on a real PC. It compares digests with skopeo, because `bootc upgrade --check` says "No changes" for a

@@ -1,0 +1,11 @@
+[Unit]
+Description=Check that the desktop shows a picture, and explain it if not
+After=greetd.service
+
+[Service]
+Type=exec
+StateDirectory=myos
+ExecStart=/usr/libexec/myos/check-picture
+
+[Install]
+WantedBy=graphical.target
