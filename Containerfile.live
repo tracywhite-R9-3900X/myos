@@ -1,0 +1,12 @@
+# "Try it without installing": the OS as an ISO that runs from a USB stick (also with Ventoy) and
+# leaves the PC's own drives alone. Works on top of the normal image or an NVIDIA one.
+ARG BASE=localhost/myos:latest
+
+FROM scratch AS ctx
+COPY live /live
+
+FROM ${BASE}
+ARG KEYBOARD=us
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=tmpfs,target=/tmp \
+    KEYBOARD="${KEYBOARD}" /ctx/live/install.sh

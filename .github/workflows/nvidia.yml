@@ -42,24 +42,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
 
-      # Build on the published version, because that one passed every test. Until there is one, build
-      # it here to try the driver, and publish nothing.
+      # Build on the published version, because that one passed every test. Until there is one, this
+      # builds it here to try the driver, and publishes nothing.
       - name: Get the tested OS image
         id: base
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           df -h /
-          image="ghcr.io/${GITHUB_REPOSITORY,,}:latest"
-          sudo podman login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<<"$TOKEN"
-          if sudo podman pull -q "$image"; then
-            sudo podman tag "$image" localhost/myos:latest
-            echo "tested=yes" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice::No published version yet. Trying the driver on a fresh build, without publishing."
-            sudo podman build -q --pull=newer -t localhost/myos:latest .
-            echo "tested=no" >> "$GITHUB_OUTPUT"
-          fi
+          echo "state=$(tests/get-image.sh latest)" >> "$GITHUB_OUTPUT"
 
       - name: Get the driver and check its signature
         id: drivers
@@ -103,7 +94,7 @@ jobs:
           done
 
       - name: Publish it
-        if: steps.base.outputs.tested == 'yes'
+        if: steps.base.outputs.state == 'tested'
         run: |
           target="ghcr.io/${GITHUB_REPOSITORY,,}"
           for tag in "${{ matrix.tag }}" "${{ matrix.tag }}-$(date +%Y%m%d)-${GITHUB_SHA::7}"; do

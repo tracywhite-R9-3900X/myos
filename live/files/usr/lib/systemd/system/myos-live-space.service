@@ -1,0 +1,14 @@
+[Unit]
+Description=Make room for new files while running from a USB stick
+# Everything new is kept in memory, by default in at most a fifth of it. Too little for a browser.
+DefaultDependencies=no
+After=local-fs.target
+Before=sysinit.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/mount -o remount,size=70%% /run
+
+[Install]
+WantedBy=sysinit.target
