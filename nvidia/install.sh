@@ -16,11 +16,35 @@ echo "::endgroup::"
 built_for=$(sed -n 's/^KERNEL_VERSION=//p' /drivers/kmods/nvidia-vars | tr -d '"')
 [[ "$built_for" == "$kernel" ]] || fail "The driver is for kernel $built_for, but this image has $kernel."
 
-# Left out: tools for the old X11 desktop, and a background service a desktop does not need.
+# Newer drivers also want a package with security rules (SELinux) that Universal Blue does not include.
+# Take only that one from the driver's maker (negativo17), and only if it is signed with the same key
+# as the driver files we already trust.
+extra=()
+if rpm -qp --requires /drivers/nvidia/nvidia-kmod-common-*.rpm 2>/dev/null | grep nvidia-driver-selinux; then
+    mkdir -p /tmp/maker/keys
+    (cd /tmp/maker && rpm2cpio /drivers/ublue-os/ublue-os-nvidia-addons-*.rpm | cpio -idm --quiet)
+    repo=/tmp/maker/etc/yum.repos.d/negativo17-fedora-nvidia.repo
+    id=$(sed -n 's/^\[\(.*\)\]$/\1/p' "$repo" | head -n1)
+    key_url=$(sed -n 's/^gpgkey=//p' "$repo" | head -n1)
+    [[ -n "$id" && "$key_url" == https://negativo17.org/* ]] || { cat "$repo"; fail "The maker's repo file changed."; }
+    curl -fsSL --retry 3 -o /tmp/maker/key "$key_url"
+    rpmkeys --dbpath /tmp/maker/keys --import /tmp/maker/key
+    for file in /drivers/nvidia/*.rpm; do
+        answer=$(rpmkeys --dbpath /tmp/maker/keys --checksig "$file" 2>&1) || fail "$answer"
+        [[ "$answer" == *signatures\ OK ]] || fail "The driver files are not signed with the maker's key: $answer"
+    done
+    echo "The maker's key matches the driver files we trust."
+    sed -i "s|^gpgkey=.*|gpgkey=file:///tmp/maker/key|" "$repo"
+    cp "$repo" /etc/yum.repos.d/temporary-nvidia.repo
+    extra=("--setopt=$id.enabled=1" "--setopt=$id.gpgcheck=1" "--setopt=$id.includepkgs=nvidia-driver-selinux" nvidia-driver-selinux)
+fi
+
+# Left out: tools for the old X11 desktop.
 mapfile -t packages < <(find /drivers/nvidia /drivers/kmods -name '*.rpm' ! -name '*.src.rpm' |
-    grep -vE '/(nvidia-settings|nvidia-xconfig|xorg-x11-nvidia|nvidia-libXNVCtrl|nvidia-persistenced)-[^/]*$')
+    grep -vE '/(nvidia-settings|nvidia-xconfig|xorg-x11-nvidia|nvidia-libXNVCtrl)-[^/]*$')
 # mokutil: lets the owner accept the driver's key when Secure Boot is on.
-dnf5 -y install --setopt=install_weak_deps=False mokutil "${packages[@]}"
+dnf5 -y install --setopt=install_weak_deps=False mokutil "${extra[@]}" "${packages[@]}"
+rm -f /etc/yum.repos.d/temporary-nvidia.repo
 
 echo "::group::Files the driver brought"
 rpm -qa --qf '%{NAME} %{VERSION} %{ARCH}\n' | grep -i nvidia | sort
@@ -58,7 +82,7 @@ for needed in 'nvidia\.ko' 'nvidia-drm\.ko' ostree-prepare-root 'btrfs'; do
 done
 du -h "/usr/lib/modules/$kernel/initramfs.img"
 
-systemctl preset myos-nvidia-fallback.service myos-nvidia-apps.service
+systemctl preset myos-nvidia-fallback.service myos-nvidia-apps.service nvidia-persistenced.service
 
 dnf5 clean all
 rm -rf /var/cache/* /var/log/* /var/lib/dnf /var/tmp/*
