@@ -35,74 +35,13 @@ Anything touching packages, signing, CI or sandboxing also needs `os-security`.
   QEMU/KVM (never tell them to install VMware), backups mean Linux home folders, and existing
   dotfiles must not be copied into the new home blindly. QEMU's 3D acceleration on an NVIDIA host is
   untested here; have a fallback before asking them to try. Commands must also work in `fish`.
-- Both use a UGREEN AX900 USB stick (Wi-Fi 6 + Bluetooth 5.4). **Chip not known yet.** Wi-Fi works on A,
-  but no AIC driver or AIC USB ID was present there, so do not build an AIC driver on a guess. If it is
-  Realtek RTL8851BU (`0bda:b851`), the kernel's own `rtw89_8851bu` (6.17+) and `realtek-firmware` cover
-  it. Get the ID and driver name first. The rest of this item applies only if it is an AIC8800D80: as of
-  Dec 2026 that has no driver in the kernel and no Fedora package. It needs an outside driver built into the image, its matching
-  firmware, a switch out of "fake CD" mode, and (for Secure Boot) signing with our own key.
-  Bluetooth is separate and less reliable. Until that works: use a network cable.
-  This is kernel code from a small project: read it, pin the exact commit, never fetch at runtime.
-  - Chosen source: `shenmintao/aic8800d80` (GPL-2.0, active, 27 contributors, `bazzite/` and `fedora/`
-    specs). It lists the UGREEN ID `368b:8d88`; Bluetooth goes through the kernel's own `btusb`.
-    Looked at 6398556 (Dec 2026): only a keyword scan so far, not a full read.
-  - Two branches by chip revision: `main` for `chip_mcu_id=0` or unknown, `legacy-mcu1` for `1`. The
-    kernel log shows it. Driver and firmware must come from the same branch.
-  - Build it in the image against our exact kernel, as `bazzite/aic8800d80.spec` does. Not DKMS.
-  - Both owner PCs can use a network cable (confirmed), so this does not block the first install.
-- Never raise the CPU baseline to x86-64-v3: machine A cannot run it.
-- AMD graphics, Intel graphics and laptops are untested: call them experimental.
-
-## Where files go
-
-| Path | Rule |
-|---|---|
-| `/usr` | OS-owned and read-only on a real machine. Put defaults here |
-| `/etc` | 3-way merged on update; a file changed locally stops getting updates. Use drop-ins |
-| `/var` | Copied from the image at first install ONLY. Create directories with `tmpfiles.d` |
-| `/opt` | Read-only on a real machine. Packages that write there need a symlink into `/var` |
-| `/usr/etc` | Never write here. bootc generates it |
-| `/usr/lib/bootc/kargs.d/*.toml` | Kernel arguments: `kargs = ["..."]`. Applied on updates too |
-
-`/home` lives in `/var`, so rollback never restores personal files. Say so whenever it matters.
-
-## Image rules
-
-1. End the Containerfile with `RUN bootc container lint`.
-2. Scripts start with `set -euo pipefail`. Clean the dnf cache and `/var/cache` in the same layer.
-3. The kernel and NVIDIA module must match exactly. Fail the build when `rpm -q` disagrees.
-4. After changing the kernel or drivers, rebuild the initramfs with `dracut --no-hostonly`.
-5. NVIDIA needs `nvidia-drm.modeset=1` and nouveau blacklisted. An image with nouveau blacklisted
-   has no fallback driver, so never offer it to a PC with the wrong card.
-6. Ship niri's NVIDIA VRAM profile (GLVidHeapReuseRatio 0).
-7. Disable third-party repos after installing from them.
-8. Every new package needs one line saying why. Record the RAM and image size change.
-
-## Updates and rollback
-
-- `bootc upgrade` stages, reboot applies, `bootc rollback` goes back.
-- The Fedora base restarts the PC by itself to apply updates (`bootc-fetch-apply-updates.timer`).
-  We mask it. Keep it masked.
-- bootc does NOT roll back by itself after a bad boot. Use `greenboot` (greenboot-rs), which
-  supports bootc, and enable `greenboot-healthcheck.service`.
-- **Do not install `greenboot-default-health-checks`.** It has a REQUIRED DNS check on the
-  addresses in `/etc/ostree/remotes.d`, so being offline can count as a failed boot. With USB
-  Wi-Fi that could roll back a good update.
-- Required checks: greetd is running, the GPU driver is bound. Networking is `wanted.d` only.
-- bootc does not update the bootloader after install. `bootupctl update` needs its own plan.
-- Greenboot runs in userspace. A kernel that hangs before that may need a manual restart.
-
-## niri config
-
-The user's `config.kdl` (from `/etc/skel`) holds only includes: OS defaults, then `dms/*.kdl` (the shell's
-Settings app), then `myos-windows.kdl` (tiling or floating), then `user.kdl` (theirs). Later files win.
-
-- `optional=true` (niri 26.04+) covers a MISSING file only. A syntax error breaks the whole config.
-- Our own tools: write a temp file, `niri validate -c`, atomic rename, keep the last good copy.
-- `output`, `window-rule` and `workspace` are appended, not merged, so only the Settings app
-  writes monitors (`dms/outputs.kdl`). `struts` and `preset-column-widths` are replaced whole.
-- Never overwrite a file the user may have edited.
-- X11 apps (Steam, most Windows apps): install `xwayland-satellite` 0.7+; niri starts it by itself.
+- Both use a UGREEN AX900 USB stick (Wi-Fi 6 + Bluetooth). On A it is a **Realtek RTL8851BU**
+  (`0bda:b851`), working on Arch with the kernel's own `rtw89_8851bu` and `btusb`. No extra driver, no
+  signing. `build/85-check-drivers.sh` stops the build if the driver or firmware goes missing. Not yet
+  seen working on our image. B's stick is said to be the same model but its ID has not been checked.
+- UGREEN also sells AX900 sticks with an AICSemi AIC8800D80, which has no driver in the kernel. If
+  other users turn up with one: `shenmintao/aic8800d80` is the maintained source. Not planned.
+- Lesson: ask for the USB ID and driver name before naming a chip from a product title.
 
 ## Product priorities
 
