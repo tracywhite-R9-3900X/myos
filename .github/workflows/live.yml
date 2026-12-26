@@ -45,8 +45,10 @@ jobs:
 
       - name: Make it run from an ISO
         run: |
-          sudo podman build -f Containerfile.live --build-arg "BASE=localhost/myos:$VERSION" \
-            --build-arg "KEYBOARD=$KEYBOARD" -t localhost/myos:live .
+          for part in live tools; do
+            sudo podman build -f Containerfile.live --target "$part" --build-arg "BASE=localhost/myos:$VERSION" \
+              --build-arg "KEYBOARD=$KEYBOARD" -t "localhost/myos:$part" .
+          done
 
       - name: Build the ISO
         run: |
@@ -54,7 +56,7 @@ jobs:
           sudo podman run --rm --privileged --security-opt label=type:unconfined_t \
             -v ./out:/output -v /var/lib/containers/storage:/var/lib/containers/storage \
             "$IMAGE_BUILDER" build --output-dir /output \
-            --bootc-ref localhost/myos:live --bootc-default-fs ext4 generic-iso
+            --bootc-ref localhost/myos:live --bootc-build-ref localhost/myos:tools --bootc-default-fs ext4 generic-iso
           sudo chown -R "$USER" out
           mv "$(find out -name '*.iso' | head -n1)" "myos-live-$VERSION.iso"
           ls -lh ./*.iso

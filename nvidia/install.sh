@@ -19,7 +19,7 @@ built_for=$(sed -n 's/^KERNEL_VERSION=//p' /drivers/kmods/nvidia-vars | tr -d '"
 # Newer drivers also want a package with security rules (SELinux) that Universal Blue does not include.
 # Take only that one from the driver's maker (negativo17), and only if it is signed with the same key
 # as the driver files we already trust.
-extra=()
+options=() names=(mokutil)
 if rpm -qp --requires /drivers/nvidia/nvidia-kmod-common-*.rpm 2>/dev/null | grep nvidia-driver-selinux; then
     mkdir -p /tmp/maker/keys
     (cd /tmp/maker && rpm2cpio /drivers/ublue-os/ublue-os-nvidia-addons-*.rpm | cpio -idm --quiet)
@@ -36,14 +36,16 @@ if rpm -qp --requires /drivers/nvidia/nvidia-kmod-common-*.rpm 2>/dev/null | gre
     echo "The maker's key matches the driver files we trust."
     sed -i "s|^gpgkey=.*|gpgkey=file:///tmp/maker/key|" "$repo"
     cp "$repo" /etc/yum.repos.d/temporary-nvidia.repo
-    extra=("--setopt=$id.enabled=1" "--setopt=$id.gpgcheck=1" "--setopt=$id.includepkgs=nvidia-driver-selinux" nvidia-driver-selinux)
+    options=("--setopt=$id.enabled=1" "--setopt=$id.gpgcheck=1" "--setopt=$id.includepkgs=nvidia-driver-selinux")
+    names+=(nvidia-driver-selinux)
 fi
 
 # Left out: tools for the old X11 desktop.
 mapfile -t packages < <(find /drivers/nvidia /drivers/kmods -name '*.rpm' ! -name '*.src.rpm' |
     grep -vE '/(nvidia-settings|nvidia-xconfig|xorg-x11-nvidia|nvidia-libXNVCtrl)-[^/]*$')
 # mokutil: lets the owner accept the driver's key when Secure Boot is on.
-dnf5 -y install --setopt=install_weak_deps=False mokutil "${extra[@]}" "${packages[@]}"
+# dnf5 wants every option before the first package name.
+dnf5 -y install --setopt=install_weak_deps=False "${options[@]}" "${names[@]}" "${packages[@]}"
 rm -f /etc/yum.repos.d/temporary-nvidia.repo
 
 echo "::group::Files the driver brought"

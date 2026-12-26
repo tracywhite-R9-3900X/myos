@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Report a problem
+Comment=Collects what is needed to fix a problem, without personal details
+Exec=foot --title="Report a problem" /usr/libexec/myos/problem-report --window
+Icon=dialog-question
+Categories=System;
+Keywords=help;bug;error;support;

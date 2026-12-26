@@ -94,6 +94,15 @@ run on any Linux (kernel anti-cheat; current Office and Adobe under Wine). Never
 answers: Windows on its own drive for anti-cheat games, web versions or a Windows VM for Office/Adobe.
 
 - The owner uses **Ventoy**, so test media are ISOs, never raw disk images.
+- Flatpak: Fedora's `flatpak-add-fedora-repos.service` adds an OCI app source at first start. It also has
+  a Firefox, and OCI sources need a user session, so installs from a service fail with "Cannot autolaunch
+  D-Bus". We mask it. Do not use `CollectionID` in preinstall files: Flathub has none set here, and
+  flatpak then says "Nothing to do", exits 0 and installs nothing.
+- Problem reports (`system_files/usr/libexec/myos/problem-report`): anything new added to it must pass
+  through `hide`, and the test plants personal details to prove it. Patterns first, names last.
+- Speed settings live in `sysctl.d/60-myos.conf`, `udev/rules.d/61-myos-slow-disks.rules`,
+  `zram-generator.conf.d` and `system.conf.d`. Left out on purpose: `vm.watermark_scale_factor` (sets
+  memory aside), disk schedulers and watchdog settings (no difference anyone would notice).
 - Keep Fedora's own kernel. Tuned kernels gain little and would cost Secure Boot signing and matching
   NVIDIA drivers on every update.
 

@@ -5,8 +5,13 @@ ARG BASE=localhost/myos:latest
 FROM scratch AS ctx
 COPY live /live
 
-FROM ${BASE}
+FROM ${BASE} AS live
 ARG KEYBOARD=us
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=tmpfs,target=/tmp \
     KEYBOARD="${KEYBOARD}" /ctx/live/install.sh
+
+# Only used while making the ISO: the tools that write it. Not part of the live system.
+FROM live AS tools
+RUN dnf5 -y install --setopt=install_weak_deps=False xorriso isomd5sum squashfs-tools && \
+    for tool in xorrisofs implantisomd5 mksquashfs grub2-mkimage python3 podman; do command -v "$tool"; done

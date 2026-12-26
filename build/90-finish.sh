@@ -14,6 +14,10 @@ systemctl --global preset dms.service pipewire.socket pipewire-pulse.socket wire
 # The base image restarts the PC by itself to apply updates. Never do that to a desktop user.
 systemctl mask bootc-fetch-apply-updates.timer
 
+# Fedora adds its own app source at the first start. It also has a Firefox, so ours was fetched from
+# there, which needs a logged-in user and failed. Apps come from Flathub only.
+systemctl mask flatpak-add-fedora-repos.service
+
 # Nobody should be able to log in over the network unless the owner turns it on.
 for unit in sshd.service sshd.socket; do
     state=$(systemctl is-enabled "$unit" 2>/dev/null || true)

@@ -1,0 +1,108 @@
+#!/usr/bin/bash
+# Collects what is needed to fix a problem and leaves personal details out.
+# Usage: problem-report [--show | --window]. Without an option it saves the report in Documents.
+# Nothing is sent anywhere. The owner reads the file and decides.
+set -uo pipefail
+
+part() { printf '\n== %s\n' "$1"; shift; "$@" 2>/dev/null || echo "(nothing)"; }
+quiet_log() { journalctl --no-pager -q -o short-monotonic "$@" | grep -v ' sudo\[' | cut -c1-300; }
+
+version() { sed -n 's/^PRETTY_NAME="\(.*\)"/\1/p' /usr/lib/os-release; uname -r; ostree admin status; cat /usr/share/myos/nvidia-version; true; }
+started_with() {
+    if [[ -d /sys/firmware/efi ]]; then echo "UEFI"; else echo "BIOS (older PC)"; fi
+    if [[ -d /run/initramfs/live ]]; then echo "From a USB stick, not installed"; fi
+    mokutil --sb-state
+    systemd-analyze time
+}
+memory() { free -m; swapon --show; ps -eo rss=,comm= --sort=-rss | head -12; }
+screens() {
+    niri msg --json outputs | jq -r '.[] | "\(.make) \(.model), \(.current_mode as $m | if $m then .modes[$m] | "\(.width)x\(.height) at \(.refresh_rate / 1000) Hz" else "off" end), scale \(.logical.scale // "none")"'
+}
+graphics() { lspci -nnk | grep -A3 -E 'VGA|3D controller|Display'; lsmod | grep -E '^(nvidia|nouveau|amdgpu|i915|xe|radeon) '; true; }
+nvidia() { command -v nvidia-smi >/dev/null && nvidia-smi --query-gpu=name,driver_version,temperature.gpu,memory.used,memory.total --format=csv; }
+network() { lspci -nnk | grep -A3 -E 'Network|Ethernet'; nmcli -t -f TYPE,STATE device | sort | uniq -c; }
+failed() { systemctl --failed --no-legend --plain; systemctl --user --failed --no-legend --plain; }
+
+collect() {
+    echo "Problem report, $(date -u '+%Y-%m-%d %H:%M') UTC"
+    part "Version" version
+    part "Started with" started_with
+    part "Processor" bash -c "lscpu | sed -n 's/^Model name: *//p'"
+    part "Memory in MB, and the biggest programs" memory
+    part "Graphics" graphics
+    part "NVIDIA" nvidia
+    part "Screens" screens
+    part "Network" network
+    part "USB devices" lsusb
+    part "Sound devices" cat /proc/asound/cards
+    part "Drives" lsblk -o TYPE,SIZE,FSTYPE,ROTA,TRAN,MODEL
+    part "Space" df -h /var /boot --output=size,used,avail,pcent
+    part "Services that failed" failed
+    part "Hardware warnings" quiet_log -b -k -p warning -n 120
+    part "Errors since the start" quiet_log -b -p err -n 80
+    part "Desktop warnings" quiet_log -b --user -u niri.service -u dms.service -p warning -n 60
+    part "Errors before the last restart" quiet_log -b -1 -p err -n 50
+}
+
+# Names that belong to this person or this PC. One per line.
+private_names() {
+    getent passwd | awk -F: '$3 >= 1000 && $3 < 60000 {split($5, full, ","); print $1; print full[1]; n = split(full[1], word, " "); for (i = 1; i <= n; i++) print word[i]}'
+    hostname; hostname | cut -d. -f1; hostnamectl --static
+    nmcli -t -f TYPE,NAME connection | sed -nE 's/^(802-11-wireless|vpn|wireguard|bluetooth|gsm)://p'
+    nmcli -g SSID device wifi list --rescan no
+    bluetoothctl devices | cut -d' ' -f3-
+}
+
+hide() {
+    PRIVATE=$(private_names 2>/dev/null) python3 -c '
+import os, re, sys
+text = sys.stdin.read()
+common = {"localhost", "fedora", "live", "root"}
+names = {name.replace("\\:", ":").strip() for name in os.environ["PRIVATE"].splitlines()}
+hexa = "[0-9a-fA-F]"
+for what, pattern in [
+    ("id", rf"\b{hexa}{{8}}-(?:{hexa}{{4}}-){{3}}{hexa}{{12}}\b"),
+    ("id", rf"\b{hexa}{{32}}\b"),
+    ("id", r"(?<=by-id/)\S+|(?<=by\\x2did-)\S+"),
+    ("id", r"(?<=SerialNumber: )\S.*"),
+    ("address", rf"\b(?:{hexa}{{2}}[:_-]){{5,}}{hexa}{{2}}\b"),
+    ("address", rf"(?<=\benx){hexa}{{12}}|(?<=\bwlx){hexa}{{12}}"),
+    ("address", r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])"),
+    ("address", rf"(?<![\w:])(?:{hexa}{{0,4}}:){{3,7}}{hexa}{{0,4}}(?![\w:])|(?<![\w:]){hexa}{{1,4}}::{hexa}{{1,4}}(?![\w:])"),
+    ("email", r"[\w.%+-]+@[A-Za-z][\w-]*(?:\.[\w-]+)*\.(?!service|socket|timer|slice|scope|target|mount|device|path|swap)[A-Za-z]{2,}\b"),
+    ("folder", r"(?<=/run/media/)\S+"),
+    ("device", r"(?<=input: ).*(?= as /devices/virtual)"),
+]:
+    text = re.sub(pattern, f"<{what}>", text)
+# Names go last: replacing them first would break up email addresses.
+for name in sorted(names, key=len, reverse=True):
+    if len(name) > 1 and name.lower() not in common:
+        text = re.sub(r"(?<![A-Za-z0-9])" + re.escape(name) + r"(?![A-Za-z0-9])", "<name>", text, flags=re.I)
+sys.stdout.write(text)'
+}
+
+case "${1:-}" in
+    --show) collect | hide; exit ;;
+    --window) window=yes ;;
+    "") window= ;;
+    *) echo "Usage: problem-report [--show | --window]" >&2; exit 2 ;;
+esac
+
+echo "Collecting. This takes a few seconds."
+folder=$(xdg-user-dir DOCUMENTS 2>/dev/null); [[ -d "$folder" ]] || folder=$HOME
+file="$folder/myos-problem-report.txt"
+report=$(collect | hide) && [[ -n "$report" ]] || { echo "Could not make the report." >&2; [[ -z "$window" ]] || read -r; exit 1; }
+printf '%s\n' "$report" >"$file" || { echo "Could not save $file" >&2; [[ -z "$window" ]] || read -r; exit 1; }
+cat <<TXT
+
+Done. The report is here:
+    $file
+
+Your name, PC name, Wi-Fi names, addresses and serial numbers were replaced.
+Nothing was sent. Please look through it before you share it.
+TXT
+if [[ -n "$window" ]]; then
+    read -r -p "Press Enter to open the folder. "
+    setsid -f thunar "$folder" >/dev/null 2>&1
+    sleep 1
+fi

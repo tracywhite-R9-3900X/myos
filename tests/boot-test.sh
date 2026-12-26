@@ -37,7 +37,7 @@ save() { local file=$1; shift; "$@" >"$out/$file" 2>&1; }
 cp /usr/share/OVMF/OVMF_VARS_4M.fd "$out/vars.fd"
 qemu-img create -q -f qcow2 -F qcow2 -b "$disk" "$out/disk.qcow2"
 Xvfb "$screen" -screen 0 2080x1300x24 >/dev/null 2>&1 & xvfb=$!
-trap 'kill $qemu $xvfb 2>/dev/null; rm -f "$out/vars.fd" "$out/disk.qcow2"' EXIT
+trap 'kill $qemu $xvfb 2>/dev/null; rm -f "$out/vars.fd" "$out/disk.qcow2" "$out/stick.img"' EXIT
 qemu=
 sleep 2
 start_vm() { # extra qemu options...
@@ -48,8 +48,8 @@ start_vm() { # extra qemu options...
         -nic user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:"$port"-:22 \
         -serial file:"$out/serial.log" >"$out/qemu.log" 2>&1 & qemu=$!
 }
-start_modern_vm() {
-    start_vm -cpu host \
+start_modern_vm() { # extra qemu options...
+    start_vm -cpu host "$@" \
         -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
         -drive if=pflash,format=raw,file="$out/vars.fd"
     if ! wait_for 240 vm true; then
@@ -75,7 +75,9 @@ test_old_pc() { # BIOS mode and a 2008-era processor, like a Xeon X3460
 }
 
 test_desktop() {
-    start_modern_vm
+    truncate -s 64M "$out/stick.img" # an empty USB stick
+    start_modern_vm -device qemu-xhci,id=usb3 -device usb-storage,bus=usb3.0,drive=stick \
+        -drive if=none,id=stick,format=raw,file="$out/stick.img"
     note "Starts up" "✅ pass"
     check "Login screen is running" login_ready
     sleep 10; photo 1-login
@@ -115,7 +117,15 @@ test_desktop() {
     save windows.txt desk "niri msg windows"; photo 6-floating
     check "Switch back to tiling" desk "myos windows tiling && niri validate"
     check "Status command works" root "myos status"
-    save system.txt root "bootc status; myos report"
+    save system.txt root "bootc status; swapon --show; zramctl; sysctl vm.swappiness vm.page-cluster vm.dirty_ratio vm.max_map_count; head /sys/block/sd*/bdi/{strict_limit,max_bytes}"
+    check "Memory settings are active" vm '[ "$(sysctl -n vm.swappiness vm.page-cluster vm.dirty_ratio vm.max_map_count | xargs)" = "150 0 10 2147483642" ] && grep -q "\[zstd\]" /sys/block/zram0/comp_algorithm'
+    check "Copying to a USB stick cannot fill the memory" vm 'grep -x 1 /sys/block/sda/bdi/strict_limit && [ "$(cat /sys/block/sda/bdi/max_bytes)" -le 17000000 ]'
+    # A shorter wait at shutdown must not cut off the service that finishes an update.
+    check "Shutdown is quick, but updates get their time" vm '[ "$(systemctl show -P DefaultTimeoutStopUSec) $(systemctl show -P TimeoutStopUSec ostree-finalize-staged.service)" = "10s 5min" ]'
+    check "Problem report is saved" vm "myos report && test -s ~/Documents/myos-problem-report.txt"
+    save problem-report.txt vm "cat ~/Documents/myos-problem-report.txt"
+    # "tester" is the user, 10.0.2 the network, 52:54:00 the network card.
+    check "Problem report has no personal details" vm 'f=~/Documents/myos-problem-report.txt; grep -q "^== Errors since" $f && ! grep -n -i -E "tester|10\.0\.2\.|52:54:00|$(hostname | cut -d. -f1)|$(cat /etc/machine-id)" $f'
     save start-time.txt vm "systemd-analyze; systemd-analyze blame --no-pager | head -25; systemd-analyze --user blame --no-pager | head -10"
 
     check "Low-memory protection is on" vm "systemctl is-active systemd-oomd && swapon --show --noheadings | grep zram"
@@ -148,7 +158,8 @@ test_apps() { # the web browser and app store that install on first start
     login_ready
     check "Desktop starts for the apps test" log_in
     check "Firefox and the app store install by themselves" wait_for 600 vm "test -e /var/lib/myos/first-boot-done"
-    save flatpak.txt root "flatpak list; systemctl status myos-first-boot.service --no-pager; journalctl -u myos-first-boot --no-pager | tail -40; df -h /var"
+    check "They come from Flathub, the only app source" vm '[ "$(flatpak remotes --columns=name | xargs)" = flathub ] && [ "$(flatpak info --show-origin org.mozilla.firefox)" = flathub ]'
+    save flatpak.txt root "flatpak list; flatpak remotes --show-details; systemctl status myos-first-boot.service --no-pager; journalctl -u myos-first-boot --no-pager | tail -40; df -h /var"
     desk "niri msg action spawn -- flatpak run org.mozilla.firefox about:blank"
     check "Firefox opens" wait_for 60 window_open firefox
     sleep 10; photo firefox

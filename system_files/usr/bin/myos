@@ -10,7 +10,7 @@ myos rollback            Go back to the previous version. Your files are not cha
 myos windows tiling      Windows are arranged for you.
 myos windows floating    Windows open freely, like on Windows.
 myos nvidia              Is the NVIDIA driver working? Helps to fix it if not.
-myos report              List this PC's hardware, for asking for help.
+myos report              Save a problem report in Documents, without personal details.
 TXT
 }
 
@@ -75,23 +75,13 @@ cmd_nvidia() {
     exec "$helper"
 }
 
-cmd_report() {
-    say "== Version"; grep PRETTY_NAME /usr/lib/os-release | cut -d'"' -f2; uname -r
-    say "== Processor"; lscpu | grep 'Model name' | sed 's/.*: *//'
-    say "== Memory"; free -h | awk '/^Mem/ {print $2 " total, " $7 " free for apps"}'
-    say "== Started with"; if [[ -d /sys/firmware/efi ]]; then say "UEFI"; else say "BIOS (older PC)"; fi
-    say "== Graphics and network"; lspci -nnk | grep -A3 -E 'VGA|3D controller|Network|Ethernet' || true
-    say "== USB"; lsusb
-    say "== Network devices"; nmcli -t -f DEVICE,TYPE,STATE device || true
-}
-
 case "${1:-}" in
     status) cmd_status ;;
     update) cmd_update ;;
     rollback) cmd_rollback ;;
     windows) cmd_windows "${2:-}" ;;
     nvidia) cmd_nvidia ;;
-    report) cmd_report ;;
+    report) exec /usr/libexec/myos/problem-report "${@:2}" ;;
     help | -h | --help) usage ;;
     *) usage; exit 2 ;;
 esac
