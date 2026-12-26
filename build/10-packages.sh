@@ -7,7 +7,9 @@ mapfile -t wanted < <(sed -e 's/#.*//' -e 's/[[:space:]]*$//' -e '/^$/d' /ctx/pa
 # Report every wrong name at once instead of failing on the first.
 missing=()
 for pkg in "${wanted[@]}"; do
-    if [[ -z "$(dnf5 -q repoquery --whatprovides "$pkg" 2>/dev/null)" ]]; then
+    # First by name (also matches "name.i686"), then by file path or other provided name.
+    if [[ -z "$(dnf5 -q repoquery "$pkg" 2>/dev/null)" &&
+        -z "$(dnf5 -q repoquery --whatprovides "$pkg" 2>/dev/null)" ]]; then
         missing+=("$pkg")
     fi
 done

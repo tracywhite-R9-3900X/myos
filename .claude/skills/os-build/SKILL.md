@@ -30,8 +30,12 @@ Anything touching packages, signing, CI or sandboxing also needs `os-security`.
   integrated graphics. First real install.
 - **B:** Ryzen 9 3900X + GTX 1080 Ti. Legacy driver, Secure Boot, dual-boot. Do not install here
   until rollback is proven on A.
-- Both use a UGREEN USB Wi-Fi dongle, chip unknown. If it is AIC8800 there is no in-kernel
-  driver as far as we know. Get `lsusb` output before promising Wi-Fi.
+- Both use a UGREEN AX900 USB stick (Wi-Fi 6 + Bluetooth 5.4). Very likely an AICSemi AIC8800D80,
+  not confirmed on the owner's unit: check `myos report`. As of Dec 2026 it has no driver in the
+  kernel and no Fedora package. It needs an outside driver built into the image, its matching
+  firmware, a switch out of "fake CD" mode, and (for Secure Boot) signing with our own key.
+  Bluetooth is separate and less reliable. Until that works: use a network cable.
+  This is kernel code from a small project: read it, pin the exact commit, never fetch at runtime.
 - Never raise the CPU baseline to x86-64-v3: machine A cannot run it.
 - AMD graphics, Intel graphics and laptops are untested: call them experimental.
 
