@@ -7,6 +7,9 @@ systemctl preset greetd.service bluetooth.service NetworkManager.service \
     power-profiles-daemon.service sshd.service sshd.socket \
     systemd-oomd.service myos-first-boot.timer myos-auto-update.timer myos-check-picture.service \
     greenboot-healthcheck.service greenboot-set-rollback-trigger.service
+systemctl preset cups.socket cups.path
+# "Enable" would start it with the PC. This is only the name under which apps ask for it.
+ln -s avahi-daemon.service /usr/lib/systemd/system/dbus-org.freedesktop.Avahi.service
 for unit in avahi-daemon.service avahi-daemon.socket; do
     if systemctl cat "$unit" >/dev/null 2>&1; then systemctl preset "$unit"; fi
 done

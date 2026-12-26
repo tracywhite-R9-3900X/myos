@@ -66,6 +66,19 @@ mesa-libGL.i686
 mesa-libEGL.i686
 vulkan-loader.i686
 
+# --- Printing and scanning. Nothing of this runs until someone prints, scans or plugs in a USB printer
+cups                          # prints. Printers since about 2013 need no driver
+cups-filters                  # turns documents into what the printer understands
+cups-pk-helper                # lets the settings page add a printer after asking for the password
+ipp-usb                       # newer USB printers and scanners, without a driver
+printer-driver-brlaser        # older Brother laser printers
+splix                         # older Samsung and Xerox laser printers
+gutenprint-cups               # older Epson and Canon printers
+hplip                         # older HP printers
+simple-scan                   # the app to scan with
+sane-airscan                  # scanners on the network, and newer USB ones
+sane-backends-drivers-scanners # older USB scanners
+
 # --- Apps and system
 flatpak                       # installs apps in their own sandbox
 bubblewrap                    # the sandbox around Windows apps

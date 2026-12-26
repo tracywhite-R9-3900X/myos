@@ -12,7 +12,11 @@ enable greenboot-set-rollback-trigger.service
 # Nobody should be able to log in to a desktop over the network unless the owner asks for it.
 disable sshd.service
 disable sshd.socket
-# Announces this PC to everyone on the local network. Nothing we ship needs it.
+# Printing: only the doors are open, the services behind them start when someone knocks.
+enable cups.socket
+enable cups.path
+# Finds printers, but also announces this PC to everyone on the local network. So never at the start: an app that
+# looks for printers starts it (see 90-finish.sh), and so does plugging in a USB printer.
 disable avahi-daemon.service
 disable avahi-daemon.socket
 disable bootc-fetch-apply-updates.timer

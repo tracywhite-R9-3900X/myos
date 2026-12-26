@@ -1,0 +1,7 @@
+// Looking for printers does not need a password. Adding one still does.
+polkit.addRule(function (action, subject) {
+    if (action.id == "org.opensuse.cupspkhelper.mechanism.devices-get" &&
+        subject.active && subject.local && subject.isInGroup("wheel")) {
+        return polkit.Result.YES;
+    }
+});

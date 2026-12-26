@@ -6,7 +6,7 @@
 set -uo pipefail
 
 area=$1 disk=$(realpath "$2") key=$3 next_image=$4
-declare -A numbers=([old-pc]=1 [desktop]=2 [windows]=3 [apps]=4 [update]=5 [nvidia]=6 [rollback]=7 [auto-update]=8 [no-3d]=9)
+declare -A numbers=([old-pc]=1 [desktop]=2 [windows]=3 [apps]=4 [update]=5 [nvidia]=6 [rollback]=7 [auto-update]=8 [no-3d]=9 [print]=10)
 number=${numbers[$area]:?unknown area}
 port=$((2220 + number)) screen=:$((90 + number))
 out=results/$area; mkdir -p "$out"
@@ -80,6 +80,26 @@ test_old_pc() { # BIOS mode and a 2008-era processor, like a Xeon X3460
     no_background_downloads
     check "Desktop works on an old PC" log_in
     sleep 15; photo old-pc
+}
+
+test_print() { # on a pretend network printer, which the build machine runs
+    start_modern_vm
+    login_ready; no_background_downloads
+    check "Desktop starts for the printing test" log_in
+    sleep 20
+    check "Nothing for printing runs before someone prints" vm 'systemctl is-active cups.socket && ! systemctl is-active cups.service avahi-daemon.service ipp-usb.service'
+    check "The printer page wakes the print service" desk 'dms ipc call settings openWith printers; sleep 3; systemctl is-active cups.socket; curl -fsS http://localhost:631/ >/dev/null && systemctl is-active cups.service'
+    sleep 5; photo printers
+    check "An app can look for printers on the network" vm 'busctl --system call org.freedesktop.Avahi / org.freedesktop.Avahi.Server GetVersionString && systemctl is-active avahi-daemon.service'
+    check "A printer can be added without a driver" root 'lpadmin -p Test_printer -E -v ipp://10.0.2.2:8631/ipp/print -m everywhere && lpstat -p -d'
+    vm "echo 'Hello printer.' > ~/letter.txt; lp -d Test_printer ~/letter.txt" >>"$out/log.txt" 2>&1
+    check "A page really comes out" wait_for 90 bash -c 'find printed -type f -size +200c | grep .'
+    desk "niri msg action spawn -- simple-scan"
+    check "The scan app opens" wait_for 30 window_open "simple.?scan"
+    sleep 3; photo scan
+    root "systemctl stop avahi-daemon.service"; desk "dms ipc call settings close"
+    check "The print service stops again by itself" wait_for 240 vm "! systemctl is-active cups.service"
+    save print.txt root "lpstat -t; systemctl status cups.service cups.socket --no-pager; journalctl -b -u cups -u avahi-daemon --no-pager | tail -60; ls -la /etc/cups; ls /etc/cups/ppd"
 }
 
 test_no_3d() { # a virtual machine without 3D graphics, which the desktop cannot use
