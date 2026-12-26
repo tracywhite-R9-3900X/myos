@@ -1,22 +1,26 @@
 #!/usr/bin/env bash
-# Boots the finished OS in a virtual machine and checks that it works, like a user would.
-# Usage: boot-test.sh DISK.qcow2 SSH_KEY NEXT_VERSION_IMAGE
-# Needs: KVM, qemu, xvfb, imagemagick. Writes report.md and screenshots to ./results.
+# Boots the finished OS in a virtual machine and checks one area of it, like a user would.
+# Usage: boot-test.sh AREA DISK.qcow2 SSH_KEY NEXT_VERSION_IMAGE
+# Areas: old-pc desktop windows apps update. Each gets a fresh copy of the disk.
+# Needs: KVM, qemu, xvfb, imagemagick. Writes report.md, logs and pictures to ./results/AREA.
 set -uo pipefail
 
-disk=$1 key=$2 next_image=$3
-out=results; mkdir -p "$out"
-report="$out/report.md"; failures=0
-printf '# Test results\n\n| Check | Result |\n|---|---|\n' >"$report"
+area=$1 disk=$(realpath "$2") key=$3 next_image=$4
+declare -A numbers=([old-pc]=1 [desktop]=2 [windows]=3 [apps]=4 [update]=5)
+number=${numbers[$area]:?unknown area}
+port=$((2220 + number)) screen=:$((90 + number))
+out=results/$area; mkdir -p "$out"
+report="$out/report.md"; failures=0; : >"$report"
 
 note() { printf '| %s | %s |\n' "$1" "$2" | tee -a "$report"; }
 check() { # name command...
-    local name=$1; shift
+    local name=$1 start=$SECONDS; shift
+    echo "=== $name" >>"$out/log.txt"
     if "$@" >>"$out/log.txt" 2>&1; then note "$name" "✅ pass"; else note "$name" "❌ FAIL"; failures=$((failures + 1)); fi
+    echo "=== took $((SECONDS - start)) s" >>"$out/log.txt"
 }
-ssh_opts=(-i "$key" -p 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null
-    -o ConnectTimeout=5 -o LogLevel=ERROR)
-vm() { timeout "${T:-60}" ssh "${ssh_opts[@]}" tester@127.0.0.1 "$@"; }
+ssh_opts=(-i "$key" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=5 -o LogLevel=ERROR)
+vm() { timeout "${T:-60}" ssh "${ssh_opts[@]}" -p "$port" tester@127.0.0.1 "$@"; }
 root() { vm "echo tester | sudo -S -p '' bash -c $(printf %q "$*")"; }
 desk() { # run inside the logged-in desktop
     vm "set -a; . <(systemctl --user show-environment | grep -E '^(NIRI_SOCKET|WAYLAND_DISPLAY|DISPLAY)='); set +a; $*"
@@ -25,110 +29,145 @@ wait_for() { # seconds command...
     local end=$((SECONDS + $1)); shift
     until "$@" >/dev/null 2>&1; do ((SECONDS < end)) || return 1; sleep 3; done
 }
-photo() { import -display :99 -window root "$out/$1.png" 2>>"$out/log.txt" || true; }
+photo() { import -display "$screen" -window root "$out/$1.png" 2>>"$out/log.txt" || true; }
+save() { local file=$1; shift; "$@" >"$out/$file" 2>&1; }
 
 cp /usr/share/OVMF/OVMF_VARS_4M.fd "$out/vars.fd"
-Xvfb :99 -screen 0 1440x900x24 >/dev/null 2>&1 & xvfb=$!
+qemu-img create -q -f qcow2 -F qcow2 -b "$disk" "$out/disk.qcow2"
+Xvfb "$screen" -screen 0 1440x900x24 >/dev/null 2>&1 & xvfb=$!
+trap 'kill $qemu $xvfb 2>/dev/null; rm -f "$out/vars.fd" "$out/disk.qcow2"' EXIT
+qemu=
 sleep 2
-start_vm() { # log name, extra qemu options...
-    local log=$1; shift
-    DISPLAY=:99 qemu-system-x86_64 -machine q35,accel=kvm -smp 2 -m 4096 "$@" \
-        -drive file="$disk",if=virtio,format=qcow2 \
+start_vm() { # extra qemu options...
+    DISPLAY=$screen qemu-system-x86_64 -machine q35,accel=kvm -smp 2 -m 4096 "$@" \
+        -drive file="$out/disk.qcow2",if=virtio,format=qcow2 \
         -device virtio-vga-gl,xres=1280,yres=800 -display sdl,gl=on \
         -device intel-hda -device hda-duplex -usb -device usb-tablet \
-        -nic user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:2222-:22 \
-        -serial file:"$out/$log-serial.log" >"$out/$log-qemu.log" 2>&1 & qemu=$!
+        -nic user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:"$port"-:22 \
+        -serial file:"$out/serial.log" >"$out/qemu.log" 2>&1 & qemu=$!
 }
-trap 'kill $qemu $xvfb 2>/dev/null; rm -f "$out/vars.fd"' EXIT
-
-# --- Old PCs: BIOS mode and a 2008-era processor. Nothing is saved to the disk (-snapshot).
-start_vm old-pc -cpu Nehalem -snapshot
-check "Starts on an old PC (BIOS mode)" wait_for 180 vm "test ! -d /sys/firmware/efi"
-check "Login screen works on an old PC" wait_for 90 vm "systemctl is-active greetd && pgrep -u greeter -x niri"
-sleep 5; photo 0-old-pc
-kill "$qemu"; wait "$qemu" 2>/dev/null
-
-# --- Everything from here on runs in modern (UEFI) mode
-start_vm main -cpu host \
-    -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
-    -drive if=pflash,format=raw,file="$out/vars.fd"
-
-if ! wait_for 240 vm true; then
-    photo boot-failed; note "Starts up" "❌ FAIL"; tail -40 "$out/main-serial.log" "$out/main-qemu.log"; exit 1
-fi
-note "Starts up" "✅ pass"
-
-# --- Login screen
-check "Login screen is running" wait_for 90 vm "systemctl is-active greetd && pgrep -u greeter -x niri"
-sleep 10; photo 1-login
-root "echo 'Defaults lecture=never' > /etc/sudoers.d/test; systemctl stop myos-first-boot.service" 2>/dev/null || true   # its downloads would disturb the measurements
-
-# --- Desktop: log in automatically from here on
-check "Keyboard layout can be changed" root "localectl set-x11-keymap pt"
-root "printf '\n[initial_session]\ncommand = \"niri-session\"\nuser = \"tester\"\n' >> /etc/greetd/config.toml; rm -f /run/greetd.run; systemctl restart greetd"
-check "Desktop starts" wait_for 90 vm "systemctl --user is-active niri.service"
-check "Bar and menus start" wait_for 90 vm "systemctl --user is-active dms.service"
-check "Desktop settings are valid" vm "niri validate"
-check "Desktop uses our settings" vm "grep -q /usr/share/myos/niri/defaults.kdl ~/.config/niri/config.kdl"
-vm "ls -laR ~/.config/niri; cat ~/.config/niri/config.kdl; systemctl is-enabled sshd.service sshd.socket" >"$out/desktop-settings.txt" 2>&1
-check "Desktop uses the chosen keyboard layout" desk "niri msg --json keyboard-layouts | grep -q Portuguese"
-sleep 60; photo 2-desktop
-vm "awk '/MemTotal/{t=\$2} /MemAvailable/{a=\$2} END{print int((t-a)/1024)}' /proc/meminfo" >"$out/ram.txt" 2>/dev/null
-note "Memory in use at idle (goal: 450 to 600 MB)" "$(cat "$out/ram.txt") MB"
-root "for p in /proc/[0-9]*; do awk -v n=\$(cat \$p/comm 2>/dev/null) '/^Pss:/{print int(\$2/1024), n}' \$p/smaps_rollup 2>/dev/null; done | sort -rn | head -15" >"$out/ram-by-program.txt"
-
-check "Nothing failed to start" vm 'f=$(systemctl --failed --no-legend --plain); u=$(systemctl --user --failed --no-legend --plain); echo "$f $u"; [ -z "$f$u" ]'
-# This test switches sshd on for itself, only while running (see test-disk.toml). So look for anything that
-# would switch it on permanently. The build also stops if the image has it enabled.
-check "No remote login by default" vm 'f=$(find /etc/systemd/system /usr/lib/systemd/system -path "*.wants/*" -name "sshd.s*"); echo "$f"; [ -z "$f" ]'
-check "Never restarts by itself for updates" vm '[ "$(systemctl is-enabled bootc-fetch-apply-updates.timer)" = masked ]'
-check "Sound system is running" vm "systemctl --user is-active wireplumber.service"
-root "ss -tulpnH" >"$out/open-ports.txt"
-
-# --- Everyday use
-desk "niri msg action spawn -- foot; niri msg action spawn -- thunar"; sleep 8; photo 3-apps
-check "Terminal and file manager open" desk "niri msg --json windows | jq -e 'map(.app_id | ascii_downcase) | (index(\"foot\") != null) and (any(test(\"thunar\")))'"
-check "Switch to floating windows" desk "myos windows floating && niri validate"
-desk "niri msg action spawn -- foot --app-id floaty"; sleep 4
-check "New windows really float" desk "niri msg --json windows | jq -e 'any(.app_id == \"floaty\" and .is_floating)'"
-check "Switch back to tiling" desk "myos windows tiling && niri validate"
-
-# --- Windows program, which also tries to steal a planted secret
-vm "mkdir -p ~/.ssh ~/Documents ~/Games/canary; echo SECRET > ~/.ssh/id_test; echo SECRET > ~/Documents/private.txt"
-scp -i "$key" -P 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR \
-    "$out/canary.exe" tester@127.0.0.1:Games/canary/ >>"$out/log.txt" 2>&1
-desk "systemd-run --user --collect --unit=canary -E DISPLAY=\$DISPLAY -E WAYLAND_DISPLAY=\$WAYLAND_DISPLAY myos-run-exe ~/Games/canary/canary.exe" >>"$out/log.txt" 2>&1
-# Wait until it worked, or until it gave up.
-wait_for 900 vm "grep -qs ran=yes ~/Games/canary/result.txt || ! systemctl --user is-active -q canary"
-check "A Windows program runs" vm "grep -q ran=yes ~/Games/canary/result.txt"
-sleep 5; photo 4-windows-app
-vm "cat ~/Games/canary/result.txt" >"$out/canary.txt" 2>/dev/null
-check "It cannot read private files" bash -c "grep -q own_folder=readable $out/canary.txt && grep -q blocked $out/canary.txt && ! grep -q STOLEN $out/canary.txt"
-vm "journalctl --user -u canary --no-pager | tail -150; du -sh ~/.local/share/myos/windows/*; ls -la ~/.local/share/myos/windows/master; df -h /var" >"$out/windows-app.log" 2>&1
-
-# --- Update and go back
-# Every start has its own ID. Waiting for a new one proves the PC really restarted.
-boot_id() { vm "cat /proc/sys/kernel/random/boot_id"; }
-is_new_boot() { local now; now=$(boot_id) && [[ -n "$now" && "$now" != "$1" ]]; }
-reboot_vm() {
-    local before start=$SECONDS
-    before=$(boot_id) && [[ -n "$before" ]] || return 1
-    root "systemd-run --on-active=2 systemctl reboot" || return 1
-    wait_for 300 is_new_boot "$before" || return 1
-    echo "Restart took $((SECONDS - start)) seconds"
+start_modern_vm() {
+    start_vm -cpu host \
+        -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
+        -drive if=pflash,format=raw,file="$out/vars.fd"
+    if ! wait_for 240 vm true; then
+        photo boot-failed; note "Starts up" "❌ FAIL"; tail -40 "$out/serial.log" "$out/qemu.log"; exit 1
+    fi
+    root "echo 'Defaults lecture=never' > /etc/sudoers.d/test" 2>/dev/null
 }
-version() { vm "cat /usr/share/myos/test-version 2>/dev/null || echo first"; }
-root "printf '[[registry]]\nlocation = \"10.0.2.2:5000\"\ninsecure = true\n' > /etc/containers/registries.conf.d/test.conf"
-vm "echo keep-me > ~/Documents/my-file.txt"
-T=900 check "Update downloads" root "bootc switch 10.0.2.2:5000/$next_image"
-check "Restarts into the new version" reboot_vm
-check "New version is running" bash -c "[ '$(version)' = second ]"
-check "Going back works" root "myos rollback"
-check "Restarts into the old version" reboot_vm
-check "Old version is running" bash -c "[ '$(version)' = first ]"
-check "Personal files are still there" vm "grep -q keep-me ~/Documents/my-file.txt"
-root "bootc status; myos report" >"$out/system.txt" 2>&1
-root "journalctl -b -p warning --no-pager | tail -150" >"$out/warnings.log" 2>&1
+login_ready() { wait_for 90 vm "systemctl is-active greetd && pgrep -u greeter -x niri"; }
+no_background_downloads() { root "systemctl stop myos-first-boot.service" || true; }
+log_in() { # skip the password from here on
+    root "printf '\n[initial_session]\ncommand = \"niri-session\"\nuser = \"tester\"\n' >> /etc/greetd/config.toml; rm -f /run/greetd.run; systemctl restart greetd"
+    wait_for 90 vm "systemctl --user is-active niri.service" && wait_for 90 vm "systemctl --user is-active dms.service"
+}
+window_open() { desk "niri msg --json windows | jq -e 'any(.app_id // \"\" | test(\"$1\"; \"i\"))'"; }
 
-printf '\n%s\n' "$( ((failures)) && echo "**$failures check(s) failed.**" || echo "**Everything passed.**")" | tee -a "$report"
+test_old_pc() { # BIOS mode and a 2008-era processor, like a Xeon X3460
+    start_vm -cpu Nehalem
+    check "Starts on an old PC (BIOS mode)" wait_for 240 vm "test ! -d /sys/firmware/efi"
+    check "Login screen works on an old PC" login_ready
+    no_background_downloads
+    check "Desktop works on an old PC" log_in
+    sleep 15; photo old-pc
+}
+
+test_desktop() {
+    start_modern_vm
+    note "Starts up" "✅ pass"
+    check "Login screen is running" login_ready
+    sleep 10; photo 1-login
+    no_background_downloads
+    check "Keyboard layout can be changed" root "localectl set-x11-keymap pt"
+    check "Desktop, bar and menus start" log_in
+    check "Desktop settings are valid" vm "niri validate"
+    check "Desktop uses our settings" vm "grep -q /usr/share/myos/niri/defaults.kdl ~/.config/niri/config.kdl"
+    check "Desktop uses the chosen keyboard layout" desk "niri msg --json keyboard-layouts | grep -q Portuguese"
+    save desktop-settings.txt vm "ls -laR ~/.config/niri ~/.config/dms; cat ~/.config/niri/config.kdl"
+    sleep 60; photo 2-desktop
+
+    vm "awk '/MemTotal/{t=\$2} /MemAvailable/{a=\$2} END{print int((t-a)/1024)}' /proc/meminfo" >"$out/ram.txt" 2>/dev/null
+    note "Memory in use at idle (goal: 450 to 600 MB)" "$(cat "$out/ram.txt") MB"
+    save ram-by-program.txt root "free -m; for p in /proc/[0-9]*; do awk -v n=\$(tr '\0' ' ' < \$p/cmdline 2>/dev/null | cut -c1-60 | tr ' ' '_') '/^Pss:/{print int(\$2/1024), n}' \$p/smaps_rollup 2>/dev/null; done | sort -rn | head -40; grep -E 'Slab|SUnreclaim|Shmem:|PageTables|KernelStack|Percpu|AnonPages|VmallocUsed' /proc/meminfo; df -h -t tmpfs"
+
+    check "Nothing failed to start" vm 'f=$(systemctl --failed --no-legend --plain); u=$(systemctl --user --failed --no-legend --plain); echo "$f $u"; [ -z "$f$u" ]'
+    # This test switches sshd on for itself, only while running. So look for anything that would
+    # switch it on permanently. The build also stops if the image has it enabled.
+    check "No remote login by default" vm 'f=$(find /etc/systemd/system /usr/lib/systemd/system -path "*.wants/*" -name "sshd.s*"); echo "$f"; [ -z "$f" ]'
+    check "Never restarts by itself for updates" vm '[ "$(systemctl is-enabled bootc-fetch-apply-updates.timer)" = masked ]'
+    check "Sound system is running" vm "systemctl --user is-active wireplumber.service"
+    save open-ports.txt root "ss -tulpnH"
+
+    desk "dms ipc call spotlight toggle"; sleep 4; photo 3-open-an-app; desk "dms ipc call spotlight toggle"
+    check "Settings app opens" desk "dms ipc call settings focusOrToggle"; sleep 6; photo 4-settings
+    desk "dms ipc call settings focusOrToggle"; sleep 2
+    desk "niri msg action spawn -- foot; niri msg action spawn -- thunar"; sleep 8; photo 5-apps
+    check "Terminal opens" window_open foot
+    check "File manager opens" window_open thunar
+    check "Switch to floating windows" desk "myos windows floating && niri validate"
+    desk "niri msg action spawn -- foot --app-id floaty"
+    check "New windows really float" wait_for 20 desk "niri msg --json windows | jq -e 'any(.app_id == \"floaty\" and .is_floating)'"
+    save windows.txt desk "niri msg windows"; photo 6-floating
+    check "Switch back to tiling" desk "myos windows tiling && niri validate"
+    check "Status command works" root "myos status"
+    save system.txt root "bootc status; myos report"
+}
+
+test_windows() { # a Windows program, which also tries to steal a planted secret
+    start_modern_vm
+    login_ready; no_background_downloads
+    check "Desktop starts for the Windows test" log_in
+    vm "mkdir -p ~/.ssh ~/Documents ~/Games/canary; echo SECRET > ~/.ssh/id_test; echo SECRET > ~/Documents/private.txt"
+    scp "${ssh_opts[@]}" -P "$port" results/canary.exe tester@127.0.0.1:Games/canary/ >>"$out/log.txt" 2>&1
+    desk "systemd-run --user --collect --unit=canary -E DISPLAY=\$DISPLAY -E WAYLAND_DISPLAY=\$WAYLAND_DISPLAY myos-run-exe ~/Games/canary/canary.exe" >>"$out/log.txt" 2>&1
+    # Wait until it worked, or until it gave up.
+    wait_for 900 vm "grep -qs ran=yes ~/Games/canary/result.txt || ! systemctl --user is-active -q canary"
+    check "A Windows program runs" vm "grep -q ran=yes ~/Games/canary/result.txt"
+    sleep 5; photo windows-app
+    vm "cat ~/Games/canary/result.txt" >"$out/canary.txt" 2>/dev/null
+    check "It cannot read private files" bash -c "grep -q own_folder=readable $out/canary.txt && grep -q blocked $out/canary.txt && ! grep -q STOLEN $out/canary.txt"
+    save windows-app.log vm "journalctl --user -u canary --no-pager -o cat | tail -200; du -sh ~/.local/share/myos/windows/*; ls -la ~/.local/share/myos/windows/master; df -h /var /tmp"
+}
+
+test_apps() { # the web browser and app store that install on first start
+    start_modern_vm
+    login_ready
+    check "Desktop starts for the apps test" log_in
+    check "Firefox and the app store install by themselves" wait_for 600 vm "test -e /var/lib/myos/first-boot-done"
+    save flatpak.txt root "flatpak list; systemctl status myos-first-boot.service --no-pager; journalctl -u myos-first-boot --no-pager | tail -40; df -h /var"
+    desk "niri msg action spawn -- flatpak run org.mozilla.firefox about:blank"
+    check "Firefox opens" wait_for 60 window_open firefox
+    sleep 10; photo firefox
+}
+
+test_update() {
+    # Every start has its own ID. Waiting for a new one proves the PC really restarted.
+    boot_id() { vm "cat /proc/sys/kernel/random/boot_id"; }
+    is_new_boot() { local now; now=$(boot_id) && [[ -n "$now" && "$now" != "$1" ]]; }
+    reboot_vm() {
+        local before
+        before=$(boot_id) && [[ -n "$before" ]] || return 1
+        root "systemd-run --on-active=2 systemctl reboot" || return 1
+        wait_for 300 is_new_boot "$before"
+    }
+    version() { vm "cat /usr/share/myos/test-version 2>/dev/null || echo first"; }
+
+    start_modern_vm
+    login_ready; no_background_downloads
+    root "printf '[[registry]]\nlocation = \"10.0.2.2:5000\"\ninsecure = true\n' > /etc/containers/registries.conf.d/test.conf"
+    vm "mkdir -p ~/Documents ~/.config/niri; echo keep-me > ~/Documents/my-file.txt; echo 'layout { gaps 33; }' > ~/.config/niri/user.kdl"
+    T=900 check "Update downloads" root "bootc switch 10.0.2.2:5000/$next_image"
+    check "Restarts into the new version" reboot_vm
+    check "New version is running" bash -c "[ '$(version)' = second ]"
+    check "Your own settings survive an update" vm "grep -q 'gaps 33' ~/.config/niri/user.kdl && niri validate"
+    check "Desktop still works after the update" login_ready
+    check "Going back works" root "myos rollback"
+    check "Restarts into the old version" reboot_vm
+    check "Old version is running" bash -c "[ '$(version)' = first ]"
+    check "Personal files are still there" vm "grep -q keep-me ~/Documents/my-file.txt"
+    save system.txt root "bootc status"
+}
+
+"test_${area//-/_}"
+[[ "$area" == old-pc ]] || save warnings.log root "journalctl -b -p warning --no-pager | tail -150"
 exit $((failures > 0))
