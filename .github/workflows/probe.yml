@@ -19,13 +19,14 @@ jobs:
           cat > /tmp/go <<'GO'
           export HOME=/home/t XDG_RUNTIME_DIR=/run/user/1000 G_ENABLE_DIAGNOSTIC=1
           cp /src/my-files.zip /src/my-note.txt /home/t/
-          for prog in "file-roller /home/t/my-files.zip" "thunar /home/t"; do
-            for how in x11 wayland; do
-              echo "=== $how: $prog"
-              if [ $how = wayland ]; then export GDK_BACKEND=wayland WAYLAND_DISPLAY=/wl/wl-0; else export GDK_BACKEND=x11 DISPLAY=:99; fi
-              timeout 12 dbus-run-session -- $prog; echo "exit $? (124 means it was still running, which is good)"
-            done
+          cd /home/t; export WAYLAND_DISPLAY=/wl/wl-0 GDK_BACKEND=wayland
+          for how in default vulkan ngl gl cairo; do
+            if [ $how = default ]; then unset GSK_RENDERER; else export GSK_RENDERER=$how; fi
+            echo "=== drawing: $how"; timeout 10 file-roller /home/t/my-files.zip; echo "exit $? (124: still running, good)"
           done
+          unset GSK_RENDERER WAYLAND_DISPLAY; export GDK_BACKEND=x11 DISPLAY=:99
+          echo "=== x11"; timeout 10 file-roller /home/t/my-files.zip; echo "exit $?"
+          echo "=== files it wants"; ls -l /usr/bin/7z* /usr/bin/unzip /usr/bin/zip /usr/bin/bsdtar /usr/bin/unrar /usr/bin/xdg-open /usr/bin/dbus-run-session 2>&1
           GO
           runuser -u t -- bash /tmp/go 2>&1
           echo "=== libraries"; ldd /usr/bin/file-roller | grep -i "not found"; rpm -q file-roller gtk3 gtk4 json-glib libarchive; rpm -q --requires file-roller | grep -v rpmlib | sort -u; ls /usr/share/glib-2.0/schemas | grep -i -E "roller|nautilus|lockdown|desktop.interface|gschemas"
