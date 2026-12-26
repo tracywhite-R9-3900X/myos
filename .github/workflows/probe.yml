@@ -11,28 +11,30 @@ jobs:
         run: |
           mkdir -p out && cat > out/try.sh <<'SH'
           set -u
-          dnf5 -q repoquery --qf '%{name} | %{version} | %{installsize} | %{summary}\n' '*osk*' '*wvkbd*' 'squeekboard*' 'stevia*' 'onboard*' '*virtual-keyboard*' '*virtualkeyboard*' 'maliit*' '*screen-keyboard*' 'plasma-keyboard*' 'florence*' | sort -u
-          dnf5 -q -y install --setopt=install_weak_deps=False squeekboard sway grim foot dbus-daemon glib2 gsettings-desktop-schemas dejavu-sans-fonts procps-ng >/tmp/install.log 2>&1 || tail -20 /tmp/install.log
-          dnf5 -q repoquery --installed --requires squeekboard | sort -u | head -40
-          rpm -ql squeekboard | grep -vE 'locale|build-id' | head -60
+          dnf5 -q -y install --setopt=install_weak_deps=False stevia cosmic-osk sway grim foot util-linux jq dbus-daemon glib2 gsettings-desktop-schemas dejavu-sans-fonts procps-ng >/tmp/install.log 2>&1 || tail -20 /tmp/install.log
+          for p in stevia cosmic-osk; do echo "### $p"; rpm -ql $p | grep -vE 'locale|build-id|licenses' | head -40; dnf5 -q install --assumeno --setopt=install_weak_deps=False --installroot=/tmp/none --use-host-config $p 2>&1 | grep -E "Total|Installing:" ; done
+          rpm -q --requires stevia | sort -u | tr '\n' ' '; echo; rpm -q --requires cosmic-osk | sort -u | tr '\n' ' '; echo
           useradd -m t; install -d -o t -m 700 /run/user/1000
           cat > /tmp/in.sh <<'IN'
-          export XDG_RUNTIME_DIR=/run/user/1000 WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1
-          printf 'output HEADLESS-1 resolution 1280x800\n' >/tmp/sway.conf
-          sway -c /tmp/sway.conf >/tmp/sway.log 2>&1 &
-          sleep 4; export WAYLAND_DISPLAY=$(basename "$(ls $XDG_RUNTIME_DIR/wayland-? | head -1)")
-          vis() { busctl --user get-property sm.puri.OSK0 /sm/puri/OSK0 sm.puri.OSK0 Visible 2>&1 || gdbus call --session -d sm.puri.OSK0 -o /sm/puri/OSK0 -m org.freedesktop.DBus.Properties.Get sm.puri.OSK0 Visible; }
-          show() { gdbus call --session -d sm.puri.OSK0 -o /sm/puri/OSK0 -m sm.puri.OSK0.SetVisible "$1"; }
-          pic() { grim /tmp/out/$1.png; echo "$1: $(vis)"; }
-          gsettings set org.gnome.desktop.input-sources sources "[('xkb','pt')]"
-          squeekboard >/tmp/out/squeek.log 2>&1 & sleep 4
-          pic 1-started; show true; sleep 2; pic 2-asked
-          foot & sleep 3; pic 3-with-terminal; show true; sleep 2; pic 4-asked-again; show false; sleep 2; pic 5-away
-          tail -20 /tmp/out/squeek.log
+          export XDG_RUNTIME_DIR=/run/user/1000 WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 LIBGL_ALWAYS_SOFTWARE=1
+          kb=$1
+          printf 'output HEADLESS-1 resolution 1280x800\ninput * xkb_layout pt\n' >/tmp/sway-$kb.conf
+          sway -c /tmp/sway-$kb.conf >/tmp/out/sway-$kb.log 2>&1 &
+          sleep 4; export WAYLAND_DISPLAY=$(basename "$(ls -t $XDG_RUNTIME_DIR/wayland-? | head -1)") SWAYSOCK=$(ls -t $XDG_RUNTIME_DIR/sway-ipc.* | head -1)
+          layers() { swaymsg -t get_outputs | jq -c '[.[].layer_shell_surfaces[]? | {namespace, extent}]'; }
+          pic() { grim /tmp/out/$kb-$1.png; echo "$kb $1: $(layers)"; }
+          gsettings set org.gnome.desktop.input-sources sources "[('xkb','pt')]"; gsettings set org.gnome.desktop.a11y.applications screen-keyboard-enabled true
+          rm -f /tmp/typed-$kb; foot sh -c "cat >/tmp/typed-$kb" >/dev/null 2>&1 & sleep 3
+          $2 >/tmp/out/$kb.log 2>&1 & sleep 6; pic 1-started
+          if [ $kb = stevia ]; then gdbus call --session -d sm.puri.OSK0 -o /sm/puri/OSK0 -m sm.puri.OSK0.SetVisible true; sleep 2; pic 2-asked; fi
+          for y in 640 700; do for x in 300 640 900; do swaymsg -q "seat - cursor set $x $y"; swaymsg -q "seat - cursor press button1"; sleep 0.1; swaymsg -q "seat - cursor release button1"; sleep 0.4; done; done
+          pic 3-clicked; ps -eo rss,comm | grep -E "osk|stevia"
+          pkill foot; sleep 1; echo "arrived: $(od -c /tmp/typed-$kb | head -3)"; pic 4-no-window; tail -15 /tmp/out/$kb.log | cut -c1-250; swaymsg exit
           IN
-          chmod 777 /tmp/out; su t -c 'dbus-run-session bash /tmp/in.sh'; tail -5 /tmp/sway.log
+          chmod 777 /tmp/out; B=$(rpm -ql stevia | grep -m1 '/bin/'); echo "stevia program: $B"
+          su t -c "dbus-run-session bash /tmp/in.sh stevia $B"; sleep 2; su t -c 'dbus-run-session bash /tmp/in.sh cosmic /usr/bin/cosmic-osk'
           SH
           chmod 777 out
           podman run --rm --shm-size 256m -v ./out:/tmp/out:z registry.fedoraproject.org/fedora:44 bash /tmp/out/try.sh
           sudo apt-get install -qy imagemagick >/dev/null 2>&1; cd out
-          for f in *.png; do echo "=====PIC $f"; convert "$f" -resize 640x -quality 70 jpg:- | base64 -w0; echo; done
+          sudo chown -R "$USER" .; for f in *.png; do echo "=====PIC $f"; convert "$f" -resize 640x -quality 70 jpg:- | base64 -w0; echo; done
