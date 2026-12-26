@@ -1,0 +1,16 @@
+name: Probe 2 (temporary)
+on: workflow_dispatch
+permissions: { contents: read }
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - run: |
+          cat >go.sh <<'GO'
+          i() { echo "=== $*"; dnf5 -y install --setopt=install_weak_deps=False --assumeno "$@" 2>&1 | grep -E "^ [a-z0-9A-Z+._-]+ +(x86_64|noarch|i686)|Total size|After this|No match|Installing [0-9]|nothing" | awk '{print "  "$0}' | cut -c1-120; }
+          dnf5 -q makecache 2>&1 | tail -1
+          i cups cups-filters ipp-usb; i sane-airscan simple-scan; i cups cups-filters ipp-usb sane-airscan sane-backends-drivers-scanners simple-scan gutenprint-cups
+          rpm -q avahi cups-libs cups nss-mdns geoclue2 avahi-libs; rpm -q --whatrequires avahi avahi-libs; grep -vE "^#|^$" /etc/avahi/avahi-daemon.conf; grep hosts: /etc/nsswitch.conf
+          GO
+          sudo podman run --rm -v $PWD/go.sh:/go.sh:ro ghcr.io/tracywhite-r9-3900x/myos:latest bash /go.sh
