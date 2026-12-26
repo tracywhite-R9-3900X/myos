@@ -113,7 +113,8 @@ anything that sends data either. Ask again before the public release.
 **Gear:** mouse, keyboard, controllers, racing wheels and VR should all work. The owner has no controller,
 no wheel and no VR headset, so nobody can test those: say so, and do VR last.
 
-**Screen:** one monitor shared by both PCs, a VA panel that does 1080p at 180 Hz and 1440p at 75 Hz. People
+**Screen:** one monitor shared by both PCs, a VA panel that does 1080p at 180 Hz and 1440p at 75 Hz.
+They use 1080p "basically always", so 1080p at 180 Hz is the right automatic choice here, not the biggest size. People
 should get the highest speed at the screen's normal size without setting anything. Screens often name a
 60 Hz mode as their "preferred" one and niri follows that, so this needs work and a check on this monitor.
 
