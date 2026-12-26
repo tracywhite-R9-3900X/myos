@@ -12,7 +12,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: nvidia
+  # By kind of start: a skipped automatic run must not cancel one that was started by hand.
+  group: nvidia-${{ github.event_name }}
   cancel-in-progress: true
 
 env:
