@@ -133,7 +133,7 @@ Measured in the try-it version: installing Bazaar needs 2.5 GB in the end and mo
 4 GB fails at org.gnome.Platform ("Not enough disk space"), 5 and 6 GB work.
 
 **Keyboards:** the owner has an American keyboard (US labels, no key next to the left Shift) with the
-**Portuguese (Portugal)** layout set. When naming keys, give the American label: the `;` key makes ç. niri matches
+**Portuguese (Portugal)** layout set. When naming keys, give the American label: the `;` key makes ç. Tested by the owner in the VM: ç ã é @ € all right. niri matches
 the sign a key gives without Shift, so `Mod+Slash` can never work on pt, es, de, it or fr. Put shortcuts that
 matter on letters, arrows or F keys. Open: on French, Super + 1 to 4 does not work, because digits need Shift.
 
