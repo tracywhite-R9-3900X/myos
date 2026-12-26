@@ -15,6 +15,7 @@ if [[ "$running" == "$tried" ]]; then
     rm -f "$state/bad-version"
 elif [[ "$other" == "$tried" ]]; then
     echo "The update did not work and was undone."
-    printf '%s\n' "$tried" >"$state/bad-version"
+    # ">|" because greenboot runs this with "bash -C", which refuses to overwrite files.
+    printf '%s\n' "$tried" >|"$state/bad-version"
 fi # Otherwise the update was never finished, for example after a power cut. It may be tried again.
 rm -f "$state/updating-to"

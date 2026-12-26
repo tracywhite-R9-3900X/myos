@@ -110,8 +110,15 @@ Add a line there with every change people can notice. Nothing to notice means no
 **Undecided:** a public promise that the OS never sends anything home. Do not promise it, and do not add
 anything that sends data either. Ask again before the public release.
 
-**Gear:** mouse, keyboard, controllers, racing wheels and VR should all work. The owner has no wheel and
-no VR headset, so nobody can test those: say so, and do VR last.
+**Gear:** mouse, keyboard, controllers, racing wheels and VR should all work. The owner has no controller,
+no wheel and no VR headset, so nobody can test those: say so, and do VR last.
+
+**Screen:** one monitor shared by both PCs, a VA panel that does 1080p at 180 Hz and 1440p at 75 Hz. People
+should get the highest speed at the screen's normal size without setting anything. Screens often name a
+60 Hz mode as their "preferred" one and niri follows that, so this needs work and a check on this monitor.
+
+**First try by the owner:** the plain live ISO in a virtual machine on A, with `live/try-in-vm.sh`. After
+that the Ventoy stick on B.
 
 **One PC, mostly one person.** Both owner PCs stay as they are for now: only the try-it stick. What
 happens to CachyOS on B is "decide later", so never write steps that install over it.

@@ -128,6 +128,8 @@ test_desktop() {
     check "Copying to a USB stick cannot fill the memory" vm 'grep -x 1 /sys/block/sda/bdi/strict_limit && [ "$(cat /sys/block/sda/bdi/max_bytes)" -le 17000000 ]'
     # A shorter wait at shutdown must not cut off the service that finishes an update.
     check "Shutdown is quick, but updates get their time" vm '[ "$(systemctl show -P DefaultTimeoutStopUSec) $(systemctl show -P TimeoutStopUSec ostree-finalize-staged.service)" = "10s 5min" ]'
+    # The default name "fedora" is not personal, so give this PC a name that is.
+    root "hostnamectl set-hostname marias-laptop"
     check "Problem report is saved" vm "myos report && test -s ~/Documents/myos-problem-report.txt"
     save problem-report.txt vm "cat ~/Documents/myos-problem-report.txt"
     # "tester" is the user, 10.0.2 the network, 52:54:00 the network card.
@@ -180,7 +182,7 @@ test_apps() { # the web browser and app store that install on first start
     double_click Documents/my-note.txt
     check "A text file opens with a double-click" wait_for 60 title_is TextEditor my-note
     double_click Documents/my-files.zip
-    check "A zip file opens with a double-click" wait_for 60 title_is FileRoller my-files
+    check "A zip file opens with a double-click" wait_for 60 title_is "[Rr]oller" my-files
     desk "niri msg action spawn -- flatpak run org.gnome.Calculator; niri msg action spawn -- flatpak run org.gnome.Showtime"
     check "The calculator opens" wait_for 60 window_open Calculator
     check "The video player opens" wait_for 60 window_open Showtime
@@ -274,5 +276,7 @@ test_nvidia() { # no NVIDIA card in here, so this proves everything except the p
 }
 
 "test_${area//-/_}"
+save crashes.txt root "coredumpctl list --no-pager; for p in \$(coredumpctl list --no-pager --no-legend -q | awk '{print \$5}' | sort -u | head -5); do coredumpctl info --no-pager \$p | cut -c1-200 | head -60; done"
+check "No program crashed" root "[ -z \"\$(coredumpctl list --no-pager --no-legend -q 2>/dev/null)\" ]"
 [[ "$area" == old-pc ]] || save warnings.log root "journalctl -b -p warning --no-pager | tail -150"
 exit $((failures > 0))
