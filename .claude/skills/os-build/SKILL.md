@@ -117,6 +117,10 @@ no wheel and no VR headset, so nobody can test those: say so, and do VR last.
 They use 1080p "basically always", so 1080p at 180 Hz is the right automatic choice here, not the biggest size. People
 should get the highest speed at the screen's normal size without setting anything. Screens often name a
 60 Hz mode as their "preferred" one and niri follows that, so this needs work and a check on this monitor.
+Plan, part of the first-start page: same size as the preferred mode, highest speed (`niri msg output NAME
+mode`), with "Does the picture look good?" and going back by itself after 15 seconds without an answer. A bad
+cable can turn the screen black at high speed, so never switch without that way back. Leave it alone when
+the person already chose a mode.
 
 **First try by the owner:** the plain live ISO in a virtual machine on A, with `live/try-in-vm.sh`. After
 that the Ventoy stick on B.
