@@ -78,20 +78,35 @@ one "back to default" button, animation effects (niri shaders).
 - Never edit `user.kdl` or the shell's `dms/*.kdl`. One owner per file.
 - niri keeps running on the last valid config if a file is broken, but still test that.
 
-## What the owner chose to build (asked with a list, December 2026)
+## What the owner chose to build (asked with lists, December 2026)
 
-**Yes, in this order:** 1. NVIDIA versions and the live ISO. 2. Automatic rollback (greenboot).
-3. Proven speed settings, as CachyOS and Bazzite use. 4. Small updates (split the image into many
-layers so only changes download). 5. A problem button that collects a report without personal details.
-6. Game mode. 7. One-click gaming setup (Steam, Heroic). 8. A first-start page.
+**The test for every decision, in the owner's words: something ANYONE can use on a daily basis without
+it breaking.** Reliability and ease beat speed and gaming extras. If a task needs a typed command, it is
+not finished.
 
-**Offered and not chosen, so do not build unasked:** trimming features to save memory, updates that
-download by themselves, hourly file snapshots, ready-made looks, phone link. The memory target of 450
-to 600 MB is still one of the seven goals: keep measuring and reporting it.
+**Yes, in this order:**
+1. NVIDIA versions and the live ISO.
+2. Automatic rollback (greenboot). Everything below that updates by itself depends on it.
+3. Updates by themselves: download quietly, used at the next restart, never a forced restart, can be
+   switched off. Only after rollback is proven in the tests.
+4. Basic apps: photo viewer, video player, text editor, calculator, zip files.
+5. Printing and scanning, started only when used.
+6. First-start page. It asks, with two pictures, whether windows open freely or arranged. No default
+   is forced on people.
+7. Easier to see and use: bigger text, contrast, less movement, on-screen keyboard, screen reader
+   (Orca; niri supports it, see its wiki page Accessibility.md). Say honestly what does not work yet.
+8. Small updates (split the image into layers). 9. Game mode. 10. One-click gaming setup.
 
-**Must work, said the owner:** Steam games, strict online games, Office or Adobe. The last two do not
-run on any Linux (kernel anti-cheat; current Office and Adobe under Wine). Never promise them. Real
-answers: Windows on its own drive for anti-cheat games, web versions or a Windows VM for Office/Adobe.
+Done, being tested: speed settings, problem report.
+
+**Offered and not chosen, so do not build unasked:** trimming features to save memory, hourly file
+snapshots, ready-made looks, phone link, choosing a language at first start. The memory target of 450 to
+600 MB is still one of the seven goals: keep measuring and reporting it.
+
+**A try-out by someone who does not know Linux:** "later". Offer again when the first-start page works.
+
+**Windows programs:** Steam games must work. The owner does not use Adobe. Strict online games (kernel
+anti-cheat) and current Office or Adobe do not run on any Linux. Never promise them to users either.
 
 - The owner uses **Ventoy**, so test media are ISOs, never raw disk images.
 - Flatpak: Fedora's `flatpak-add-fedora-repos.service` adds an OCI app source at first start. It also has

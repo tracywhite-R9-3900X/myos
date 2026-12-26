@@ -8,7 +8,12 @@ cp -a /ctx/live/files/. /
 mkdir -p "$(realpath -m /root)" "$(realpath -m /home)"
 
 # Start files that can find the system inside an ISO.
-dnf5 -y install --setopt=install_weak_deps=False dracut-live grub2-efi-x64-cdboot
+# image-builder also runs its ISO tools from inside this image. It has an option for a separate tools
+# image, but ignores it for this kind of ISO (manifestForGenericISO, December 2026).
+dnf5 -y install --setopt=install_weak_deps=False dracut-live grub2-efi-x64-cdboot xorriso isomd5sum squashfs-tools
+for tool in xorrisofs implantisomd5 mksquashfs grub2-mkimage python3 podman; do
+    [[ -x "/usr/bin/$tool" ]] || { echo "/usr/bin/$tool is missing, so the ISO cannot be made." >&2; exit 1; }
+done
 kernels=(/usr/lib/modules/*/vmlinuz)
 kernel=$(basename "$(dirname "${kernels[0]}")")
 DRACUT_NO_XATTR=1 dracut --no-hostonly --kver "$kernel" --reproducible --add dmsquash-live --force \
