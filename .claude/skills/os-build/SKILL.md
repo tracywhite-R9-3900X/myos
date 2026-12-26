@@ -107,6 +107,9 @@ not finished.
    are carried out by `libexec/myos/welcome`. Tests skip the window unless `first_login=yes`.
 7. Easier to see and use: bigger text, contrast, less movement, on-screen keyboard, screen reader
    (Orca; niri supports it, see its wiki page Accessibility.md). Say honestly what does not work yet.
+   Written, first tested in build 17: one page of the welcome window, also in the menu. `libexec/myos/easier` sets the
+   desktop and apps together. Text size instead of screen scale, because scaling makes games blurry. The keyboard
+   (wvkbd) and Orca are user services that are off until asked. Not known: how much of the desktop Orca can read.
    Then **bring my files over**: find a Windows drive, copy documents, pictures and browser bookmarks.
    Read-only on the Windows side, always. Then the **fresh start button**: system and settings like new,
    personal files stay.

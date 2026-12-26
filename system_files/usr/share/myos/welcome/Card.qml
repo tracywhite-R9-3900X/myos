@@ -8,6 +8,7 @@ Rectangle {
     property bool arranged: false
     property bool chosen: false
     property bool moving: true
+    property real big: 1
     signal picked
 
     implicitHeight: words.y + words.height + 22
@@ -31,7 +32,7 @@ Rectangle {
     Rectangle {
         id: screen
         anchors { top: parent.top; left: parent.left; right: parent.right; margins: 18 }
-        height: width * 0.56
+        height: width * 0.56 * (2 - card.big) // bigger text needs the room
         radius: 10; color: "#0f0d13"; clip: true
         property real step: 2 // 0: one window. 1: two. 2: three
         readonly property real gap: 8
@@ -76,7 +77,7 @@ Rectangle {
         id: words
         anchors { top: screen.bottom; left: parent.left; right: parent.right; margins: 18; topMargin: 14 }
         spacing: 6
-        Text { text: card.title; color: "#ffffff"; font.pixelSize: 21; font.weight: Font.DemiBold }
-        Text { text: card.text; color: "#cac4d0"; font.pixelSize: 15; width: parent.width; wrapMode: Text.WordWrap; lineHeight: 1.15 }
+        Text { text: card.title; color: "#ffffff"; font.pixelSize: 21 * card.big; font.weight: Font.DemiBold }
+        Text { text: card.text; color: "#cac4d0"; font.pixelSize: 15 * card.big; width: parent.width; wrapMode: Text.WordWrap; lineHeight: 1.15 }
     }
 }

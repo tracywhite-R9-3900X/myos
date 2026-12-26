@@ -1,0 +1,11 @@
+[Unit]
+Description=Keyboard on the screen
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=/usr/bin/wvkbd-mobintl -L 280
+Restart=on-failure
+
+[Install]
+WantedBy=graphical-session.target

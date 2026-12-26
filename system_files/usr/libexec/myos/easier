@@ -1,0 +1,41 @@
+#!/usr/bin/bash
+# Easier to see and use. Each choice is set for the desktop and for apps at once, and stays after a restart.
+# easier info                           what is on now, as JSON
+# easier set text 1|1.25|1.5            size of all text
+# easier set contrast|calm on|off       clearer lines and colours in apps | less movement
+# easier set keyboard|reader on|off     keyboard on the screen | read the screen aloud
+# easier toggle keyboard|reader         for the shortcuts
+set -uo pipefail
+
+desktop() { # setting, value
+    [[ "$(dms ipc call settings set "$1" "$2" 2>&1)" == *SETTINGS_SET_SUCCESS* ]]
+}
+unit() { echo "myos-screen-$1.service"; }
+is_on() { systemctl --user is-enabled --quiet "$(unit "$1")" 2>/dev/null; }
+bool() { if "$@"; then echo true; else echo false; fi; }
+
+case "${1:-} ${2:-}" in
+    "info ")
+        text=$(gsettings get org.gnome.desktop.interface text-scaling-factor 2>/dev/null)
+        [[ "$text" =~ ^[0-9.]+$ ]] || text=1
+        jq -nc --argjson text "$text" \
+            --argjson contrast "$(bool grep -qx true <<<"$(gsettings get org.gnome.desktop.a11y.interface high-contrast 2>/dev/null)")" \
+            --argjson calm "$(bool grep -qx true <<<"$(dms ipc call settings get reduceMotion 2>/dev/null)")" \
+            --argjson keyboard "$(bool is_on keyboard)" --argjson reader "$(bool is_on reader)" \
+            '{text: $text, contrast: $contrast, calm: $calm, keyboard: $keyboard, reader: $reader}' ;;
+    "set text")
+        [[ "${3:-}" =~ ^1(\.25|\.5)?$ ]] || exit 2
+        gsettings set org.gnome.desktop.interface text-scaling-factor "$3" && desktop fontScale "$3" ;;
+    "set contrast")
+        case "${3:-}" in on) value=true more=0.5 ;; off) value=false more=0 ;; *) exit 2 ;; esac
+        gsettings set org.gnome.desktop.a11y.interface high-contrast "$value" && desktop matugenContrast "$more" ;;
+    "set calm")
+        case "${3:-}" in on) value=true ;; off) value=false ;; *) exit 2 ;; esac
+        # The desktop passes this one on to apps by itself.
+        desktop reduceMotion "$value" ;;
+    "set keyboard" | "set reader")
+        case "${3:-}" in on) systemctl --user enable --now "$(unit "$2")" ;; off) systemctl --user disable --now "$(unit "$2")" ;; *) exit 2 ;; esac ;;
+    "toggle keyboard" | "toggle reader")
+        if is_on "$2"; then exec "$0" set "$2" off; else exec "$0" set "$2" on; fi ;;
+    *) exit 2 ;;
+esac

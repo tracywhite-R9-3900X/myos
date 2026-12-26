@@ -11,7 +11,10 @@ Rectangle {
     property int seconds: 0 // left before the screen goes back by itself. 0: not trying anything
     property bool appsComing: false
     property bool moving: true
-    property int page: 0
+    property int page: 0 // 0: windows. 1: screen speed. 2: good to know. 3: easier to see and use
+    property var easier: ({ text: 1, contrast: false, calm: false, keyboard: false, reader: false })
+    property bool onlyEasier: false // opened for that page alone
+    readonly property real big: 1 + (easier.text - 1) * 0.6 // these pages have large text already
     readonly property var screen: screens.length > 0 ? screens[0] : null
     readonly property var order: screens.length > 0 || page === 1 ? [0, 1, 2] : [0, 2]
     signal pickStyle(string style)
@@ -20,6 +23,7 @@ Rectangle {
     signal undoScreen
     signal skipScreen
     signal done
+    signal setEasier(string what, string value)
 
     color: "#141218"
     focus: true
@@ -28,15 +32,15 @@ Rectangle {
     onPageChanged: { problem = ""; root.forceActiveFocus() }
     Keys.onPressed: event => {
         if (![Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down, Qt.Key_Return, Qt.Key_Enter].includes(event.key) || !root.activeFocus) return
-        (page === 0 ? free : page === 1 && screen !== null ? tries.itemAt(0) : onward).forceActiveFocus()
+        (page === 0 ? free : page === 1 && screen !== null ? tries.itemAt(0) : page === 3 ? sizes.itemAt(0) : onward).forceActiveFocus()
         event.accepted = true
     }
     // The buttons change places here, so never leave the keyboard on one that is gone.
     onSecondsChanged: if (seconds === 0) root.forceActiveFocus(); else if (!keep.activeFocus && !back.activeFocus) back.forceActiveFocus()
     onScreensChanged: if (page === 1) root.forceActiveFocus()
 
-    component Title: Text { color: "#ffffff"; font.pixelSize: 30; font.weight: Font.DemiBold; width: parent.width; wrapMode: Text.WordWrap }
-    component Body: Text { color: "#cac4d0"; font.pixelSize: 17; width: parent.width; wrapMode: Text.WordWrap; lineHeight: 1.2 }
+    component Title: Text { color: "#ffffff"; font.pixelSize: 30 * root.big; font.weight: Font.DemiBold; width: parent.width; wrapMode: Text.WordWrap }
+    component Body: Text { color: "#cac4d0"; font.pixelSize: 17 * root.big; width: parent.width; wrapMode: Text.WordWrap; lineHeight: 1.2 }
 
     // 1. How windows behave
     Item {
@@ -52,6 +56,7 @@ Rectangle {
             anchors { top: head.bottom; topMargin: 26; left: parent.left; right: parent.right; bottom: parent.bottom }
             spacing: 24
             Card {
+                big: root.big
                 id: free
                 width: (parent.width - 24) / 2
                 title: "Freely"; text: "On top of each other, and you drag them where you want. Like Windows and Mac."
@@ -59,6 +64,7 @@ Rectangle {
                 KeyNavigation.right: side
             }
             Card {
+                big: root.big
                 id: side
                 width: (parent.width - 24) / 2
                 arranged: true
@@ -90,17 +96,18 @@ Rectangle {
                 id: tries
                 model: root.screen ? root.screen.options : []
                 PushButton {
+                    big: root.big
                     required property var modelData
                     text: "Try " + modelData.hz + " Hz" + (modelData.size ? " at " + modelData.size : ""); strong: true
                     onClicked: root.tryScreen(root.screen, modelData)
                 }
             }
-            PushButton { text: "Leave it"; onClicked: root.skipScreen() }
+            PushButton { big: root.big; text: "Leave it"; onClicked: root.skipScreen() }
         }
         Row {
             spacing: 14; visible: root.seconds > 0
-            PushButton { id: keep; text: "Yes, keep it"; strong: true; onClicked: root.keepScreen() }
-            PushButton { id: back; text: "No, go back"; onClicked: root.undoScreen() }
+            PushButton { big: root.big; id: keep; text: "Yes, keep it"; strong: true; onClicked: root.keepScreen() }
+            PushButton { big: root.big; id: back; text: "No, go back"; onClicked: root.undoScreen() }
         }
     }
 
@@ -117,33 +124,69 @@ Rectangle {
             Row {
                 required property var modelData
                 spacing: 20; width: parent.width
-                Text { text: parent.modelData[0]; color: "#d0bcff"; font.pixelSize: 17; font.weight: Font.DemiBold; width: 180; wrapMode: Text.WordWrap }
-                Text { text: parent.modelData[1]; color: "#e6e0e9"; font.pixelSize: 17; width: parent.width - 200; wrapMode: Text.WordWrap }
+                Text { text: parent.modelData[0]; color: "#d0bcff"; font.pixelSize: 17 * root.big; font.weight: Font.DemiBold; width: 180; wrapMode: Text.WordWrap }
+                Text { text: parent.modelData[1]; color: "#e6e0e9"; font.pixelSize: 17 * root.big; width: parent.width - 200; wrapMode: Text.WordWrap }
             }
         }
-        Body { text: "Want to see this again? Search for \"Welcome\"."; font.pixelSize: 15 }
+        Body { text: "Want to see this again? Search for \"Welcome\"."; font.pixelSize: 15 * root.big }
+    }
+
+    // Easier to see and use
+    Column {
+        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 40; topMargin: 32 }
+        visible: root.page === 3; spacing: 4
+        Title { text: "Easier to see and use" }
+        Item { width: 1; height: 8 }
+        Row {
+            spacing: 12; leftPadding: 14; bottomPadding: 6
+            Text { text: "Text size"; color: "#ffffff"; font.pixelSize: 17 * root.big; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter; rightPadding: 12 }
+            Repeater {
+                id: sizes
+                model: [["Normal", 1], ["Bigger", 1.25], ["Biggest", 1.5]]
+                PushButton {
+                    required property var modelData
+                    big: root.big
+                    text: modelData[0]; strong: root.easier.text === modelData[1]
+                    onClicked: root.setEasier("text", modelData[1])
+                }
+            }
+        }
+        Repeater {
+            model: [["contrast", "Clearer contrast", "Stronger lines and colours in apps."],
+                ["calm", "Less movement", "Windows and menus appear without gliding."],
+                ["keyboard", "Keyboard on the screen", "Type with the mouse or a touch screen. Windows key + Ctrl + O."],
+                ["reader", "Read the screen aloud", "Not finished: some apps and parts of the desktop stay silent. Windows key + Ctrl + Enter."]]
+            Toggle {
+                required property var modelData
+                width: parent.width; big: root.big
+                title: modelData[1]; text: modelData[2]; on: root.easier[modelData[0]] === true
+                onToggled: on => root.setEasier(modelData[0], on ? "on" : "off")
+            }
+        }
     }
 
     Text {
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 40; rightMargin: 40; bottomMargin: 92 }
-        text: root.problem; visible: text !== ""; color: "#ffb4ab"; font.pixelSize: 16; wrapMode: Text.WordWrap
+        text: root.problem; visible: text !== ""; color: "#ffb4ab"; font.pixelSize: 16 * root.big; wrapMode: Text.WordWrap
     }
 
     // The way on
     Row {
         anchors { right: parent.right; bottom: parent.bottom; margins: 32 }
         spacing: 14
+        PushButton { big: root.big; text: "Easier to see and use"; visible: root.page === 0; onClicked: root.page = 3 }
         PushButton {
             id: onward
+            big: root.big
             visible: root.page !== 1 || root.screen === null
-            text: root.page === 2 ? "Start" : root.page === 0 && root.style === "" ? "Decide later" : "Next"
+            text: root.page === 3 ? (root.onlyEasier ? "Done" : "Back") : root.page === 2 ? "Start" : root.page === 0 && root.style === "" ? "Decide later" : "Next"
             strong: root.page !== 0 || root.style !== ""
-            onClicked: root.page === 2 ? root.done() : root.next()
+            onClicked: root.page === 2 || root.onlyEasier ? root.done() : root.page === 3 ? root.page = 0 : root.next()
         }
     }
     Row {
         anchors { left: parent.left; bottom: parent.bottom; leftMargin: 40; bottomMargin: 50 }
-        spacing: 8
+        spacing: 8; visible: root.page !== 3
         Repeater { model: root.order; Rectangle { required property int modelData; width: modelData === root.page ? 22 : 8; height: 8; radius: 4; color: modelData === root.page ? "#d0bcff" : "#49454f" } }
     }
 }

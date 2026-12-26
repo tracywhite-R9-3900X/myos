@@ -5,3 +5,6 @@ enable wireplumber.service
 enable myos-update-notice.service
 enable myos-drive-notice.timer
 enable myos-welcome.service
+# Off until someone switches them on in "Easier to see and use".
+disable myos-screen-keyboard.service
+disable myos-screen-reader.service

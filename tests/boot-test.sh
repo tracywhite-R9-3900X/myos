@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Boots the finished OS in a virtual machine and checks one area of it, like a user would.
 # Usage: boot-test.sh AREA DISK.qcow2 SSH_KEY NEXT_VERSION_IMAGE
-# Areas: old-pc desktop windows apps update rollback auto-update, and nvidia (for the NVIDIA version only). Each gets a fresh copy of the disk.
+# Areas: old-pc desktop windows apps update rollback auto-update no-3d print easier, and nvidia (for the NVIDIA version only). Each gets a fresh copy of the disk.
 # Needs: KVM, qemu, xvfb, imagemagick. Writes report.md, logs and pictures to ./results/AREA.
 set -uo pipefail
 
 area=$1 disk=$(realpath "$2") key=$3 next_image=$4
-declare -A numbers=([old-pc]=1 [desktop]=2 [windows]=3 [apps]=4 [update]=5 [nvidia]=6 [rollback]=7 [auto-update]=8 [no-3d]=9 [print]=10)
+declare -A numbers=([old-pc]=1 [desktop]=2 [windows]=3 [apps]=4 [update]=5 [nvidia]=6 [rollback]=7 [auto-update]=8 [no-3d]=9 [print]=10 [easier]=11)
 number=${numbers[$area]:?unknown area}
 port=$((2220 + number)) screen=:$((90 + number))
 out=results/$area; mkdir -p "$out"
@@ -75,6 +75,37 @@ log_in() { # skip the password from here on, and the welcome window too, unless 
 }
 window_open() { desk "niri msg --json windows | jq -e 'any(.app_id // \"\" | test(\"$1\"; \"i\"))'"; }
 
+test_easier() { # the page "Easier to see and use", with only the keyboard
+    start_modern_vm
+    login_ready; no_background_downloads
+    check "Desktop starts for the easy-to-use test" log_in
+    sleep 15
+    easier() { [[ "$(desk "/usr/libexec/myos/easier info" | jq -c "$1")" == true ]]; }
+    layer() { desk "niri msg --json layers | jq -e 'any(.namespace | test(\"$1\"; \"i\"))'"; }
+    check "Nothing of it is on by itself" easier '.text == 1 and ([.contrast, .calm, .keyboard, .reader] | any | not)'
+    check "No keyboard on the screen, no reading aloud by itself" vm '! pgrep -a "wvkbd|orca|speech-disp"'
+    desk "niri msg action spawn -- gtk-launch org.myos.easier"
+    check "Its page opens" wait_for 20 window_open "org.myos.welcome"
+    sleep 4; photo page; keys down tab tab ret
+    check "Bigger text: for the desktop and for apps" wait_for 15 desk "gsettings get org.gnome.desktop.interface text-scaling-factor | grep -x 1.5 && dms ipc call settings get fontScale | grep -x 1.5"
+    keys tab spc
+    check "Clearer contrast" wait_for 15 easier .contrast
+    keys tab spc
+    check "Less movement: for the desktop and for apps" wait_for 15 desk "dms ipc call settings get reduceMotion | grep -x true && gsettings get org.gnome.desktop.interface enable-animations | grep -x false"
+    keys tab spc
+    check "A keyboard appears on the screen" wait_for 20 layer wvkbd
+    sleep 3; photo keyboard
+    keys tab spc
+    check "Reading aloud starts" wait_for 40 vm 'systemctl --user is-active myos-screen-reader.service && pgrep -a orca && pgrep -a sd_espeak'
+    sleep 10; save easier.txt vm "/usr/libexec/myos/easier info; systemctl --user status 'myos-screen-*' --no-pager; journalctl --user -b --no-pager | grep -i -E 'orca|speech|wvkbd|easier|welcome' | tail -40; wpctl status; cat ~/.config/niri/dms/animations.kdl"
+    check "Reading aloud keeps running" vm "systemctl --user show -P NRestarts myos-screen-reader.service myos-screen-keyboard.service | grep . | sort -u | grep -x 0"
+    desk "niri msg action spawn -- thunar"; sleep 6; photo bigger-files
+    keys meta_l-ctrl-o
+    check "The shortcut puts the keyboard away" wait_for 15 vm '! pgrep -a wvkbd'
+    desk "for x in contrast calm reader; do /usr/libexec/myos/easier set \$x off; done; /usr/libexec/myos/easier set text 1" >>"$out/log.txt" 2>&1
+    check "All of it can be switched off again" easier '.text == 1 and ([.contrast, .calm, .keyboard, .reader] | any | not)'
+}
+
 test_old_pc() { # BIOS mode and a 2008-era processor, like a Xeon X3460
     start_vm -cpu Nehalem
     check "Starts on an old PC (BIOS mode)" wait_for 240 vm "test ! -d /sys/firmware/efi"
@@ -135,7 +166,7 @@ test_desktop() {
     save welcome.txt desk "/usr/libexec/myos/welcome info; niri msg outputs; niri msg windows; journalctl --user -u myos-welcome --no-pager"
     keys right ret; sleep 3; photo 2b-welcome-picked
     check "Picking a window style there works" vm "grep 'open-floating true' ~/.config/niri/myos-windows.kdl"
-    keys tab tab ret; sleep 1 # past the other style, to "Next"
+    keys tab tab tab ret; sleep 1 # past the other style and "Easier to see and use", to "Next"
     # A screen that can go faster gets its own page: one button per speed, then "Leave it".
     for n in $(desk "/usr/libexec/myos/welcome info" | jq '.screens[].options | length'); do
         # shellcheck disable=SC2046

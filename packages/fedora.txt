@@ -79,6 +79,11 @@ simple-scan                   # the app to scan with
 sane-airscan                  # scanners on the network, and newer USB ones
 sane-backends-drivers-scanners # older USB scanners
 
+# --- Easier to see and use. Neither runs until someone switches it on
+orca                          # reads the screen aloud
+speech-dispatcher-espeak-ng   # the voice for it, in many languages
+wvkbd                         # keyboard on the screen
+
 # --- Apps and system
 flatpak                       # installs apps in their own sandbox
 bubblewrap                    # the sandbox around Windows apps

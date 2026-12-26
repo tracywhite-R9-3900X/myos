@@ -18,6 +18,7 @@ systemctl --global preset dms.service pipewire.socket pipewire-pulse.socket wire
 # "preset" says nothing about a name that is missing from our list in system-preset or user-preset: it stays off.
 for unit in /usr/lib/systemd/{system,user}/myos-*.{service,timer}; do
     grep -qs '^\[Install\]' "$unit" || continue
+    ! grep -qx "disable ${unit##*/}" /usr/lib/systemd/{system,user}-preset/10-myos.preset || continue
     scope=--system; [[ "$unit" != */user/* ]] || scope=--global
     systemctl "$scope" is-enabled "${unit##*/}" >/dev/null || { echo "${unit##*/} would never start" >&2; exit 1; }
 done

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Easier to see and use
+Comment=Bigger text, contrast, less movement, a keyboard on the screen, reading aloud
+Exec=/usr/libexec/myos/welcome easier
+Icon=preferences-desktop-accessibility
+Categories=Settings;
+Keywords=accessibility;zoom;large;text;contrast;blind;orca;screen reader;keyboard;touch;motion;

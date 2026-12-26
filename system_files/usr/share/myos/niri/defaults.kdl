@@ -79,6 +79,8 @@ binds {
     Mod+L hotkey-overlay-title="Lock the screen" { spawn "dms" "ipc" "call" "lock" "lock"; }
     Mod+X hotkey-overlay-title="Power menu" { spawn "dms" "ipc" "call" "powermenu" "toggle"; }
     Ctrl+Shift+Escape hotkey-overlay-title="Task manager" { spawn "dms" "ipc" "call" "processlist" "focusOrToggle"; }
+    Mod+Ctrl+O repeat=false { spawn "/usr/libexec/myos/easier" "toggle" "keyboard"; }
+    Mod+Ctrl+Return repeat=false allow-when-locked=true { spawn "/usr/libexec/myos/easier" "toggle" "reader"; }
     // Signs such as / and = need Shift on many keyboards (Portuguese, German) and then never match.
     // So anything important sits on a letter, an arrow or an F key.
     Mod+F1 hotkey-overlay-title="Show all shortcuts" { show-hotkey-overlay; }
