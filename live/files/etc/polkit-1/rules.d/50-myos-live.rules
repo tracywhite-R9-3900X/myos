@@ -1,0 +1,4 @@
+// The user of the ISO has no password, so do not ask for one. Remote login is off there.
+polkit.addRule(function (action, subject) {
+    if (subject.user === "live") return polkit.Result.YES;
+});

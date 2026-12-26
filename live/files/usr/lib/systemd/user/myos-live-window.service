@@ -1,0 +1,12 @@
+[Unit]
+Description=Ask whether to try or install
+PartOf=graphical-session.target
+After=graphical-session.target dms.service
+
+[Service]
+# The same name as the welcome window of an installed system, so it gets the same size and place.
+Environment=QS_APP_ID=org.myos.welcome
+ExecStart=/usr/bin/dms qs -p /usr/share/myos/live
+
+[Install]
+WantedBy=graphical-session.target

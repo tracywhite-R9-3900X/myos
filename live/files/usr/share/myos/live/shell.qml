@@ -1,0 +1,48 @@
+// The first window when started from the ISO. It shows Start.qml.
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+ShellRoot {
+    Process {
+        running: true
+        command: ["sh", "-c", ". /etc/os-release; echo \"$NAME\""]
+        stdout: StdioCollector { onStreamFinished: start.osName = text.trim() }
+    }
+    Process {
+        id: list
+        running: true
+        command: ["/usr/libexec/myos/live-keyboard", "list"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const answer = JSON.parse(text)
+                    start.keyboard = answer.now; start.keyboards = answer.all
+                } catch (e) { console.warn("Unknown which keyboards there are:", e) }
+            }
+        }
+    }
+    Process {
+        id: change
+        onExited: code => { start.problem = code === 0 ? "" : "That keyboard did not work. Nothing was changed."; list.running = true }
+    }
+    Process {
+        id: install
+        command: ["/usr/libexec/myos/live-install"]
+        onExited: code => { if (code === 0) Qt.quit(); else start.problem = "The installer is already open, or did not start." }
+    }
+    FloatingWindow {
+        title: "Welcome"
+        implicitWidth: 960; implicitHeight: 640
+        minimumSize: Qt.size(800, 560)
+        color: "#141218"
+        onClosed: Qt.quit()
+        Start {
+            id: start
+            anchors.fill: parent
+            onInstall: { problem = ""; if (!install.running) install.running = true }
+            onLook: Qt.quit()
+            onPickKeyboard: code => { if (!change.running) { change.command = ["/usr/libexec/myos/live-keyboard", "set", code]; change.running = true } }
+        }
+    }
+}

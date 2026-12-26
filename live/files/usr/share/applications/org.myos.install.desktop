@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Install @NAME@
+Comment=Put it on this PC
+Exec=/usr/libexec/myos/live-install
+Icon=org.fedoraproject.AnacondaInstaller
+Categories=System;
+Keywords=install;setup;disk;drive;

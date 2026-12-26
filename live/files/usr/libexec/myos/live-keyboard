@@ -1,0 +1,24 @@
+#!/usr/bin/python3
+# The keyboard while running from the ISO. Usage: live-keyboard list | set LAYOUT[+VARIANT]
+import json, re, subprocess, sys
+
+rows, part = {}, ""
+for line in open("/usr/share/X11/xkb/rules/evdev.lst"):
+    if line.startswith("!"):
+        part = line[1:].strip()
+    elif part == "layout" and (found := re.match(r"\s+(\S+)\s+(.+)", line)) and found[1] != "custom":
+        rows[found[1]] = found[2].strip()
+    elif part == "variant" and (found := re.match(r"\s+(\S+)\s+(\S+):\s+(.+)", line)):
+        rows[f"{found[2]}+{found[1]}"] = found[3].strip()
+
+if sys.argv[1:] == ["list"]:
+    status = subprocess.run(["localectl", "status"], capture_output=True, text=True).stdout
+    now = {name: value.split(",")[0] for name, value in re.findall(r"X11 (Layout|Variant): *(\S+)", status)}
+    code = now.get("Layout", "us") + ("+" + now["Variant"] if now.get("Variant") else "")
+    names = [{"code": key, "name": name} for key, name in sorted(rows.items(), key=lambda row: row[1].casefold())]
+    print(json.dumps({"now": rows.get(code, code), "all": names}))
+elif len(sys.argv) == 3 and sys.argv[1] == "set" and sys.argv[2] in rows:
+    layout, _, variant = sys.argv[2].partition("+")
+    sys.exit(subprocess.run(["localectl", "set-x11-keymap", layout, "", variant]).returncode)
+else:
+    sys.exit("Usage: live-keyboard list | set LAYOUT[+VARIANT]")

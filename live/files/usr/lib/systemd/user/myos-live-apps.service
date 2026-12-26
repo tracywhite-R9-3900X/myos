@@ -1,5 +1,5 @@
 [Unit]
-Description=Say why Firefox and the app store are missing
+Description=Say why the app store is missing
 PartOf=graphical-session.target
 After=graphical-session.target dms.service
 # The opposite of myos-first-boot.service.d/10-live.conf.

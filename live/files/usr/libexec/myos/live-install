@@ -1,0 +1,11 @@
+#!/usr/bin/bash
+# Opens the installer. On its own, so closing the window that started it does not stop an installation.
+set -euo pipefail
+# Take over the keyboard that is in use now. Without this line the installer goes by the language only.
+status=$(localectl status)
+part() { sed -n "s/^ *X11 $1: *//p" <<<"$status" | cut -d, -f1; }
+layout=$(part Layout) variant=$(part Variant)
+answers=/usr/share/anaconda/interactive-defaults.ks
+sudo sed -i '/^keyboard /d' "$answers"
+[[ -z "$layout" ]] || echo "keyboard --xlayouts='$layout${variant:+ ($variant)}'" | sudo tee -a "$answers" >/dev/null
+exec systemd-run --user --collect --quiet --unit=myos-install /usr/bin/liveinst "$@"

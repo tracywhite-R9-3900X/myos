@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+# Starts the ISO, presses "Install" on its desktop, clicks through the installer, restarts, and checks the
+# installed system. Usage: install-test.sh WAY ISO KEY
+#   modern   on the empty drive of a modern PC       old-pc   the same on an old BIOS PC
+#   windows  next to a (pretend) Windows, in the free space of the same drive
+# There is always a second drive with files on it, which must not change.
+# Needs KVM, qemu, xvfb, imagemagick, ntfs-3g, node with playwright-core, and Chrome.
+set -uo pipefail
+way=$1 iso=$(realpath "$2") key=$3 how=erase-all
+case "$way" in modern) n=4 ;; old-pc) n=5 ;; windows) n=6 how=use-free-space ;; *) echo "unknown way: $way" >&2; exit 2 ;; esac
+port=$((2240 + n)) web=$((8240 + n)) screen=:$((100 + n)) out=results/install-$way failures=0
+mkdir -p "$out"; report=$out/report.md; : >"$report"
+
+note() { printf '| %s (%s) | %s |\n' "$1" "$way" "$2" | tee -a "$report"; }
+check() { local name=$1; shift; echo "=== $name" >>"$out/log.txt"
+    if "$@" >>"$out/log.txt" 2>&1; then note "$name" "✅ pass"; else note "$name" "❌ FAIL"; failures=$((failures + 1)); fi; }
+root() { timeout 60 ssh -i "$key" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=5 -o LogLevel=ERROR -p "$port" root@127.0.0.1 "$@"; }
+wait_for() { local end=$((SECONDS + $1)); shift; until "$@" >/dev/null 2>&1; do ((SECONDS < end)) || return 1; sleep 3; done; }
+photo() { import -display "$screen" -window root "$out/$1.png" 2>/dev/null && convert "$out/$1.png" -trim +repage "$out/$1.png" 2>/dev/null; }
+live() { root "s=\$(ls /run/user/*/niri.*.sock | head -n1); NIRI_SOCKET=\$s $*"; }
+window() { live "niri msg --json windows" | jq -e --arg a "$1" 'any((.app_id // "") + " " + (.title // "") | test($a; "i"))'; }
+keys() { printf 'sendkey %s\n' "$@" | timeout 10 socat - "unix-connect:$out/monitor" >/dev/null; sleep 1; }
+
+# --- Two drives
+truncate -s 50G "$out/target.raw"
+if [[ "$way" == windows ]]; then
+    sudo sgdisk -n1:0:+260M -t1:ef00 -n2:0:+16M -t2:0c01 -n3:0:+12G -t3:0700 "$out/target.raw" >/dev/null
+    loop=$(sudo losetup -fP --show "$(realpath "$out/target.raw")")
+    mkdir -p "$out/mnt"
+    sudo mkfs.vfat -F32 -n SYSTEM "${loop}p1" >/dev/null; sudo mkfs.ntfs -Q -q -L Windows "${loop}p3" >/dev/null
+    sudo mount "${loop}p1" "$out/mnt"; sudo mkdir -p "$out/mnt/EFI/Microsoft/Boot"
+    head -c 1500000 /dev/urandom | sudo tee "$out/mnt/EFI/Microsoft/Boot/bootmgfw.efi" >/dev/null
+    windows_start=$(sudo sha256sum <"$out/mnt/EFI/Microsoft/Boot/bootmgfw.efi"); sudo umount "$out/mnt"
+    sudo mount -t ntfs-3g "${loop}p3" "$out/mnt"; sudo mkdir -p "$out/mnt/Windows/System32" "$out/mnt/Users/Me/Pictures"
+    head -c 30000000 /dev/urandom | sudo tee "$out/mnt/Users/Me/Pictures/cat.jpg" >/dev/null; sudo umount "$out/mnt"
+    windows_files=$(sudo sha256sum <"${loop}p3"); sudo losetup -d "$loop"
+fi
+truncate -s 1G "$out/other.raw"; mkfs.ext4 -q -L MY-FILES "$out/other.raw"
+other=$(sha256sum <"$out/other.raw")
+
+machine=(-cpu Nehalem)
+if [[ "$way" != old-pc ]]; then
+    cp /usr/share/OVMF/OVMF_VARS_4M.fd "$out/vars.fd"
+    machine=(-cpu host -drive "if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd"
+        -drive "if=pflash,format=raw,file=$out/vars.fd")
+fi
+# Neither system has remote login. The virtual PC hands over a key and switches it on, for this run only.
+secret() { printf 'type=11,value=io.systemd.credential.binary:%s=%s' "$1" "$(base64 -w0)"; }
+login=$(secret ssh.authorized_keys.root <"$key.pub")
+start=$(printf '[Unit]\nWants=sshd.service\n' | secret systemd.unit-dropin.multi-user.target)
+Xvfb "$screen" -screen 0 2080x1300x24 >/dev/null 2>&1 & xvfb=$!
+sleep 2
+# The drive starts first, once there is something on it. Until then the stick does.
+DISPLAY=$screen qemu-system-x86_64 -machine q35,accel=kvm -smp 4 -m 5120 "${machine[@]}" \
+    -smbios "$login" -smbios "$start" -monitor "unix:$out/monitor,server,nowait" \
+    -drive file="$out/target.raw",if=none,id=target,format=raw,discard=unmap -device virtio-blk-pci,drive=target,bootindex=1 \
+    -drive file="$out/other.raw",if=none,id=other,format=raw -device virtio-blk-pci,drive=other \
+    -device qemu-xhci -drive file="$iso",if=none,id=stick,format=raw,snapshot=on \
+    -device usb-storage,drive=stick,removable=on,bootindex=2 \
+    -device virtio-vga-gl,xres=1280,yres=800 -display sdl,gl=on -device intel-hda -device hda-duplex \
+    -nic user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:"$port"-:22 \
+    -serial file:"$out/serial.log" >"$out/qemu.log" 2>&1 & qemu=$!
+tunnel=
+trap 'kill $qemu $xvfb $tunnel 2>/dev/null; rm -f "${out:?}/target.raw" "${out:?}/other.raw" "${out:?}/vars.fd"' EXIT
+
+wait_for 420 root "test -d /run/initramfs/live" || { photo stuck; note "Starts" "❌ FAIL"; tail -30 "$out/serial.log"; exit 1; }
+check "Asks whether to try or install" wait_for 120 window "org.myos.welcome"
+sleep 8; photo 1-try-or-install
+root "/usr/libexec/myos/live-keyboard set pt" # what the keyboard button in that window does
+keys ret
+check "The button opens the installer" wait_for 120 window "firefox|installer|anaconda"
+sleep 25; photo 2-installer
+ssh -i "$key" -p "$port" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR \
+    -N -L "127.0.0.1:$web:127.0.0.1:80" root@127.0.0.1 & tunnel=$!
+sleep 3
+node live/tests/installer-robot.js "http://127.0.0.1:$web/cockpit/@localhost/anaconda-webui/index.html" "$out" "$how" vda | tee "$out/robot.txt"
+robot=${PIPESTATUS[0]}
+photo 3-installer-end
+check "Installing works" [ "$robot" = 0 ]
+check "It knows the keyboard chosen on the desktop" grep -qE "Keyboard: .*(pt|Portuguese)" "$out/robot.txt"
+check "With two drives, it does not pick one by itself" grep -qE "Chosen by itself: *$" "$out/robot.txt"
+check "It does not offer the USB stick as a place to install" bash -c 'line=$(grep "^Offered:" "$1") && ! grep -q sda <<<"$line"' - "$out/robot.txt"
+root 'journalctl -b --no-pager -t liveinst -t anaconda | tail -150; tail -n 150 /tmp/anaconda.log; tail -n 60 /tmp/storage.log; tail -n 80 /tmp/program.log; free -m; df -h' >"$out/installer.txt" 2>&1
+
+if [[ "$robot" == 0 ]]; then
+    check "The installed system starts after the restart button" wait_for 300 root "test ! -d /run/initramfs/live && systemctl is-active greetd"
+    sleep 20; photo 4-installed
+    if [[ "$way" == old-pc ]]; then check "It really used BIOS mode" root "test ! -d /sys/firmware/efi"
+    else check "It really used UEFI mode" root "test -d /sys/firmware/efi"; fi
+    check "Keyboard is kept" root "localectl | grep -q 'X11 Layout: pt'"
+    check "The PC has our name" root '. /etc/os-release; echo "$(uname -n), expected $DEFAULT_HOSTNAME"; [ "$(uname -n)" = "$DEFAULT_HOSTNAME" ]'
+    check "Our desktop settings are in the new home" root "grep -q /usr/share/myos ~tester/.config/niri/config.kdl && test -f ~tester/.config/dms/settings.json"
+    check "The person can use sudo" root "id -nG tester | grep -qw wheel"
+    check "Updates will come from our project" root "bootc status --json | jq -e '.spec.image.image | startswith(\"ghcr.io/\")'"
+    check "Protection between programs is on" root '[ "$(getenforce)" = Enforcing ]'
+    check "Everything has its right security label" root 'l=$(restorecon -nRv /etc /home /root /var/lib 2>/dev/null | head -20); echo "$l"; [ -z "$l" ]'
+    check "Nothing failed to start" root 'f=$(systemctl --failed --no-legend --plain); echo "$f"; [ -z "$f" ]'
+    check "Nothing of the try-out is left" root '! id live && ! rpm -q anaconda-live && ! test -e /usr/share/myos/live'
+    root 'bootc status; lsblk -f; cat /proc/cmdline; localectl; systemctl --failed --no-pager; df -h; efibootmgr; journalctl -b -p warning --no-pager | tail -40' >"$out/system.txt" 2>&1
+fi
+root "systemctl poweroff" >/dev/null 2>&1; wait_for 90 bash -c "! kill -0 $qemu 2>/dev/null"
+kill "$qemu" 2>/dev/null; sleep 1
+check "The other drive did not change at all" [ "$other" = "$(sha256sum <"$out/other.raw")" ]
+if [[ "$way" == windows ]]; then
+    loop=$(sudo losetup -fP --show "$(realpath "$out/target.raw")")
+    check "Windows and its files did not change at all" [ "$windows_files" = "$(sudo sha256sum <"${loop}p3")" ]
+    sudo mount -o ro "${loop}p1" "$out/mnt"
+    check "The files that start Windows are still there" [ "$windows_start" = "$(sudo sha256sum <"$out/mnt/EFI/Microsoft/Boot/bootmgfw.efi")" ]
+    sudo find "$out/mnt" -type f | tee -a "$out/log.txt" >/dev/null; sudo umount "$out/mnt"; sudo losetup -d "$loop"
+fi
+exit $((failures > 0))

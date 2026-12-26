@@ -1,12 +1,14 @@
-# "Try it without installing": the OS as an ISO that runs from a USB stick (also with Ventoy) and
-# leaves the PC's own drives alone. Works on top of the normal image or an NVIDIA one.
+# The one download: starts from a USB stick (also with Ventoy), can be tried without touching the PC's own
+# drives, and has the installer in it. Works on top of the normal image or an NVIDIA one.
+# Needs: --cap-add sys_admin, and the PC's own images at /usr/lib/containers/storage (see live.yml).
 ARG BASE=localhost/myos:latest
 
 FROM scratch AS ctx
 COPY live /live
 
 FROM ${BASE}
-ARG KEYBOARD=us
+# The name of the version that gets installed. Updates come from there later.
+ARG PAYLOAD
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=tmpfs,target=/tmp \
-    KEYBOARD="${KEYBOARD}" /ctx/live/install.sh
+    PAYLOAD="${PAYLOAD}" /ctx/live/install.sh
