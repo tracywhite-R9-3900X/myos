@@ -37,7 +37,7 @@ save() { local file=$1; shift; "$@" >"$out/$file" 2>&1; }
 cp /usr/share/OVMF/OVMF_VARS_4M.fd "$out/vars.fd"
 qemu-img create -q -f qcow2 -F qcow2 -b "$disk" "$out/disk.qcow2"
 Xvfb "$screen" -screen 0 2080x1300x24 >/dev/null 2>&1 & xvfb=$!
-trap 'kill $qemu $xvfb 2>/dev/null; rm -f "$out/vars.fd" "$out/disk.qcow2" "$out/stick.img"' EXIT
+trap 'kill $qemu $xvfb 2>/dev/null; rm -f "$out/vars.fd" "$out/disk.qcow2" "$out/stick.img" "$out/second.img"' EXIT
 qemu=
 sleep 2
 start_vm() { # extra qemu options...
@@ -49,10 +49,11 @@ start_vm() { # extra qemu options...
         -monitor unix:"$out/monitor",server=on,wait=off \
         -serial file:"$out/serial.log" >"$out/qemu.log" 2>&1 & qemu=$!
 }
-power_cut() { # like holding the power button: no warning, no clean shutdown
+monitor() { # tell the virtual PC's hardware something
     python3 -c 'import socket, sys, time
-s = socket.socket(socket.AF_UNIX); s.connect(sys.argv[1]); time.sleep(1); s.sendall(b"system_reset\n"); time.sleep(1)' "$out/monitor"
+s = socket.socket(socket.AF_UNIX); s.connect(sys.argv[1]); time.sleep(1); s.sendall(sys.argv[2].encode() + b"\n"); time.sleep(1)' "$out/monitor" "$1"
 }
+power_cut() { monitor system_reset; } # like holding the power button: no warning, no clean shutdown
 start_modern_vm() { # extra qemu options...
     start_vm -cpu host "$@" \
         -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
@@ -81,7 +82,9 @@ test_old_pc() { # BIOS mode and a 2008-era processor, like a Xeon X3460
 
 test_desktop() {
     truncate -s 64M "$out/stick.img" # an empty USB stick
-    start_modern_vm -device qemu-xhci,id=usb3 -device usb-storage,bus=usb3.0,drive=stick \
+    truncate -s 64M "$out/second.img" # a second drive, healthy until we say otherwise
+    start_modern_vm -drive if=none,id=second,format=raw,file="$out/second.img" -device nvme,id=second,serial=test,drive=second \
+        -device qemu-xhci,id=usb3 -device usb-storage,bus=usb3.0,drive=stick \
         -drive if=none,id=stick,format=raw,file="$out/stick.img"
     note "Starts up" "✅ pass"
     check "Login screen is running" login_ready
@@ -137,6 +140,19 @@ test_desktop() {
     # "tester" is the user, 10.0.2 the network, 52:54:00 the network card.
     check "Problem report has no personal details" vm 'f=~/Documents/myos-problem-report.txt; grep -q "^== Errors since" $f && ! grep -n -i -E "tester|10\.0\.2\.|52:54:00|$(hostname | cut -d. -f1)|$(cat /etc/machine-id)" $f'
     save start-time.txt vm "systemd-analyze; systemd-analyze blame --no-pager | head -25; systemd-analyze --user blame --no-pager | head -10"
+
+    look="systemctl --user start myos-drive-notice.service"; told=.local/state/myos/drives
+    check "The drives are looked at regularly" vm "systemctl --user is-active myos-drive-notice.timer"
+    check "Healthy drives with space give no warning" vm "$look; ls -A $told; [ -z \"\$(ls -A $told)\" ]"
+    # Bit 2: "NVM subsystem reliability has been degraded".
+    monitor "qom-set /machine/peripheral/second smart_critical_warning 4"
+    save drives.txt root 'd=$(busctl tree --list org.freedesktop.UDisks2 | grep /drives/.*NVMe); busctl call org.freedesktop.UDisks2 "$d" org.freedesktop.UDisks2.NVMe.Controller SmartUpdate "a{sv}" 0; for d in $(busctl tree --list org.freedesktop.UDisks2 | grep /drives/.); do echo "== $d"; busctl introspect --no-pager org.freedesktop.UDisks2 "$d" | grep -i -E "smart|model"; done; cat /sys/fs/btrfs/*/devinfo/*/error_stats; df -BM /var/home'
+    check "A drive that says it is failing gives a warning" vm "$look; ls -A $told | grep '^failing-'"
+    sleep 2; photo 7-failing-drive
+    vm 'read -r size free < <(df --output=size,avail -BM ~ | tail -1 | tr -d M); fallocate -l $((free - size / 15))M ~/big; df -BM ~' >>"$out/log.txt" 2>&1
+    check "An almost full drive gives a warning" vm "$look; ls -A $told | grep -x space-low"
+    vm "rm ~/big; sync"
+    check "Space again: the warning is forgotten" wait_for 60 vm "$look; ! ls -A $told | grep space"
 
     check "Low-memory protection is on" vm "systemctl is-active systemd-oomd && swapon --show --noheadings | grep zram"
     # An app that eats memory until something stops it. The desktop has to survive that.

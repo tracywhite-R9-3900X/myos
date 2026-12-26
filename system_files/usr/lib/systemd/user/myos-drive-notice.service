@@ -1,0 +1,8 @@
+[Unit]
+Description=Warn when a drive is failing or almost full
+After=graphical-session.target dms.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/myos/drive-notice
+Nice=10

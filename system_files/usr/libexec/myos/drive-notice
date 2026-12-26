@@ -1,0 +1,67 @@
+#!/usr/bin/bash
+# Says in plain words when a drive is about to fail, made mistakes, or has no space left.
+# It only reads. udisks, which already runs for USB sticks, asks the drives how they feel every ten minutes.
+set -u
+state="${XDG_STATE_HOME:-$HOME/.local/state}/myos/drives"
+mkdir -p "$state"
+now=$(date +%s)
+
+# Say a thing once, and again only if it is still true after some days.
+due() { # name, days
+    local last; last=$(cat "$state/$1" 2>/dev/null)
+    [[ ! "$last" =~ ^[0-9]+$ ]] || ((now - last >= $2 * 86400 || last > now))
+}
+tell() { # name, title, text, options
+    /usr/libexec/myos/tell "Drives" "$2" "$3" --icon=drive-harddisk "${@:4}" && echo "$now" >"$state/$1"
+}
+
+# --- A drive says itself that it is failing.
+# SATA drives have one answer, NVMe drives a list. "temperature" is left out: that goes away by itself.
+failing=$(busctl --system --json=short --timeout=20 call org.freedesktop.UDisks2 /org/freedesktop/UDisks2 \
+    org.freedesktop.DBus.ObjectManager GetManagedObjects 2>/dev/null | jq -r '
+    .data[0] | to_entries[] | .key as $path | .value
+    | select(
+        (.["org.freedesktop.UDisks2.Drive.Ata"] | .SmartFailing.data == true and (.SmartUpdated.data // 0) > 0)
+        or ((.["org.freedesktop.UDisks2.NVMe.Controller"].SmartCriticalWarning.data // []) - ["temperature"] | length > 0))
+    | [($path | sub(".*/"; "")), (.["org.freedesktop.UDisks2.Drive"] | (.Model.data // "" | if . == "" then "unknown" else . end))] | @tsv')
+while IFS=$'\t' read -r id model; do
+    [[ -n "$id" ]] || continue
+    if due "failing-$id" 1; then
+        tell "failing-$id" "A drive is failing" "Copy your files elsewhere now. It is the ${model:0:28}." --urgency=critical
+    fi
+done <<<"$failing"
+
+# --- The file system noticed that the drive gave back wrong data, or none.
+# The counts stay until someone resets them, so only a higher count is news.
+errors=0
+for stats in "${MYOS_BTRFS:-/sys/fs/btrfs}"/*/devinfo/*/error_stats; do
+    [[ -r "$stats" ]] || continue
+    n=$(awk '$1 ~ /^(read_errs|write_errs|corruption_errs)$/ {n += $2} END {print n + 0}' "$stats"); errors=$((errors + n))
+done
+known=$(cat "$state/errors-count" 2>/dev/null); [[ "$known" =~ ^[0-9]+$ ]] || known=0
+if ((errors > known)); then
+    tell errors "Your drive made mistakes" "Reading or saving went wrong. Copy the files you care about elsewhere." --urgency=critical &&
+        echo "$errors" >"$state/errors-count"
+fi
+
+# --- The drive with the system and your files is almost full. Other drives may be as full as you like.
+# In the try-it version that "drive" is memory, so there is nothing to say.
+if [[ "$(findmnt -no FSTYPE -T "$HOME")" =~ ^(overlay|tmpfs)$ ]]; then exit 0; fi
+read -r size free < <(df --output=size,avail -BM "$HOME" | tail -1 | tr -d M)
+# 10 GB is room for an update and some work. Small drives: a tenth.
+low=$((size / 10 < 10240 ? size / 10 : 10240))
+if ((free >= 1024)); then left="$((free / 1024)) GB"; else left="$free MB"; fi
+if ((free < low / 4)); then
+    if due space-critical 1; then
+        tell space-critical "Your drive is full" "Only $left left. Delete something, or apps and updates will fail." --urgency=critical
+        echo "$now" >"$state/space-low"
+    fi
+elif ((free < low)); then
+    if due space-low 7; then
+        tell space-low "Your drive is almost full" "Only $left left. Delete files or apps you no longer need."
+    fi
+elif ((free > low * 5 / 4)); then
+    # Space again: the next time counts as new.
+    rm -f "$state"/space-*
+fi
+exit 0

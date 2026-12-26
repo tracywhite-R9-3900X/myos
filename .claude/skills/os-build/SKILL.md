@@ -181,6 +181,10 @@ anti-cheat) and current Office or Adobe do not run on any Linux. Never promise t
   `auto-update` proves the whole way in a VM: update by itself, broken one undone, not installed again,
   switched off means nothing is downloaded, next good one installed. Not tried on a real PC. It compares digests with skopeo, because `bootc upgrade --check` says "No changes" for a
   version that was downloaded and then lost in a power cut.
+- Drive warnings (`libexec/myos/drive-notice`, a user timer every half hour): reads what udisks already asked
+  the drives, the error counts of btrfs, and the free space. No extra service, no admin rights. Only the drive
+  with the system counts for "almost full". What was said is kept in `~/.local/state/myos/drives`. A SATA drive
+  only says "failing" when it is almost dead, so silence does not mean healthy: never tell people it does.
 - Problem reports (`system_files/usr/libexec/myos/problem-report`): anything new added to it must pass
   through `hide`, and the test plants personal details to prove it. Patterns first, names last.
 - Speed settings live in `sysctl.d/60-myos.conf`, `udev/rules.d/61-myos-slow-disks.rules`,

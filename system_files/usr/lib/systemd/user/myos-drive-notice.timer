@@ -1,0 +1,11 @@
+[Unit]
+Description=Look every half hour whether a drive is failing or almost full
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Timer]
+OnActiveSec=2min
+OnUnitActiveSec=30min
+
+[Install]
+WantedBy=graphical-session.target
