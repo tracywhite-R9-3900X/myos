@@ -139,6 +139,11 @@ Measured in the try-it version: installing Bazaar needs 2.5 GB in the end and mo
 the sign a key gives without Shift, so `Mod+Slash` can never work on pt, es, de, it or fr. Put shortcuts that
 matter on letters, arrows or F keys. Open: on French, Super + 1 to 4 does not work, because digits need Shift.
 
+**Memory at idle (810 MB in build 8, goal 450 to 600):** the desktop unpacked 54 MB of its own files into memory at
+every login. They now come from the drive (`DMS_SHELL_DIR`). The location service (25 MB) is masked: dms starts it
+at every login and asks where the PC is, which sends Wi-Fi names nearby to a server. Weather is off by default. If
+someone switches on weather or night light by location, dms asks ip-api.com instead. Tell them before they do.
+
 **One PC, mostly one person.** Both owner PCs stay as they are for now: only the try-it stick. What
 happens to CachyOS on B is "decide later", so never write steps that install over it.
 

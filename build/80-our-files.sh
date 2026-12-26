@@ -27,5 +27,15 @@ cat /usr/lib/os-release
 # The "what changed" list must be readable, or people would silently stop getting it.
 grep -qE '^[0-9]+ .' /usr/share/myos/whats-new
 
+# The desktop carries its own files inside its program and unpacks them into memory at every login (54 MB).
+# Unpack them once, here, and let it use them from the drive. See dms.service.d/10-myos.conf.
+unpacked=$(mktemp -d); chown nobody: "$unpacked"
+setpriv --reuid=nobody --regid=nobody --clear-groups env XDG_RUNTIME_DIR="$unpacked" HOME="$unpacked" timeout 60 dms doctor >/dev/null 2>&1 || true
+shell_files=("$unpacked"/dms-shell/*/shell.qml)
+[[ ${#shell_files[@]} == 1 && -f "${shell_files[0]}" ]] || { echo "The desktop did not unpack its files." >&2; exit 1; }
+cp -R "$(dirname "${shell_files[0]}")" /usr/share/myos/dms-shell
+chown -R root: /usr/share/myos/dms-shell; chmod -R u=rwX,go=rX /usr/share/myos/dms-shell
+rm -rf "$unpacked"
+
 # Which release of the desktop shell this is ("2.2"), so its own release advert can be skipped.
 rpm -q --qf '%{VERSION}' dms | grep -oE '^[0-9]+\.[0-9]+' >/usr/share/myos/shell-version

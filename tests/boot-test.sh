@@ -97,13 +97,15 @@ test_desktop() {
 
     vm "awk '/MemTotal/{t=\$2} /MemAvailable/{a=\$2} END{print int((t-a)/1024)}' /proc/meminfo" >"$out/ram.txt" 2>/dev/null
     note "Memory in use at idle (goal: 450 to 600 MB)" "$(cat "$out/ram.txt") MB"
-    save ram-by-program.txt root "free -m; for p in /proc/[0-9]*; do awk -v n=\$(tr '\0' ' ' < \$p/cmdline 2>/dev/null | cut -c1-60 | tr ' ' '_') '/^Pss:/{print int(\$2/1024), n}' \$p/smaps_rollup 2>/dev/null; done | sort -rn | head -40; grep -E 'Slab|SUnreclaim|Shmem:|PageTables|KernelStack|Percpu|AnonPages|VmallocUsed' /proc/meminfo; df -h -t tmpfs"
+    save ram-by-program.txt root "free -m; for p in /proc/[0-9]*; do awk -v n=\$(tr '\0' ' ' < \$p/cmdline 2>/dev/null | cut -c1-60 | tr ' ' '_') '/^Pss:/{print int(\$2/1024), n}' \$p/smaps_rollup 2>/dev/null; done | sort -rn | head -40; grep -E 'Slab|SUnreclaim|Shmem:|PageTables|KernelStack|Percpu|AnonPages|VmallocUsed|MemFree|MemAvailable|Cached' /proc/meminfo; df -h -t tmpfs; du -xh --max-depth=2 /run /run/user/1000 /tmp /dev/shm | sort -h | tail -20; cat /proc/zoneinfo | grep -E 'Node|min |low |high |managed|protection'; ls /sys/kernel/debug/dri 2>/dev/null"
 
     check "Nothing failed to start" vm 'f=$(systemctl --failed --no-legend --plain); u=$(systemctl --user --failed --no-legend --plain); echo "$f $u"; [ -z "$f$u" ]'
     # This test switches sshd on for itself, only while running. So look for anything that would
     # switch it on permanently. The build also stops if the image has it enabled.
     check "No remote login by default" vm 'f=$(find /etc/systemd/system /usr/lib/systemd/system -path "*.wants/*" -name "sshd.s*"); echo "$f"; [ -z "$f" ]'
     check "Never restarts by itself for updates" vm '[ "$(systemctl is-enabled bootc-fetch-apply-updates.timer)" = masked ]'
+    check "Nothing looks up where this PC is" vm '[ "$(systemctl is-enabled geoclue.service)" = masked ] && ! pgrep -a geoclue'
+    check "The desktop does not unpack itself into memory" vm 'du -shx /run/user/1000; [ "$(du -smx /run/user/1000 | cut -f1)" -lt 20 ]'
     check "Sound system is running" vm "systemctl --user is-active wireplumber.service"
     save open-ports.txt root "ss -tulpnH"
     # Anything listening beyond this PC itself. Port 22 is this test's own way in.

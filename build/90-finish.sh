@@ -19,6 +19,12 @@ systemctl mask bootc-fetch-apply-updates.timer
 # there, which needs a logged-in user and failed. Apps come from Flathub only.
 systemctl mask flatpak-add-fedora-repos.service
 
+# The desktop asked where this PC is at every login, although nothing of ours needs to know. The answer comes
+# from sending the Wi-Fi names nearby to a server. Off until the owner switches on something that needs it.
+systemctl mask geoclue.service
+agent=/etc/xdg/autostart/geoclue-demo-agent.desktop
+if [[ -f "$agent" ]]; then sed -i '/^Hidden=/d; /^\[Desktop Entry\]/a Hidden=true' "$agent"; grep -qx Hidden=true "$agent"; fi
+
 # Nobody should be able to log in over the network unless the owner turns it on.
 for unit in sshd.service sshd.socket; do
     state=$(systemctl is-enabled "$unit" 2>/dev/null || true)
