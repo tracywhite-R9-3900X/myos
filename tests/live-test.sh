@@ -70,6 +70,8 @@ check "Logs in and shows the desktop by itself" wait_for 90 user is-active niri.
 check "Bar and menus start" wait_for 60 user is-active dms.service
 check "Nothing failed to start" root 'f=$(systemctl --failed --no-legend --plain); echo "$f"; [ -z "$f" ]'
 check "Has room for new files" root '[ "$(df --output=avail -BM /run | tail -1 | tr -dc 0-9)" -gt 3000 ]'
+check "Knows where to get apps" root 'flatpak remotes --system --columns=name | tee /dev/stderr | grep -qx flathub'
+check "Finds the app store there" root 'flatpak remote-info --system flathub io.github.kolunmi.Bazaar'
 check "The PC's own drive is not in use" root '! grep -E "^/dev/vda" /proc/mounts /proc/swaps'
 sleep 20; photo 2-desktop
 root 'cat /proc/cmdline; free -m; df -h; lsblk -f; systemctl --failed --no-pager; journalctl -b -p warning --no-pager | tail -60; dmesg | grep -i -E "nvrm|nvidia|nouveau"' >"$out/details.txt" 2>&1
