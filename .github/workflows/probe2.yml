@@ -1,0 +1,15 @@
+name: Probe 2 (temporary)
+on: workflow_dispatch
+permissions: { contents: read }
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - run: |
+          sudo apt-get update -q >/dev/null; sudo apt-get install -qy --no-install-recommends flatpak >/dev/null
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          for a in io.github.kolunmi.Bazaar org.mozilla.firefox org.gnome.Loupe org.gnome.Showtime io.github.celluloid_player.Celluloid org.videolan.VLC org.gnome.TextEditor org.gnome.Calculator org.gnome.Papers org.gnome.Evince org.gnome.FileRoller org.gnome.SimpleScan org.gnome.Snapshot org.gnome.Decibels; do
+            flatpak remote-info --user flathub $a 2>&1 | awk -v a=$a -F': *' '/Runtime:|Download:|Installed:|Date:|License:/{gsub(/^ +/,"",$1); s=s" | "$2} END{print a, s}'; done
+          for r in org.gnome.Platform//49 org.gnome.Platform//50 org.freedesktop.Platform.codecs-extra//25.08-extra org.freedesktop.Platform.ffmpeg-full//24.08; do echo "$r $(flatpak remote-info --user flathub $r 2>&1 | grep -E 'Download|Installed' | xargs)"; done
+          for a in org.gnome.Loupe org.gnome.Showtime org.gnome.TextEditor org.gnome.Papers org.gnome.Decibels io.github.celluloid_player.Celluloid; do echo "== $a"; flatpak remote-info --user --show-metadata flathub $a | grep -v "^$" | head -40; done
