@@ -143,6 +143,21 @@ install, restart, choose the name, password, desktop, shortcuts, app menu. The t
 time zone. Passwords typed in the installer use the US layout until the person switches it, so advise letters and
 numbers only. The clicking robot was `.github/workflows/probe.yml`; it is in the git history when needed again.
 
+**One ISO to try and install (decided 2026-12-26, for everyone and not only the owner):** `Containerfile.live` puts
+Fedora's installer (`anaconda-live`, a web page in its own window) and the version to install into the live system. The
+first window (`live/files/usr/share/myos/live/`) offers install, just try, and the keyboard. Facts from the sources:
+- The live installer refuses prepared answers (`inst.ks`). It only reads `/usr/share/anaconda/interactive-defaults.ks`,
+  so `live-install` writes the chosen keyboard there. `live/tests/` clicks through the real pages with a browser.
+- With several drives it picks none by itself, and erasing needs an extra tick box.
+- niri follows keyboard changes from `localectl` while running.
+- `podman` on a live system needs `fuse-overlayfs`. Identical files are stored once in the ISO.
+- After installing, the first update downloads everything once: the layers in the ISO have other checksums.
+- GRUB does not list Windows next to us (no os-prober in the image way). Until that is solved, people pick it in the
+  PC's own boot menu. Needed before public release: "dual-boot safe" is a non-negotiable.
+- `live/vm.sh` is the one way to try it in a virtual machine: ISO plus a pretend drive that keeps everything.
+  `live/try-in-vm.sh` is for the older separate files. Remove it, the installer job in `build.yml` and
+  `tests/install-test.sh` once the owner uses the merged ISO and it passes its tests.
+
 **First try by the owner:** the plain live ISO in a virtual machine on A, with `live/try-in-vm.sh`. After
 that the Ventoy stick on B.
 
