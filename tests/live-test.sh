@@ -74,6 +74,8 @@ check "Knows where to get apps" root 'flatpak remotes --system --columns=name | 
 check "Finds the app store there" root 'flatpak remote-info --system flathub io.github.kolunmi.Bazaar'
 check "The PC's own drive is not in use" root '! grep -E "^/dev/vda" /proc/mounts /proc/swaps'
 sleep 20; photo 2-desktop
+# Some networks hand out a name. The PC must not take it over: it would show up in the terminal.
+check "The PC keeps its own name" root '. /etc/os-release; echo "$(uname -n), expected $DEFAULT_HOSTNAME"; [ "$(uname -n)" = "$DEFAULT_HOSTNAME" ]'
 root 'cat /proc/cmdline; free -m; df -h; lsblk -f; systemctl --failed --no-pager; journalctl -b -p warning --no-pager | tail -60; dmesg | grep -i -E "nvrm|nvidia|nouveau"' >"$out/details.txt" 2>&1
 root "systemctl poweroff" >/dev/null 2>&1; wait_for 60 bash -c "! kill -0 $qemu 2>/dev/null"
 kill "$qemu" 2>/dev/null; sleep 1

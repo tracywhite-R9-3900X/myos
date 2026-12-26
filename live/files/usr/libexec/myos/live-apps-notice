@@ -1,0 +1,10 @@
+#!/usr/bin/bash
+# While trying the OS from a stick, apps are kept in memory. Smaller PCs have no room for them.
+set -u
+for _ in {1..30}; do
+    busctl --user status org.freedesktop.Notifications >/dev/null 2>&1 && break
+    sleep 1
+done
+sleep 5
+notify-send --app-name="Trying it out" --icon=dialog-information --expire-time=20000 "Firefox and the app store are not here" \
+    "This PC has too little memory to try them from a stick. On an installed system they come by themselves."

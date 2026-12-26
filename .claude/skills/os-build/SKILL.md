@@ -129,6 +129,8 @@ that the Ventoy stick on B.
 Windows, settings and keyboard "feel normal, kind of what I expected from niri". The owner already knows tiling,
 so this says nothing yet about people who come from Windows. Problems found: the terminal said "fedora" (fixed),
 the network was off once (cause unknown), and installing the app store by hand ran out of room.
+Measured in the try-it version: installing Bazaar needs 2.5 GB in the end and more while it installs. A VM with
+4 GB fails at org.gnome.Platform ("Not enough disk space"), 5 and 6 GB work.
 
 **One PC, mostly one person.** Both owner PCs stay as they are for now: only the try-it stick. What
 happens to CachyOS on B is "decide later", so never write steps that install over it.

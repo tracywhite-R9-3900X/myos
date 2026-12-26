@@ -51,10 +51,11 @@ for kind in sdl gtk; do
 done
 [[ -n "$window" ]] || fail "A part of QEMU is missing. On Arch or CachyOS: sudo pacman -S qemu-desktop"
 
-# Half of the memory that is free right now, between 4 and 6 GB.
+# What is free right now minus 2.5 GB for the PC itself, between 4 and 6 GB. An app needs 5 GB to fit
+# (measured with the app store: 4 GB is too little).
 free=$(($(sed -n 's/^MemAvailable: *\([0-9]*\) kB/\1/p' /proc/meminfo) / 1024))
 ((free >= 5000)) || fail "Only $free MB of memory is free. Close some programs (a browser helps most) and run this again."
-memory=$((free / 2)); ((memory >= 4096)) || memory=4096; ((memory <= 6144)) || memory=6144
+memory=$((free - 2500)); ((memory >= 4096)) || memory=4096; ((memory <= 6144)) || memory=6144
 cores=$(($(nproc) / 2)); ((cores >= 2)) || cores=2; ((cores <= 6)) || cores=6
 
 # shellcheck disable=SC2054 # the commas belong to QEMU
@@ -95,6 +96,7 @@ say
 say "  The first start takes 1 to 3 minutes. The desktop opens by itself, no password."
 say "  Keys such as the Windows key go to your own desktop. Press Ctrl+Alt+G to send them to the window,"
 say "  and Ctrl+Alt+G again to get them back."
+((memory >= 5120)) || say "  Too little memory is free to install apps in it. Close some programs first if you want to try that."
 say "  Done? Just close the window."
 say
 { date; echo "safe=$safe window=$window memory=$memory cores=$cores"; qemu-system-x86_64 --version | head -n 1; } >"$log"

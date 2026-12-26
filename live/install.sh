@@ -44,6 +44,7 @@ for unit in bootloader-update.service bootc-fetch-apply-updates.service \
     systemctl mask "$unit"
 done
 systemctl enable myos-live-space.service
+systemctl --global enable myos-live-apps.service
 
 # image-builder looks for the start menu's files here.
 mkdir -p /boot/efi /usr/lib/image-builder/bootc
