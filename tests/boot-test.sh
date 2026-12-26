@@ -78,7 +78,10 @@ test_old_pc() { # BIOS mode and a 2008-era processor, like a Xeon X3460
     check "Starts on an old PC (BIOS mode)" wait_for 240 vm "test ! -d /sys/firmware/efi"
     check "Login screen works on an old PC" login_ready
     no_background_downloads
-    check "Desktop works on an old PC" log_in
+    sleep 8; photo password
+    # The way a person does it: with one user on the PC, only the password is asked. It is "tester".
+    monitor "$(printf 'sendkey %s\n' t e s t e r ret)"
+    check "Typing the password opens the desktop on an old PC" wait_for 90 vm "systemctl --user is-active niri.service && systemctl --user is-active dms.service"
     sleep 15; photo old-pc
 }
 

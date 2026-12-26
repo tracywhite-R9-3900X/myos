@@ -184,6 +184,8 @@ anti-cheat) and current Office or Adobe do not run on any Linux. Never promise t
   counter; the check in `greenboot/check/required.d` judges only the first start of a new version;
   `greenboot/green.d` remembers a version that failed. A version that freezes needs the owner to switch
   off and on twice. Never install `greenboot-default-health-checks`: it undoes updates when offline.
+- The login screen starts with "Select user" until someone has logged in once. `pick-only-user` fills in the name
+  when there is one user, so the first thing people see asks only for the password.
 - **niri runs but draws nothing without 3D graphics** (it skips software drawing on purpose): VirtualBox and
   virt-manager as they come, unsupported cards, a broken driver. `has-picture` finds out, `check-picture` puts a
   plain text on the screen, and the update check undoes an update after which the screen stays black, but only on

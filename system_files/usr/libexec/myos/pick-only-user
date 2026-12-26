@@ -1,0 +1,10 @@
+#!/usr/bin/bash
+# With one user on this PC, the login screen goes straight to the password. Otherwise it starts with "Select user"
+# until someone has logged in once. After that it remembers the last user by itself.
+set -u
+memory=/var/cache/dms-greeter/.local/state/memory.json
+[[ ! -s "$memory" ]] || exit 0
+mapfile -t users < <(getent passwd | awk -F: '$3 >= 1000 && $3 < 60000 && $7 !~ /(nologin|false)$/ {print $1}')
+((${#users[@]} == 1)) || exit 0
+install -d -o greeter -g greeter "${memory%/.local*}/.local" "${memory%/*}"
+jq -n --arg user "${users[0]}" '{lastSuccessfulUser: $user}' >"$memory" && chown greeter:greeter "$memory"
