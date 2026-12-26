@@ -63,7 +63,9 @@ start_modern_vm() { # extra qemu options...
     fi
     root "echo 'Defaults lecture=never' > /etc/sudoers.d/test" 2>/dev/null
 }
-login_ready() { wait_for 90 vm "systemctl is-active greetd && pgrep -u greeter -x niri"; }
+login_ready() { # not just running, but drawn on the screen. Before that, nobody could log in.
+    wait_for 90 root 'systemctl is-active greetd && pid=$(pgrep -u greeter -x niri) && s=$(ls /run/user/*/niri.*."$pid".sock) && NIRI_SOCKET=$s niri msg --json layers | jq -e "length > 0"'
+}
 no_background_downloads() { root "systemctl stop myos-first-boot.timer myos-first-boot.service" || true; }
 log_in() { # skip the password from here on
     root "printf '\n[initial_session]\ncommand = \"niri-session\"\nuser = \"tester\"\n' >> /etc/greetd/config.toml; rm -f /run/greetd.run; systemctl restart greetd"
@@ -118,7 +120,8 @@ test_desktop() {
     check "No remote login by default" vm 'f=$(find /etc/systemd/system /usr/lib/systemd/system -path "*.wants/*" -name "sshd.s*"); echo "$f"; [ -z "$f" ]'
     check "Never restarts by itself for updates" vm '[ "$(systemctl is-enabled bootc-fetch-apply-updates.timer)" = masked ]'
     check "Nothing looks up where this PC is" vm '[ "$(systemctl is-enabled geoclue.service)" = masked ] && ! pgrep -a geoclue'
-    check "The desktop does not unpack itself into memory" vm 'du -shx /run/user/1000; [ "$(du -smx /run/user/1000 | cut -f1)" -lt 20 ]'
+    # About 30 MB there is the working copy that quickshell makes for itself. The unpacked files were another 54.
+    check "The desktop does not unpack itself into memory" vm 'du -xh --max-depth=2 /run/user/1000 2>/dev/null | sort -h | tail -5; pgrep -af /usr/share/myos/dms-shell && [ ! -e /run/user/1000/dms-shell ]'
     check "Sound system is running" vm "systemctl --user is-active wireplumber.service"
     save open-ports.txt root "ss -tulpnH"
     # Anything listening beyond this PC itself. Port 22 is this test's own way in.
@@ -371,7 +374,7 @@ test_nvidia() { # no NVIDIA card in here, so this proves everything except the p
 }
 
 "test_${area//-/_}"
-save crashes.txt root "coredumpctl list --no-pager; for p in \$(coredumpctl list --no-pager --no-legend -q | awk '{print \$5}' | sort -u | head -5); do coredumpctl info --no-pager \$p | cut -c1-200 | head -60; done"
+save crashes.txt root "coredumpctl list --no-pager; for p in \$(coredumpctl list --no-pager --no-legend -q | awk '{print \$5}' | sort -u | head -5); do coredumpctl info --no-pager \$p | cut -c1-200 | head -60; done; journalctl -b --no-pager -o short-precise | grep -B40 'dumped core' | cut -c1-220 | tail -90"
 check "No program crashed" root "[ -z \"\$(coredumpctl list --no-pager --no-legend -q 2>/dev/null)\" ]"
 [[ "$area" == old-pc ]] || save warnings.log root "journalctl -b -p warning --no-pager | tail -150"
 exit $((failures > 0))
