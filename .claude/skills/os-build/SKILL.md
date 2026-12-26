@@ -65,6 +65,17 @@ are a headline feature, planned for after the VM tests pass:
   click back. Each must stay inside the memory target: measure it, blur and animation cost GPU time.
 - Import only settings from strangers, never code. Shell plugins run code: warn before installing.
 
+**Our own customizer (owner's goal, later):** change how niri looks and works without ever opening a
+config file. Do not rebuild what the shell's Settings app has: gaps, borders, blur, animation style,
+input, displays, shortcuts, window rules. Build what is missing: ready-made looks, live preview, undo,
+one "back to default" button, animation effects (niri shaders).
+- Engine first: a small command that writes only its own `.kdl` file, checks it with `niri validate`,
+  swaps it in, and keeps the last good copies. `myos windows` already checks before it swaps.
+- Window second, as a shell plugin so it matches the desktop and adds little memory. All rules live in
+  the engine, so the window can be replaced if we ever change shells.
+- Never edit `user.kdl` or the shell's `dms/*.kdl`. One owner per file.
+- niri keeps running on the last valid config if a file is broken, but still test that.
+
 ## How the repo works
 
 - `packages/fedora.txt`: every package and why. `build/NN-*.sh`: build steps in order.
