@@ -64,10 +64,11 @@ jobs:
                       keys = (["shift"] if c.isupper() else []) + [names.get(c, c.lower())]
                       do("send-key", keys=[{"type": "qcode", "data": k} for k in keys]); time.sleep(0.12)
           PY
-          python3 drive.py; pkill qemu-system; sleep 2; tail -5 qemu.log; for s in serial-*.log; do echo "== $s"; strings -n 6 $s | grep -v "^\[" | cut -c1-150 | tail -25; done
+          set +e; python3 drive.py; pkill qemu-system; sleep 2
+          for p in results/installer/*.ppm; do echo "::group::picture ${p%.ppm}.png"; convert "$p" -quality 60 jpg:- | base64 -w 4000; echo "::endgroup::"; done
+          tail -5 qemu.log; for s in serial-*.log; do echo "== $s"; strings -n 6 $s | grep -v "^\[" | cut -c1-150 | tail -25; done
           sudo modprobe nbd max_part=8 || { sudo apt-get install -qy "linux-modules-extra-$(uname -r)" >/dev/null; sudo modprobe nbd max_part=8; }; sudo qemu-nbd -r -c /dev/nbd0 disk.qcow2; sleep 3; lsblk -f /dev/nbd0; sudo mkdir -p /mnt/d
-          sudo mount -o ro "$(lsblk -lnpo NAME,FSTYPE /dev/nbd0 | awk '$2=="btrfs"{print $1}' | head -1)" /mnt/d
+          sudo mount -o ro,rescue=nologreplay "$(lsblk -lnpo NAME,FSTYPE /dev/nbd0 | awk '$2=="btrfs"{print $1}' | head -1)" /mnt/d
           j=$(sudo find /mnt/d -maxdepth 8 -type d -path "*/log/journal" | head -1); echo "journal: $j"; sudo journalctl -D "$j" --list-boots --no-pager
           for b in 1 2; do echo "::group::start $b"; sudo journalctl -D "$j" -b $b --no-pager -o short-monotonic | grep -i -E "greet|niri|dms|gpu|drm|virtio|error|fail|session|panic|started" | cut -c1-210 | head -170; echo "::endgroup::"; done
           sudo umount /mnt/d; sudo qemu-nbd -d /dev/nbd0; qemu-img info disk.qcow2 --force-share | grep "disk size"
-          for p in results/installer/*.ppm; do echo "::group::picture ${p%.ppm}.png"; convert "$p" -quality 60 jpg:- | base64 -w 4000; echo "::endgroup::"; done
