@@ -125,6 +125,11 @@ the person already chose a mode.
 **First try by the owner:** the plain live ISO in a virtual machine on A, with `live/try-in-vm.sh`. After
 that the Ventoy stick on B.
 
+**What the first try showed (2026-12-26):** the VM starts and shows the desktop on A (NVIDIA host).
+Windows, settings and keyboard "feel normal, kind of what I expected from niri". The owner already knows tiling,
+so this says nothing yet about people who come from Windows. Problems found: the terminal said "fedora" (fixed),
+the network was off once (cause unknown), and installing the app store by hand ran out of room.
+
 **One PC, mostly one person.** Both owner PCs stay as they are for now: only the try-it stick. What
 happens to CachyOS on B is "decide later", so never write steps that install over it.
 
