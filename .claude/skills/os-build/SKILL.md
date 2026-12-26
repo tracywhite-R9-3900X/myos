@@ -55,6 +55,16 @@ effort, promise nothing until that exact program has been tested.
   it, internal drives untouched. Good for graphics, Wi-Fi, sound and boot. Slow, so do not judge speed
   by it. Writing the image erases the stick. Untested so far, including on the old BIOS PC.
 
+## Looks ("rice")
+
+The owner's biggest complaint about Hyprland: making it look good takes too much config work. So looks
+are a headline feature, planned for after the VM tests pass:
+- The shell's Settings app already covers wallpaper colours, theme browser, corners, gaps, blur,
+  animations, bar, dock, fonts, icons and cursors, plus Profiles (save, switch, export, import).
+- Ship a few complete, good-looking profiles to pick from on first start. One click to switch, one
+  click back. Each must stay inside the memory target: measure it, blur and animation cost GPU time.
+- Import only settings from strangers, never code. Shell plugins run code: warn before installing.
+
 ## How the repo works
 
 - `packages/fedora.txt`: every package and why. `build/NN-*.sh`: build steps in order.
