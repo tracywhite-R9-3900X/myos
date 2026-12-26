@@ -1,0 +1,38 @@
+name: Temporary experiment
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Keyboards on the screen that Fedora has
+        run: |
+          mkdir -p out && cat > out/try.sh <<'SH'
+          set -u
+          dnf5 -q repoquery --qf '%{name} | %{version} | %{installsize} | %{summary}\n' '*osk*' '*wvkbd*' 'squeekboard*' 'stevia*' 'onboard*' '*virtual-keyboard*' '*virtualkeyboard*' 'maliit*' '*screen-keyboard*' 'plasma-keyboard*' 'florence*' | sort -u
+          dnf5 -q -y install --setopt=install_weak_deps=False squeekboard sway grim foot dbus-daemon glib2 gsettings-desktop-schemas dejavu-sans-fonts procps-ng >/tmp/install.log 2>&1 || tail -20 /tmp/install.log
+          dnf5 -q repoquery --installed --requires squeekboard | sort -u | head -40
+          rpm -ql squeekboard | grep -vE 'locale|build-id' | head -60
+          useradd -m t; install -d -o t -m 700 /run/user/1000
+          cat > /tmp/in.sh <<'IN'
+          export XDG_RUNTIME_DIR=/run/user/1000 WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1
+          printf 'output HEADLESS-1 resolution 1280x800\n' >/tmp/sway.conf
+          sway -c /tmp/sway.conf >/tmp/sway.log 2>&1 &
+          sleep 4; export WAYLAND_DISPLAY=$(basename "$(ls $XDG_RUNTIME_DIR/wayland-? | head -1)")
+          vis() { busctl --user get-property sm.puri.OSK0 /sm/puri/OSK0 sm.puri.OSK0 Visible 2>&1 || gdbus call --session -d sm.puri.OSK0 -o /sm/puri/OSK0 -m org.freedesktop.DBus.Properties.Get sm.puri.OSK0 Visible; }
+          show() { gdbus call --session -d sm.puri.OSK0 -o /sm/puri/OSK0 -m sm.puri.OSK0.SetVisible "$1"; }
+          pic() { grim /tmp/out/$1.png; echo "$1: $(vis)"; }
+          gsettings set org.gnome.desktop.input-sources sources "[('xkb','pt')]"
+          squeekboard >/tmp/out/squeek.log 2>&1 & sleep 4
+          pic 1-started; show true; sleep 2; pic 2-asked
+          foot & sleep 3; pic 3-with-terminal; show true; sleep 2; pic 4-asked-again; show false; sleep 2; pic 5-away
+          tail -20 /tmp/out/squeek.log
+          IN
+          chmod 777 /tmp/out; su t -c 'dbus-run-session bash /tmp/in.sh'; tail -5 /tmp/sway.log
+          SH
+          chmod 777 out
+          podman run --rm --shm-size 256m -v ./out:/tmp/out:z registry.fedoraproject.org/fedora:44 bash /tmp/out/try.sh
+          sudo apt-get install -qy imagemagick >/dev/null 2>&1; cd out
+          for f in *.png; do echo "=====PIC $f"; convert "$f" -resize 640x -quality 70 jpg:- | base64 -w0; echo; done
