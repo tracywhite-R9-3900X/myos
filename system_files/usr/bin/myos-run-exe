@@ -77,7 +77,7 @@ master="$data/master"
 # Once per PC and Proton version: a clean master copy that every program starts from.
 make_master() {
     local file="$data/download/$proton.tar.gz" try
-    tell "Setting up support for Windows apps. This happens once and can take several minutes."
+    tell "Getting ready for Windows apps. Only once, takes a few minutes."
     mkdir -p -- "$data/download"
     for try in 1 2 3 4 5; do
         if [[ -f "$file" ]] && sha256sum --check --status <<<"$proton_sha256  $file"; then break; fi

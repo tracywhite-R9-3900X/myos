@@ -18,7 +18,7 @@ tell() { # title, text, extra options for notify-send
 # --- An update was undone
 if [[ -s "$bad" ]] && ! cmp -s "$bad" "$state/told-about"; then
     tell "The last update was undone" \
-        "It did not work on this PC. The version from before is back, and your files are fine." \
+        "It did not work. The old version is back and your files are fine." \
         --urgency=critical || exit 1
     cp "$bad" "$state/told-about"
     exit 0

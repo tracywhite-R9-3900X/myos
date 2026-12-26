@@ -48,6 +48,8 @@ Anything touching packages, signing, CI or sandboxing also needs `os-security`.
 1. Everyday use and gaming. 2. Creative work (graphics card, sound). 3. Windows work programs: best
 effort, promise nothing until that exact program has been tested.
 - Firefox and Bazaar are installed on first start (decided).
+- Messages on the desktop show 1 line of title and 2 lines of text before they are cut off: at most 28 and 72
+  characters. Put what matters most first, such as "your files are fine".
 - Never hardcode a keyboard layout: the installer asks, niri reads it from `localectl`.
 - The first real PC is in daily use. Nothing that wipes a drive goes near it until the VM tests pass,
   automatic rollback works and its files are backed up. There is no spare drive.

@@ -6,5 +6,5 @@ for _ in {1..30}; do
     sleep 1
 done
 sleep 5
-notify-send --app-name="Trying it out" --icon=dialog-information --expire-time=20000 "Firefox and the app store are not here" \
-    "This PC has too little memory to try them from a stick. On an installed system they come by themselves."
+notify-send --app-name="Trying it out" --icon=dialog-information --expire-time=20000 "No Firefox or app store here" \
+    "Too little memory for them here. They come by themselves once installed."
