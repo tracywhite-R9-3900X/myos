@@ -95,7 +95,7 @@ size=$(($(stat -c %s "/usr/lib/modules/$kernel/initramfs.img" "/usr/lib/modules/
 echo "Start files: $((size / 1000000)) MB per version."
 ((size * 3 < 900000000)) || fail "Three versions would not fit on the start partition."
 
-systemctl preset myos-nvidia-fallback.service myos-nvidia-apps.service nvidia-persistenced.service
+systemctl preset myos-nvidia-fallback.service myos-nvidia-apps.timer nvidia-persistenced.service
 
 dnf5 clean all
 rm -rf /var/cache/* /var/log/* /var/lib/dnf /var/tmp/*

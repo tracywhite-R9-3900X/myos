@@ -1,0 +1,13 @@
+#!/usr/bin/bash
+# Runs while the PC shuts down to start a new version. greenboot goes back by itself if the new
+# version starts but does not work. It cannot help if the new version freezes before that. So count
+# the starts too: after two failed ones, the start menu picks the previous version.
+# For the owner: screen stays black after an update? Switch the PC off and on, twice.
+set -eu
+staged=$(bootc status --json | jq -r '.status.staged.image.imageDigest // empty')
+[[ -n "$staged" ]] || exit 0
+
+mkdir -p /var/lib/myos
+printf '%s\n' "$staged" >/var/lib/myos/updating-to
+if findmnt -no OPTIONS /boot | tr , '\n' | grep -qx ro; then mount -o remount,rw /boot; fi
+grub2-editenv /boot/grub2/grubenv set boot_counter=1

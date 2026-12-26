@@ -1,0 +1,10 @@
+[Unit]
+Description=Give app store apps the matching NVIDIA driver, after the first apps are installed
+
+[Timer]
+# Later than myos-first-boot.timer, so the service waits for that one.
+OnBootSec=30s
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

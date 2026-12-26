@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Boots the finished OS in a virtual machine and checks one area of it, like a user would.
 # Usage: boot-test.sh AREA DISK.qcow2 SSH_KEY NEXT_VERSION_IMAGE
-# Areas: old-pc desktop windows apps update, and nvidia (for the NVIDIA version only). Each gets a fresh copy of the disk.
+# Areas: old-pc desktop windows apps update rollback, and nvidia (for the NVIDIA version only). Each gets a fresh copy of the disk.
 # Needs: KVM, qemu, xvfb, imagemagick. Writes report.md, logs and pictures to ./results/AREA.
 set -uo pipefail
 
 area=$1 disk=$(realpath "$2") key=$3 next_image=$4
-declare -A numbers=([old-pc]=1 [desktop]=2 [windows]=3 [apps]=4 [update]=5 [nvidia]=6)
+declare -A numbers=([old-pc]=1 [desktop]=2 [windows]=3 [apps]=4 [update]=5 [nvidia]=6 [rollback]=7)
 number=${numbers[$area]:?unknown area}
 port=$((2220 + number)) screen=:$((90 + number))
 out=results/$area; mkdir -p "$out"
@@ -46,7 +46,12 @@ start_vm() { # extra qemu options...
         -device virtio-vga-gl,xres=1280,yres=800 -display sdl,gl=on \
         -device intel-hda -device hda-duplex -usb -device usb-tablet \
         -nic user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:"$port"-:22 \
+        -monitor unix:"$out/monitor",server=on,wait=off \
         -serial file:"$out/serial.log" >"$out/qemu.log" 2>&1 & qemu=$!
+}
+power_cut() { # like holding the power button: no warning, no clean shutdown
+    python3 -c 'import socket, sys, time
+s = socket.socket(socket.AF_UNIX); s.connect(sys.argv[1]); time.sleep(1); s.sendall(b"system_reset\n"); time.sleep(1)' "$out/monitor"
 }
 start_modern_vm() { # extra qemu options...
     start_vm -cpu host "$@" \
@@ -58,7 +63,7 @@ start_modern_vm() { # extra qemu options...
     root "echo 'Defaults lecture=never' > /etc/sudoers.d/test" 2>/dev/null
 }
 login_ready() { wait_for 90 vm "systemctl is-active greetd && pgrep -u greeter -x niri"; }
-no_background_downloads() { root "systemctl stop myos-first-boot.service" || true; }
+no_background_downloads() { root "systemctl stop myos-first-boot.timer myos-first-boot.service" || true; }
 log_in() { # skip the password from here on
     root "printf '\n[initial_session]\ncommand = \"niri-session\"\nuser = \"tester\"\n' >> /etc/greetd/config.toml; rm -f /run/greetd.run; systemctl restart greetd"
     wait_for 90 vm "systemctl --user is-active niri.service" && wait_for 90 vm "systemctl --user is-active dms.service"
@@ -157,40 +162,96 @@ test_apps() { # the web browser and app store that install on first start
     start_modern_vm
     login_ready
     check "Desktop starts for the apps test" log_in
-    check "Firefox and the app store install by themselves" wait_for 600 vm "test -e /var/lib/myos/first-boot-done"
+    check "Firefox, the app store and the basic apps install by themselves" wait_for 600 vm "test -e /var/lib/myos/first-boot-done"
     check "They come from Flathub, the only app source" vm '[ "$(flatpak remotes --columns=name | xargs)" = flathub ] && [ "$(flatpak info --show-origin org.mozilla.firefox)" = flathub ]'
-    save flatpak.txt root "flatpak list; flatpak remotes --show-details; systemctl status myos-first-boot.service --no-pager; journalctl -u myos-first-boot --no-pager | tail -40; df -h /var"
+    save flatpak.txt root "flatpak list; flatpak remotes --show-details; systemctl status myos-first-boot.service --no-pager; journalctl -u myos-first-boot.service --no-pager | tail -40; df -h /var"
     desk "niri msg action spawn -- flatpak run org.mozilla.firefox about:blank"
     check "Firefox opens" wait_for 60 window_open firefox
     sleep 10; photo firefox
+
+    # Open files the way a double-click does. The file names must reach the app, not just start it.
+    vm "mkdir -p ~/Pictures ~/Documents; echo 'It opens.' > ~/Documents/my-note.txt; cd ~/Documents && python3 -m zipfile -c my-files.zip my-note.txt"
+    convert -size 640x400 gradient:steelblue-orange png:- | vm "cat > ~/Pictures/my-photo.png"
+    double_click() { desk "niri msg action spawn -- xdg-open \"\$HOME/$1\""; }
+    title_is() { desk "niri msg --json windows | jq -e 'any((.app_id // \"\" | test(\"$1\")) and (.title // \"\" | test(\"$2\")))'"; }
+    double_click Pictures/my-photo.png
+    check "A photo opens with a double-click" wait_for 60 title_is Loupe my-photo
+    double_click Documents/my-note.txt
+    check "A text file opens with a double-click" wait_for 60 title_is TextEditor my-note
+    double_click Documents/my-files.zip
+    check "A zip file opens with a double-click" wait_for 60 title_is FileRoller my-files
+    desk "niri msg action spawn -- flatpak run org.gnome.Calculator; niri msg action spawn -- flatpak run org.gnome.Showtime"
+    check "The calculator opens" wait_for 60 window_open Calculator
+    check "The video player opens" wait_for 60 window_open Showtime
+    save open-apps.txt desk "niri msg --json windows | jq -r '.[] | [.app_id, .title] | @tsv'"
+    sleep 5; photo basic-apps
 }
 
-test_update() {
-    # Every start has its own ID. Waiting for a new one proves the PC really restarted.
-    boot_id() { vm "cat /proc/sys/kernel/random/boot_id"; }
-    is_new_boot() { local now; now=$(boot_id) && [[ -n "$now" && "$now" != "$1" ]]; }
-    reboot_vm() {
-        local before
-        before=$(boot_id) && [[ -n "$before" ]] || return 1
-        root "systemd-run --on-active=2 systemctl reboot" || return 1
-        wait_for 300 is_new_boot "$before"
-    }
-    version() { vm "cat /usr/share/myos/test-version 2>/dev/null || echo first"; }
+# Every start has its own ID. Waiting for a new one proves the PC really restarted.
+boot_id() { vm "cat /proc/sys/kernel/random/boot_id"; }
+is_new_boot() { local now; now=$(boot_id) && [[ -n "$now" && "$now" != "$1" ]]; }
+reboot_vm() {
+    local before
+    before=$(boot_id) && [[ -n "$before" ]] || return 1
+    root "systemd-run --on-active=2 systemctl reboot" || return 1
+    wait_for 300 is_new_boot "$before"
+}
+version() { vm "cat /usr/share/myos/test-version 2>/dev/null || echo first"; }
+use_test_registry() { root "printf '[[registry]]\nlocation = \"10.0.2.2:5000\"\ninsecure = true\n' > /etc/containers/registries.conf.d/test.conf"; }
 
+test_update() {
     start_modern_vm
     login_ready; no_background_downloads
-    root "printf '[[registry]]\nlocation = \"10.0.2.2:5000\"\ninsecure = true\n' > /etc/containers/registries.conf.d/test.conf"
+    use_test_registry
     vm "mkdir -p ~/Documents ~/.config/niri; echo keep-me > ~/Documents/my-file.txt; echo 'layout { gaps 33; }' > ~/.config/niri/user.kdl"
     T=900 check "Update downloads" root "bootc switch 10.0.2.2:5000/$next_image"
     check "Restarts into the new version" reboot_vm
     check "New version is running" bash -c "[ '$(version)' = second ]"
     check "Your own settings survive an update" vm "grep -q 'gaps 33' ~/.config/niri/user.kdl && niri validate"
     check "Desktop still works after the update" login_ready
+    # The part that undoes broken updates must not undo a good one.
+    check "The new version is accepted" wait_for 120 root 'journalctl -b -u greenboot-healthcheck --no-pager | grep "The new version works" && grub2-editenv /boot/grub2/grubenv list | grep -x boot_success=1 && ! grub2-editenv /boot/grub2/grubenv list | grep -E "^(boot_counter|fallback|greenboot_)"'
     check "Going back works" root "myos rollback"
     check "Restarts into the old version" reboot_vm
     check "Old version is running" bash -c "[ '$(version)' = first ]"
     check "Personal files are still there" vm "grep -q keep-me ~/Documents/my-file.txt"
-    save system.txt root "bootc status"
+    save system.txt root "bootc status; grub2-editenv /boot/grub2/grubenv list; journalctl -u greenboot-healthcheck -u greenboot-set-rollback-trigger --no-pager | tail -60"
+}
+
+test_rollback() { # two broken versions: one without a login screen, one that freezes at the start
+    local tried
+    install_version() { # tag
+        root "bootc switch 10.0.2.2:5000/${next_image%:*}:$1" || return 1
+        tried=$(root "bootc status --json | jq -r .status.staged.image.imageDigest"); [[ "$tried" == sha256:* ]]
+    }
+    back_on_old_version() { [[ "$(version)" == first && "$(root "cat /var/lib/myos/bad-version")" == "$tried" ]]; }
+
+    start_modern_vm
+    login_ready; no_background_downloads; use_test_registry
+    vm "mkdir -p ~/Documents; echo keep-me > ~/Documents/my-file.txt"
+
+    T=900 check "A version without a login screen is installed" install_version broken
+    root "systemd-run --on-active=2 systemctl reboot" >>"$out/log.txt" 2>&1
+    check "The PC goes back to the version before it, by itself" wait_for 900 back_on_old_version
+    # The logs of every start are kept. Without this the test could pass although nothing broken ever ran.
+    check "The broken version really ran and was judged" root 'journalctl -u greenboot-healthcheck --no-pager | grep "does not work on this PC: no login screen"'
+    check "The login screen is back" login_ready
+    check "Status says in plain words what happened" root "myos status | grep 'did not work on this PC'"
+    check "Personal files are untouched" vm "grep -q keep-me ~/Documents/my-file.txt"
+    save after-broken.txt root "bootc status; grub2-editenv /boot/grub2/grubenv list; journalctl --list-boots --no-pager; journalctl -u greenboot-healthcheck -u greenboot-set-rollback-trigger --no-pager | tail -120"
+    log_in
+    check "The desktop tells the owner about it" wait_for 90 vm "test -s ~/.local/state/myos/told-about"
+    sleep 3; photo undone-message
+
+    T=900 check "A version that freezes at the start is installed" install_version frozen
+    root "systemd-run --on-active=2 systemctl reboot" >>"$out/log.txt" 2>&1
+    sleep 75; photo frozen
+    check "It is really frozen" bash -c "! timeout 10 ssh ${ssh_opts[*]} -p $port tester@127.0.0.1 true && grep -a 'Kernel panic' $out/serial.log"
+    power_cut; sleep 60
+    power_cut
+    check "Switching off and on twice brings the old version back" wait_for 240 back_on_old_version
+    check "The desktop works again" wait_for 90 vm "systemctl --user is-active niri.service"
+    save after-frozen.txt root "bootc status; grub2-editenv /boot/grub2/grubenv list; journalctl --list-boots --no-pager; journalctl -b -u greenboot-healthcheck --no-pager"
 }
 
 test_nvidia() { # no NVIDIA card in here, so this proves everything except the picture on a real one

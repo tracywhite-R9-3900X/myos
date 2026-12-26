@@ -97,7 +97,7 @@ not finished.
    (Orca; niri supports it, see its wiki page Accessibility.md). Say honestly what does not work yet.
 8. Small updates (split the image into layers). 9. Game mode. 10. One-click gaming setup.
 
-Done, being tested: speed settings, problem report.
+Written, being tested: speed settings, problem report, automatic rollback, basic apps.
 
 **Offered and not chosen, so do not build unasked:** trimming features to save memory, hourly file
 snapshots, ready-made looks, phone link, choosing a language at first start. The memory target of 450 to
@@ -113,6 +113,17 @@ anti-cheat) and current Office or Adobe do not run on any Linux. Never promise t
   a Firefox, and OCI sources need a user session, so installs from a service fail with "Cannot autolaunch
   D-Bus". We mask it. Do not use `CollectionID` in preinstall files: Flathub has none set here, and
   flatpak then says "Nothing to do", exits 0 and installs nothing.
+- `flatpak` exits with code 1 when it is stopped, so a normal shutdown looks like an error. Our
+  `first-apps` script answers for it. It runs from a timer, 20 seconds after the start.
+- umu-launcher asks GitHub's API for the newest Proton every time. That allows 60 questions an hour per
+  internet address and failed our build once. `myos-run-exe` downloads one exact, tested version by
+  checksum. To update it, change the name, size and checksum together. Existing programs keep theirs.
+- Any command in a script for PCs with problems needs a time limit: `bluetoothctl` waits forever when
+  there is no Bluetooth.
+- Automatic rollback, in order: at shutdown `arm-rollback` notes the new version and sets a start
+  counter; the check in `greenboot/check/required.d` judges only the first start of a new version;
+  `greenboot/green.d` remembers a version that failed. A version that freezes needs the owner to switch
+  off and on twice. Never install `greenboot-default-health-checks`: it undoes updates when offline.
 - Problem reports (`system_files/usr/libexec/myos/problem-report`): anything new added to it must pass
   through `hide`, and the test plants personal details to prove it. Patterns first, names last.
 - Speed settings live in `sysctl.d/60-myos.conf`, `udev/rules.d/61-myos-slow-disks.rules`,

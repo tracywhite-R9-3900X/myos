@@ -1,0 +1,10 @@
+[Unit]
+Description=Install the first apps a moment after the start, so the login screen comes first
+ConditionPathExists=!/var/lib/myos/first-boot-done
+
+[Timer]
+OnBootSec=20s
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

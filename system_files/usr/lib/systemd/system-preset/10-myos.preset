@@ -2,8 +2,11 @@ enable greetd.service
 enable bluetooth.service
 enable NetworkManager.service
 enable power-profiles-daemon.service
-enable myos-first-boot.service
+enable myos-first-boot.timer
 enable systemd-oomd.service
+# Go back by itself when a new version does not work.
+enable greenboot-healthcheck.service
+enable greenboot-set-rollback-trigger.service
 # Nobody should be able to log in to a desktop over the network unless the owner asks for it.
 disable sshd.service
 disable sshd.socket

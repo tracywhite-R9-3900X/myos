@@ -2,3 +2,4 @@ enable dms.service
 enable pipewire.socket
 enable pipewire-pulse.socket
 enable wireplumber.service
+enable myos-update-notice.service

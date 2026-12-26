@@ -39,8 +39,8 @@ to see results and screenshots.
 
 ## Not done yet
 
-- NVIDIA drivers (next, for real PCs)
-- Going back automatically after a bad update (Phase 2; today it is one command)
+- NVIDIA drivers on real PCs (built, tested only without a card)
+- Going back automatically after a bad update (written, being tested)
 - Signed updates, community-app sandbox (Phase 2)
 - Friendly installer, Secure Boot with NVIDIA (Phase 3)
 - A name, a logo and a license

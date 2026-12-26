@@ -1,5 +1,5 @@
 [Unit]
-Description=Install the web browser and app store
+Description=Install the web browser, the app store and the basic apps
 Wants=network-online.target
 After=network-online.target
 ConditionPathExists=!/var/lib/myos/first-boot-done
@@ -7,13 +7,6 @@ ConditionPathExists=!/var/lib/myos/first-boot-done
 [Service]
 Type=oneshot
 StateDirectory=myos
-ExecStart=/usr/bin/flatpak preinstall -y --noninteractive
-# The installer also says "done" when it installed nothing, so look for the apps themselves.
-ExecStart=/usr/bin/flatpak info --system org.mozilla.firefox
-ExecStart=/usr/bin/flatpak info --system io.github.kolunmi.Bazaar
-ExecStart=/usr/bin/touch /var/lib/myos/first-boot-done
+ExecStart=/usr/libexec/myos/first-apps
 Restart=on-failure
 RestartSec=60
-
-[Install]
-WantedBy=multi-user.target

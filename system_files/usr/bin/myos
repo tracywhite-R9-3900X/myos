@@ -33,6 +33,9 @@ cmd_status() {
          else "There is no earlier version to go back to yet." end),
         (if .status.rollbackQueued then "The earlier version will start after a restart." else empty end)
     ' <<<"$json"
+    if [[ -s /var/lib/myos/bad-version ]]; then
+        say "The last update did not work on this PC, so it was undone. Your files are fine."
+    fi
 }
 
 cmd_update() {

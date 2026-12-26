@@ -5,3 +5,23 @@ IsRuntime=false
 [Flatpak Preinstall io.github.kolunmi.Bazaar]
 Branch=stable
 IsRuntime=false
+
+# Photos. Shares its big parts with the app store, so it is only a few MB.
+[Flatpak Preinstall org.gnome.Loupe]
+Branch=stable
+IsRuntime=false
+
+# Videos. Shares its big parts with the app store, so it is only a few MB.
+[Flatpak Preinstall org.gnome.Showtime]
+Branch=stable
+IsRuntime=false
+
+# Text files. Shares its big parts with the app store, so it is only a few MB.
+[Flatpak Preinstall org.gnome.TextEditor]
+Branch=stable
+IsRuntime=false
+
+# Calculator. Shares its big parts with the app store, so it is only a few MB.
+[Flatpak Preinstall org.gnome.Calculator]
+Branch=stable
+IsRuntime=false

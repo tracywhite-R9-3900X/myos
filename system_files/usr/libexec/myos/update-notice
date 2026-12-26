@@ -1,0 +1,17 @@
+#!/usr/bin/bash
+# After login: say once, in plain words, that an update was undone.
+set -u
+bad=/var/lib/myos/bad-version seen="${XDG_STATE_HOME:-$HOME/.local/state}/myos/told-about"
+[[ -s "$bad" ]] || exit 0
+[[ "$(cat "$seen" 2>/dev/null)" != "$(cat "$bad")" ]] || exit 0
+
+# The part of the desktop that shows messages needs a moment.
+for ((i = 0; i < 60; i++)); do
+    busctl --user --quiet status org.freedesktop.Notifications >/dev/null 2>&1 && break
+    sleep 1
+done
+notify-send --app-name="Updates" --icon=dialog-information --urgency=critical \
+    "The last update did not work on this PC" \
+    "It was undone. You are using the version from before, and your files are fine. You do not have to do anything." || exit 1
+mkdir -p "$(dirname "$seen")"
+cp "$bad" "$seen"

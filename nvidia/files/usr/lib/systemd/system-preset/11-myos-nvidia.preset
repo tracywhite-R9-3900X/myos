@@ -1,4 +1,4 @@
 enable myos-nvidia-fallback.service
-enable myos-nvidia-apps.service
+enable myos-nvidia-apps.timer
 # Keeps the card awake on servers without a screen. A desktop does that by itself.
 disable nvidia-persistenced.service

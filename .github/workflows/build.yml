@@ -25,7 +25,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
-      - run: shellcheck -S warning build/*.sh tests/*.sh nvidia/*.sh live/*.sh system_files/usr/bin/* system_files/usr/libexec/myos/* nvidia/files/usr/libexec/myos/*
+      - run: shellcheck -S warning build/*.sh tests/*.sh nvidia/*.sh live/*.sh system_files/usr/bin/* system_files/usr/libexec/myos/* system_files/usr/lib/greenboot/check/required.d/* system_files/usr/lib/greenboot/green.d/* nvidia/files/usr/libexec/myos/*
 
   image:
     name: Build the OS and test it in a virtual machine
@@ -63,13 +63,19 @@ jobs:
           x86_64-w64-mingw32-gcc -O2 -mwindows -o results/canary.exe tests/canary.c
           tests/make-disk.sh localhost/myos:latest "$BUILDER"
 
-      - name: Prepare a fake "next version" to update to
+      - name: Prepare fake next versions (a good one and two broken ones)
         run: |
-          printf 'FROM localhost/myos:latest\nRUN echo second > /usr/share/myos/test-version\n' |
-            sudo podman build -t localhost:5000/myos:next -
+          next() { # tag, name, command that turns our image into that version
+            printf 'FROM localhost/myos:latest\nRUN echo %s > /usr/share/myos/test-version\nRUN %s\n' "$2" "$3" |
+              sudo podman build -t "localhost:5000/myos:$1" -
+          }
+          next next second true
+          next broken broken 'rm /usr/bin/niri'
+          # The kernel gives up when its first program stops at once. Like a driver crash at the start.
+          next frozen frozen "mkdir -p /usr/lib/bootc/kargs.d && echo 'kargs = [\"rdinit=/bin/false\"]' > /usr/lib/bootc/kargs.d/99-frozen.toml"
           sudo podman run -d --name registry --network host docker.io/library/registry:2
           sleep 3
-          sudo podman push --tls-verify=false localhost:5000/myos:next
+          for tag in next broken frozen; do sudo podman push --tls-verify=false "localhost:5000/myos:$tag"; done
 
       - name: Test it
         run: tests/run-all.sh out/qcow2/disk.qcow2 key myos:next

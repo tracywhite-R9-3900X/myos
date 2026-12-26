@@ -1,0 +1,18 @@
+#!/usr/bin/bash
+# Installs the web browser, the app store and the basic apps, once, a moment after the first start.
+set -u
+list=/usr/share/flatpak/preinstall.d/myos.preinstall
+
+# Shutting down halfway is not an error. flatpak itself reports one, so answer for it here.
+# Nothing is marked as done, so it continues at the next start.
+trap 'echo "Stopped halfway. It continues at the next start."; exit 0' TERM
+
+flatpak preinstall -y --noninteractive || exit 1
+
+# The installer also says "done" when it installed nothing, so look for the apps themselves.
+mapfile -t apps < <(sed -n 's/^\[Flatpak Preinstall \(.*\)\]$/\1/p' "$list")
+((${#apps[@]} > 0)) || { echo "No apps in $list" >&2; exit 1; }
+for app in "${apps[@]}"; do
+    flatpak info --system "$app" >/dev/null || { echo "$app is missing." >&2; exit 1; }
+done
+touch /var/lib/myos/first-boot-done

@@ -65,21 +65,45 @@ in_box() {
     bwrap "${args[@]}" -- "$@"
 }
 
-# First use on this PC: fetch Proton and its libraries into a clean master copy.
+# The exact Proton (Valve's Wine with fixes for games) that was tested with this version of the OS.
+# Without this, the launcher asks GitHub for the newest one every time. GitHub answers only 60 such
+# questions an hour per internet address, and the newest one was never tested here.
+proton=UMU-Proton-11.0-2e-x86_64
+proton_sha256=6c5c2fdcef91c5c2a604625ce75008e5a3bada1a5a3317db6dbff2f33211aa9a
+proton_size=507503745
+proton_url="https://github.com/Open-Wine-Components/umu-proton/releases/download/UMU-Proton-11.0-2e/$proton.tar.gz"
 master="$data/master"
-if [[ ! -e "$master/.ready" ]]; then
+
+# Once per PC and Proton version: a clean master copy that every program starts from.
+make_master() {
+    local file="$data/download/$proton.tar.gz" try
     tell "Setting up support for Windows apps. This happens once and can take several minutes."
+    mkdir -p -- "$data/download"
+    for try in 1 2 3 4 5; do
+        if [[ -f "$file" ]] && sha256sum --check --status <<<"$proton_sha256  $file"; then break; fi
+        ((try < 5)) || fail "The download did not work. Check your internet connection and try again."
+        # Continues where it stopped, unless the server says the file is already complete.
+        curl -fsSL --connect-timeout 20 --speed-time 60 --speed-limit 1000 -C - -o "$file" "$proton_url" || sleep $((try * 5))
+        # Complete but wrong: start over.
+        if [[ -f "$file" ]] && (($(stat -c %s -- "$file") >= proton_size)) &&
+            ! sha256sum --check --status <<<"$proton_sha256  $file"; then rm -f -- "$file"; fi
+    done
+
     rm -rf -- "$master"
-    mkdir -p -- "$master"
-    in_box "$master" --setenv WINEPREFIX "$home/prefix" --setenv GAMEID umu-default \
+    mkdir -p -- "$master/.local/share/Steam/compatibilitytools.d"
+    tar -xzf "$file" --no-same-owner -C "$master/.local/share/Steam/compatibilitytools.d"
+    in_box "$master" --setenv WINEPREFIX "$home/prefix" --setenv GAMEID umu-default --setenv PROTONPATH "$proton" \
         -- umu-run "" || true   # with no program to run, umu may report an error after setup
     [[ -f "$master/prefix/system.reg" ]] ||
         fail "Setup did not finish. Check your internet connection and try again."
-    touch "$master/.ready"
-fi
+    echo "$proton" >"$master/.ready"
+    rm -rf -- "$data/download"
+}
 
 # First use of this program: copy the master. On our disk format the copy takes almost no space.
+# A program keeps the Proton it started with, so an update of the OS cannot break it.
 if [[ ! -e "$box/.ready" ]]; then
+    [[ "$(cat -- "$master/.ready" 2>/dev/null)" == "$proton" ]] || make_master
     rm -rf -- "$box"
     mkdir -p -- "$data/apps"
     cp -a --reflink=auto -- "$master" "$box"
@@ -97,4 +121,5 @@ esac
 
 in_box "$box" "${extra[@]}" --chdir "$(dirname -- "$exe")" \
     --setenv WINEPREFIX "$home/prefix" --setenv GAMEID umu-default --setenv UMU_RUNTIME_UPDATE 0 \
+    --setenv PROTONPATH "$(<"$box/.ready")" \
     -- umu-run "$exe" "$@" || fail "$(basename -- "$exe") stopped with an error."
