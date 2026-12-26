@@ -51,9 +51,11 @@ effort, promise nothing until that exact program has been tested.
 - Never hardcode a keyboard layout: the installer asks, niri reads it from `localectl`.
 - The first real PC is in daily use. Nothing that wipes a drive goes near it until the VM tests pass,
   automatic rollback works and its files are backed up. There is no spare drive.
-- So the first real-hardware test runs from a USB stick: write a `raw` disk image to it and boot from
-  it, internal drives untouched. Good for graphics, Wi-Fi, sound and boot. Slow, so do not judge speed
-  by it. Writing the image erases the stick. Untested so far, including on the old BIOS PC.
+- So the first real-hardware test runs from the live ISO (`Containerfile.live`, `live/`, workflow
+  `live.yml`, started by hand) on the owner's Ventoy stick. Nothing on the PC changes. `tests/live-test.sh`
+  starts it from a real Ventoy stick in UEFI and BIOS mode and compares a fake internal drive before and
+  after. The live system has SELinux off (`enforcing=0`), a limit of the ISO builder: never judge
+  security by it. `bootc-image-builder` is deprecated in favour of `ghcr.io/osbuild/image-builder-cli`.
 
 ## Looks ("rice")
 
@@ -76,14 +78,22 @@ one "back to default" button, animation effects (niri shaders).
 - Never edit `user.kdl` or the shell's `dms/*.kdl`. One owner per file.
 - niri keeps running on the last valid config if a file is broken, but still test that.
 
-## Next for stability and comfort, in this order
+## What the owner chose to build (asked with a list, December 2026)
 
-1. Automatic rollback (greenboot) when the desktop does not come up after an update.
-2. Only then: updates that download by themselves and wait for the next restart. Never restart for the
-   user. Say in one line what changed and offer "go back".
-3. Hourly snapshots of the home folder, so a deleted or broken file can be brought back.
-4. A first-start page: pick a look, tiling or floating, browser, and learn five shortcuts.
-5. A "something is wrong" button that collects `myos report` without personal details.
+**Yes, in this order:** 1. NVIDIA versions and the live ISO. 2. Automatic rollback (greenboot).
+3. Proven speed settings, as CachyOS and Bazzite use. 4. Small updates (split the image into many
+layers so only changes download). 5. A problem button that collects a report without personal details.
+6. Game mode. 7. One-click gaming setup (Steam, Heroic). 8. A first-start page.
+
+**Offered and not chosen, so do not build unasked:** trimming features to save memory, updates that
+download by themselves, hourly file snapshots, ready-made looks, phone link. The memory target of 450
+to 600 MB is still one of the seven goals: keep measuring and reporting it.
+
+**Must work, said the owner:** Steam games, strict online games, Office or Adobe. The last two do not
+run on any Linux (kernel anti-cheat; current Office and Adobe under Wine). Never promise them. Real
+answers: Windows on its own drive for anti-cheat games, web versions or a Windows VM for Office/Adobe.
+
+- The owner uses **Ventoy**, so test media are ISOs, never raw disk images.
 - Keep Fedora's own kernel. Tuned kernels gain little and would cost Secure Boot signing and matching
   NVIDIA drivers on every update.
 
