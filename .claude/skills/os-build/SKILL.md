@@ -134,6 +134,11 @@ without that way back: it is in the helper, not in the window, so it also works 
 smaller size is much faster (1440p at 75 Hz, 1080p at 180 Hz), that is offered too. Someone who already chose a mode
 is not asked. Not yet seen on a real screen.
 
+**Installing by hand is proven in a VM (2026-12-26):** the installer of build 9, clicked through with the mouse with 3D on:
+install, restart, choose the name, password, desktop, shortcuts, app menu. The test used a US keyboard and changed no
+time zone. Passwords typed in the installer use the US layout until the person switches it, so advise letters and
+numbers only. The clicking robot was `.github/workflows/probe.yml`; it is in the git history when needed again.
+
 **First try by the owner:** the plain live ISO in a virtual machine on A, with `live/try-in-vm.sh`. After
 that the Ventoy stick on B.
 
