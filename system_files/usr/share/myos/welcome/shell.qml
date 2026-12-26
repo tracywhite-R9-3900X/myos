@@ -48,7 +48,7 @@ ShellRoot {
         implicitWidth: 960; implicitHeight: 640
         minimumSize: Qt.size(800, 560)
         color: "#141218"
-        onVisibleChanged: if (!visible) Qt.quit()
+        onClosed: Qt.quit() // not "visible": that also changes when the window moves to another screen
         Pages {
             id: pages
             anchors.fill: parent
