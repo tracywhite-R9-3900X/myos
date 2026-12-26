@@ -91,8 +91,11 @@ not finished.
 2. (Done, tested in a VM.) Automatic rollback (greenboot). Everything below that updates by itself depends on it.
 3. (Done, tested in a VM.) Updates by themselves: download quietly, used at the next restart, never a forced restart, can be
    switched off. Only after rollback is proven in the tests.
-   Next: **drive warnings**: say in plain words when a drive starts to fail or is almost full.
-4. Basic apps: photo viewer, video player, text editor, calculator, zip files.
+   (Written, in build 10.) **Drive warnings**: say in plain words when a drive starts to fail or is almost full.
+4. (Done, tested in a VM since build 8, music and real MP4 playback added after build 10.) Basic apps: photo
+   viewer, video player, text editor, calculator, zip files, music. From Flathub, because Fedora leaves out the
+   parts that play normal MP4 files. PDF opens in Firefox. An app added to `myos.preinstall` also reaches PCs
+   that are already installed, and one that someone removed stays away.
 5. Printing and scanning, started only when used.
 6. First-start page. It asks, with two pictures, whether windows open freely or arranged. No default
    is forced on people.

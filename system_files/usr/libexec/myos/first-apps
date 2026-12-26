@@ -1,7 +1,11 @@
 #!/usr/bin/bash
 # Installs the web browser, the app store and the basic apps, once, a moment after the first start.
+# When an update adds an app to the list, that one is installed too. flatpak remembers what it installed this
+# way, so an app that someone removed stays away.
 set -u
 list=/usr/share/flatpak/preinstall.d/myos.preinstall
+installed=/var/lib/myos/first-boot-done # a copy of the list from last time
+cmp -s "$list" "$installed" && exit 0
 
 # Shutting down halfway is not an error. flatpak itself reports one, so answer for it here.
 # Nothing is marked as done, so it continues at the next start.
@@ -10,9 +14,12 @@ trap 'echo "Stopped halfway. It continues at the next start."; exit 0' TERM
 flatpak preinstall -y --noninteractive || exit 1
 
 # The installer also says "done" when it installed nothing, so look for the apps themselves.
-mapfile -t apps < <(sed -n 's/^\[Flatpak Preinstall \(.*\)\]$/\1/p' "$list")
+names() { sed -n 's/^\[Flatpak Preinstall \(.*\)\]$/\1/p' "$1"; }
+mapfile -t apps < <(names "$list")
 ((${#apps[@]} > 0)) || { echo "No apps in $list" >&2; exit 1; }
 for app in "${apps[@]}"; do
+    # Installed before, so if it is missing now, someone removed it. The first versions left the copy empty.
+    if [[ -e "$installed" ]] && { [[ ! -s "$installed" ]] || names "$installed" | grep -qxF "$app"; }; then continue; fi
     flatpak info --system "$app" >/dev/null || { echo "$app is missing." >&2; exit 1; }
 done
-touch /var/lib/myos/first-boot-done
+cp "$list" "$installed.new" && mv "$installed.new" "$installed"

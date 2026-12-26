@@ -25,3 +25,8 @@ IsRuntime=false
 [Flatpak Preinstall org.gnome.Calculator]
 Branch=stable
 IsRuntime=false
+
+# Music files. Shares its big parts with the app store, so it is less than 1 MB.
+[Flatpak Preinstall org.gnome.Decibels]
+Branch=stable
+IsRuntime=false

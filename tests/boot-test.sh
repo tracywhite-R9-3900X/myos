@@ -204,8 +204,25 @@ test_apps() { # the web browser and app store that install on first start
     desk "niri msg action spawn -- flatpak run org.gnome.Calculator; niri msg action spawn -- flatpak run org.gnome.Showtime"
     check "The calculator opens" wait_for 60 window_open Calculator
     check "The video player opens" wait_for 60 window_open Showtime
+    # The kind of video and sound a phone makes. The picture is one colour, to find it back on the screen.
+    ffmpeg -loglevel error -f lavfi -i color=magenta:s=960x540:r=30 -f lavfi -i sine -t 60 -c:v libx264 -pix_fmt yuv420p -c:a aac "$out/my-video.mp4"
+    ffmpeg -loglevel error -f lavfi -i sine -t 60 -c:a libmp3lame "$out/my-song.mp3"
+    vm "cat > ~/Documents/my-video.mp4" <"$out/my-video.mp4"; vm "cat > ~/Documents/my-song.mp3" <"$out/my-song.mp3"; rm "$out"/my-*.mp?
+    double_click Documents/my-song.mp3
+    check "A song opens with a double-click" wait_for 60 window_open Decibels
+    sleep 5; photo song
+    desk "niri msg --json windows | jq -r '.[] | select(.app_id | test(\"Showtime\")) | .id' | xargs -n1 niri msg action close-window --id"
+    double_click Documents/my-video.mp4
+    magenta() { photo video && convert "$out/video.png" -alpha off -fuzz 15% -fill black +opaque magenta -fill white -opaque magenta -format '%[fx:int(mean*100)]' info: | tee -a "$out/log.txt" | awk '{exit !($1 >= 8)}'; }
+    check "An MP4 video really plays" wait_for 60 magenta
     save open-apps.txt desk "niri msg --json windows | jq -r '.[] | [.app_id, .title] | @tsv'"
     sleep 5; photo basic-apps
+
+    # An update that brings one more app, on a PC whose owner removed the calculator.
+    check "An app from a later update gets installed too" root 'flatpak uninstall -y --noninteractive org.gnome.Calculator; l=/usr/share/flatpak/preinstall.d/myos.preinstall
+        { cat $l; printf "\n[Flatpak Preinstall org.gnome.Snapshot]\nBranch=stable\nIsRuntime=false\n"; } >/var/tmp/list; chcon --reference=$l /var/tmp/list; mount --bind /var/tmp/list $l
+        systemctl start myos-first-boot.service; journalctl -u myos-first-boot.service --no-pager | tail -15; flatpak info org.gnome.Snapshot'
+    check "An app that someone removed stays away" root 'cmp /var/tmp/list /var/lib/myos/first-boot-done && ! flatpak info org.gnome.Calculator'
 }
 
 # Every start has its own ID. Waiting for a new one proves the PC really restarted.

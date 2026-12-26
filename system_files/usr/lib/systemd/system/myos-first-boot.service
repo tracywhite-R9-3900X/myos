@@ -2,7 +2,6 @@
 Description=Install the web browser, the app store and the basic apps
 Wants=network-online.target
 After=network-online.target
-ConditionPathExists=!/var/lib/myos/first-boot-done
 
 [Service]
 Type=oneshot

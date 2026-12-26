@@ -54,7 +54,7 @@ jobs:
         run: |
           sudo apt-get update -q
           sudo apt-get install -qy --no-install-recommends qemu-system-x86 qemu-system-gui \
-            qemu-system-modules-opengl qemu-utils ovmf xvfb libgl1-mesa-dri libegl-mesa0 libglx-mesa0 imagemagick gcc-mingw-w64-x86-64
+            qemu-system-modules-opengl qemu-utils ovmf xvfb libgl1-mesa-dri libegl-mesa0 libglx-mesa0 imagemagick ffmpeg gcc-mingw-w64-x86-64
           test -e /dev/kvm && sudo chmod 666 /dev/kvm
 
       - name: Turn the image into a test disk
