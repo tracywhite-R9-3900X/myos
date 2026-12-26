@@ -51,10 +51,12 @@ sleep 10; photo 1-login
 root "systemctl stop myos-first-boot.service" || true   # its downloads would disturb the measurements
 
 # --- Desktop: log in automatically from here on
+check "Keyboard layout can be changed" root "localectl set-x11-keymap pt"
 root "printf '\n[initial_session]\ncommand = \"niri-session\"\nuser = \"tester\"\n' >> /etc/greetd/config.toml; rm -f /run/greetd.run; systemctl restart greetd"
 check "Desktop starts" wait_for 90 vm "systemctl --user is-active niri.service"
 check "Bar and menus start" wait_for 90 vm "systemctl --user is-active dms.service"
 check "Desktop settings are valid" vm "niri validate"
+check "Desktop uses the chosen keyboard layout" desk "niri msg --json keyboard-layouts | grep -q Portuguese"
 sleep 60; photo 2-desktop
 vm "awk '/MemTotal/{t=\$2} /MemAvailable/{a=\$2} END{print int((t-a)/1024)}' /proc/meminfo" >"$out/ram.txt" 2>/dev/null
 note "Memory in use at idle (goal: 450 to 600 MB)" "$(cat "$out/ram.txt") MB"

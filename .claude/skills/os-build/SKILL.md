@@ -97,6 +97,15 @@ Settings app), then `myos-windows.kdl` (tiling or floating), then `user.kdl` (th
 - Never overwrite a file the user may have edited.
 - X11 apps (Steam, most Windows apps): install `xwayland-satellite` 0.7+; niri starts it by itself.
 
+## Product priorities
+
+1. Everyday use and gaming. 2. Creative work (graphics card, sound). 3. Windows work programs: best
+effort, promise nothing until that exact program has been tested.
+- Firefox and Bazaar are installed on first start (decided).
+- Never hardcode a keyboard layout: the installer asks, niri reads it from `localectl`.
+- The first real PC is in daily use. Nothing that wipes a drive goes near it until the VM tests pass,
+  automatic rollback works and its files are backed up. Prefer a spare drive.
+
 ## How the repo works
 
 - `packages/fedora.txt`: every package and why. `build/NN-*.sh`: build steps in order.

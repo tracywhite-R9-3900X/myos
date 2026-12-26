@@ -3,6 +3,7 @@
 
 input {
     keyboard {
+        // No layout here on purpose: niri then uses the one chosen in the installer.
         numlock
     }
     touchpad {
