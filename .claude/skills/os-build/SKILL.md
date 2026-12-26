@@ -104,7 +104,10 @@ effort, promise nothing until that exact program has been tested.
 - Firefox and Bazaar are installed on first start (decided).
 - Never hardcode a keyboard layout: the installer asks, niri reads it from `localectl`.
 - The first real PC is in daily use. Nothing that wipes a drive goes near it until the VM tests pass,
-  automatic rollback works and its files are backed up. Prefer a spare drive.
+  automatic rollback works and its files are backed up. There is no spare drive.
+- So the first real-hardware test runs from a USB stick: write a `raw` disk image to it and boot from
+  it, internal drives untouched. Good for graphics, Wi-Fi, sound and boot. Slow, so do not judge speed
+  by it. Writing the image erases the stick. Untested so far, including on the old BIOS PC.
 
 ## How the repo works
 
