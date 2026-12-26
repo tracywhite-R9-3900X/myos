@@ -70,8 +70,8 @@ jobs:
             "https://github.com/ventoy/Ventoy/releases/download/v$VENTOY_VERSION/ventoy-$VENTOY_VERSION-linux.tar.gz"
           echo "$VENTOY_SHA256  ventoy.tar.gz" | sha256sum -c
           mkdir ventoy-a ventoy-b
-          tar xzf ventoy.tar.gz -C ventoy-a --strip-components=1
-          tar xzf ventoy.tar.gz -C ventoy-b --strip-components=1
+          tar xzf ventoy.tar.gz -C ventoy-a --strip-components=2
+          tar xzf ventoy.tar.gz -C ventoy-b --strip-components=2
           ssh-keygen -q -t ed25519 -N '' -f key
 
       - name: Start it from a USB stick in three ways

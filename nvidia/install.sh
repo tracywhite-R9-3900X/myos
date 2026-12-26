@@ -78,8 +78,15 @@ sed -i 's/omit_drivers/force_drivers/' "$conf"
 # The basic driver is blocked at start here, so do not pack it and its big firmware files. The
 # fallback loads it from the disk later.
 echo 'omit_drivers+=" nouveau nova_core nova_drm "' >/usr/lib/dracut/dracut.conf.d/98-myos-no-basic-driver.conf
+# The driver for older cards also brings 100 MB of firmware that only GTX 16 and newer cards load.
+# Those have their own version of the OS, so keep it out of the start file. It stays on the disk.
+firmware=/usr/lib/firmware/nvidia/$driver
+if grep -qx 'KERNEL_MODULE_TYPE=kernel' /drivers/kmods/nvidia-vars && [[ -d "$firmware" ]]; then
+    mv "$firmware" /tmp/firmware-aside
+fi
 DRACUT_NO_XATTR=1 dracut --no-hostonly --kver "$kernel" --reproducible --add ostree --force \
     "/usr/lib/modules/$kernel/initramfs.img"
+if [[ -d /tmp/firmware-aside ]]; then mv /tmp/firmware-aside "$firmware"; fi
 chmod 0600 "/usr/lib/modules/$kernel/initramfs.img"
 lsinitrd "/usr/lib/modules/$kernel/initramfs.img" >/tmp/start-files
 for needed in 'nvidia\.ko' 'nvidia-drm\.ko' ostree-prepare-root 'btrfs'; do

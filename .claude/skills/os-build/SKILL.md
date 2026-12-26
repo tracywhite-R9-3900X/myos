@@ -105,10 +105,11 @@ snapshots, ready-made looks, phone link, choosing a language at first start. The
 
 **A try-out by someone who does not know Linux:** "later". Offer again when the first-start page works.
 
-**Windows programs:** Steam games must work. The owner does not use Adobe. Strict online games (kernel
+**Windows programs:** Steam games must work: Path of Exile 2, "GD" (ask: Geometry Dash or Grim Dawn?) and
+Assetto Corsa first. The owner does not use Adobe or Office, so spend no time on those. Strict online games (kernel
 anti-cheat) and current Office or Adobe do not run on any Linux. Never promise them to users either.
 
-- The owner uses **Ventoy**, so test media are ISOs, never raw disk images.
+- The owner uses **Ventoy** (64 GB stick, also holds CachyOS and Windows 10 ISOs), so test media are ISOs, never raw disk images.
 - Flatpak: Fedora's `flatpak-add-fedora-repos.service` adds an OCI app source at first start. It also has
   a Firefox, and OCI sources need a user session, so installs from a service fail with "Cannot autolaunch
   D-Bus". We mask it. Do not use `CollectionID` in preinstall files: Flathub has none set here, and
@@ -136,6 +137,12 @@ anti-cheat) and current Office or Adobe do not run on any Linux. Never promise t
   memory aside), disk schedulers and watchdog settings (no difference anyone would notice).
 - Keep Fedora's own kernel. Tuned kernels gain little and would cost Secure Boot signing and matching
   NVIDIA drivers on every update.
+
+- The owner's games, from player reports (December 2026, not tried by us). Path of Exile 2: runs, no kernel
+  anti-cheat; on NVIDIA switching its renderer from Vulkan to DirectX 12 helped people who could not
+  start it. Assetto Corsa: runs; mods (Content Manager, Custom Shader Patch) need a separate setup, and
+  changing the Proton version later breaks it. Geometry Dash: runs; Geode mods need
+  `WINEDLLOVERRIDES="XInput1_4=n,b" %command%`, and must start from Steam, not umu-launcher.
 
 ## How the repo works
 
