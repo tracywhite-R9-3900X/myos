@@ -36,6 +36,13 @@ Anything touching packages, signing, CI or sandboxing also needs `os-security`.
   firmware, a switch out of "fake CD" mode, and (for Secure Boot) signing with our own key.
   Bluetooth is separate and less reliable. Until that works: use a network cable.
   This is kernel code from a small project: read it, pin the exact commit, never fetch at runtime.
+  - Chosen source: `shenmintao/aic8800d80` (GPL-2.0, active, 27 contributors, `bazzite/` and `fedora/`
+    specs). It lists the UGREEN ID `368b:8d88`; Bluetooth goes through the kernel's own `btusb`.
+    Looked at 6398556 (Dec 2026): only a keyword scan so far, not a full read.
+  - Two branches by chip revision: `main` for `chip_mcu_id=0` or unknown, `legacy-mcu1` for `1`. The
+    kernel log shows it. Driver and firmware must come from the same branch.
+  - Build it in the image against our exact kernel, as `bazzite/aic8800d80.spec` does. Not DKMS.
+  - Both owner PCs can use a network cable (confirmed), so this does not block the first install.
 - Never raise the CPU baseline to x86-64-v3: machine A cannot run it.
 - AMD graphics, Intel graphics and laptops are untested: call them experimental.
 
