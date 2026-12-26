@@ -135,7 +135,7 @@ test_desktop() {
     save welcome.txt desk "/usr/libexec/myos/welcome info; niri msg outputs; niri msg windows; journalctl --user -u myos-welcome --no-pager"
     keys right ret; sleep 3; photo 2b-welcome-picked
     check "Picking a window style there works" vm "grep 'open-floating true' ~/.config/niri/myos-windows.kdl"
-    keys tab ret; sleep 1
+    keys tab tab ret; sleep 1 # past the other style, to "Next"
     # A screen that can go faster gets its own page: one button per speed, then "Leave it".
     for n in $(desk "/usr/libexec/myos/welcome info" | jq '.screens[].options | length'); do
         # shellcheck disable=SC2046
