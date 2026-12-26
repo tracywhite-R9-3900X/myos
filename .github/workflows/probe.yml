@@ -11,9 +11,11 @@ jobs:
         run: |
           mkdir -p out && cat > out/try.sh <<'SH'
           set -u
-          dnf5 -q -y install --setopt=install_weak_deps=False stevia cosmic-osk sway grim foot util-linux jq dbus-daemon glib2 gsettings-desktop-schemas dejavu-sans-fonts procps-ng >/tmp/install.log 2>&1 || tail -20 /tmp/install.log
-          for p in stevia cosmic-osk; do echo "### $p"; rpm -ql $p | grep -vE 'locale|build-id|licenses' | head -40; dnf5 -q install --assumeno --setopt=install_weak_deps=False --installroot=/tmp/none --use-host-config $p 2>&1 | grep -E "Total|Installing:" ; done
-          rpm -q --requires stevia | sort -u | tr '\n' ' '; echo; rpm -q --requires cosmic-osk | sort -u | tr '\n' ' '; echo
+          dnf5 -q -y install --setopt=tsflags= --setopt=install_weak_deps=False stevia man-db sway grim foot util-linux jq dbus-daemon glib2 gsettings-desktop-schemas dejavu-sans-fonts procps-ng >/tmp/install.log 2>&1 || tail -20 /tmp/install.log
+          zcat /usr/share/man/man1/phosh-osk-stevia.1.gz | sed -n '/OPTIONS/,$p' | grep -v '^\.\\"' | cut -c1-300 | head -90
+          jq -r '.. | .name? // empty' /usr/share/phosh-osk-stevia/layouts.json | sort -u | tr '\n' ' ' | cut -c1-1500; echo
+          cat /usr/share/glib-2.0/schemas/mobi.phosh.osk.gschema.xml | grep -E 'key name|<default>|<summary>' | cut -c1-160
+          gresource list /usr/bin/phosh-osk-stevia 2>/dev/null | grep -E 'layouts/(pt|us|de|br|fr)' 
           cp /usr/bin/sway /usr/local/bin/sway-copy; getcap /usr/bin/sway; useradd -m t; install -d -o t -m 700 /run/user/1000
           cat > /tmp/in.sh <<'IN'
           export XDG_RUNTIME_DIR=/run/user/1000 WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 LIBGL_ALWAYS_SOFTWARE=1
@@ -29,10 +31,11 @@ jobs:
           if [ $kb = stevia ]; then gdbus call --session -d sm.puri.OSK0 -o /sm/puri/OSK0 -m sm.puri.OSK0.SetVisible true; sleep 2; pic 2-asked; fi
           for y in 640 700; do for x in 300 640 900; do swaymsg -q "seat - cursor set $x $y"; swaymsg -q "seat - cursor press button1"; sleep 0.1; swaymsg -q "seat - cursor release button1"; sleep 0.4; done; done
           pic 3-clicked; ps -eo rss,comm | grep -E "osk|stevia"
-          pkill foot; sleep 1; echo "arrived: $(od -c /tmp/typed-$kb | head -3)"; pic 4-no-window; tail -15 /tmp/out/$kb.log | cut -c1-250; tail -4 /tmp/out/sway-$kb.log | cut -c1-200; swaymsg exit
+          swaymsg -t get_tree | jq -c '.. | select(.app_id? == "foot") | .rect'; pkill foot; sleep 1; echo "arrived: $(od -c /tmp/typed-$kb | head -3)"; pic 4-no-window; tail -15 /tmp/out/$kb.log | cut -c1-250; tail -4 /tmp/out/sway-$kb.log | cut -c1-200; swaymsg exit
           IN
           chmod 777 /tmp/out; B=$(rpm -ql stevia | grep -m1 '/bin/'); echo "stevia program: $B"
-          su t -c "dbus-run-session bash /tmp/in.sh stevia $B"; sleep 2; su t -c 'dbus-run-session bash /tmp/in.sh cosmic /usr/bin/cosmic-osk'
+          su t -c "dbus-run-session bash /tmp/in.sh stevia $B" || true; sleep 2
+          su t -c "POS_DEBUG=force-show dbus-run-session bash /tmp/in.sh forced $B" || true
           SH
           chmod 777 out
           podman run --rm --shm-size 256m -v ./out:/tmp/out:z registry.fedoraproject.org/fedora:44 bash /tmp/out/try.sh
