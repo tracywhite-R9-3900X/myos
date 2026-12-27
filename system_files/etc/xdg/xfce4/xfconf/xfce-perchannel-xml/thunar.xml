@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- What the file manager starts with. What someone changes in its settings wins.
+     Icons in the side bar take the colour of the text. Otherwise some are black, also on a dark desktop. -->
+<channel name="thunar" version="1.0">
+  <property name="misc-symbolic-icons-in-sidepane" type="bool" value="true"/>
+</channel>

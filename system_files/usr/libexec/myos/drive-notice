@@ -42,6 +42,9 @@ known=$(cat "$state/errors-count" 2>/dev/null); [[ "$known" =~ ^[0-9]+$ ]] || kn
 if ((errors > known)); then
     tell errors "Your drive made mistakes" "Reading or saving went wrong. Copy the files you care about elsewhere." --urgency=critical &&
         echo "$errors" >"$state/errors-count"
+elif ((errors < known)); then
+    # Someone reset the counts, or this is another drive.
+    echo "$errors" >"$state/errors-count"
 fi
 
 # --- The drive with the system and your files is almost full. Other drives may be as full as you like.

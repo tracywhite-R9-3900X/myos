@@ -87,6 +87,10 @@ log_in() { # skip the password from here on, and the welcome window too, unless 
     root "printf '\n[initial_session]\ncommand = \"niri-session\"\nuser = \"tester\"\n' >> /etc/greetd/config.toml; rm -f /run/greetd.run; systemctl restart greetd"
     wait_for 90 vm "systemctl --user is-active niri.service" && wait_for 90 vm "systemctl --user is-active dms.service"
 }
+bright() { # name for the picture, condition, part of the picture, mean or maxima : how bright is that part? 0 black, 1 white
+    photo "$1"; local v; v=$(convert "$out/$1.png" -crop "${3:-300x250+900+500}" -colorspace Gray -format "%[fx:${4:-mean}]" info:)
+    echo "$1: $v"; awk -v v="$v" "BEGIN {exit !(v $2)}"
+}
 window_ids() { desk "niri msg --json windows" | jq -r '.[].id' | sort; }
 new_window() { [[ -n "$(comm -13 <(echo "$1") <(window_ids))" ]]; }
 opens_window() { # command... : opens a window, which is then closed again
@@ -366,7 +370,7 @@ test_desktop() {
     first_login=yes check "Desktop, bar and menus start" log_in
     welcomed=.local/state/myos/welcomed
     check "The welcome window opens at the first login, and nothing else" wait_for 60 desk "niri msg --json windows | jq -e 'map(.app_id) == [\"org.myos.welcome\"]'"
-    sleep 5; photo 2a-welcome; vm "[ ! -e $welcomed ]"
+    sleep 5; check "Its title bar is dark, like the rest" bright 2a-welcome "< 0.35" 200x14+200+108; vm "[ ! -e $welcomed ]"
     save welcome.txt desk "/usr/libexec/myos/welcome info; niri msg outputs; niri msg windows; journalctl --user -u myos-welcome --no-pager"
     keys right ret; sleep 3; photo 2b-welcome-picked
     check "Picking a window style there works" vm "grep 'open-floating true' ~/.config/niri/myos-windows.kdl"
@@ -414,8 +418,9 @@ test_desktop() {
     check "Terminal opens" window_open foot
     check "File manager opens" window_open thunar
     # The empty part of its window, on the right half of the screen: 0 is black, 1 is white.
-    bright() { photo "$1"; local v; v=$(convert "$out/$1.png" -crop 300x250+900+500 -colorspace Gray -format "%[fx:mean]" info:); echo "$1: $v"; awk -v v="$v" "BEGIN {exit !(v $2)}"; }
     check "File manager is dark, like the rest" bright 5-apps "< 0.35"
+    check "So is the title bar of the terminal" bright 5-apps "< 0.35" 300x10+150+56
+    check "The house in its side bar can be seen" bright 5-apps "> 0.7" 22x20+660+212 maxima
     desk "dms ipc call theme light" >>"$out/log.txt" 2>&1
     check "It follows a change to light" wait_for 30 bright 5b-apps-light "> 0.6"
     desk "dms ipc call theme dark" >>"$out/log.txt" 2>&1

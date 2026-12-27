@@ -61,8 +61,9 @@ echo '/* The desktop puts its colours (dank-colors.css) into the theme adw-gtk3.
     >/etc/skel/.config/gtk-3.0/gtk.css
 du -sh /etc/skel/.local/share/themes
 
-# Entries of the app menu that do nothing here: helpers of the terminal, and settings of a desktop we do not have.
-for entry in foot-server footclient panel-preferences; do
+# Entries of the app menu that do nothing here: helpers of the terminal, settings of a desktop we do not have, and
+# settings that only open when the file manager already runs (they are in its own menu, under Edit).
+for entry in foot-server footclient panel-preferences thunar-settings; do
     file=/usr/share/applications/$entry.desktop
     sed -i -e '/^NoDisplay=/d' -e '/^\[Desktop Entry\]/a NoDisplay=true' "$file"
     grep -qx NoDisplay=true "$file"
@@ -71,6 +72,10 @@ done
 actions=/etc/xdg/Thunar/uca.xml
 sed -i 's|<command>exo-open .*TerminalEmulator</command>|<command>foot --working-directory=%f</command>|' "$actions"
 grep -qF '<command>foot --working-directory=%f</command>' "$actions"
+
+# The terminal draws its title bar in the colour of its text: white, on a dark desktop.
+printf '\n[csd]\ncolor=ff211f26\nbutton-color=ffe6e0e9\n' >>/etc/xdg/foot/foot.ini
+foot --check-config --config=/etc/xdg/foot/foot.ini
 
 # The print service stops after a minute without work, but only with these settings. No own web pages (Settings has a
 # printer page), no sharing of our printers with the network, and no copy of every printed document for a day.
