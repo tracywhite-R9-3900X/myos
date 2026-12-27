@@ -673,6 +673,26 @@ test_auto_update() { # the whole way, as on a PC whose owner does nothing: a bro
     save system.txt root "bootc status; journalctl -u myos-auto-update.service -u greenboot-healthcheck --no-pager | tail -80; systemctl list-timers --no-pager"
 }
 
+test_probe() { # only on this branch: which program meets the read error at the start, and on which file?
+    local i
+    for i in 1 2 3 4 5; do
+        rm -f "$out/disk.qcow2"; qemu-img create -q -f qcow2 -F qcow2 -b "$disk" "$out/disk.qcow2"; cp /usr/share/OVMF/OVMF_VARS_4M.fd "$out/vars.fd"
+        sudo modprobe nbd max_part=8; sudo qemu-nbd -c /dev/nbd0 "$out/disk.qcow2"; sleep 3; mkdir -p "$out/m"
+        sudo mount /dev/nbd0p3 "$out/m"
+        sudo sed -i 's/^options .*/& trace_event=signal:signal_generate,printk:console,sched:sched_process_exec,sched:sched_process_exit trace_buf_size=40M/' "$out"/m/loader/entries/*.conf
+        sudo umount "$out/m"; sudo qemu-nbd -d /dev/nbd0; sleep 2; sudo chmod 666 "$out/disk.qcow2"
+        start_modern_vm; login_ready
+        save "boot$i.txt" root 'cat /proc/cmdline; dmesg | grep -i erofs; T=/sys/kernel/tracing/trace; wc -l $T
+            grep -n "failed to read" $T; n=$(grep -n "failed to read" $T | head -1 | cut -d: -f1); [ -n "$n" ] && sed -n "$((n>150?n-150:1)),$((n+30))p" $T
+            for nid in $(dmesg | grep "erofs.*failed" | grep -o "nid:* [0-9]*" | grep -o "[0-9]*" | sort -u); do
+                mkdir -p /run/e; for c in /sysroot/ostree/deploy/*/deploy/*.0/.ostree.cfs; do mount -t erofs -o ro "$c" /run/e; echo "looking for $nid"; find /run/e -xdev -inum "$nid" -exec ls -lid {} \; ; umount /run/e; done
+            done; journalctl -b -k --no-pager -o short-monotonic | grep -v audit | tail -20; journalctl -b --no-pager -o short-monotonic | grep -A12 -B25 "erofs.*failed" | cut -c1-230'
+        [ -s "$out/boot$i.txt" ] && grep "failed to read" "$out/boot$i.txt" | head -3
+        kill "$qemu"; wait "$qemu"; sleep 2
+    done
+    start_modern_vm
+}
+
 test_nvidia() { # no NVIDIA card in here, so this proves everything except the picture on a real one
     start_modern_vm
     check "The driver fits this kernel" root 'modinfo -F vermagic nvidia-drm | grep -F "$(uname -r) "'
