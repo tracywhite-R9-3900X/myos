@@ -884,6 +884,7 @@ test_desktop() {
     desk "niri msg action spawn -- foot; niri msg action spawn -- thunar"; sleep 8; photo 5-apps
     check "Terminal opens" window_open foot
     check "File manager opens" window_open thunar
+    check "Its title is the name of the folder" desk "niri msg --json windows | jq -r '.[] | select(.app_id | test(\"hunar\")) | .title' | tee /dev/stderr | grep -x tester"
     # The empty part of its window, on the right half of the screen: 0 is black, 1 is white.
     check "File manager is dark, like the rest" bright 5-apps "< 0.35"
     check "So is the title bar of the terminal" bright 5-apps "< 0.35" 300x10+150+56
