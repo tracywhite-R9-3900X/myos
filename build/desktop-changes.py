@@ -289,7 +289,7 @@ change("opening a page of the system monitor", "DMSShellIPC.qml", """           
         }
 
         function drive(): string {
-            return DgopService.drivePlace("/");
+            return DgopService.drivePlace(SettingsData.controlCenterWidgets.find(tile => tile.id === "diskUsage")?.mountPath || "/");
         }
 """)
 change("the page about this PC", "Modals/ProcessListModal.qml", """        if (t === "disk") {
@@ -347,9 +347,10 @@ for (const key in OURS) {
 # "Disk usage" in the menu with Wi-Fi and sound. The first place is the locked part of our system: 14 MB and always full. The
 # desktop knows every drive only once, under the first place where it is opened, and that is not the same on every PC.
 change("the drive with everything on it", "Services/DgopService.qml", "    function initializeDiskMounts() {\n", """    function drivePlace(place: string): string {
-        if (place !== "/")
+        const ours = ["/var/home", "/var", "/sysroot", "/etc"];
+        if (place !== "/" && !ours.includes(place))
             return place;
-        return ["/var/home", "/var", "/sysroot", "/etc"].find(ours => (diskMounts || []).some(mount => mount.mount === ours)) ?? place;
+        return ours.find(name => (diskMounts || []).some(mount => mount.mount === name)) ?? place;
     }
 
     function initializeDiskMounts() {
