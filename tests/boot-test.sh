@@ -1087,6 +1087,15 @@ EOF
     desk "niri msg action spawn -- sh -c 'sh ~/store-says setup com.valvesoftware.Steam >~/answer'"
     wait_for 40 window_open "org.myos.welcome"; sleep 4; keys left ret
     check "A yes installs it" wait_for 10 vm "grep -x pass ~/answer"
+    # The same with a real press on "Install" in the store. Its button is the fourth place for the Tab key.
+    close_all; desk "niri msg action spawn -- gio open appstream://com.valvesoftware.Steam"; wait_for 60 window_open Bazaar; sleep 20
+    desk "niri msg action maximize-column"; sleep 3; for _ in 1 2 3 4; do keys tab; sleep 1; done; photo store-steam; keys ret
+    check "A real press on Install in the store asks too" wait_for 60 window_open "org.myos.welcome"
+    sleep 4; photo store-asks; keys ret; sleep 8; photo store-refused
+    check "After a no, nothing was installed" vm "! flatpak info com.valvesoftware.Steam 2>/dev/null"
+    # A new PC does not have the list yet that says who confirmed what.
+    root "rm -rf /var/lib/flatpak/appstream/flathub"; desk "niri msg action spawn-sh -- 'python3 -I /usr/share/myos/store-check.py org.mozilla.firefox >~/list 2>&1'"
+    check "The store's list comes when it is missing" wait_for 90 vm "cat ~/list; grep '\"confirmed\": true' ~/list"
     save ask-first.log vm "journalctl --user -b --no-pager | grep -i -E 'store|bazaar' | tail -30; flatpak info --show-permissions io.github.kolunmi.Bazaar"
 
     # An app that is behind, as after some weeks. Its owner does nothing.
