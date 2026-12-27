@@ -1376,8 +1376,16 @@ EOF
     T=300 check "The PC updates its apps by itself" root "$behind"'; systemctl is-active myos-update-apps.timer && systemctl start myos-update-apps.service; journalctl -b -u myos-update-apps.service -o cat --no-pager | tail -20; now=$(flatpak info --show-commit $a); echo "after: $now"; [ "$now" = "$new" ]'
     check "Firefox and the other apps are still there" root 'for a in org.mozilla.firefox org.gnome.Loupe org.gnome.TextEditor org.gnome.Showtime; do flatpak info $a >/dev/null || exit 1; done'
 
-    # An update that brings one more app, on a PC whose owner removed the calculator.
-    check "An app from a later update gets installed too" root 'flatpak uninstall -y --noninteractive org.gnome.Calculator; l=/usr/share/flatpak/preinstall.d/myos.preinstall
+    # Its owner removes the calculator: a right click on it in the app menu, and "Uninstall...".
+    close_all; desk "dms ipc call spotlight toggle"; sleep 3; keys c a l c u l a d; sleep 4; photo uninstall-1-found
+    button=right click 600 224; sleep 2; photo uninstall-2-menu; click 683 498; sleep 4; photo uninstall-3-asks
+    check "Uninstall in the app menu asks first" vm "flatpak info org.gnome.Calculator"
+    keys tab; sleep 1; photo uninstall-4-chosen; keys ret; sleep 3; photo uninstall-5-yes
+    check "Then the app is gone" wait_for 40 vm "! flatpak info org.gnome.Calculator"
+    photo uninstall-6-gone
+
+    # An update that brings one more app.
+    check "An app from a later update gets installed too" root 'if flatpak info org.gnome.Calculator; then flatpak uninstall -y --noninteractive org.gnome.Calculator; fi; l=/usr/share/flatpak/preinstall.d/myos.preinstall
         { cat $l; printf "\n[Flatpak Preinstall org.gnome.Snapshot]\nBranch=stable\nIsRuntime=false\n"; } >/var/tmp/list; chcon --reference=$l /var/tmp/list; mount --bind /var/tmp/list $l
         systemctl start myos-first-boot.service; journalctl -u myos-first-boot.service --no-pager | tail -15; flatpak info org.gnome.Snapshot'
     check "An app that someone removed stays away" root 'cmp /var/tmp/list /var/lib/myos/first-boot-done && ! flatpak info org.gnome.Calculator'
@@ -1584,25 +1592,48 @@ END
     save full.txt root "df -h /var; systemctl --failed --no-pager; journalctl -b -p warning --no-pager | grep -v 'not named after' | tail -50"
 }
 
-test_probe() { # only on this branch: the changed pages of Settings, "About this PC", the power menu from the app menu
+test_probe() { # only on this branch: what hangs when an app does not open again
     start_modern_vm
-    login_ready; no_background_downloads
-    check "Desktop starts" log_in
-    sleep 8; mkdir -p "$out"; local n=0 page word
-    for page in user_accounts date_time lock_screen about power_sleep network_wifi network_hotspot plugins; do
-        n=$((n + 1)); desk "dms ipc call settings openWith $page" >>"$out/log.txt" 2>&1; sleep 3; photo "$(printf 'w-%02d-%s' "$n" "$page")"
-    done
-    desk "dms ipc call settings close" >>"$out/log.txt" 2>&1; close_all
-    desk "gtk-launch org.myos.about" >>"$out/log.txt" 2>&1; sleep 8; photo w-20-about; close_all
-    for word in "task man" "control panel" "sound settings" "second monitor" "uninstall" "time zone" "password" "shut down" "turn off" "sleep" "sign out" "snip" "cmd" "this pc" "wifi" "bluetooth" "volume" "wallpaper" "printer" "music" "re" "s" "store" "display"; do
-        n=$((n + 1)); local key words=(); for ((key = 0; key < ${#word}; key++)); do words+=("${word:key:1}"); done
-        desk "dms ipc call spotlight toggle"; sleep 2; keys "${words[@]/ /spc}"; sleep 3; photo "$(printf 'w-%02d-%s' "$n" "${word// /-}")"; keys esc; sleep 1; keys esc; sleep 1
-    done
-    desk "dms ipc call spotlight toggle"; sleep 2; keys s h u t; sleep 3; keys ret; sleep 3; photo w-90-shut
-    check "It asks" desk "niri msg layers | grep power-menu"
-    monitor "sendkey ret 1500"; sleep 1; photo w-91-held; sleep 20; photo w-92-off
-    if [[ -e "$out/qemu.pid" ]]; then ps -p "$(cat "$out/qemu.pid")" >>"$out/log.txt" 2>&1; fi
-    save shell.log true
+    login_ready; no_background_downloads; check "Desktop starts" log_in
+    wait_for 900 vm "test -e /var/lib/myos/first-boot-done"; sleep 10
+    ffmpeg -loglevel error -f lavfi -i color=magenta:s=960x540:r=30 -f lavfi -i sine -t 150 -c:v libx264 -pix_fmt yuv420p -c:a aac "$out/my-video.mp4"
+    vm "mkdir -p ~/Documents; cat > ~/Documents/my-video.mp4" <"$out/my-video.mp4"
+    vm 'cat >~/look.sh' <<'END'
+export XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus
+u() { runuser -u tester -- env XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR DBUS_SESSION_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS "$@"; }
+date +%T.%N; u flatpak ps --columns=instance,pid,child-pid,application,active,background; u busctl --user list --no-pager | grep -i -E "bazaar|showtime|gnome|portal"
+for top in $(u flatpak ps --columns=pid | grep -E '^[0-9]+$'); do pstree -apl "$top" | cut -c1-200
+ for p in $(pstree -p "$top" | grep -oE '\([0-9]+\)' | tr -d '()' | sort -un); do [ -d /proc/$p ] && [ "$(cat /proc/$p/comm)" ] || continue
+  echo "--- $p $(tr '\0' ' ' </proc/$p/cmdline 2>/dev/null | cut -c1-200)"; ls /proc/$p/task >/dev/null 2>&1 || continue
+  for t in /proc/$p/task/*; do echo "[$(cat $t/comm)] $(cat $t/wchan) sys=$(cut -d' ' -f1 $t/syscall 2>/dev/null) | $(tr '\n' ' ' <$t/stack 2>/dev/null | cut -c1-240)"; done | sort | uniq -c
+  ls -la /proc/$p/fd 2>/dev/null | awk '{print $NF}' | sort | uniq -c | sort -rn | head -25; done; done
+END
+    root "command -v pstree gdb strace; ls -l /dev/dri"
+    again() { # app id, pattern for the window, seconds it stays open, how to open it
+        local n opened gone t0 tag
+        for n in $(seq 1 "$5"); do
+            t0=$SECONDS; tag="$6-$n"
+            desk "niri msg action spawn-sh -- '$4'"
+            if wait_for 25 window_open "$2" >/dev/null 2>&1; then opened=$((SECONDS - t0)); else
+                opened=NEVER; root "bash /var/home/tester/look.sh" >"$out/stuck-$tag.txt" 2>&1
+                save "journal-$tag.txt" root "journalctl -b -n 250 --no-pager | grep -v -E 'audit|sshd|sudo|session'"; save "dmesg-$tag.txt" root "dmesg | tail -30"
+                vm "flatpak kill $1"; sleep 2; fi
+            sleep "$3"; close_all; t0=$SECONDS
+            for _ in $(seq 24); do vm "! flatpak ps --columns=application | grep -x $1" >/dev/null && break; sleep 0.5; done
+            gone=$((SECONDS - t0)); echo "$tag: opened $opened s, process gone after $gone s" | tee -a "$out/again.txt"
+            if [[ $gone -ge 10 ]]; then root "bash /var/home/tester/look.sh" >"$out/stays-$tag.txt" 2>&1; vm "flatpak kill $1"; sleep 2; fi
+        done
+    }
+    d=/var/home/tester/Documents
+    again org.gnome.Showtime Showtime 4 "gio open $d/my-video.mp4" 10 showtime-file
+    again org.gnome.Showtime Showtime 4 "gtk-launch org.gnome.Showtime" 6 showtime-plain
+    again io.github.kolunmi.Bazaar Bazaar 3 "gio open appstream://com.valvesoftware.Steam" 8 bazaar-link
+    again io.github.kolunmi.Bazaar Bazaar 8 "gtk-launch io.github.kolunmi.Bazaar" 6 bazaar-plain
+    vm "echo hello >$d/a.txt; cp ~/look.sh $d/b.txt"
+    again org.gnome.TextEditor TextEditor 3 "gio open $d/a.txt" 6 text-file
+    again org.gnome.Showtime Showtime 4 "flatpak run --env=WAYLAND_DEBUG=1 --env=G_MESSAGES_DEBUG=all --file-forwarding org.gnome.Showtime @@u $d/my-video.mp4 @@ >>$d/show.log 2>&1" 8 showtime-debug
+    save show.log vm "tail -c 50000 $d/show.log"
+    check "Everything opens again" bash -c "cat $out/again.txt; ! grep NEVER $out/again.txt"
 }
 
 test_looks() { # only on this branch: how does it look?
