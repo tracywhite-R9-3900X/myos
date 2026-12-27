@@ -385,8 +385,8 @@ test_fresh() { # someone broke things and does not know what
 }
 
 test_games() { # Steam with one click, what happens while a game runs, and the drive where Windows keeps its games
-    truncate -s 400M "$out/drive.img"
-    printf 'label: gpt\nsize=200M, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7\ntype=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7\n' | sfdisk -q "$out/drive.img"
+    truncate -s 7G "$out/drive.img"
+    printf 'label: gpt\nsize=6500M, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7\ntype=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7\n' | sfdisk -q "$out/drive.img"
     loop=$(sudo losetup -Pf --show "$out/drive.img")
     { sudo mkfs.ntfs -Q -q -L "My Games" "${loop}p1"; sudo mkfs.ntfs -Q -q -L Windows "${loop}p2"; } >>"$out/log.txt" 2>&1; sudo losetup -d "$loop"
     start_modern_vm -drive "file=$out/drive.img,if=virtio,format=raw"
@@ -431,7 +431,10 @@ END
     is_open() { vm "findmnt -n -o TARGET,FSTYPE,OPTIONS '$drive' | tee /dev/stderr | grep -w rw"; }
     desk "niri msg action spawn -- udisksctl mount -b $(part 'My.x20Games' PATH)"; sleep 5; photo games-5-password; keys t e s t e r ret
     check "A drive inside the PC can be opened with the password" wait_for 15 is_open
-    vm "mkdir -p '$library/steamapps/compatdata/730' $steam/config; echo half >'$library/steamapps/compatdata/730/version'; cat >$steam/config/libraryfolders.vdf" <<VDF
+    vm "mkdir -p '$library/steamapps/compatdata/730' $steam/config; touch '$library/steamapps/appmanifest_'{730,228980}.acf"
+    check "The Games window finds the games on it" vm "/usr/libexec/myos/games info | tee /dev/stderr | jq -e '.windows == [{device: \"$(part 'My.x20Games' PATH)\", name: \"My Games\", size: 7, open: true, games: 1, used: false}]'"
+    desk "niri msg action spawn -- /usr/libexec/myos/welcome games"; sleep 6; keys down down down down down down; sleep 1; photo games-5b-drive; close_all
+    vm "echo half >'$library/steamapps/compatdata/730/version'; cat >$steam/config/libraryfolders.vdf" <<VDF
 "libraryfolders"
 {
 	"0"
@@ -1186,7 +1189,8 @@ addEventListener("drop", async e => { e.preventDefault(); const f = e.dataTransf
 HTML
     close_all; desk "niri msg action spawn -- thunar $(vm 'echo ~/Pictures/drag')"; wait_for 20 title_is "[Tt]hunar" drag
     desk "niri msg action set-column-width 50%; niri msg action spawn -- xdg-open $site/drop.html"
-    wait_for 60 title_is firefox "Drop it here"; desk "niri msg action set-column-width 50%"; sleep 4; photo drag-1-before
+    # The other window is a step to the left of the screen now. Going there and back shows both.
+    wait_for 60 title_is firefox "Drop it here"; desk "niri msg action set-column-width 50%; niri msg action focus-column-left"; sleep 1; desk "niri msg action focus-column-right"; sleep 4; photo drag-1-before
     # Its small picture in the file manager is the only thing with that colour.
     read -r x y < <(convert "$out/drag-1-before.png" -alpha off -fuzz 15% -fill black +opaque magenta -trim -format '%[fx:int(page.x+w/2)] %[fx:int(page.y+h/2)]\n' info:); echo "It is at $x $y" >>"$out/log.txt"
     click "$x" "$y" $((x + 8)) $((y + 8)) $((x + 30)) $((y + 30)) 600 400 800 450 900 480 905 485 910 490 915 495 920 500
@@ -1275,7 +1279,8 @@ EOF
     wait_for 40 window_open "org.myos.welcome"; sleep 4; keys left ret
     check "A yes installs it" wait_for 10 vm "grep -x pass ~/answer"
     # The same with a real press on "Install" in the store. Its button is the fourth place for the Tab key.
-    close_all; desk "niri msg action spawn -- gio open appstream://com.valvesoftware.Steam"; wait_for 60 window_open Bazaar; sleep 20
+    close_all; desk "niri msg action spawn -- gio open appstream://com.valvesoftware.Steam"
+    wait_for 60 window_open Bazaar || save no-store.txt root "journalctl -b -n 80 --no-pager | grep -v kauditd; ps -eo pid,etimes,stat,args | grep -i [b]azaar; flatpak ps"; sleep 20
     desk "niri msg action maximize-column"; sleep 3; for _ in 1 2 3 4; do keys tab; sleep 1; done; photo store-steam; keys ret
     check "A real press on Install in the store asks too" wait_for 60 window_open "org.myos.welcome"
     sleep 4; photo store-asks; keys ret; sleep 8; photo store-refused
@@ -1457,21 +1462,41 @@ test_auto_update() { # the whole way, as on a PC whose owner does nothing: a bro
     save system.txt root "bootc status; journalctl -u myos-auto-update.service -u greenboot-healthcheck --no-pager | tail -80; systemctl list-timers --no-pager"
 }
 
-test_probe() { # only on this branch: what is left of Settings, and "Set as Background" in the photo app
+test_probe() { # only on this branch: a drive that is full to the last byte
     start_modern_vm
-    login_ready; root "systemctl start myos-first-boot.service" >/dev/null 2>&1
-    check "Desktop starts" log_in
-    sleep 8; mkdir -p "$out"
-    for page in system security sound_media network default_apps updater; do desk "dms ipc call settings openWith $page" >>"$out/log.txt" 2>&1; sleep 3; photo "hid-$page"; done
-    click 60 60; sleep 1; keys g r e e t e r; sleep 2; photo hid-search
-    wait_for 900 vm "test -e /var/lib/myos/first-boot-done"; close_all
-    desk "dms ipc call settings openWith default_apps" >/dev/null 2>&1; sleep 4; photo hid-default-apps-later; close_all
-    convert -size 1600x900 gradient:magenta-orange png:- | vm "mkdir -p ~/Pictures; cat > ~/Pictures/my-photo.png"
-    desk "niri msg action spawn-sh -- 'gio open ~/Pictures/my-photo.png'"; sleep 10; keys ctrl-f8; sleep 6; photo bg-1-ask
-    click 526 292; sleep 6; close_all; photo bg-2-set; save bg.txt desk "ls -la ~/.config/background ~/.local/share/backgrounds; dms ipc call wallpaper get; journalctl --user -b --no-pager | grep -i -E 'wallpaper|background' | tail -20"
-    printf '[InternetShortcut]\r\nURL=https://example.org/\r\n' | vm "cat > ~/Pictures/link.url"; vm "printf 'L\0\0\0\001\024\002\0\0\0\0\0\300\0\0\0\0\0\0F' > ~/Pictures/Game.lnk"
-    desk "niri msg action spawn-sh -- 'gio open ~/Pictures/Game.lnk'"; sleep 4; photo win-1-lnk
-    desk "niri msg action spawn-sh -- 'gio open ~/Pictures/link.url'"; sleep 15; photo win-2-url
+    login_ready; no_background_downloads; keys t e s t e r ret
+    check "Desktop starts" wait_for 60 vm "systemctl --user is-active dms.service"
+    vm "mkdir -p ~/.local/state/myos; touch ~/.local/state/myos/welcomed"; sleep 15; close_all; photo full-0
+    vm 'cat >~/fill.sh' <<'END'
+mkdir -p ~/small
+free=$(df --output=avail -BM ~ | tail -1 | tr -d ' M'); fallocate -l $((free - 200))M ~/big
+for n in 1 2 3; do dd if=/dev/zero of=~/big$n bs=1M status=none; sync; done
+end=$((SECONDS + 60)) i=0
+while ((SECONDS < end)) && head -c 1500 /dev/urandom >~/small/$i; do i=$((i + 1)); done
+for n in 1 2 3; do cat /dev/zero >~/rest$n; sync; done
+echo "$i small ones"; df -h ~; df --output=avail ~; btrfs filesystem usage ~ 2>/dev/null
+echo hello >~/hello; ls -la ~/hello; cat ~/hello
+END
+    save fill.txt vm 'bash ~/fill.sh 2>&1'; root "echo x >/var/lib/x" >>"$out/log.txt" 2>&1
+    before=$(vm "jq -cS . ~/.config/dms/settings.json | md5sum")
+    save set.txt desk 'dms ipc call settings set fontScale 1.2; dms ipc call theme light; sleep 4; ls -la ~/.config/dms ~/.local/state/dms; jq .fontScale ~/.config/dms/settings.json'
+    check "The settings are not lost while the drive is full" vm "jq -e '.barConfigs | length > 0' ~/.config/dms/settings.json && jq -e .wallpaperPath ~/.local/state/dms/session.json"
+    vm "systemctl --user start myos-drive-notice.service"; sleep 5; photo full-1-notice
+    save notice.txt vm "journalctl --user -b -u myos-drive-notice --no-pager | tail; ls ~/.local/state/myos/drives"
+    boot=$(vm "cat /proc/sys/kernel/random/boot_id"); root "systemctl reboot" >/dev/null 2>&1
+    check "It starts again with a full drive" wait_for 300 vm "[ \"\$(cat /proc/sys/kernel/random/boot_id)\" != '$boot' ]"
+    check "The login screen is there" login_ready
+    sleep 5; photo full-2-login; keys t e s t e r ret
+    check "Logging in works" wait_for 90 vm "systemctl --user is-active dms.service"
+    sleep 20; photo full-3-desktop
+    save boot.txt root "systemctl --failed --no-pager; bootc status; journalctl -b -p warning --no-pager | grep -v 'not named after' | tail -60; df -h /var"
+    check "The settings are still there" vm "jq -e '.barConfigs | length > 0' ~/.config/dms/settings.json && jq -e .wallpaperPath ~/.local/state/dms/session.json"
+    keys ctrl-alt-delete; sleep 5; photo full-4-help; close_all
+    desk "niri msg action spawn -- /usr/libexec/myos/welcome room"; sleep 12; photo full-5-room
+    keys tab ret; sleep 2; photo full-6-asks; keys ret; sleep 6; photo full-7-deleted
+    keys ret; sleep 2; keys ret; sleep 8; photo full-8-after; close_all
+    save after.txt vm "df -h ~; ls -la ~ ~/.local/share/Trash/files | head -40; python3 -I /usr/share/myos/make-room.py delete ~/big3; ls -la ~/big3 ~/.local/share/Trash/files | head; gio trash ~/big2; ls -la ~/big2"
+    desk "niri msg action spawn -- firefox"; desk "niri msg action spawn -- gtk-launch org.mozilla.firefox"; sleep 25; photo full-9-firefox
 }
 
 test_looks() { # only on this branch: how does it look?

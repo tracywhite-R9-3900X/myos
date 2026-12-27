@@ -4,6 +4,7 @@
 # games get steam|heroic      install it in the background. A message says when it is done
 # games mode on|off           game mode by itself while a game runs, see game-mode
 # games drives on|off         may the game apps use other drives in this PC?
+# games open DEVICE           opens a drive from Windows, to find the games on it. Asks for the password
 # games install APP NAME      the part in the background
 set -uo pipefail
 state=${XDG_STATE_HOME:-$HOME/.local/state}/myos
@@ -27,6 +28,23 @@ graphics() {
     esac
 }
 
+# Big drives from Windows in this PC: open or not, how many Steam games are on it, and does Steam know about it?
+windows_drives() {
+    local device size name place games used
+    lsblk --json --bytes --output PATH,FSTYPE,LABEL,PARTLABEL,PARTTYPENAME,SIZE,MOUNTPOINTS | jq -r '[.. | objects | select(.fstype? == "ntfs" and .size > 5e9 and (.parttypename // "" | test("recovery"; "i") | not))]
+        | sort_by(-.size)[:4][] | [.path, (.size / 1e9 | round), .label // .partlabel // "", (.mountpoints // [] | map(select(. != null and startswith("/run/media/")))[0] // "")] | join("\u001f")' |
+        while IFS=$'\x1f' read -r device size name place; do
+            games=0 used=false
+            if [[ -n "$place" ]]; then
+                # Not in the folders of Windows itself: they are huge, and no game is in there.
+                games=$(timeout 20 find "$place" -maxdepth 4 \( -iname Windows -o -iname Users -o -iname ProgramData -o -name '$*' \) -prune -o -path '*/steamapps/appmanifest_*.acf' ! -name appmanifest_228980.acf -print 2>/dev/null | wc -l)
+                ! grep -qsF "\"$place/" "$HOME/.var/app/${app[steam]}/.local/share/Steam/config/libraryfolders.vdf" || used=true
+            fi
+            jq -cn --arg device "$device" --arg name "$name" --argjson size "$size" --arg place "$place" --argjson games "$games" --argjson used "$used" \
+                '{device: $device, name: $name, size: $size, open: ($place != ""), games: $games, used: $used}'
+        done | jq -cs .
+}
+
 case "${1:-}" in
     info)
         out='{}'
@@ -39,8 +57,13 @@ case "${1:-}" in
         [[ ! -e "$state/no-game-mode" ]] || mode=false
         ! grep -qs '!/run/media' "$HOME/.local/share/flatpak/overrides/${app[steam]}" || other=false
         room=$(df --output=avail -B 1000000000 /var | tail -n 1)
-        jq -c --argjson mode "$mode" --argjson drives "$other" --arg graphics "$(graphics)" --argjson room "${room:-0}" \
-            '. + {mode: $mode, drives: $drives, graphics: $graphics, room: $room}' <<<"$out" ;;
+        windows='[]' # only a question for someone with Steam
+        ! there "${app[steam]}" || windows=$(windows_drives) || windows='[]'
+        jq -c --argjson mode "$mode" --argjson drives "$other" --arg graphics "$(graphics)" --argjson room "${room:-0}" --argjson windows "$windows" \
+            '. + {mode: $mode, drives: $drives, graphics: $graphics, room: $room, windows: $windows}' <<<"$out" ;;
+    open)
+        [[ "${2:-}" =~ ^/dev/[A-Za-z0-9_/-]+$ ]] || exit 2
+        udisksctl mount --block-device "$2" ;;
     get)
         [[ -n "${app[${2:-}]:-}" ]] || exit 2
         ! there "${app[$2]}" || exit 0

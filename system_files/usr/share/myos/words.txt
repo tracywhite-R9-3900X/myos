@@ -895,6 +895,36 @@ Mientras hay un juego abierto: máxima velocidad, sin mensajes, sin descargas, y
 Pendant qu'un jeu tourne : pleine vitesse, pas de messages, pas de téléchargements, et l'écran reste allumé.
 Während ein Spiel läuft: volles Tempo, keine Nachrichten, keine Downloads, und der Bildschirm bleibt an.
 
+Drive from Windows: %1
+Disco do Windows: %1
+Unidad de Windows: %1
+Disque de Windows : %1
+Laufwerk von Windows: %1
+
+Are your Steam games on it? Open it to see.
+Os seus jogos da Steam estão nele? Abra-o para ver.
+¿Están ahí tus juegos de Steam? Ábrela para verlo.
+Vos jeux Steam sont-ils dessus ? Ouvrez-le pour voir.
+Sind Ihre Steam-Spiele darauf? Öffnen Sie es, um nachzusehen.
+
+Steam uses this drive. It opens by itself from now on.
+A Steam usa este disco. A partir de agora abre sozinho.
+Steam usa esta unidad. A partir de ahora se abre sola.
+Steam utilise ce disque. Il s'ouvre tout seul désormais.
+Steam benutzt dieses Laufwerk. Es öffnet sich ab jetzt von selbst.
+
+Steam games: %1. To play them here, open Settings in Steam, then Storage, and add this drive. It works, but slower than from the drive of this system, and Valve does not recommend it.
+Jogos da Steam: %1. Para os jogar aqui, abra Definições na Steam, depois Armazenamento, e adicione este disco. Funciona, mas mais devagar do que a partir do disco deste sistema, e a Valve não o recomenda.
+Juegos de Steam: %1. Para jugarlos aquí, abre Parámetros en Steam, luego Almacenamiento, y añade esta unidad. Funciona, pero más lento que desde la unidad de este sistema, y Valve no lo recomienda.
+Jeux Steam : %1. Pour y jouer ici, ouvrez Paramètres dans Steam, puis Stockage, et ajoutez ce disque. Ça marche, mais plus lentement que depuis le disque de ce système, et Valve ne le conseille pas.
+Steam-Spiele: %1. Um sie hier zu spielen, öffnen Sie in Steam Einstellungen, dann Speicher, und fügen Sie dieses Laufwerk hinzu. Es geht, aber langsamer als vom Laufwerk dieses Systems, und Valve empfiehlt es nicht.
+
+There are no Steam games on it.
+Não há jogos da Steam nele.
+No hay juegos de Steam en ella.
+Il n'y a pas de jeux Steam dessus.
+Darauf sind keine Steam-Spiele.
+
 Games on other drives
 Jogos noutros discos
 Juegos en otras unidades
