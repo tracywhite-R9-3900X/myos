@@ -1376,8 +1376,16 @@ EOF
     T=300 check "The PC updates its apps by itself" root "$behind"'; systemctl is-active myos-update-apps.timer && systemctl start myos-update-apps.service; journalctl -b -u myos-update-apps.service -o cat --no-pager | tail -20; now=$(flatpak info --show-commit $a); echo "after: $now"; [ "$now" = "$new" ]'
     check "Firefox and the other apps are still there" root 'for a in org.mozilla.firefox org.gnome.Loupe org.gnome.TextEditor org.gnome.Showtime; do flatpak info $a >/dev/null || exit 1; done'
 
-    # An update that brings one more app, on a PC whose owner removed the calculator.
-    check "An app from a later update gets installed too" root 'flatpak uninstall -y --noninteractive org.gnome.Calculator; l=/usr/share/flatpak/preinstall.d/myos.preinstall
+    # Its owner removes the calculator: a right click on it in the app menu, and "Uninstall...".
+    close_all; desk "dms ipc call spotlight toggle"; sleep 3; keys c a l c u l a d; sleep 4; photo uninstall-1-found
+    button=right click 600 224; sleep 2; photo uninstall-2-menu; click 683 498; sleep 4; photo uninstall-3-asks
+    check "Uninstall in the app menu asks first" vm "flatpak info org.gnome.Calculator"
+    keys tab; sleep 1; photo uninstall-4-chosen; keys ret; sleep 3; photo uninstall-5-yes
+    check "Then the app is gone" wait_for 40 vm "! flatpak info org.gnome.Calculator"
+    photo uninstall-6-gone
+
+    # An update that brings one more app.
+    check "An app from a later update gets installed too" root 'if flatpak info org.gnome.Calculator; then flatpak uninstall -y --noninteractive org.gnome.Calculator; fi; l=/usr/share/flatpak/preinstall.d/myos.preinstall
         { cat $l; printf "\n[Flatpak Preinstall org.gnome.Snapshot]\nBranch=stable\nIsRuntime=false\n"; } >/var/tmp/list; chcon --reference=$l /var/tmp/list; mount --bind /var/tmp/list $l
         systemctl start myos-first-boot.service; journalctl -u myos-first-boot.service --no-pager | tail -15; flatpak info org.gnome.Snapshot'
     check "An app that someone removed stays away" root 'cmp /var/tmp/list /var/lib/myos/first-boot-done && ! flatpak info org.gnome.Calculator'
