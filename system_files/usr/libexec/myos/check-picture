@@ -30,11 +30,22 @@ dmesg --console-level emerg
         printf '    1. Shut the virtual machine down.\n'
         printf '    2. Switch on "3D acceleration" in its display or video settings.\n'
         printf '    3. Start it again.\n\n'
+        ! grep -qw rd.live.image /proc/cmdline || printf '  Nothing was installed or changed.\n\n'
     else
         printf '  The desktop needs 3D graphics, and there is no working driver for this card:\n\n'
         lspci -d ::03xx | sed 's/^[^:]*:[^:]*: */    /'
-        printf '\n  If it worked before, start the PC again and pick the second line in the start menu.\n'
-        printf '  That is the version before this one. Your files are fine.\n\n'
+        if grep -qw rd.live.image /proc/cmdline; then
+            if [[ -n "$(lspci -d 10de::03xx)" ]] && ! grep -qw myos.graphics=basic /proc/cmdline; then
+                printf '\n  One thing to try: start again and pick the line with the basic NVIDIA driver.\n'
+                printf '  If you see this again, %s will not work on this PC. Nothing was installed or changed.\n' "$name"
+            else
+                printf '\n  So %s will not work on this PC. Nothing was installed or changed.\n' "$name"
+            fi
+            printf '  Switch off, take the stick out, and your PC starts as always.\n\n'
+        else
+            printf '\n  If it worked before, start the PC again and pick the second line in the start menu.\n'
+            printf '  That is the version before this one. Your files are fine.\n\n'
+        fi
     fi
     printf '  To switch off: press the power button once.\n\n'
 } >/dev/tty1
