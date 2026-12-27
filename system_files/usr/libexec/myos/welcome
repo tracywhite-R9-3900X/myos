@@ -14,7 +14,8 @@ set -uo pipefail
 niri_dir=${XDG_CONFIG_HOME:-$HOME/.config}/niri
 MYOS_WORDS=$(/usr/libexec/myos/words list) # the texts of the pages in the language of the desktop
 export MYOS_WORDS
-export QT_QPA_PLATFORMTHEME=xdgdesktopportal # or the title bar is white, also on a dark desktop
+export QT_QPA_PLATFORMTHEME=xdgdesktopportal
+export QT_WAYLAND_DISABLE_WINDOWDECORATION=1 # the windows draw their own (WindowBar.qml), in their own colour
 
 # Screens that can show more pictures a second than now. First at the same size. Then at a smaller size that is
 # much faster, for screens like 1440p at 75 Hz and 1080p at 180 Hz.

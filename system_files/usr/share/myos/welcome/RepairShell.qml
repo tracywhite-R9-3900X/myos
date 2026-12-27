@@ -15,6 +15,7 @@ Repair {
     onUse: output => start("sound", [helper, "sound-to", output])
     onCloseWindow: id => start("windows", [helper, "close", id])
     onOpenFile: file => Quickshell.execDetached(["xdg-open", file])
+    onMenu: section => Quickshell.execDetached(["dms", "ipc", "call", "control-center", "openWith", section])
     onOpenFresh: { Quickshell.execDetached(["/usr/libexec/myos/welcome", "fresh"]); done() }
     Component.onCompleted: if (Quickshell.env("MYOS_HANGS")) repair("windows") // came here with Ctrl + Alt + Delete
     Process {

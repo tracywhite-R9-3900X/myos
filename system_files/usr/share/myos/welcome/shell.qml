@@ -65,6 +65,7 @@ ShellRoot {
         minimumSize: Qt.size(800, 560)
         color: "#0f0e1c"
         onClosed: Qt.quit() // not "visible": that also changes when the window moves to another screen
+        WindowBar { target: window; big: pages.big; onClose: Qt.quit() }
         Loader {
             anchors.fill: parent
             active: window.only === "bring"; focus: active

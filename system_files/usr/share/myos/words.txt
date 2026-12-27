@@ -2143,12 +2143,6 @@ El Wi-Fi está apagado con un interruptor o una tecla de este PC. Busca una tecl
 Le Wi-Fi est coupé par un bouton ou une touche de ce PC. Cherchez une touche avec une antenne ou un avion.
 Das WLAN ist mit einem Schalter oder einer Taste an diesem PC ausgeschaltet. Suchen Sie eine Taste mit Antenne oder Flugzeug.
 
-Wi-Fi works, but it is not connected. Press Super + A and choose your Wi-Fi.
-O Wi-Fi funciona, mas não está ligado. Prima Super + A e escolha a sua rede.
-El Wi-Fi funciona, pero no está conectado. Pulsa Super + A y elige tu red.
-Le Wi-Fi marche, mais il n'est pas connecté. Appuyez sur Super + A et choisissez votre réseau.
-Das WLAN geht, ist aber nicht verbunden. Drücken Sie Super + A und wählen Sie Ihr WLAN.
-
 You are connected, but the internet does not answer. Restart your router: pull its plug, wait 30 seconds, plug it in.
 Está ligado, mas a internet não responde. Reinicie o router: tire a ficha da tomada, espere 30 segundos e volte a ligá-la.
 Estás conectado, pero internet no responde. Reinicia el router: desenchúfalo, espera 30 segundos y enchúfalo.
@@ -2166,12 +2160,6 @@ Reinicia-o. Auscultadores, ratos e comandos desligam-se por um momento.
 Lo reinicia. Auriculares, ratones y mandos se desconectan un momento.
 Le relance. Casques, souris et manettes se déconnectent un instant.
 Startet es neu. Kopfhörer, Mäuse und Controller sind kurz getrennt.
-
-Bluetooth is on. Press Super + A to connect your device.
-O Bluetooth está ligado. Prima Super + A para ligar o seu dispositivo.
-El Bluetooth está encendido. Pulsa Super + A para conectar tu dispositivo.
-Le Bluetooth est activé. Appuyez sur Super + A pour connecter votre appareil.
-Bluetooth ist an. Drücken Sie Super + A, um Ihr Gerät zu verbinden.
 
 This PC finds no Bluetooth. A stick? Try another USB port.
 Este PC não encontra Bluetooth. Uma pen? Experimente outra porta USB.
@@ -2244,3 +2232,39 @@ Quando nada ajuda: pôr o sistema como novo e manter os seus ficheiros.
 Cuando nada ayuda: dejar el sistema como nuevo y conservar tus archivos.
 Quand rien n'aide : remettre le système à neuf et garder vos fichiers.
 Wenn nichts hilft: das System zurücksetzen und Ihre Dateien behalten.
+
+Full size
+Tamanho total
+Tamaño completo
+Plein écran
+Volle Größe
+
+Wi-Fi works, but it is not connected.
+O Wi-Fi funciona, mas não está ligado a nenhuma rede.
+El Wi-Fi funciona, pero no está conectado a ninguna red.
+Le Wi-Fi marche, mais il n'est connecté à aucun réseau.
+Das WLAN geht, ist aber mit keinem Netz verbunden.
+
+The Wi-Fi networks around you
+As redes Wi-Fi à sua volta
+Las redes Wi-Fi a tu alrededor
+Les réseaux Wi-Fi autour de vous
+Die WLAN-Netze in der Nähe
+
+Show
+Mostrar
+Mostrar
+Montrer
+Zeigen
+
+Bluetooth is on again.
+O Bluetooth está ligado de novo.
+El Bluetooth vuelve a estar encendido.
+Le Bluetooth est de nouveau activé.
+Bluetooth ist wieder an.
+
+The devices around you
+Os dispositivos à sua volta
+Los dispositivos a tu alrededor
+Les appareils autour de vous
+Die Geräte in der Nähe
