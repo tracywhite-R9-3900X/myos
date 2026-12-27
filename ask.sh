@@ -1,8 +1,9 @@
-echo "## start"; k=$(ls /usr/lib/modules | head -n 1)
-dnf5 -q repoquery --available 'steam-devices*' '*udev-rules*' 'game-devices*' 'xone*' 'joystick*' 'oversteer*' --qf '%{name} %{evr} %{repoid} %{installsize} %{summary}\n' | sort -u
-echo "# steam-devices"; d=$(mktemp -d); cd "$d" && dnf5 -q download steam-devices && rpm -qlp ./*.rpm && rpm2cpio ./*.rpm | cpio -idm --quiet && find . -name '*.rules' | xargs tail -n +1
-echo "# the kernel's extra package"; dnf5 -q repoquery --available "kernel-modules-extra-$k" --qf '%{evr} %{repoid} %{installsize}\n'; dnf5 -q repoquery --available kernel-core --qf '%{evr} %{repoid}\n'
-dnf5 -q repoquery --available -l "kernel-modules-extra-$k" | grep -v '/drivers/input/joystick/' | sed 's|.*/kernel/||' | sort -u
-echo "# now install it"; cp /usr/lib/modules/$k/modules.dep /tmp/before; dnf5 -y install --setopt=install_weak_deps=False "kernel-modules-extra-$k" 2>&1 | tail -15; modinfo -k "$k" -n xpad; for a in usb:v045Ep02EAd0408dcFFdscFFdpFFicFFisc47ip D0in00 usb:v045Ep028Ed0114dcFFdscFFdpFFicFFisc5Dip01in00 usb:v2DC8p3106d0114dcFFdscFFdpFFicFFisc5Dip01in00 usb:v046DpC21Dd0114dcFFdscFFdpFFicFFisc5Dip01in00; do echo "$a: $(modprobe -S "$k" -R "$a" 2>&1)"; done
-modinfo -k "$k" -F alias hid-logitech | grep -i -E "C29B|C24F" ; ls -la /dev/uinput; grep -rn uinput /usr/lib/udev/rules.d /usr/lib/modules-load.d | head
-rm -rf /usr/lib/firmware/zd1211; echo "# end"
+echo "## start"
+echo "# what Fedora's own desktops have and we do not"
+rpm -qa --qf '%{name}\n' | sort -u >/tmp/have
+dnf5 -q group list --available --hidden 2>/dev/null | awk '{print $1}' | sort -u | tr '\n' ' '; echo
+for g in hardware-support standard core networkmanager-submodules multimedia base-graphical workstation-product gnome-desktop printing guest-desktop-agents input-methods fonts; do
+  echo "# $g"; dnf5 -q group info --hidden "$g" 2>/dev/null | sed -n 's/^\(Mandatory packages\|Default packages\|                    \) *: *//p' | sort -u | comm -23 - /tmp/have | tr '\n' ' '; echo
+done
+echo "# weak dependencies of what we have that did not come along"
+rpm -qa --qf '[%{RECOMMENDS}\t%{NAME}\n]' | grep -v '^(none)' | sort -u | while IFS=$'\t' read -r w by; do case "$w" in "("*) continue;; esac; rpm -q --whatprovides "$w" >/dev/null 2>&1 || echo "$w ($by)"; done | sort -u | head -170
