@@ -17,10 +17,29 @@ jobs:
           podman login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<<"$TOKEN"
           podman pull -q "$image"
           cat > look.sh <<'SH'
-          rpm -ql dux-qt-runtime | grep -v -E '/qml/|translations' | head -40; dms --help 2>&1 | tail -40
-          export XDG_RUNTIME_DIR=/tmp/rt HOME=/tmp/home QT_QPA_PLATFORM=offscreen; mkdir -p -m 700 $XDG_RUNTIME_DIR $HOME
-          timeout 12 dms qs -p /usr/share/myos/dms-shell >/tmp/log 2>&1; tail -12 /tmp/log | cut -c1-200
-          du -sh /tmp/rt/quickshell/*; find /tmp/rt -type f -size +20k -printf '%s %p\n' | sort -rn | head -30; find /tmp/rt | wc -l; find /tmp/rt | head -40; find /tmp/rt -type l | head -3 | xargs -r ls -la
-          for f in $(rpm -ql dux-qt-runtime | grep -E 'bin/|quickshell|libdux|\.so' | grep -v /qml/ | head -60) /usr/bin/dms; do grep -a -o -E '[A-Za-z_./-]*(vfs|VFS)[A-Za-z_./-]*|QS_[A-Z_]{3,}' "$f" 2>/dev/null | sed "s|^|$f: |"; done | sort -u | head -60
+          echo "=== 1. does an old copy win after an update?"
+          export XDG_RUNTIME_DIR=/tmp/rt HOME=/tmp/home LANG=C.UTF-8 QT_QPA_PLATFORM=offscreen; mkdir -p -m 700 $XDG_RUNTIME_DIR $HOME
+          mkdir -p /tmp/app
+          write() { printf 'import Quickshell\nimport QtQuick\nShellRoot { Part {} }\n' >/tmp/app/shell.qml; printf 'import QtQuick\nItem { Component.onCompleted: { console.log("THIS IS THE %s VERSION"); Qt.quit() } }\n' "$1" >/tmp/app/Part.qml; touch -d @0 /tmp/app/*.qml; }
+          run() { timeout 9 dms qs -p /tmp/app 2>&1 | grep -E "THIS IS|rror" | head -3; }
+          write OLD; run; ls -la /tmp/home/.cache/quickshell/*/* /tmp/rt/quickshell/vfs/*/qmlcache 2>/dev/null | head; write NEW; echo "changed the file, the date is still 1970:"; run
+          echo "after a restart:"; find /tmp/home -name '*.pack' | head; rm -rf /tmp/rt; mkdir -m 700 /tmp/rt; run
+          echo "with a new date:"; touch /tmp/app/*.qml; run
+          echo "=== 2. the finished cache"
+          dnf5 -y install --setopt=install_weak_deps=False sway dbus-daemon >/tmp/inst.log 2>&1 || tail -5 /tmp/inst.log
+          useradd -m maker; d=/usr/share/myos/dms-shell; find $d -exec touch -h -d @0 {} +; mkdir -m 777 /cache; cp /usr/bin/sway /usr/local/bin/sway-copy
+          cat >/tmp/in.sh <<'IN'
+          export XDG_RUNTIME_DIR=/tmp/mrt HOME=/home/maker LANG=C.UTF-8 WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 QT_QUICK_BACKEND=software QT_QPA_PLATFORM=wayland DMS_SHELL_DIR=/usr/share/myos/dms-shell
+          mkdir -p -m 700 $XDG_RUNTIME_DIR; echo 'output HEADLESS-1 resolution 1280x800' >/tmp/sway.conf; sway-copy -c /tmp/sway.conf >/tmp/sway.log 2>&1 & sleep 3
+          export WAYLAND_DISPLAY=$(basename "$(ls $XDG_RUNTIME_DIR/wayland-? | head -1)") SWAYSOCK=$(ls $XDG_RUNTIME_DIR/sway-ipc.* | head -1)
+          [ -z "$1" ] || export QML_DISK_CACHE_PATH=$1
+          QT_LOGGING_RULES="qt.qml.diskcache.debug=true" timeout 25 dms run >/tmp/dms.log 2>&1
+          kill %1; echo "in memory: $(du -sh $XDG_RUNTIME_DIR/quickshell/vfs | cut -f1)"
+          IN
+          chmod 755 /tmp/in.sh; try() { rm -rf /tmp/mrt; setpriv --reuid=maker --regid=maker --clear-groups dbus-run-session bash /tmp/in.sh "$1"; }
+          echo "--- as it is now"; try ""; grep -v -i diskcache /tmp/dms.log | tail -6 | cut -c1-160; find /tmp/mrt -name '*c' -type f | wc -l
+          echo "--- into a folder"; try /cache; du -sh /cache; ls /cache | wc -l; grep -c -i diskcache /tmp/dms.log; grep -i diskcache /tmp/dms.log | head -5 | cut -c1-200
+          echo "--- from that folder, read-only"; chown -R root: /cache; chmod -R a-w /cache; before=$(ls /cache | wc -l); try /cache; echo "$before -> $(ls /cache | wc -l)"; grep -i diskcache /tmp/dms.log | sed -E 's/[^ ]*\/[^ ]*//g' | sort | uniq -c | sort -rn | head -8 | cut -c1-200; grep -v -i diskcache /tmp/dms.log | grep -i -E 'error|fail' | head -5 | cut -c1-200
+          tail -3 /tmp/sway.log
           SH
-          podman run --rm --read-only --tmpfs /tmp:size=500m -v ./look.sh:/look.sh:ro "$image" bash /look.sh
+          podman run --rm --shm-size 256m --tmpfs /tmp:size=900m -v ./look.sh:/look.sh:ro "$image" bash /look.sh
