@@ -789,37 +789,33 @@ test_auto_update() { # the whole way, as on a PC whose owner does nothing: a bro
     save system.txt root "bootc status; journalctl -u myos-auto-update.service -u greenboot-healthcheck --no-pager | tail -80; systemctl list-timers --no-pager"
 }
 
-test_probe() { # only on this branch: Steam, and real Windows installers
+test_probe() { # only on this branch: files on a phone and in a shared folder, opened in apps
     start_modern_vm
-    login_ready; no_background_downloads
+    login_ready
     check "Desktop starts" log_in
-    vm "mkdir -p ~/Transfers"
-    for u in https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download/v8.7.5/npp.8.7.5.Installer.x64.exe https://github.com/ip7z/7zip/releases/download/24.09/7z2409-x64.exe https://github.com/ip7z/7zip/releases/download/24.09/7z2409-x64.msi; do
-        T=200 vm "curl -fsSL -o ~/Transfers/$(basename $u) $u; ls -la ~/Transfers | tail -1"
+    check "The basic apps install" wait_for 600 vm "test -e /var/lib/myos/first-boot-done"
+    title_is() { desk "niri msg --json windows | jq -e 'any((.app_id // \"\" | test(\"$1\")) and (.title // \"\" | test(\"$2\")))'"; }
+    titles() { desk "niri msg --json windows | jq -r '.[] | [.app_id, .title] | @tsv'"; }
+    mkdir -p "$out/phone/Pictures"; convert -size 640x400 gradient:red-blue "$out/phone/Pictures/beach.jpg"; echo "a day at the sea" >"$out/phone/Pictures/holiday.txt"
+    ffmpeg -loglevel error -y -f lavfi -i color=c=green:s=320x240:d=20 -f lavfi -i sine=d=20 -c:v libx264 -c:a aac "$out/phone/Pictures/clip.mp4"
+    monitor "device_add usb-mtp,id=phone,bus=usb3.0,rootdir=$(realpath "$out/phone"),desc=Phone"; sleep 10
+    share=smb://10.0.2.2:4455/photos
+    vm "gio mount -a $share; ls -la /run/user/1000/gvfs; pgrep -af gvfs"
+    cp "$out"/phone/Pictures/* shared/ 2>/dev/null || cp "$out"/phone/Pictures/* "$(grep -m1 '^path = ' shared/own/smb.conf | cut -d' ' -f3)/"
+    vm "gio list $share"
+    p=$(vm 'gio mount -li | grep -o "mtp://[^ ]*" | head -n 1'); p=${p%/}; vm "gio mount '$p'; gio list '$p/Phone/Pictures'"
+    for place in "$share" "$p/Phone/Pictures"; do
+        case $place in smb*) name="a shared folder" ;; *) name="a phone" ;; esac
+        desk "niri msg action spawn -- gio open '$place/beach.jpg'"
+        check "A photo on $name opens" wait_for 25 title_is Loupe beach; titles; photo "photo-${place%%:*}"
+        desk "niri msg action spawn -- gio open '$place/holiday.txt'"
+        check "A text on $name opens" wait_for 25 title_is TextEditor holiday; titles; photo "text-${place%%:*}"
+        desk "niri msg action spawn -- gio open '$place/clip.mp4'"
+        check "A video on $name opens" wait_for 25 title_is Showtime clip; titles; sleep 3; photo "video-${place%%:*}"
+        desk "niri msg --json windows | jq -r '.[].id' | xargs -n1 niri msg action close-window --id"; sleep 2
     done
-    exe() { local unit=$1; shift; desk "systemd-run --user --collect --unit=$unit -E DISPLAY=\$DISPLAY -E WAYLAND_DISPLAY=\$WAYLAND_DISPLAY myos-run-exe $*"; }
-    titles() { desk "niri msg --json windows | jq -r '.[] | [.app_id, .title, (.is_floating|tostring), (.layout.window_size|tostring)] | @tsv'"; }
-    exe seven '~/Transfers/7z2409-x64.exe'
-    check "The installer of 7-Zip opens" wait_for 900 bash -c "$(declare -f desk vm titles); $(declare -p ssh_opts port); titles | grep -i 7-zip"
-    titles; sleep 3; photo 7zip-1; keys ret; sleep 12; photo 7zip-2; keys ret
-    check "7-Zip is in the app menu" wait_for 60 vm 'grep -h -E "^(Name|Icon)" ~/.local/share/applications/myos-windows-*.desktop | tee /dev/stderr | grep 7-Zip'
-    sleep 3; photo 7zip-3
-    desk "dms ipc call spotlight toggle"; sleep 3; keys 7 minus z i p; sleep 3; photo 7zip-4; keys ret; sleep 15; photo 7zip-5; titles
-    save seven.log vm "journalctl --user -u seven --no-pager -o cat | tail -40"
-    exe npp '~/Transfers/npp.8.7.5.Installer.x64.exe /S'
-    check "Notepad++ is in the app menu" wait_for 200 vm 'grep -h -E "^(Name|Icon)" ~/.local/share/applications/myos-windows-*.desktop | tee /dev/stderr | grep "Notepad++"'
-    desk "dms ipc call spotlight toggle"; sleep 3; keys n o t e p a d; sleep 3; photo npp-1; keys ret; sleep 20; photo npp-2; titles
-    keys h e l l o; sleep 1; photo npp-3
-    save npp.log vm "journalctl --user -u npp --no-pager -o cat | tail -40; ls -la ~/.local/share/myos/windows/menu"
-    desk "niri msg --json windows | jq -r '.[] | .id' | xargs -n1 niri msg action close-window --id"; sleep 3; photo closed; keys ret; sleep 2
-    exe msi7 '~/Transfers/7z2409-x64.msi'; sleep 25; photo msi-1; titles; keys ret; sleep 4; photo msi-2
-    T=1500 root "flatpak install -y --noninteractive flathub com.valvesoftware.Steam; flatpak list --columns=application,version,size" 2>&1 | tail -30 | tee -a "$out/log.txt"
-    check "Steam is installed" vm "flatpak info com.valvesoftware.Steam"
-    desk "systemd-run --user --collect --unit=steam -E DISPLAY=\$DISPLAY -E WAYLAND_DISPLAY=\$WAYLAND_DISPLAY flatpak run com.valvesoftware.Steam"
-    sleep 30; photo steam-1; titles; sleep 60; photo steam-2; titles
-    check "Steam asks to sign in" wait_for 420 bash -c "$(declare -f desk vm titles); $(declare -p ssh_opts port); titles | grep -i 'sign in'"
-    titles; sleep 15; photo steam-3
-    save steam.log vm "journalctl --user -u steam --no-pager -o cat | tail -150"
+    desk "niri msg action spawn -- thunar $share"; sleep 6; photo thunar; click 400 200; sleep 1; keys down; keys ret; sleep 8; photo thunar-opened; titles
+    save share.log vm "journalctl --user -b --no-pager -o cat | tail -60; ls -la /run/user/1000/gvfs; ps -eo rss,args | grep gvfs"
 }
 
 test_looks() { # only on this branch: why does our own window sometimes open at the edge, right after the first login?
