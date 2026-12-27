@@ -91,6 +91,7 @@ if [[ "$version" != latest ]]; then
     check "NVIDIA's driver is ready while trying it" root 'modinfo nvidia-drm && ldconfig -p | grep libEGL_nvidia && grep -q "blacklist nouveau" /run/modprobe.d/myos-live-graphics.conf'
 fi
 check "Nothing failed to start while trying it" root 'f=$(systemctl --failed --no-legend --plain); echo "$f"; [ -z "$f" ]'
+check "Trying it does not change the clock in the PC" root 'systemctl is-active chronyd && ! grep -r ^rtcsync /etc/chrony.conf /etc/chrony.d /run/chrony-dhcp 2>/dev/null'
 root "/usr/libexec/myos/live-keyboard set pt" # what the keyboard button in that window does
 keys ret
 sleep 4; photo 2-opening
@@ -125,6 +126,8 @@ if [[ "$robot" == 0 ]]; then
     if [[ "$way" == old-pc ]]; then check "It really used BIOS mode" root "test ! -d /sys/firmware/efi"
     else check "It really used UEFI mode" root "test -d /sys/firmware/efi"; fi
     check "Keyboard is kept" root "localectl | grep -q 'X11 Layout: pt'"
+    if [[ "$way" == windows ]]; then check "Both show the right time: the clock in the PC is kept as Windows keeps it" root "timedatectl; timedatectl show -p LocalRTC | grep -x LocalRTC=yes"
+    else check "The clock in the PC is kept in UTC" root "timedatectl; timedatectl show -p LocalRTC | grep -x LocalRTC=no"; fi
     check "The PC has our name" root '. /etc/os-release; echo "$(uname -n), expected $DEFAULT_HOSTNAME"; [ "$(uname -n)" = "$DEFAULT_HOSTNAME" ]'
     check "Our desktop settings are in the new home" root "grep -q /usr/share/myos ~tester/.config/niri/config.kdl && test -f ~tester/.config/dms/settings.json"
     check "The person can use sudo" root "id -nG tester | grep -qw wheel"
