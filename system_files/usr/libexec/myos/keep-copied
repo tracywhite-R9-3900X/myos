@@ -5,12 +5,13 @@ set -eu
 note="$XDG_RUNTIME_DIR/myos-copied" # which window it came from, and when
 case "${CLIPBOARD_STATE:-}" in
     data)
-        window=$(niri msg --json focused-window | jq '.id // empty')
+        window=$(niri msg --json focused-window | jq ".id // 0")
         echo "$window $(date +%s)" >"$note"
         cat >/dev/null # take what is offered, or the app reports an error
         ;;
     nil)
-        read -r window when <"$note" || exit 0
+        [[ -s "$note" ]] || exit 0
+        read -r window when <"$note"
         rm -f "$note"
         # The window is still there? Then the app took it back on purpose, as password managers do after a while.
         ! niri msg --json windows | jq -e "any(.id == $window)" >/dev/null || exit 0
