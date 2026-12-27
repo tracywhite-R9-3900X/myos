@@ -44,6 +44,23 @@ mkfs.erofs --all-root -zlz4hc /usr/share/myos/desktop.erofs "$shell"
 dnf5 -y remove erofs-utils
 rm -rf "$unpacked"
 
+# Older apps, like the file manager, take their colours from a theme. The desktop only looks after it when this one is
+# the default, and colours a copy in the home folder: see its scripts/gtk.sh, which also explains the file .dms-copy.
+printf '%s\n' '[org.gnome.desktop.interface]' "gtk-theme='adw-gtk3-dark'" "color-scheme='prefer-dark'" \
+    >/usr/share/glib-2.0/schemas/zz_myos.gschema.override
+glib-compile-schemas --strict /usr/share/glib-2.0/schemas
+mkdir -p /etc/skel/.local/share/themes
+for theme in adw-gtk3 adw-gtk3-dark; do
+    from=/usr/share/themes/$theme to=/etc/skel/.local/share/themes/$theme
+    cp -RL "$from" "$to"
+    printf 'src=%s\nsha256=%s\n' "$from" "$(sha256sum <"$from/gtk-3.0/gtk.css" | cut -d' ' -f1)" >"$to/.dms-copy"
+done
+# The desktop only does so when this file mentions the name of its colours.
+mkdir -p /etc/skel/.config/gtk-3.0
+echo '/* The desktop puts its colours (dank-colors.css) into the theme adw-gtk3. Your own rules can go below. */' \
+    >/etc/skel/.config/gtk-3.0/gtk.css
+du -sh /etc/skel/.local/share/themes
+
 # The print service stops after a minute without work, but only with these settings. No own web pages (Settings has a
 # printer page), no sharing of our printers with the network, and no copy of every printed document for a day.
 for setting in "IdleExitTimeout 60" "WebInterface No" "Browsing No" "PreserveJobFiles No"; do

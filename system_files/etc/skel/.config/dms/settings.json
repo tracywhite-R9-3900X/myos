@@ -89,6 +89,9 @@
       "hoverPopoutDelay": 150
     }
   ],
+  "dmsWindowsFloatingSeeded": [
+    "niri"
+  ],
   "weatherEnabled": false,
   "lockScreenShowWeather": false,
   "wellbeingEnabled": false,

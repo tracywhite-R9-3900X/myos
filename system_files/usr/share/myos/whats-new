@@ -1,6 +1,8 @@
 # What people see once, after an update. Newest first, one line per change they can notice.
 # Each line: the next number, a space, then plain words. No < > or &.
 # Only small or invisible changes? Add nothing, and nobody gets a message.
+13 The file manager is dark like the rest of the desktop.
+12 Drives of a Windows that only sleeps can be opened without damaging it. Sticks that were pulled out too early open again.
 11 Letters like ã, ç and é work everywhere, and the terminal speaks your language.
 10 What you copied stays when you close the app it came from.
 9 Your apps update by themselves too, Firefox included.

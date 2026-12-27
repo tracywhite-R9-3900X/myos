@@ -301,6 +301,8 @@ test_print() { # and other things around a PC: phones and shared folders. The bu
     check "The pictures on it can be copied" vm "$phone && { gio mount \"\$p\"; gio copy \"\$p/Phone/Pictures/holiday.txt\" ~/from-phone.txt && grep 'a day at the sea' ~/from-phone.txt; }"
     check "A shared folder of a Windows PC can be opened" vm "gio mount -a smb://10.0.2.2:4455/photos; gio cat smb://10.0.2.2:4455/photos/hello.txt | grep 'Hello from another PC'"
     desk "niri msg action spawn -- thunar"; sleep 8; photo phone
+    # Settings floated above everything, so what opened next was hidden behind it.
+    check "A window that opens is not hidden behind Settings" desk 'niri msg --json windows | jq -c ".[] | [.app_id, .title, .is_floating]" && niri msg --json windows | jq -e "length > 1 and all(.is_floating | not)"'
     save phone.txt vm "gio mount -li; journalctl --user -b --no-pager | grep -i -E 'mtp|gvfs' | tail -20"
     desk "niri msg action close-window"; monitor "device_del phone"
 
@@ -389,6 +391,13 @@ test_desktop() {
     desk "niri msg action spawn -- foot; niri msg action spawn -- thunar"; sleep 8; photo 5-apps
     check "Terminal opens" window_open foot
     check "File manager opens" window_open thunar
+    # The empty part of its window, on the right half of the screen: 0 is black, 1 is white.
+    bright() { photo "$1"; local v; v=$(convert "$out/$1.png" -crop 300x250+900+500 -colorspace Gray -format "%[fx:mean]" info:); echo "$1: $v"; awk -v v="$v" "BEGIN {exit !(v $2)}"; }
+    check "File manager is dark, like the rest" bright 5-apps "< 0.35"
+    desk "dms ipc call theme light" >>"$out/log.txt" 2>&1
+    check "It follows a change to light" wait_for 30 bright 5b-apps-light "> 0.6"
+    desk "dms ipc call theme dark" >>"$out/log.txt" 2>&1
+    check "And back to dark" wait_for 30 bright 5c-apps-dark "< 0.35"
     check "Switch to floating windows" desk "myos windows floating && niri validate"
     desk "niri msg action spawn -- foot --app-id floaty"
     check "New windows really float" wait_for 20 desk "niri msg --json windows | jq -e 'any(.app_id == \"floaty\" and .is_floating)'"
@@ -671,26 +680,6 @@ test_auto_update() { # the whole way, as on a PC whose owner does nothing: a bro
     T=900 look >>"$out/log.txt" 2>&1
     check "After putting in an NVIDIA card, the version for it is downloaded by itself" root "bootc status --json | tee /dev/stderr | jq -e '.status.staged.image.image.image | endswith(\":nvidia\")'"
     save system.txt root "bootc status; journalctl -u myos-auto-update.service -u greenboot-healthcheck --no-pager | tail -80; systemctl list-timers --no-pager"
-}
-
-test_probe() { # only on this branch: which program meets the read error at the start, and on which file?
-    local i
-    for i in 1 2 3 4 5; do
-        rm -f "$out/disk.qcow2"; qemu-img create -q -f qcow2 -F qcow2 -b "$disk" "$out/disk.qcow2"; cp /usr/share/OVMF/OVMF_VARS_4M.fd "$out/vars.fd"
-        sudo modprobe nbd max_part=8; sudo qemu-nbd -c /dev/nbd0 "$out/disk.qcow2"; sleep 3; mkdir -p "$out/m"
-        sudo mount /dev/nbd0p3 "$out/m"
-        sudo sed -i 's/^options .*/& trace_event=signal:signal_generate,printk:console,sched:sched_process_exec,sched:sched_process_exit trace_buf_size=40M/' "$out"/m/loader/entries/*.conf
-        sudo umount "$out/m"; sudo qemu-nbd -d /dev/nbd0; sleep 2; sudo chmod 666 "$out/disk.qcow2"
-        start_modern_vm; login_ready
-        save "boot$i.txt" root 'cat /proc/cmdline; dmesg | grep -i erofs; T=/sys/kernel/tracing/trace; wc -l $T
-            grep -n "failed to read" $T; n=$(grep -n "failed to read" $T | head -1 | cut -d: -f1); [ -n "$n" ] && sed -n "$((n>150?n-150:1)),$((n+30))p" $T
-            for nid in $(dmesg | grep "erofs.*failed" | grep -o "nid:* [0-9]*" | grep -o "[0-9]*" | sort -u); do
-                mkdir -p /run/e; for c in /sysroot/ostree/deploy/*/deploy/*.0/.ostree.cfs; do mount -t erofs -o ro "$c" /run/e; echo "looking for $nid"; find /run/e -xdev -inum "$nid" -exec ls -lid {} \; ; umount /run/e; done
-            done; journalctl -b -k --no-pager -o short-monotonic | grep -v audit | tail -20; journalctl -b --no-pager -o short-monotonic | grep -A12 -B25 "erofs.*failed" | cut -c1-230'
-        [ -s "$out/boot$i.txt" ] && grep "failed to read" "$out/boot$i.txt" | head -3
-        kill "$qemu"; wait "$qemu"; sleep 2
-    done
-    start_modern_vm
 }
 
 test_nvidia() { # no NVIDIA card in here, so this proves everything except the picture on a real one
