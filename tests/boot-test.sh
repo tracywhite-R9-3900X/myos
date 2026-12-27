@@ -1486,36 +1486,46 @@ test_auto_update() { # the whole way, as on a PC whose owner does nothing: a bro
     save system.txt root "bootc status; journalctl -u myos-auto-update.service -u greenboot-healthcheck --no-pager | tail -80; systemctl list-timers --no-pager"
 }
 
-test_probe() { # only on this branch: apps that are opened again right after they were closed
+test_probe() { # only on this branch: a video call in Firefox, screen sharing and microphone
     start_modern_vm
-    login_ready; check "Desktop starts" log_in
-    wait_for 900 vm "test -e /var/lib/myos/first-boot-done"; sleep 10
-    ffmpeg -loglevel error -f lavfi -i color=magenta:s=960x540:r=30 -f lavfi -i sine -t 150 -c:v libx264 -pix_fmt yuv420p -c:a aac "$out/my-video.mp4"
-    vm "mkdir -p ~/Documents; cat > ~/Documents/my-video.mp4" <"$out/my-video.mp4"
-    vm 'cat >~/look.sh' <<'END'
-app=$1; date +%T.%N; flatpak ps; busctl --user list --no-pager | grep -i -E "bazaar|showtime|loupe|texteditor|calculator"
-for p in $(pgrep -f "$app"); do echo "--- $p $(tr '\0' ' ' </proc/$p/cmdline | cut -c1-150)"; ps -o pid,ppid,stat,wchan:30,etimes,comm -p $p | tail -1
-for t in /proc/$p/task/*; do echo "$(cat $t/comm): $(cat $t/wchan) $(cut -d' ' -f1-3 $t/syscall 2>/dev/null)"; done | sort | uniq -c; ls -la /proc/$p/fd 2>/dev/null | awk '{print $NF}' | sort | uniq -c | sort -rn | head -20; done
-END
-    again() { # app id, pattern for the window, how to open it
-        local n opened gone t0
-        for n in 1 2 3 4 5 6 7 8; do
-            t0=$SECONDS
-            desk "niri msg action spawn-sh -- '$3'"
-            if wait_for 40 window_open "$2" >/dev/null 2>&1; then opened=$((SECONDS - t0)); else
-                opened=NEVER; photo "again-$2-$n"; root "bash /var/home/tester/look.sh $1; journalctl -b -n 60 --no-pager | grep -v -E 'audit|sshd|sudo|session'" >"$out/stuck-$2-$n.txt" 2>&1; fi
-            sleep "$4"; close_all; t0=$SECONDS
-            for _ in $(seq 30); do vm "! flatpak ps --columns=application | grep -x $1" >/dev/null && break; sleep 0.5; done
-            gone=$((SECONDS - t0)); echo "$2 $n: opened $opened s, process gone after $gone s" | tee -a "$out/again.txt"
-            [[ $gone -lt 12 ]] || root "bash /var/home/tester/look.sh $1" >>"$out/stays-$2-$n.txt" 2>&1
-        done
-    }
-    again io.github.kolunmi.Bazaar Bazaar "gio open appstream://com.valvesoftware.Steam" 3
-    again io.github.kolunmi.Bazaar Bazaar "gio open appstream://com.valvesoftware.Steam" 12
-    again org.gnome.Showtime Showtime "gio open /var/home/tester/Documents/my-video.mp4" 4
-    again org.gnome.Calculator Calculator "gtk-launch org.gnome.Calculator" 2
-    again org.gnome.TextEditor TextEditor "gtk-launch org.gnome.TextEditor" 2
-    check "Everything opens again" bash -c "cat $out/again.txt; ! grep NEVER $out/again.txt"
+    login_ready
+    check "Desktop starts" log_in
+    wait_for 900 vm "test -e /var/lib/myos/first-boot-done"
+    wait_for 60 vm "test ! -e ~/.local/share/applications/org.mozilla.firefox.desktop"
+    vm "mkdir -p ~/call; cat > ~/call/index.html" <<'HTML'
+<!doctype html><title>call: waiting</title><body style="background:#fff;font:30px sans-serif">
+<button id=s autofocus style="position:absolute;left:100px;top:100px;width:300px;height:100px">share</button>
+<button id=m style="position:absolute;left:500px;top:100px;width:300px;height:100px">microphone</button>
+<video id=v autoplay muted style="position:absolute;left:100px;top:260px;width:600px"></video><p id=p></p>
+<script>
+const say = t => { document.title = "call: " + t; p.textContent = t; };
+s.onclick = async () => { try {
+  const st = await navigator.mediaDevices.getDisplayMedia({video: true}); v.srcObject = st; await v.play();
+  setTimeout(() => { const c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight; const x = c.getContext("2d"); x.drawImage(v, 0, 0);
+    const d = x.getImageData(0, 0, c.width, c.height).data; let n = 0, seen = new Set(); for (let i = 0; i < d.length; i += 4000) seen.add(d[i] + "," + d[i+1] + "," + d[i+2]);
+    say(`screen ${v.videoWidth}x${v.videoHeight} ${seen.size} colours`); }, 4000);
+  say("sharing"); } catch (e) { say("screen error " + e.name + " " + e.message); } };
+m.onclick = async () => { try { const st = await navigator.mediaDevices.getUserMedia({audio: true}); const a = new AudioContext(), n = a.createAnalyser(); a.createMediaStreamSource(st).connect(n);
+  say("microphone " + st.getAudioTracks()[0].label + " " + a.sampleRate); } catch (e) { say("microphone error " + e.name + " " + e.message); } };
+</script>
+HTML
+    vm "systemd-run --user --unit=web --working-directory=/var/home/tester/call python3 -m http.server 8123" >>"$out/log.txt" 2>&1
+    desk "niri msg action spawn -- xdg-open http://localhost:8123/"; wait_for 60 window_open firefox; sleep 12; photo call-0
+    click 640 364; sleep 4; photo call-0b; keys esc; sleep 1; photo call-1
+    titles() { desk "niri msg --json windows | jq -r '.[].title'"; }
+    # The button is at 250,150 of the page; the page starts below Firefox's own lines.
+    click 250 230; sleep 6; photo call-2-ask
+    click 684 251; sleep 6; photo call-3-which; titles >>"$out/log.txt"; desk "niri msg --json windows" >>"$out/log.txt"
+    click 930 190; sleep 8; photo call-4; titles | tee -a "$out/log.txt"
+    save call.log vm "journalctl --user -b --no-pager | grep -i -E 'portal|pipewire|firefox|screencast' | tail -60; pw-cli ls Node | grep -E 'node.name|media.class' | tail -30"
+    check "The page sees the screen" wait_for 20 desk "niri msg --json windows | jq -r '.[].title' | tee /dev/stderr | grep -E 'screen [0-9]+x[0-9]+ ([5-9]|[0-9][0-9]+) colours'"
+    photo call-5
+    click 650 230; sleep 5; photo call-6-mic; click 684 251; sleep 6; photo call-7-mic
+    check "The page hears the microphone" wait_for 20 desk "niri msg --json windows | jq -r '.[].title' | tee /dev/stderr | grep 'call: microphone' | grep -v error"
+    # Sharing one window instead of the whole screen
+    desk "niri msg action spawn -- foot --title only-this"; sleep 3; desk "niri msg action focus-column-left"; sleep 2
+    keys f5; sleep 5; click 250 230; sleep 5; click 684 251; sleep 5; photo call-8-again; click 590 300; sleep 3; photo call-9-windows
+    keys tab spc; sleep 1; photo call-9b; click 930 190; sleep 8; photo call-10-window; titles | tee -a "$out/log.txt"
 }
 
 test_looks() { # only on this branch: how does it look?
