@@ -1618,7 +1618,7 @@ END
 
 test_probe() { # only on this branch: which fonts web pages get, and two shares of the store
     start_modern_vm
-    login_ready; no_background_downloads; check "Desktop starts" log_in
+    login_ready; check "Desktop starts" log_in
     wait_for 900 vm "test -e /var/lib/myos/first-boot-done"; sleep 5
     cat >"$out/fonts.html" <<'HTML'
 <title>fonts</title><body style="font-size:15px;margin:10px"><script>
