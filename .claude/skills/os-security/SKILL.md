@@ -36,6 +36,12 @@ and asks. Never auto-correct a name into an install.
 
 A passing scan means "nothing known was found". Never show the word "safe".
 
+## Checker for downloaded programs (decided 2026-12-27, not built)
+
+Runs when a program is opened, never in the background. Known malware: block, say why, "open anyway" after two more
+clicks. Odd: warn. The list is downloaded and compared on the PC; no file, name or fingerprint is ever sent. The sealed
+box stays the real protection: a file that passes still gets no access to the user's files.
+
 ## Things that look like sandboxes and are not
 
 - **Distrobox / Toolbx:** share the real home folder by default.

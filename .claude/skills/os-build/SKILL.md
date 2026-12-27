@@ -192,6 +192,19 @@ three generations.
 - First proof is the virtual machine only. The owner does not want to start the stick on the real PCs for now. So the
   NVIDIA drivers on a real card stay unproven: keep saying so.
 
+- Malware checker (the owner's own idea): checks a downloaded program when it is opened, nothing runs in between.
+  Compares with a list of known malware that the PC downloads (nothing about the user's files is sent; still to do: find
+  a list whose licence allows this). Known malware is blocked, with the reason in plain words and an "open anyway" two
+  clicks away. Files that only look odd get a warning. No antivirus that is always on. Rules in `os-security`.
+- AUR: later, for people who look for it, only in a sealed Arch box with the checker in front. Never the normal way.
+- Memory: the desktop stays (bar, menus, Settings: about 220 MB). The goal is now "never above 750 MB with nothing open"
+  instead of 450 to 600. Build 19 measured 755, so it still has to go down a little. No light mode.
+- Windows programs: one shared folder, "Windows files", that they and the user can both see. The rest stays hidden.
+- Customizer: windows and animations first (gaps, borders, blur, how windows open and move; sliders, live preview,
+  undo). Offered and not picked as first: ready-made looks, shortcuts.
+- Worst things on a daily PC: all four picked (a game does not start, an update breaks something, Wi-Fi/sound/Bluetooth
+  drops out or does not come back after sleep, getting stuck). Not tested at all yet: sleep, and a real game.
+
 **First try by the owner:** the plain live ISO in a virtual machine on A, with `live/try-in-vm.sh`. After
 that the Ventoy stick on B.
 
