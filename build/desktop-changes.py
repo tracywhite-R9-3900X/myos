@@ -234,4 +234,50 @@ change("and only this once", "Modals/PowerMenuModal.qml", """    onDialogClosed:
         SessionService.chosenPowerAction = "";
 """)
 
+# "About this PC" in the app menu opens the last page of the system monitor. There, the things people look for come first,
+# and the desktop's own numbers last. "3 errors, 9 warnings" was about parts that are left out here on purpose.
+change("opening a page of the system monitor", "DMSShellIPC.qml", """            return "PROCESSLIST_OPEN_SUCCESS";
+        }
+""", """            return "PROCESSLIST_OPEN_SUCCESS";
+        }
+
+        function openWith(page: string): string {
+            PopoutService.showProcessListModal(page);
+            return "PROCESSLIST_OPEN_SUCCESS";
+        }
+""")
+change("the page about this PC", "Modals/ProcessListModal.qml", """        if (t === "disk") {
+            currentTab = 2;
+""", """        if (t === "system") {
+            currentTab = 3;
+        } else if (t === "disk") {
+            currentTab = 2;
+""")
+page = "Modules/ProcessList/SystemView.qml"
+monitor = (shell / page).read_text(encoding="utf-8") if (shell / page).is_file() else ""
+rows = re.search(r"    readonly property var aboutRows: \[(.*)\]\n", monitor)
+rows = re.split(r", (?=row\()", rows[1]) if rows else []
+if len(rows) == 10 and '"DMS"' in rows[0] and "Distribution" in rows[3] and "displays" in rows[9]:
+    change("the first lines about this PC", page, f"aboutRows: [{', '.join(rows)}]", f"aboutRows: [{', '.join(rows[i] for i in (5, 6, 7, 8, 9, 3, 4, 0))}]")
+    change("the first lines about this PC, left", page, "root.aboutRows.slice(0, 5)", "root.aboutRows.slice(0, 4)")
+    change("the first lines about this PC, right", page, "root.aboutRows.slice(5)", "root.aboutRows.slice(4)")
+else:
+    warn("the first lines about this PC")
+change("the order of the parts, left", page, "[0, 3, 4, 6] : [0, 1, 2, 3, 4, 5, 6]", "[1, 3, 4, 6] : [1, 2, 4, 5, 6, 3, 0]")
+change("the order of the parts, right", page, "? [1, 2, 5] : []", "? [2, 5, 0] : []")
+change("a check that is not about this system", page,
+       ', row(I18n.tr("System check"), doctorText, doctorIssues.map(r => r.name + ": " + r.message).join("\\n"), false, facts.doctorRunning)]', "]")
+change("the desktop's own welcome and check", "Modules/Settings/AboutTab.qml", """                SettingsNavRow {
+                    iconName: "waving_hand"
+                    title: I18n.tr("Show welcome")
+                    onClicked: FirstLaunchService.showWelcome()
+                }
+
+                SettingsNavRow {
+                    iconName: "vital_signs"
+                    title: I18n.tr("System check")
+                    onClicked: FirstLaunchService.showDoctor()
+                }
+""", "")
+
 print(f"Changes to the desktop: {problems} did not fit.")

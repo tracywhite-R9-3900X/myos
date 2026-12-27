@@ -1325,6 +1325,9 @@ END
     check "\"Gestor de tarefas\" in the app menu opens the system monitor" wait_for 30 title_is dev.duxlabs.shell "[Mm]onitor"
     close_all; typed "control panel" control-panel
     check "\"Control panel\" opens Settings" wait_for 30 title_is dev.duxlabs.shell "Definições|Configurações|Settings"
+    close_all; typed "sobre este" about-this-pc
+    check "\"Sobre este PC\" shows what is in the PC" wait_for 30 title_is dev.duxlabs.shell "[Mm]onitor"
+    sleep 5; photo about-this-pc
     close_all; vm "ls ~/.local/state/myos/screenshots/ | wc -l >~/pictures-before"; typed "snipping" snipping
     sleep 4; photo snipping-tool; keys ret
     check "\"Snipping\" takes a picture of the screen" wait_for 30 vm 'test "$(ls ~/.local/state/myos/screenshots/ | wc -l)" -gt "$(cat ~/pictures-before)"'

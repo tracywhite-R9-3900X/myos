@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=About this PC
+Comment=The processor, the graphics card, the memory, the drives and the version of the system
+Exec=/usr/libexec/myos/shortcut about
+Icon=org.myos.about
+Categories=System;Settings;
+Keywords=specs;specifications;hardware;properties;system;info;version;winver;processor;cpu;gpu;graphics;card;memory;ram;
