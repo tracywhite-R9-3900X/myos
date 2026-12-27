@@ -1,4 +1,5 @@
 #!/bin/bash
-# version: latest
-find / -xdev -name "pt.json" 2>/dev/null; rpm -ql dms-greeter dux-greeter 2>/dev/null | head -30; ls -la /usr/share/quickshell/ /usr/share/quickshell/*/translations/poexports 2>/dev/null | head -30
-grep -rn "dms-greeter\|dux-greeter" /etc/greetd/config.toml; ls -la /usr/bin/*greeter*
+# version: latest, 2
+systemctl cat ldconfig.service | head -40; stat -c '%n %y' /usr /etc /etc/.updated /var/.updated /etc/ld.so.cache 2>&1; systemctl is-enabled ldconfig.service; ls /usr/lib/bootc/install /usr/lib/ostree 2>/dev/null
+grep -rl "ConditionNeedsUpdate" /usr/lib/systemd/system | xargs -n1 basename
+time ldconfig -p | head -1; for d in 1; do cp /etc/ld.so.cache /tmp/a; time ldconfig -X -C /tmp/b; cmp /tmp/a /tmp/b && echo the same; done
