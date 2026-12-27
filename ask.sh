@@ -1,5 +1,14 @@
-rpm -qa | grep -i -E "chrony|timesync|ntp"; systemctl is-enabled chronyd systemd-timesyncd 2>&1; cat /etc/adjtime; cat /usr/lib/systemd/system/chronyd.service; grep -v '^#' /etc/chrony.conf
-echo === ; for t in application/vnd.debian.binary-package application/x-deb application/x-rpm application/vnd.appimage application/x-iso9660-image application/vnd.efi.iso application/vnd.android.package-archive application/x-apple-diskimage application/x-shellscript application/x-executable application/vnd.flatpak.ref application/x-ms-shortcut application/x-msi application/x-bittorrent application/java-archive application/vnd.snap image/heif image/avif image/webp image/x-xcf image/vnd.adobe.photoshop application/epub+zip application/vnd.openxmlformats-officedocument.wordprocessingml.document application/pdf font/ttf text/calendar message/rfc822 application/x-ms-dos-executable application/vnd.microsoft.portable-executable video/x-matroska audio/flac; do printf '%s -> ' $t; xdg-mime query default $t; echo; done
-cat /etc/xdg/mimeapps.list /usr/share/applications/mimeapps.list 2>/dev/null; ls /usr/share/applications | tr '\n' ' '
-echo ===; for f in a.deb a.rpm A.AppImage a.dmg a.apk a.snap a.pkg.tar.zst a.sh a.run a.bat a.reg a.cab a.jar a.torrent a.docx a.heic; do touch /tmp/$f; printf '%s ' $f; gio info -a standard::content-type /tmp/$f | grep content-type; done
-head -c 200000 /dev/zero > /tmp/x; printf '\x7fELF\x02\x01\x01\x00AI\x02' > /tmp/Real.AppImage; gio info -a standard::content-type /tmp/Real.AppImage | tail -1; printf '\x7fELF\x02\x01\x01\x00AI\x02' > /tmp/noext; gio info -a standard::content-type /tmp/noext | tail -1
+grep MimeType /usr/share/applications/org.gnome.FileRoller.desktop | tr ';' '\n' | grep -i -E "7z|rar|zstd|xz|iso|cab"; ldd /usr/bin/file-roller | grep archive; rpm -qa | grep -i -E "7z|unar|unrar|libarchive|cpio"; which bsdtar 7z 7za unzip zip unar
+flatpak update --appstream flathub 2>&1 | tail -1
+zcat /var/lib/flatpak/appstream/flathub/x86_64/active/appstream.xml.gz >/tmp/a.xml
+python3 -I - <<'PY'
+import re
+t=open("/tmp/a.xml").read(); want="org.libreoffice.LibreOffice org.onlyoffice.desktopeditors org.gimp.GIMP org.kde.krita com.github.johnfactotum.Foliate org.mozilla.Thunderbird org.mozilla.thunderbird net.thunderbird.Thunderbird de.haeckerfelix.Fragments org.qbittorrent.qBittorrent com.transmissionbt.Transmission org.blender.Blender org.inkscape.Inkscape org.audacityteam.Audacity org.videolan.VLC org.gnome.Papers org.freecad.FreeCAD com.calibre_ebook.calibre org.kde.okular org.gnome.Geary com.prusa3d.PrusaSlicer com.valvesoftware.Steam io.missioncenter.MissionCenter com.discordapp.Discord io.github.CyberTimon.RapidRAW org.darktable.Darktable org.gnome.Calendar org.gnome.font-viewer com.obsproject.Studio org.kde.kdenlive org.gnome.Snapshot".split()
+for c in re.findall(r'<component .*?</component>',t,re.S):
+    b=re.search(r'<bundle type="flatpak"[^>]*>app/([^/]*)/',c)
+    if b and b[1] in want:
+        m=re.findall(r'<mediatype>(.*?)</mediatype>',c); print(b[1],"verified" if 'verified">true' in c else "NOT", re.search(r'<name>(.*?)</name>',c)[1], len(m), " ".join(x for x in m if re.search("officedocument|msword|psd|photoshop|epub|torrent|calendar|rfc822|rtf|ms-",x))[:900])
+PY
+flatpak remote-info flathub org.libreoffice.LibreOffice | grep -i size
+cd /tmp; for x in docx xlsx pptx doc xls ppt odt rtf psd xcf epub mobi torrent eml ics ttf blend stl 7z rar iso csv md log json ini cfg yaml py bat reg lnk url sh; do echo "x$RANDOM" >f.$x; printf '%s=%s ' $x "$(gio info -a standard::content-type f.$x | sed -n 's/.*content-type: //p')"; done; echo
+flatpak remote-info --show-metadata flathub org.gnome.TextEditor | head -5
