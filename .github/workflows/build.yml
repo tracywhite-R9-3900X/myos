@@ -25,7 +25,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
-      - run: shellcheck -S warning build/*.sh tests/*.sh nvidia/*.sh live/*.sh system_files/usr/bin/* system_files/usr/libexec/myos/* system_files/usr/lib/greenboot/check/required.d/* system_files/usr/lib/greenboot/green.d/* nvidia/files/usr/libexec/myos/*
+      - run: shellcheck -S warning build/*.sh tests/*.sh nvidia/*.sh live/*.sh live/tests/*.sh live/files/usr/libexec/myos/live-{apps,graphics,install,space} system_files/usr/bin/* system_files/usr/libexec/myos/* system_files/usr/lib/greenboot/check/required.d/* system_files/usr/lib/greenboot/green.d/* nvidia/files/usr/libexec/myos/*
 
   image:
     name: Build the OS and test it in a virtual machine

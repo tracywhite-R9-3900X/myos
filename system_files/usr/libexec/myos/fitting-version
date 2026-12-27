@@ -1,0 +1,15 @@
+#!/usr/bin/bash
+# Usage: fitting-version IMAGE    Prints IMAGE, with the version for the NVIDIA card in this PC.
+# Someone who puts in another card gets the right driver with the next update. Without an NVIDIA card nothing
+# changes: laptops can switch theirs off, and the NVIDIA versions work with other cards too.
+set -u
+image=${1:?} devices=${PCI_DEVICES:-/sys/bus/pci/devices}
+place=${image%:*} version=${image##*:}
+case "$version" in latest | nvidia | nvidia-lts) ;; *) echo "$image"; exit 0 ;; esac
+for card in "$devices"/*; do
+    if [[ "$(cat "$card/vendor" 2>/dev/null)" == 0x10de && "$(cat "$card/class" 2>/dev/null)" == 0x03* ]]; then
+        version=$(/usr/libexec/myos/which-graphics "$devices") || version=${image##*:}
+        break
+    fi
+done
+echo "$place:$version"

@@ -119,14 +119,17 @@ print(max(map(abs, array.array("h", d[:len(d) // 2 * 2])), default=0))' "$out/so
     keys tab spc
     check "A keyboard appears on the screen" wait_for 20 layer wvkbd
     sleep 3; photo keyboard
+    # The same as always, but it also writes down what it says.
+    vm 'mkdir -p $XDG_RUNTIME_DIR/systemd/user/myos-screen-reader.service.d; printf "[Service]\nExecStart=\nExecStart=/usr/bin/orca --debug-file=%%h/orca.log\n" >$XDG_RUNTIME_DIR/systemd/user/myos-screen-reader.service.d/log.conf; systemctl --user daemon-reload'
     mark=$(sound_now); keys tab spc
     check "Reading aloud starts" wait_for 40 vm 'systemctl --user is-active myos-screen-reader.service && pgrep -a orca && pgrep -a sd_espeak'
     check "A voice can be heard" wait_for 30 heard "$mark"
     sleep 8; mark=$(sound_now); keys shift-tab; sleep 5; echo "our page: $(loudest "$mark")" >"$out/voice.txt"
     desk "niri msg action close-window; niri msg action spawn -- thunar"; sleep 10; photo bigger-files
-    mark=$(sound_now); keys right down
+    mark=$(sound_now); keys down down down
     check "It reads the file manager" wait_for 10 heard "$mark"
     echo "files: $(loudest "$mark")" >>"$out/voice.txt"; sleep 4
+    check "It says the names of the files" vm "grep 'SPEECH OUTPUT' ~/orca.log | tee /dev/stderr | grep -E 'Documents|Downloads|Music'"
     keys meta_l-spc; sleep 4; mark=$(sound_now); keys f i; sleep 5; echo "app menu: $(loudest "$mark")" >>"$out/voice.txt"; photo bigger-menu; keys esc
     save easier.txt vm "/usr/libexec/myos/easier info; systemctl --user status 'myos-screen-*' --no-pager; journalctl --user -b --no-pager | grep -i -E 'orca|speech|wvkbd|easier|welcome' | tail -40; cat ~/.config/niri/dms/animations.kdl"
     check "Reading aloud keeps running" vm "systemctl --user show -P NRestarts myos-screen-reader.service myos-screen-keyboard.service | grep . | sort -u | grep -x 0"
@@ -180,7 +183,8 @@ test_print() { # on a pretend network printer, which the build machine runs
     check "The scan app opens" wait_for 30 window_open "simple.?scan"
     sleep 3; photo scan
     root "systemctl stop avahi-daemon.service"; desk "dms ipc call settings close"
-    check "What was printed is not kept on the PC" root "ls /var/spool/cups; ! ls /var/spool/cups | grep '^d'"
+    # It is needed until the printer says it is done, which takes longer than the paper coming out.
+    check "What was printed is not kept on the PC" wait_for 60 root "lpstat -W completed -o | grep Test_printer; ! ls /var/spool/cups | grep '^d'"
     check "The print service stops again by itself" wait_for 240 vm "! systemctl is-active cups.service"
     save print.txt root "lpstat -t; systemctl status cups.service cups.socket --no-pager; journalctl -b -u cups -u avahi-daemon --no-pager | tail -60; ls -la /etc/cups; ls /etc/cups/ppd"
 }
@@ -485,6 +489,15 @@ test_auto_update() { # the whole way, as on a PC whose owner does nothing: a bro
     check "Restarts into it" reboot_vm
     check "The good version is running" bash -c "[ '$(version)' = second ]"
     check "The good version stays" wait_for 120 root 'journalctl -b -u greenboot-healthcheck --no-pager | grep "The new version works"'
+
+    # Someone puts another graphics card in. Only the download is tested here.
+    root 'mkdir -p /run/pretend/card /run/systemd/system/myos-auto-update.service.d; cd /run/pretend/card; echo 0x10de >vendor; echo 0x2684 >device; echo 0x030000 >class
+        printf "[Service]\nEnvironment=PCI_DEVICES=/run/pretend\n" >/run/systemd/system/myos-auto-update.service.d/pretend.conf; systemctl daemon-reload'
+    named() { skopeo copy -q --src-tls-verify=false --dest-tls-verify=false "docker://localhost:5000/${next_image%:*}:$1" "docker://localhost:5000/${next_image%:*}:$2"; }
+    named next latest && named frozen nvidia || note "Our server offers a version for NVIDIA cards" "❌ FAIL"
+    T=900 root "bootc switch 10.0.2.2:5000/${next_image%:*}:latest" >>"$out/log.txt" 2>&1
+    T=900 look >>"$out/log.txt" 2>&1
+    check "After putting in an NVIDIA card, the version for it is downloaded by itself" root "bootc status --json | tee /dev/stderr | jq -e '.status.staged.image.image.image | endswith(\":nvidia\")'"
     save system.txt root "bootc status; journalctl -u myos-auto-update.service -u greenboot-healthcheck --no-pager | tail -80; systemctl list-timers --no-pager"
 }
 

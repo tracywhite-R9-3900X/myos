@@ -42,6 +42,15 @@ cmd_status() {
 }
 
 cmd_update() {
+    local current image
+    current=$(as_admin bootc status --json | jq -r '.spec.image | select(.transport == "registry") | .image') || true
+    image=${current:+$(/usr/libexec/myos/fitting-version "$current")}
+    if [[ "$image" != "$current" ]]; then
+        say "The graphics card in this PC needs another version. Your PC stays usable while it downloads."
+        as_admin bootc switch "$image" || fail "The update did not work. Nothing was changed. Check your internet and try again."
+        cmd_status
+        return
+    fi
     say "Looking for a new version. Your PC stays usable while it downloads."
     as_admin bootc upgrade || fail "The update did not work. Nothing was changed. Check your internet and try again."
     cmd_status
@@ -90,8 +99,13 @@ cmd_windows() {
 
 cmd_nvidia() {
     local helper=/usr/libexec/myos/nvidia-status
-    [[ -x "$helper" ]] || fail "This version of the OS does not include NVIDIA's driver. The basic one is used."
-    exec "$helper"
+    [[ ! -x "$helper" ]] || exec "$helper"
+    if [[ "$(/usr/libexec/myos/which-graphics)" == latest ]]; then
+        say "This PC uses the open driver that is part of Linux. Nothing to fix."
+        say "NVIDIA cards older than the GTX 750 always use it. Fine for everyday things, too slow for newer games."
+    else
+        fail "Your card can use NVIDIA's own driver, but this version of the OS does not have it. Get it with: myos update"
+    fi
 }
 
 case "${1:-}" in

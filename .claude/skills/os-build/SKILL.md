@@ -111,6 +111,8 @@ not finished.
    desktop and apps together. Text size instead of screen scale, because scaling makes games blurry. The keyboard
    is wvkbd, made from source in `build/screen-keyboard.sh` (Fedora 44: stevia only draws on Phosh, cosmic-osk needs
    COSMIC, no wvkbd or squeekboard). We own its updates: look for a new release now and then. It and Orca are user services that are off until asked. Not known: how much of the desktop Orca can read.
+   Thunar's icon view tells Orca nothing (tested with the real Orca), its list does. So `easier set reader on` also
+   switches Thunar to the list, and `off` puts back what was there.
    Then **bring my files over**: find a Windows drive, copy documents, pictures and browser bookmarks.
    Read-only on the Windows side, always. Then the **fresh start button**: system and settings like new,
    personal files stay.
@@ -170,7 +172,8 @@ three generations.
   `nvidia-lts` (or its successor) in `which-graphics`, and move installed PCs over before their driver is gone.
 - The try-out loads NVIDIA's real driver too: `live-graphics` links its files into place before any driver loads.
 - Images are repacked for the ISO (`bootc-base-imagectl rechunk`): "file removed" markers break the ISO builder.
-- To do: an installed PC that gets another card must be moved to the right version (`myos graphics` + a message).
+- An installed PC that gets another NVIDIA card: `auto-update` and `myos update` ask `fitting-version` first and
+  switch by themselves. Without an NVIDIA card nothing changes.
 
 **First try by the owner:** the plain live ISO in a virtual machine on A, with `live/try-in-vm.sh`. After
 that the Ventoy stick on B.

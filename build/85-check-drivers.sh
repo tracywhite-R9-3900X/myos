@@ -18,4 +18,10 @@ need() { # driver, firmware file names...
 need rtw89_8851bu rtw89/rtw8851b_fw
 need btusb rtl_bt/rtl8851bu_fw rtl_bt/rtl8851bu_config
 
+# The open driver for NVIDIA cards that are too old for NVIDIA's own one, and for starting from the ISO
+need nouveau nvidia/gm204 nvidia/gp102 nvidia/tu102 nvidia/ga102
+for file in "/usr/lib64/dri/nouveau_dri.so" "/usr/share/vulkan/icd.d/nouveau_icd.*.json"; do
+    compgen -G "$file" >/dev/null || { echo "Missing for older NVIDIA cards: $file" >&2; missing=1; }
+done
+
 exit "$missing"

@@ -13,6 +13,20 @@ desktop() { # setting, value
 keyboard_shown() { niri msg --json layers 2>/dev/null | jq -e 'any(.namespace == "wvkbd")' >/dev/null; }
 unit() { echo "myos-screen-$1.service"; }
 is_on() { systemctl --user is-enabled --quiet "$(unit "$1")" 2>/dev/null; }
+# With its icons, the file manager never says which file is picked, so nothing can be read aloud. Its list does.
+files_as_list() { # on, or off: the way it was before
+    local before="${XDG_STATE_HOME:-$HOME/.local/state}/myos/files-view" view
+    if [[ "$1" == on ]]; then
+        [[ ! -e "$before" ]] || return 0
+        mkdir -p "${before%/*}"
+        xfconf-query -c thunar -p /default-view >"$before" 2>/dev/null || : >|"$before"
+        xfconf-query -c thunar -p /default-view -n -t string -s ThunarDetailsView
+    elif [[ -e "$before" ]]; then
+        view=$(cat "$before")
+        if [[ -n "$view" ]]; then xfconf-query -c thunar -p /default-view -s "$view"; else xfconf-query -c thunar -p /default-view -r; fi
+        rm -f "$before"
+    fi
+}
 bool() { if "$@"; then echo true; else echo false; fi; }
 
 case "${1:-} ${2:-}" in
@@ -44,8 +58,11 @@ case "${1:-} ${2:-}" in
                     fi
                     touch "$XDG_RUNTIME_DIR/myos-show-keyboard"
                 fi
+                [[ "$2" != reader ]] || files_as_list on
                 systemctl --user enable --now "$(unit "$2")" ;;
-            off) systemctl --user disable --now "$(unit "$2")" ;;
+            off)
+                [[ "$2" != reader ]] || files_as_list off
+                systemctl --user disable --now "$(unit "$2")" ;;
             *) exit 2 ;;
         esac ;;
     "toggle keyboard" | "toggle reader")

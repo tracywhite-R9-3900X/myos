@@ -12,8 +12,19 @@ dnf5 -y install --setopt=install_weak_deps=False git-core gcc make pkgconf-pkg-c
 git init -q /tmp/wvkbd && cd /tmp/wvkbd
 git fetch -q --depth 1 "$source" "$commit" && git checkout -q FETCH_HEAD
 [[ "$(git rev-parse HEAD)" == "$commit" ]]
+# One change: it only learns where the mouse is when the mouse moves. When the keyboard opens under a mouse that
+# lies still, the first click got lost. Now it also looks when the mouse gets onto the keyboard.
+python3 - main.c <<'PY'
+import re, sys
+text = open(sys.argv[1]).read()
+new, count = re.subn(r"(\nwl_pointer_enter\([^)]*\)\n\{\n)(\}\n)",
+                     r"\1    cur_x = wl_fixed_to_int(surface_x);\n    cur_y = wl_fixed_to_int(surface_y);\n\2", text)
+if count != 1:
+    sys.exit("The change to the keyboard no longer fits. Look at wl_pointer_enter in main.c.")
+open(sys.argv[1], "w").write(new)
+PY
 CC="gcc -O2 -fstack-protector-strong -D_FORTIFY_SOURCE=3 -fPIE" LDFLAGS="-pie -Wl,-z,relro,-z,now" \
     make LAYOUT=deskintl wvkbd-deskintl
 install -Ds -m 755 wvkbd-deskintl /out/usr/bin/wvkbd-deskintl
 install -Dm 644 -t /out/usr/share/licenses/wvkbd COPYING COPYING_WESTON LICENSE
-printf 'wvkbd %s, unchanged, from %s commit %s\n' "$version" "$source" "$commit" >/out/usr/share/licenses/wvkbd/SOURCE
+printf 'wvkbd %s, from %s commit %s. One change: see build/screen-keyboard.sh in our source.\n' "$version" "$source" "$commit" >/out/usr/share/licenses/wvkbd/SOURCE

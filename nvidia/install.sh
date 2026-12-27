@@ -73,6 +73,7 @@ python3 /ctx/nvidia/check-cards.py "$cards"
 cp -a "$files/." /
 install -Dm644 "$key" /usr/share/myos/nvidia-key.der
 echo "$driver" >/usr/share/myos/nvidia-version
+echo "$cards" >/usr/share/myos/graphics-version
 
 # Load the driver at the very start. If it loads late, the login screen can come up black.
 conf=/usr/lib/dracut/dracut.conf.d/99-nvidia.conf

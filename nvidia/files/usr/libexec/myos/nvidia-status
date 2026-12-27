@@ -17,8 +17,12 @@ fi
 say "NVIDIA's driver is NOT running. The basic driver is used instead, so games will be slow."
 
 if [[ "$(mokutil --sb-state 2>/dev/null)" != *enabled* ]]; then
-    say "Secure Boot is not the cause. Your card may need the other NVIDIA version of the OS:"
-    say "GTX 16 series and newer use one version, GTX 750 to GTX 10 series use the other."
+    say "Secure Boot is not the cause."
+    if [[ "$(/usr/libexec/myos/which-graphics)" == "$(cat /usr/share/myos/graphics-version)" ]]; then
+        say "This version should fit your card, so something else is wrong. Run: myos report"
+    else
+        say "Your card needs another version of the OS. Get it with: myos update"
+    fi
     exit 1
 fi
 if [[ "$(mokutil --test-key "$key" 2>/dev/null)" == *"already enrolled"* ]]; then
