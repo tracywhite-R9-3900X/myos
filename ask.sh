@@ -1,2 +1,2 @@
-# smartmontools
-dnf -q repoquery --latest-limit=1 --qf '%{name} %{installsize}\n' smartmontools pipewire-utils wf-recorder 2>/dev/null; dnf install --assumeno --setopt=install_weak_deps=False smartmontools 2>&1 | tail -15; command -v rpm-ostree dnf dnf5 pkcon; ls -la /usr/bin/rpm-ostree
+# sendto
+for f in /usr/share/Thunar/sendto/*; do echo "== $f"; grep -E "Exec|Name=|Hidden|TryExec" $f; done; for c in thunar-sendto-email bluetooth-sendto blueman-sendto audacious quodlibet exo-open xdg-email; do command -v $c || echo no $c; done; dnf -q repoquery --latest-limit=1 --qf '%{name} %{installsize}\n' smartmontools pipewire-utils wf-recorder 2>/dev/null; rpm -q pipewire-utils; dnf install --assumeno --setopt=install_weak_deps=False wf-recorder 2>&1 | tail -30
