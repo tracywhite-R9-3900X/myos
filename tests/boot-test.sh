@@ -485,7 +485,10 @@ test_everyday() { # what people do without thinking about it, on a PC in Portugu
     sleep 2; photo everyday-1b-welcome; close_all
     check "So do the app menu, the messages and the list of shortcuts" desk '. /usr/lib/os-release; for n in Ficheiros Jogos "Começar de novo"; do grep -rqx "Name\[pt\]=$n" /usr/share/applications || exit 1; done; export LANG=pt_PT.UTF-8
         [ "$(/usr/libexec/myos/words "%1 was updated" "$NAME")" = "$NAME foi atualizado" ] && grep -F shortcuts-pt ~/.config/niri/myos-words.kdl && niri validate'
-    keys meta_l-f1; sleep 2; photo everyday-1c-shortcuts; keys esc; sleep 1
+    keys meta_l-f1
+    check "The Windows key and F1 show all shortcuts" wait_for 15 desk "niri msg --json windows | jq -e 'any(.title == \"Atalhos\")'"
+    sleep 3; photo everyday-1c-shortcuts; keys meta_l-f1; sleep 2
+    check "The same keys close them" desk "niri msg --json windows | jq -e 'all(.title != \"Atalhos\")'"
     desk "dms ipc call spotlight toggle"; sleep 2; keys j o g o s; sleep 2; photo everyday-1d-menu; keys esc; sleep 1; close_all
 
     for kind in exfat ntfs vfat pulled asleep; do

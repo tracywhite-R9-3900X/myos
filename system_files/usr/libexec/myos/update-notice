@@ -13,7 +13,7 @@ tell() { # title, text, extra options for notify-send
         busctl --user --quiet status org.freedesktop.Notifications >/dev/null 2>&1 && break
         sleep 1
     done
-    notify-send --app-name="$(words Updates)" --icon=dialog-information "${@:3}" "$1" "$2"
+    notify-send --app-name="$(words Updates)" --icon=org.myos.updates "${@:3}" "$1" "$2"
 }
 
 # --- A fresh start
