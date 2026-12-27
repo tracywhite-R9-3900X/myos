@@ -84,6 +84,8 @@ for entry in foot-server footclient panel-preferences thunar-settings; do
 done
 # The right-click menu of the file manager. Its own "Open Terminal Here" asked a program that only comes with another desktop.
 test -e /etc/xdg/Thunar/uca.xml # or it reads them from another place now
+# Its own "Set as wallpaper" does nothing here: it only knows two other desktops. Ours is in file-menu.py.
+rm /usr/lib64/thunarx-3/thunar-wallpaper-plugin.so
 # The cities of "Password and time zone"
 python3 -I /ctx/build/places.py /usr/share/myos/places.json
 python3 -I /ctx/build/file-menu.py /usr/share/myos/words.txt /etc/xdg/Thunar/uca.xml

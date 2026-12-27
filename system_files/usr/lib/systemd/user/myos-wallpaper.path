@@ -1,0 +1,11 @@
+[Unit]
+Description=Notice that an app set a wallpaper
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Path]
+# This is where the system puts it, for GNOME. Our desktop looks elsewhere. Costs no memory while nothing happens.
+PathChanged=%h/.config/background
+
+[Install]
+WantedBy=graphical-session.target

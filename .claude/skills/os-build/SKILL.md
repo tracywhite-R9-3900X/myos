@@ -437,6 +437,9 @@ instead of 914 MB when only our own files changed. rpm-ostree's own tool for thi
 - **Passwords:** "Password and time zone" drives `passwd` through a pretend terminal, so the rules of the system and the
   saved passwords of apps (`pam_gnome_keyring`) go along. What people type goes through a pipe, never into a command line.
   `build/places.py` makes the list of cities from tzdata and ICU.
+- **Wallpaper:** the file manager's own "Set as wallpaper" does nothing here (removed), and apps save it as
+  `~/.config/background` for GNOME. `libexec/myos/wallpaper` does both, always with a copy. Qt shows `.webp` only with
+  `qt6-qtimageformats`; `glycin-thumbnailer` turns `.avif` and `.jxl` into `.png`. Fedora cannot read iPhone `.heic`.
 - **Our lines in the app menu** (sums, app store, web): `/etc/xdg/quickshell/dms-plugins/myosLook`, switched on by
   `plugin_settings.json` in `/etc/skel`. Its translations are made from `words.txt` in `build/80-our-files.sh`. The desktop's
   own QR line is hidden by `launcherPluginVisibility`; it still comes with `qrg`. `launcherPluginOrder` puts VPNs above settings:

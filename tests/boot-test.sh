@@ -569,6 +569,21 @@ test_everyday() { # what people do without thinking about it, on a PC in Portugu
     check "The drawn one is saved next to it, and it differs" wait_for 15 desk 'cd ~/Imagens/Screenshots; ls -la; one=$(ls *"(2).png") && python3 -c "import sys; from PIL import Image, ImageChops; a, b = (Image.open(x).convert(\"RGB\") for x in sys.argv[1:]); print(a.size, b.size, ImageChops.difference(a, b).getbbox()); sys.exit(a.size != b.size or not ImageChops.difference(a, b).getbbox())" "${one% (2).png}.png" "$one"'
     check "Nothing of it stays in memory" vm '! ls "/run/user/$(id -u)" | grep -E "ppm"'
 
+    # A picture from the web as wallpaper. Two kinds: the desktop knows .webp itself, .avif has to be made into another one.
+    behind() { photo everyday-1l-wallpaper && convert "$out/everyday-1l-wallpaper.png" -alpha off -crop 1280x500+0+100 -fuzz 12% -fill black +opaque "$1" -fill white -opaque "$1" -format '%[fx:int(mean*100)]' info: | tee -a "$out/log.txt" | awk '{exit !($1 >= 90)}'; }
+    ffmpeg -y -loglevel error -f lavfi -i color=magenta:s=1600x900 -frames:v 1 "$out/férias.webp"
+    ffmpeg -y -loglevel error -f lavfi -i color=lime:s=1600x900 -frames:v 1 -c:v libaom-av1 -still-picture 1 "$out/praia.avif"
+    tar -c -C "$out" férias.webp praia.avif | vm "tar -x -C ~/Imagens"; close_all
+    check "The file manager has one wallpaper entry, and it is ours" vm "grep -c 'myos/wallpaper %f' /etc/xdg/Thunar/uca.xml | grep -x 1 && ! ls /usr/lib64/thunarx-3 | grep wallpaper"
+    desk "dms ipc call notifications clearAll" >/dev/null; desk "niri msg action spawn-sh -- '/usr/libexec/myos/wallpaper ~/Imagens/férias.webp'"
+    check "A .webp picture becomes the wallpaper" wait_for 20 behind magenta
+    desk "niri msg action spawn-sh -- '/usr/libexec/myos/wallpaper ~/Imagens/praia.avif'"
+    check "So does an .avif picture" wait_for 30 behind lime
+    vm "rm ~/Imagens/férias.webp ~/Imagens/praia.avif"; sleep 4
+    check "It stays when the picture is deleted, and the copy from before is gone" vm "ls ~/.local/share/backgrounds; [ \$(ls ~/.local/share/backgrounds | wc -l) = 1 ] && grep -F \"\$(ls ~/.local/share/backgrounds)\" ~/.local/state/dms/session.json"
+    vm "cp /usr/share/backgrounds/myos/dark-night.jpg ~/.config/background"
+    check "An app can set it too" wait_for 20 desk "f=\$(dms ipc call wallpaper get); echo \$f; cmp \"\$f\" /usr/share/backgrounds/myos/dark-night.jpg"
+
     # A VPN file, as work or a VPN company sends it. The other end of it runs in the same virtual PC.
     vpn_files "$out/vpn" 10.0.2.15 >>"$out/log.txt" 2>&1
     tar -c -C "$out/vpn" . | vm "mkdir -p ~/vpn; tar -x -C ~/vpn; echo nonsense > ~/vpn/broken.ovpn"
