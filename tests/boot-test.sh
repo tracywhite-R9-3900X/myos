@@ -1669,27 +1669,38 @@ END
     save full.txt root "df -h /var; systemctl --failed --no-pager; journalctl -b -p warning --no-pager | grep -v 'not named after' | tail -50"
 }
 
-test_probe() { # only on this branch: does the clean-up at the end of a background job give the memory back, and how fast
+test_probe() { # only on this branch: Firefox closed and opened again right away. Does the second start ever get lost
     start_modern_vm
     login_ready; root "systemctl mask --now myos-first-boot.timer myos-first-boot.service myos-update-apps.timer" >/dev/null 2>&1
-    scp "${ssh_opts[@]}" -P "$port" tests/give-memory-back tester@127.0.0.1:/tmp/give >/dev/null 2>&1; root "install -m755 /tmp/give /var/lib/myos/give; chcon -t bin_t /var/lib/myos/give; ls -laZ /var/lib/myos/give" | tee "$out/give.txt"
-    check "Desktop starts" log_in; sleep 40
-    say() { root "systemd-run --on-active=8 --timer-property=AccuracySec=1s cp /proc/meminfo /run/idle" >/dev/null 2>&1; sleep 14
-        echo "$1: $(vm "cat /run/idle" | awk '/MemTotal/{t=$2} /MemAvailable/{a=$2} /^SReclaimable/{r=$2} /^SUnreclaim/{u=$2} /^Cached/{c=$2} END{print int((t-a)/1024) " MB used, cached files " int(c/1024) ", kernel " int(u/1024) "+" int(r/1024)}')" | tee -a "$out/numbers.txt"; }
-    local apps="org.mozilla.firefox io.github.kolunmi.Bazaar org.gnome.Loupe org.gnome.Showtime org.gnome.TextEditor org.gnome.Calculator org.gnome.Decibels"
-    say "at the start"
-    for way in clean plain clean plain clean; do
-        root "flatpak uninstall --system --all -y --noninteractive; flatpak repair --system; ostree --repo=/var/lib/flatpak/repo prune --refs-only --depth=0; rm -rf /var/lib/flatpak/repo/tmp/cache; sync; echo 3 > /proc/sys/vm/drop_caches" >>"$out/log.txt" 2>&1
-        say "$way, before the apps"
-        after=(); [[ $way == plain ]] || after=(-p ExecStopPost=/var/lib/myos/give)
-        T=600 root "s=\$(date +%s); systemd-run --wait --collect --unit=job --service-type=oneshot ${after[*]} flatpak install --system -y --noninteractive flathub $apps; echo \"   took \$((\$(date +%s) - s)) s, apps: \$(flatpak list --system --app | wc -l), \$(journalctl -b --no-pager -o cat -u job | grep Consumed | tail -1) \$(journalctl -b --no-pager -o short-precise -u job | grep -B1 'Gave back' | tail -2 | cut -c8-22,40-120 | xargs -d '\n')\"" 2>&1 | grep "took" | tee -a "$out/numbers.txt"
-        sleep 5; say "$way, after the apps"
-    done
-    sleep 60; say "a minute later"
-    root "flatpak info org.mozilla.firefox" >/dev/null; root "sudo -u tester true"; desk "niri msg action spawn -- flatpak run org.mozilla.firefox about:blank"
-    check "Firefox opens" wait_for 60 window_open firefox
-    save jobs.txt root "journalctl -b --no-pager -u job | tail -60; slabtop -o -s c | head -20"
-    check "The numbers" cat "$out/numbers.txt"
+    check "Desktop starts" log_in; sleep 15
+    T=600 root "flatpak list --system --app | grep -q org.mozilla.firefox || flatpak install --system -y --noninteractive flathub org.mozilla.firefox" >>"$out/log.txt" 2>&1
+    vm "mkdir -p ~/w; for i in \$(seq 0 60); do echo \"<title>page \$i</title>hello\" > ~/w/\$i.html; done; systemd-run --user --unit=w --working-directory=/var/home/tester/w python3 -m http.server 8124" >>"$out/log.txt" 2>&1
+    vm "cat > ~/again.sh" <<'P'
+# times in the PC itself, because each ssh connection takes a while
+open() { systemd-run --user --collect --unit="ff$1" -E DISPLAY="$DISPLAY" -E WAYLAND_DISPLAY="$WAYLAND_DISPLAY" flatpak run org.mozilla.firefox "http://localhost:8124/$1.html" 2>/dev/null; }
+titles() { niri msg --json windows | jq -r '.[] | select(.app_id | test("irefox")) | .title'; }
+comes() { for _ in $(seq "$2"); do titles | grep -q "page $1 " && return 0; sleep 0.25; done; return 1; }
+heavy() { systemd-run --user --collect -E DISPLAY="$DISPLAY" -E WAYLAND_DISPLAY="$WAYLAND_DISPLAY" flatpak run org.mozilla.firefox "https://duckduckgo.com/?q=krita+$1" 2>/dev/null; }
+echo "driver: $(cat /usr/share/myos/nvidia-version 2>/dev/null || echo none)"; lost=0
+for n in $(seq 24); do
+    heavy "$n"; for _ in $(seq 100); do titles | grep -qi krita && break; sleep 0.25; done; seen=$(titles | tr '\n' '|'); sleep $((n % 3 * 3 + 1))
+    niri msg --json windows | jq -r '.[].id' | xargs -r -n1 niri msg action close-window --id
+    sleep $((n % 4)); old=$(ps -eo args | grep -c '[f]irefox'); s=$(date +%s%N)
+    open $n; if comes $n 160; then r=ok; else r=LOST; lost=$((lost + 1)); fi
+    echo "$n: after [$seen], $((n % 4)) s later (old processes: $old): $r, $(( ($(date +%s%N) - s) / 1000000 )) ms, windows: $(titles | tr '\n' '|')"
+    if [ $r != ok ]; then
+        echo "-- unit"; systemctl --user status ff$n --no-pager -l | head -30 | cut -c1-200
+        echo "-- processes"; ps -eo pid,ppid,etimes,stat,wchan:24,args | grep -i "[f]irefox\|[b]wrap\|[f]latpak" | cut -c1-200 | head -30
+        echo "-- journal"; journalctl --user --since "-60s" --no-pager -o short-precise | tail -40 | cut -c1-240
+        ls -la ~/.var/app/org.mozilla.firefox/*/mozilla/firefox/*/lock ~/.var/app/org.mozilla.firefox/.mozilla/firefox/*/lock 2>/dev/null
+    fi
+    niri msg --json windows | jq -r '.[].id' | xargs -r -n1 niri msg action close-window --id; sleep 3
+done
+echo "lost: $lost of 24"
+P
+    T=1500 save reopen.txt desk "bash ~/again.sh"
+    photo end; save crashes.txt vm "coredumpctl list --no-pager 2>&1 | tail -5"
+    check "The numbers" cat "$out/reopen.txt"
 }
 
 test_nvidia() { # no NVIDIA card in here, so this proves everything except the picture on a real one
