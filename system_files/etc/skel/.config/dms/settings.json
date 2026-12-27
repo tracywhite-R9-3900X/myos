@@ -113,6 +113,7 @@
   "dmsWindowsFloatingSeeded": [
     "niri"
   ],
+  "launcherPluginVisibility": { "dms_qr_generator": { "allowWithoutTrigger": false } },
   "weatherEnabled": false,
   "lockScreenShowWeather": false,
   "lockScreenWidgetInstances": [

@@ -87,6 +87,14 @@ test -e /etc/xdg/Thunar/uca.xml # or it reads them from another place now
 # The cities of "Password and time zone"
 python3 -I /ctx/build/places.py /usr/share/myos/places.json
 python3 -I /ctx/build/file-menu.py /usr/share/myos/words.txt /etc/xdg/Thunar/uca.xml
+# Our lines in the app menu, in the other languages. The desktop reads them in this form.
+more=/etc/xdg/quickshell/dms-plugins/myosLook
+mkdir -p "$more/translations"
+for language in pt es fr de; do
+    LANG=$language MYOS_WORDS_FILE=/usr/share/myos/words.txt /usr/libexec/myos/words list |
+        jq --rawfile page "$more/Look.qml" 'with_entries(select(.key as $text | $page | contains("\"\($text)\"")) | .value = {(.key): .value})' >"$more/translations/$language.json"
+    jq -e 'length == 4' "$more/translations/$language.json"
+done
 
 # The terminal: letters of a normal size, some room around them, and the colours of the desktop, which writes them into
 # that file at every login. Its title bar would have the colour of the text: white, on a dark desktop.

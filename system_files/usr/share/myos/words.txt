@@ -179,13 +179,13 @@ Firefox and the app store are being installed now. Give it a few minutes.
 O Firefox e a loja de aplicações estão a ser instalados. Espere alguns minutos.
 Firefox y la tienda de aplicaciones se están instalando. Espera unos minutos.
 Firefox et la boutique d'applications s'installent en ce moment. Patientez quelques minutes.
-Firefox und der App-Store werden gerade installiert. Das dauert ein paar Minuten.
+Firefox und der App Store werden gerade installiert. Das dauert ein paar Minuten.
 
 Get more in the app store. It is called Bazaar.
 Há mais na loja de aplicações. Chama-se Bazaar.
 Hay más en la tienda de aplicaciones. Se llama Bazaar.
 Il y en a d'autres dans la boutique d'applications. Elle s'appelle Bazaar.
-Mehr gibt es im App-Store. Er heißt Bazaar.
+Mehr gibt es im App Store. Er heißt Bazaar.
 
 Want to see this again? Search for "Welcome".
 Quer ver isto outra vez? Procure "Bem-vindo".
@@ -2873,7 +2873,7 @@ Open the app store
 Abrir a loja de aplicações
 Abrir la tienda de aplicaciones
 Ouvrir la boutique d'applications
-App-Store öffnen
+App Store öffnen
 
 You can remove the ones you do not use there.
 Pode remover lá as que não usa.
@@ -3031,11 +3031,35 @@ También puedes pegarla ya.
 Vous pouvez aussi la coller tout de suite.
 Sie können es auch gleich einfügen.
 
+Look further
+Procurar mais
+Buscar más
+Chercher plus loin
+Weitersuchen
+
+Look for %1 in the app store
+Procurar %1 na loja de aplicações
+Buscar %1 en la tienda de aplicaciones
+Chercher %1 dans le magasin d'applications
+%1 im App Store suchen
+
+Search the web for %1
+Procurar %1 na Internet
+Buscar %1 en Internet
+Chercher %1 sur Internet
+Im Internet nach %1 suchen
+
+Copies the answer
+Copia o resultado
+Copia el resultado
+Copie le résultat
+Kopiert das Ergebnis
+
 Draw on it
-Desenhar nela
-Dibujar en ella
-Dessiner dessus
-Hineinzeichnen
+Desenhar
+Dibujar
+Dessiner
+Zeichnen
 
 Windows key + F1 shows all shortcuts, with the names that are on your keys.
 Tecla Windows + F1 mostra todos os atalhos, com os nomes que estão nas teclas.
@@ -3270,3 +3294,9 @@ palavra-passe;senha;conta;entrar;relógio;hora;data;fuso;cidade;
 contraseña;clave;cuenta;entrar;reloj;hora;fecha;zona;ciudad;
 mot de passe;compte;connexion;horloge;heure;date;fuseau;ville;
 passwort;kennwort;anmelden;konto;uhr;zeit;datum;zeitzone;stadt;
+
+The app menu does sums, and looks for things in the app store or on the web when they are not on this PC.
+O menu de aplicações faz contas e procura na loja ou na Internet o que não está neste PC.
+El menú de aplicaciones hace cuentas y busca en la tienda o en Internet lo que no está en este PC.
+Le menu des applications calcule, et cherche dans le magasin ou sur Internet ce qui n'est pas sur ce PC.
+Das App-Menü rechnet und sucht im App Store oder im Internet, was nicht auf diesem PC ist.

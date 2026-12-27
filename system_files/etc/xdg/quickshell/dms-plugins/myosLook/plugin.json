@@ -1,0 +1,13 @@
+{
+    "id": "myosLook",
+    "name": "Look further",
+    "description": "Sums, the app store and the web, for what is typed in the app menu",
+    "version": "1.0.0",
+    "author": "myos",
+    "icon": "travel_explore",
+    "type": "launcher",
+    "capabilities": ["launcher"],
+    "component": "./Look.qml",
+    "trigger": "",
+    "permissions": []
+}
