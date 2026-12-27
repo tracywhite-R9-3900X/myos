@@ -128,6 +128,10 @@ print(max(map(abs, array.array("h", d[:len(d) // 2 * 2])), default=0))' "$out/so
     }
     heard() { (($(loudest "$1") > 300)); }
     check "Nothing of it is on by itself" easier '.text == 1 and ([.contrast, .calm, .keyboard, .reader] | any | not)'
+    mark=$(sound_now); desk "notify-send Test 'You have a message'"
+    check "A message makes a sound" wait_for 10 heard "$mark"
+    sleep 3; mark=$(sound_now); keys volumeup
+    check "The volume keys make a sound" wait_for 10 heard "$mark"
     check "No keyboard on the screen, no reading aloud by itself" vm '! pgrep -a "wvkbd|orca|speech-disp"'
     desk "niri msg action spawn -- gtk-launch org.myos.easier"
     check "Its page opens" wait_for 20 window_open "org.myos.welcome"

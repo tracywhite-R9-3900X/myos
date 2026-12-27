@@ -38,6 +38,7 @@ adwaita-icon-theme            # app icons
 pipewire                      # sound system
 pipewire-pulseaudio           # sound for most apps
 pipewire-alsa                 # sound for older apps
+pipewire-utils                # plays the sounds of the desktop, for messages and the volume keys
 wireplumber                   # picks the right speaker or microphone
 steam-devices                 # lets the person at the PC use game controllers and VR headsets. Only small rules, not Steam
 alsa-ucm                      # sound card profiles
