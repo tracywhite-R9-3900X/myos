@@ -1330,7 +1330,7 @@ m.onclick = async () => { try { const st = await navigator.mediaDevices.getUserM
 HTML
     vm "systemd-run --user --unit=web --working-directory=/var/home/tester/call python3 -m http.server 8123" >>"$out/log.txt" 2>&1
     desk "niri msg action spawn -- xdg-open http://localhost:8123/"; wait_for 60 window_open firefox; sleep 12; photo call-0
-    click 640 387; sleep 4; keys esc; sleep 1; desk "niri msg action maximize-column"; sleep 3; photo call-1
+    click 640 364; sleep 4; photo call-0b; keys esc; sleep 1; photo call-1
     titles() { desk "niri msg --json windows | jq -r '.[].title'"; }
     # The button is at 250,150 of the page; the page starts below Firefox's own lines.
     click 250 230; sleep 6; photo call-2-ask; titles >>"$out/log.txt"
