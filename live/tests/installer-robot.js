@@ -44,7 +44,9 @@ const say = text => console.log(text.replace(/\s+/g, ' ').trim());
             } else if (at === 'accounts') {
                 const field = '#anaconda-screen-accounts-create-account-';
                 await page.fill(`${field}full-name`, 'Test Person');
-                await page.waitForTimeout(1500); // It makes a user name from the full name. Then the person changes it.
+                // On leaving this field, it makes a user name from the full name. Then the person changes it.
+                await page.press(`${field}full-name`, 'Tab');
+                await page.waitForFunction(id => document.querySelector(id).value !== '', `${field}user-name`);
                 await page.fill(`${field}user-name`, 'tester');
                 await page.fill(`${field}password-field`, 'tester-7-moons');
                 await page.fill(`${field}password-confirm-field`, 'tester-7-moons');
