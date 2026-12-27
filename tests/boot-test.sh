@@ -1055,6 +1055,20 @@ test_auto_update() { # the whole way, as on a PC whose owner does nothing: a bro
     check "The good version is running" bash -c "[ '$(version)' = second ]"
     check "The good version stays" wait_for 120 root 'journalctl -b -u greenboot-healthcheck --no-pager | grep "The new version works"'
 
+    # The same by hand, in the window "Updates", with only the keyboard.
+    offer frozen || note "Our server offers one more version" "❌ FAIL"
+    login_ready; log_in; sleep 5
+    check "The window knows the version and when it last looked" vm "/usr/libexec/myos/updates info | tee /dev/stderr | jq -e '.now > 1700000000 and .looked > 1700000000 and .waiting == 0 and .auto and .word == \"ready\"'"
+    desk "niri msg action spawn -- gtk-launch org.myos.updates"
+    wait_for 20 window_open "org.myos.welcome"; sleep 4; photo updates-1; keys tab tab ret; sleep 5; photo updates-2-off; keys t e s t e r ret
+    check "Switching updates off asks for the password" wait_for 20 vm 'grep -x off /var/lib/myos/updates'
+    sleep 3; keys ret
+    check "Switching them on does not" wait_for 20 vm 'grep -x on /var/lib/myos/updates'
+    sleep 3; keys shift-tab ret; sleep 4; photo updates-3-looking
+    check "Look now gets a new version, without a password" wait_for 900 bash -c "[ \"\$(timeout 60 ssh ${ssh_opts[*]} -p $port tester@127.0.0.1 \"/usr/libexec/myos/updates info | jq '.waiting > 0'\")\" = true ]"
+    check "It is the one that our server offers" [ "$(waiting)" = "$offered" ]
+    wait_for 300 vm '! systemctl is-active myos-look-for-updates.service | grep activating'; sleep 5; photo updates-4-ready; keys esc
+
     # Someone puts another graphics card in. Only the download is tested here.
     root 'mkdir -p /run/pretend/card /run/systemd/system/myos-auto-update.service.d; cd /run/pretend/card; echo 0x10de >vendor; echo 0x2684 >device; echo 0x030000 >class
         printf "[Service]\nEnvironment=PCI_DEVICES=/run/pretend\n" >/run/systemd/system/myos-auto-update.service.d/pretend.conf; systemctl daemon-reload'

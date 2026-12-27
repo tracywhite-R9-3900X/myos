@@ -8,6 +8,8 @@
 # welcome look                  "Windows and animations"
 # welcome check FILE...         look for malware in files or folders. Without files: ask about the one in MYOS_FOUND
 # welcome store                 the question of store-ask, about the app in MYOS_APP
+# welcome repair                "Fix a problem"
+# welcome updates               "Updates"
 # welcome info                  what the window needs to know, as JSON
 # welcome try-screen NAME MODE  switch a screen for a moment. Back by itself, unless it reads "keep"
 set -uo pipefail
@@ -42,7 +44,7 @@ case "${1:-}" in
         QS_APP_ID=org.myos.welcome dms qs -p /usr/share/myos/welcome || exit
         # Only now: after a crash or a restart in the middle, it comes again at the next login.
         touch "$HOME/.local/state/myos/welcomed" ;;
-    easier | bring | fresh | games | look | store) MYOS_PAGE=$1 QS_APP_ID=org.myos.welcome exec dms qs -p /usr/share/myos/welcome ;;
+    easier | bring | fresh | games | look | store | updates) MYOS_PAGE=$1 QS_APP_ID=org.myos.welcome exec dms qs -p /usr/share/myos/welcome ;;
     repair)
         # Pressing Ctrl + Alt + Delete again should not open it again.
         open=$(niri msg --json windows | jq -r --arg title "$(/usr/libexec/myos/words "Fix a problem")" 'map(select(.app_id == "org.myos.welcome" and .title == $title))[0].id // empty') || open=

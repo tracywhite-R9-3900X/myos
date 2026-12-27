@@ -2268,3 +2268,207 @@ Os dispositivos à sua volta
 Los dispositivos a tu alrededor
 Les appareils autour de vous
 Die Geräte in der Nähe
+
+Look for new versions of the system and the apps, or switch that off
+Procurar versões novas do sistema e das aplicações, ou desligar isso
+Buscar versiones nuevas del sistema y de las aplicaciones, o desactivarlo
+Chercher de nouvelles versions du système et des applications, ou couper cela
+Nach neuen Versionen des Systems und der Apps suchen oder das ausschalten
+
+update;upgrade;version;new;security;
+atualização;atualizar;versão;novo;segurança;
+actualización;actualizar;versión;nuevo;seguridad;
+mise à jour;version;nouveau;sécurité;
+update;aktualisierung;version;neu;sicherheit;
+
+A new version is ready
+Está pronta uma versão nova
+Hay una versión nueva lista
+Une nouvelle version est prête
+Eine neue Version ist bereit
+
+Looking for updates...
+A procurar atualizações...
+Buscando actualizaciones...
+Recherche de mises à jour...
+Suche nach Updates...
+
+Everything is up to date
+Está tudo atualizado
+Todo está al día
+Tout est à jour
+Alles ist aktuell
+
+No answer from the internet
+A internet não respondeu
+Internet no responde
+Internet ne répond pas
+Keine Antwort aus dem Internet
+
+The download did not work
+A transferência falhou
+La descarga no ha funcionado
+Le téléchargement a échoué
+Der Download hat nicht geklappt
+
+Updates are waiting
+Há atualizações à espera
+Hay actualizaciones en espera
+Des mises à jour attendent
+Updates warten
+
+Updates are switched off
+As atualizações estão desligadas
+Las actualizaciones están desactivadas
+Les mises à jour sont coupées
+Updates sind ausgeschaltet
+
+Look now gets them once.
+"Procurar agora" transfere-as uma vez.
+"Buscar ahora" las descarga una vez.
+« Chercher » les récupère une fois.
+„Jetzt suchen“ holt sie einmal.
+
+You went back to this version
+Voltou atrás para esta versão
+Has vuelto a esta versión
+Vous êtes revenu à cette version
+Sie sind zu dieser Version zurückgegangen
+
+Not looked yet
+Ainda não procurou
+Aún no se ha buscado
+Pas encore cherché
+Noch nicht gesucht
+
+It is used at the next restart. Restarting takes as long as always.
+É usada no próximo reinício, que demora o mesmo de sempre.
+Se usa al reiniciar, que tarda lo mismo de siempre.
+Elle sert au prochain redémarrage, qui dure autant que d'habitude.
+Sie wird beim nächsten Neustart benutzt. Der dauert so lange wie immer.
+
+Apps and system. You can keep using the PC, and close this window.
+Aplicações e sistema. Pode continuar a usar o PC e fechar esta janela.
+Aplicaciones y sistema. Puedes seguir usando el PC y cerrar esta ventana.
+Applications et système. Vous pouvez continuer à utiliser le PC et fermer cette fenêtre.
+Apps und System. Sie können den PC weiter benutzen und dieses Fenster schließen.
+
+Last looked: %1
+Última procura: %1
+Última búsqueda: %1
+Dernière recherche : %1
+Zuletzt gesucht: %1
+
+Check your internet. It also tries again by itself.
+Verifique a internet. Também volta a tentar sozinho.
+Revisa tu internet. También lo vuelve a intentar solo.
+Vérifiez votre connexion. Un nouvel essai se fera aussi tout seul.
+Prüfen Sie Ihr Internet. Es wird auch von selbst wieder versucht.
+
+Nothing was changed. It also tries again by itself.
+Nada foi alterado. Também volta a tentar sozinho.
+No ha cambiado nada. También lo vuelve a intentar solo.
+Rien n'a changé. Un nouvel essai se fera aussi tout seul.
+Nichts wurde geändert. Es wird auch von selbst wieder versucht.
+
+Someone was playing, or this connection has a data limit. Looking now gets them anyway.
+Alguém estava a jogar ou esta ligação tem limite de dados. Se procurar agora, são transferidas na mesma.
+Alguien estaba jugando o esta conexión tiene límite de datos. Si buscas ahora, se descargan igualmente.
+Quelqu'un jouait, ou cette connexion a une limite de données. Chercher maintenant les récupère quand même.
+Jemand hat gespielt, oder diese Verbindung hat ein Datenlimit. Jetzt suchen holt sie trotzdem.
+
+It did not work on this PC. The next version comes by itself.
+Não funcionou neste PC. A próxima versão vem sozinha.
+No ha funcionado en este PC. La próxima versión llega sola.
+Elle n'a pas marché sur ce PC. La prochaine version viendra toute seule.
+Es hat auf diesem PC nicht funktioniert. Die nächste Version kommt von selbst.
+
+The next newer version comes by itself.
+A próxima versão mais recente vem sozinha.
+La próxima versión más nueva llega sola.
+La prochaine version viendra toute seule.
+Die nächste neuere Version kommt von selbst.
+
+It looks by itself a few minutes after the start.
+Procura sozinho alguns minutos depois de arrancar.
+Busca solo unos minutos después de arrancar.
+La recherche se fait toute seule quelques minutes après le démarrage.
+Ein paar Minuten nach dem Start wird von selbst gesucht.
+
+In use: %1, version of %2
+Em uso: %1, versão de %2
+En uso: %1, versión del %2
+Utilisé : %1, version du %2
+In Benutzung: %1, Version vom %2
+
+Restart now
+Reiniciar agora
+Reiniciar ahora
+Redémarrer
+Jetzt neu starten
+
+Look now
+Procurar agora
+Buscar ahora
+Chercher
+Jetzt suchen
+
+Updates come by themselves
+As atualizações vêm sozinhas
+Las actualizaciones llegan solas
+Les mises à jour viennent toutes seules
+Updates kommen von selbst
+
+Off. Old versions have known security holes, so look here at least once a month.
+Desligado. As versões antigas têm falhas de segurança conhecidas, por isso venha cá pelo menos uma vez por mês.
+Desactivado. Las versiones antiguas tienen fallos de seguridad conocidos, así que ven aquí al menos una vez al mes.
+Coupé. Les anciennes versions ont des failles connues, alors passez ici au moins une fois par mois.
+Aus. Alte Versionen haben bekannte Sicherheitslücken, schauen Sie also mindestens einmal im Monat hier vorbei.
+
+Quietly, and never while you play. A new version is used at your next restart, it never restarts by itself.
+Discretamente e nunca enquanto joga. Uma versão nova é usada quando reiniciar, o PC nunca reinicia sozinho.
+En silencio y nunca mientras juegas. Una versión nueva se usa cuando reinicias, el PC nunca se reinicia solo.
+Discrètement, et jamais pendant que vous jouez. Une nouvelle version sert à votre prochain redémarrage, jamais imposé.
+Leise und nie, während Sie spielen. Eine neue Version wird bei Ihrem nächsten Neustart benutzt, von selbst startet nichts neu.
+
+What changed lately
+O que mudou ultimamente
+Qué ha cambiado últimamente
+Ce qui a changé récemment
+Was sich zuletzt geändert hat
+
+The newer version is still here
+A versão mais recente ainda está aqui
+La versión más nueva sigue aquí
+La version plus récente est toujours là
+Die neuere Version ist noch da
+
+The version from before is still here
+A versão anterior ainda está aqui
+La versión anterior sigue aquí
+La version d'avant est toujours là
+Die Version von vorher ist noch da
+
+Changing to it restarts the PC. Your files, apps and settings stay as they are.
+Mudar para ela reinicia o PC. Os seus ficheiros, aplicações e definições ficam como estão.
+Cambiar a ella reinicia el PC. Tus archivos, aplicaciones y ajustes se quedan como están.
+Y passer redémarre le PC. Vos fichiers, applications et réglages restent tels quels.
+Der Wechsel startet den PC neu. Ihre Dateien, Apps und Einstellungen bleiben, wie sie sind.
+
+The login screen and the lock screen have a button to switch off the PC.
+O ecrã de início de sessão e o ecrã de bloqueio têm um botão para desligar o PC.
+La pantalla de inicio de sesión y la de bloqueo tienen un botón para apagar el PC.
+L'écran de connexion et l'écran de verrouillage ont un bouton pour éteindre le PC.
+Anmeldebildschirm und Sperrbildschirm haben einen Knopf, um den PC auszuschalten.
+
+Updates, in the app menu: look for new versions, switch them on or off, and go back.
+Atualizações, no menu de aplicações: procurar versões novas, ligar ou desligar, e voltar atrás.
+Actualizaciones, en el menú de aplicaciones: buscar versiones nuevas, activarlas o no, y volver atrás.
+Mises à jour, dans le menu des applications : chercher de nouvelles versions, les activer ou non, et revenir en arrière.
+Updates, im App-Menü: nach neuen Versionen suchen, sie ein- oder ausschalten und zurückgehen.
+
+Fix a problem, in the app menu or with Ctrl+Alt+Delete: no sound, no internet, Bluetooth, or a program that hangs.
+Resolver um problema, no menu de aplicações ou com Ctrl+Alt+Delete: sem som, sem internet, Bluetooth ou um programa bloqueado.
+Resolver un problema, en el menú de aplicaciones o con Ctrl+Alt+Supr: sin sonido, sin internet, Bluetooth o un programa colgado.
+Résoudre un problème, dans le menu des applications ou avec Ctrl+Alt+Suppr : pas de son, pas d'internet, Bluetooth, ou un programme bloqué.
+Ein Problem beheben, im App-Menü oder mit Strg+Alt+Entf: kein Ton, kein Internet, Bluetooth oder ein Programm, das hängt.

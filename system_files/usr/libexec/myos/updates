@@ -1,0 +1,28 @@
+#!/usr/bin/bash
+# For the window "Updates" (share/myos/welcome/Updates.qml).
+# updates info       where this PC stands, as JSON. Asks nobody, it only reads what is known.
+# updates set on|off should apps and the system be updated by themselves? As root: "on" through myos-updates-on.service,
+#                    "off" through pkexec, which asks for the password. A bad program should not switch them off quietly.
+set -uo pipefail
+state=/var/lib/myos
+
+# The first 22 changes were written before there was anyone to tell, and only in English.
+info() {
+    local looked word looking=false waiting earlier now versions
+    read -r looked word <"$state/last-look" 2>/dev/null || { looked=0; word=""; }
+    if [[ "$(systemctl is-active myos-look-for-updates.service myos-auto-update.service myos-update-apps.service)" == *activating* ]]; then looking=true; fi
+    versions=$(timeout -k 2 20 rpm-ostree status --json </dev/null 2>/dev/null)
+    read -r now waiting < <(jq -r '.deployments | "\(map(select(.booted))[0].timestamp // 0) \(map(select(.staged))[0].timestamp // 0)"' <<<"$versions" 2>/dev/null)
+    earlier=$(/usr/libexec/myos/repair info | jq -r .earlier)
+    jq -cn --arg looked "$looked" --arg word "$word" --argjson looking "$looking" --arg now "${now:-0}" --arg waiting "${waiting:-0}" --arg earlier "$earlier" \
+        --argjson auto "$([[ "$(cat "$state/updates" 2>/dev/null)" == off ]] && echo false || echo true)" \
+        --arg news "$(awk '/^[0-9]+ / && $1 > 22 {sub(/^[0-9]+ /, ""); print; if (++n == 6) exit}' /usr/share/myos/whats-new)" \
+        '{looked: ($looked | tonumber? // 0), word: $word, looking: $looking, now: ($now | tonumber? // 0), waiting: ($waiting | tonumber? // 0),
+          earlier: $earlier, auto: $auto, news: ($news | split("\n") | map(select(. != "")))}'
+}
+
+case "${1:-} ${2:-}" in
+    "info ") info ;;
+    "set on" | "set off") echo "$2" >"$state/updates" ;;
+    *) sed -n '2,5p' "$0" >&2; exit 2 ;;
+esac

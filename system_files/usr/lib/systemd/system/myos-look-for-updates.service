@@ -1,0 +1,13 @@
+[Unit]
+Description=Look for a new version of the OS and of the apps, because someone asked for it
+Wants=network-online.target
+After=network-online.target
+ConditionPathExists=/run/ostree-booted
+
+[Service]
+Type=oneshot
+StateDirectory=myos
+ExecStart=-/usr/libexec/myos/auto-update now
+ExecStart=/usr/libexec/myos/update-apps now
+TimeoutStartSec=6h
+SuccessExitStatus=SIGTERM

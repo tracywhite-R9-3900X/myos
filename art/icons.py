@@ -27,6 +27,7 @@ ICONS = {
     "org.myos.easier": f'<circle cx="32" cy="15.500" r="5" fill="#fff"/>{line("M15 24C26 28 38 28 49 24M32 27V36M32 36L24 51M32 36L40 51", 4.5)}',
     "org.myos.look": WINDOW + star(41, 39, 10, "#ffe9a8") + star(26, 36, 5),
     "org.myos.repair": '<path fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" d="M41.500 14.500A9 9 0 1 0 49.500 22.500"/><path stroke="#fff" stroke-width="9" stroke-linecap="round" d="M33.500 30.500L18.500 45.500"/>',
+    "org.myos.updates": f'{line("M47 30A15.500 15.500 0 0 0 19 23M17 34A15.500 15.500 0 0 0 45 41")}{line("M18 13V24H29M46 51V40H35")}',
     "org.myos.terminal": f'{line("M17 22L28 32L17 42M33 43H47", 5)}',
     "org.myos.program": WINDOW + '<path fill="#fff" d="M27 30.500V43L38 36.700Z"/>',
     "org.myos.restart-to-windows": f'{line("M12 32H30M23 24L31 32L23 40")}<rect x="36" y="17" width="17" height="30" rx="4" fill="#fff"/><path stroke="#5a3fd0" stroke-width="2.500" d="M44.500 17V47M36 32H53"/>',
