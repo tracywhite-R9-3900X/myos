@@ -440,6 +440,8 @@ instead of 914 MB when only our own files changed. rpm-ostree's own tool for thi
 - **Wallpaper:** the file manager's own "Set as wallpaper" does nothing here (removed), and apps save it as
   `~/.config/background` for GNOME. `libexec/myos/wallpaper` does both, always with a copy. Qt shows `.webp` only with
   `qt6-qtimageformats`; `glycin-thumbnailer` turns `.avif` and `.jxl` into `.png`. Fedora cannot read iPhone `.heic`.
+- **niri opens the overview when the mouse touches the top left corner** (`gestures { hot-corners }`). Our menu button is
+  there, so it is at the bottom left now.
 - **Our lines in the app menu** (sums, app store, web): `/etc/xdg/quickshell/dms-plugins/myosLook`, switched on by
   `plugin_settings.json` in `/etc/skel`. Its translations are made from `words.txt` in `build/80-our-files.sh`. The desktop's
   own QR line is hidden by `launcherPluginVisibility`; it still comes with `qrg`. `launcherPluginOrder` puts VPNs above settings:

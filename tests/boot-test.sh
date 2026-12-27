@@ -581,6 +581,12 @@ test_everyday() { # what people do without thinking about it, on a PC in Portugu
     check "So does an .avif picture" wait_for 30 behind lime
     vm "rm ~/Imagens/férias.webp ~/Imagens/praia.avif"; sleep 4
     check "It stays when the picture is deleted" desk "ls -la ~/.local/share/backgrounds; f=\$(dms ipc call wallpaper get); echo \"\$f\"; [ -s \"\$f\" ] && ! pgrep -af '[m]yos/wallpaper'"
+    # The corners. People throw the mouse into them.
+    click 0 0; sleep 2; photo everyday-1l-corner-menu
+    check "The top left corner opens the menu" desk "niri msg --json layers | jq -r '.[].namespace' | grep -x -E 'dms:(app-launcher|launcher|spotlight)' && niri msg --json overview-state | jq -e '.is_open | not'"
+    keys esc; sleep 1; click 0 799; sleep 2; photo everyday-1l-corner-windows
+    check "The bottom left corner shows all windows" desk "niri msg --json overview-state | jq -e .is_open"
+    keys esc; sleep 1
     # A right click on the desktop shows the ones from before, to go back.
     button=right click 640 300; sleep 3; photo everyday-1l-right-click
     check "A right click on the desktop opens a menu" desk "niri msg --json layers | jq -e 'any(.namespace == \"dms:desktop-context-menu\")'"

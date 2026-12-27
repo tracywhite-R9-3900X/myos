@@ -41,6 +41,14 @@ window-rule {
 
 // Window title bars stay on, so every app can be closed and moved with the mouse alone.
 
+// The mouse in this corner shows all windows, also while it carries something. Not at the top left, where niri has it:
+// people throw the mouse there to press the menu button.
+gestures {
+    hot-corners {
+        bottom-left
+    }
+}
+
 hotkey-overlay {
     skip-at-startup
     // Or it lists what has no shortcut, in English.
