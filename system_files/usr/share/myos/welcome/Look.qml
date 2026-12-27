@@ -66,7 +66,7 @@ Rectangle {
                 PushButton {
                     required property var modelData
                     big: root.big; text: modelData[1]; strong: root.now[line.what] === modelData[0]
-                    Accessible.name: line.title + ": " + text + (strong ? ", chosen" : "")
+                    Accessible.role: Accessible.RadioButton; Accessible.name: line.title + ": " + text; Accessible.checkable: true; Accessible.checked: strong
                     onClicked: root.pick(line.what, modelData[0])
                 }
             }
