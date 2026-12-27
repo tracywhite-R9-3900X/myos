@@ -115,7 +115,7 @@ sed -i '/^rtcsync/d' /etc/chrony.conf
 
 # These belong to an installed system.
 for unit in myos-auto-update.timer myos-update-apps.timer bootloader-update.service bootc-fetch-apply-updates.service \
-    greenboot-healthcheck.service greenboot-set-rollback-trigger.service; do
+    greenboot-healthcheck.service greenboot-set-rollback-trigger.service myos-windows-start.service; do
     systemctl mask "$unit"
 done
 systemctl enable myos-live-space.service myos-live-graphics.service myos-nvidia-fallback.service
