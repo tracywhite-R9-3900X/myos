@@ -209,8 +209,8 @@ Ventoy, straight from a stick), and the right NVIDIA version is picked. Installi
 - Updates once public: the owner's PC gets a new version first, everyone else about a week later if nothing broke.
   Urgent security fixes go out right away. Needs a second name for tested versions (promote the same digest, do not
   rebuild). Not built yet. Until then `latest` is what everyone gets.
-- First look: "Dark night". Deep dark blue and purple, soft glow, rounded corners. Needs a wallpaper of our own: the
-  one there now came with a package. Not built yet.
+- First look: "Dark night". Deep dark blue and purple, soft glow, rounded corners. Built, with a
+  wallpaper of our own (`art/`).
 - Languages of our own texts at the public release: 5 or more (offered: English and Portuguese, English only). Told: a
   wrong warning is dangerous and nobody here can check most of them. So: put all our texts in one place first, let the
   owner check Portuguese (Portugal), and have a native speaker check each other language before the release.
