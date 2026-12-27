@@ -74,6 +74,8 @@ login_ready() { # not just running, but drawn on the screen. Before that, nobody
     wait_for 90 root 'systemctl is-active greetd && pid=$(pgrep -u greeter -x niri) && s=$(ls /run/user/*/niri.*."$pid".sock) && NIRI_SOCKET=$s niri msg --json layers | jq -e "length > 0"'
 }
 idle_memory() { # what the task manager calls "used". Measured while nobody is connected, because the connection of this test takes memory too
+    # The owner's limits: 750 MB, and 850 MB for the two versions with NVIDIA's driver (decided 2026-12-27).
+    memory_limit=750; if root "test -s /usr/share/myos/nvidia-version"; then memory_limit=850; fi
     root "systemd-run --on-active=15 --timer-property=AccuracySec=1s cp /proc/meminfo /run/idle" >>"$out/log.txt" 2>&1
     sleep 22; vm "cat /run/idle" | tee "$out/meminfo.txt" | awk '/MemTotal/{t=$2} /MemAvailable/{a=$2} END{print int((t-a)/1024)}' >"$out/ram.txt"
 }
@@ -1000,8 +1002,8 @@ test_desktop() {
     save desktop-settings.txt vm "ls -laR ~/.config/niri ~/.config/dms; cat ~/.config/niri/config.kdl"
     sleep 60; photo 2-desktop
 
-    idle_memory; note "Memory in use with nothing open (limit: 750 MB)" "$(cat "$out/ram.txt") MB"
-    check "With nothing open it needs less than 750 MB" test "$(cat "$out/ram.txt")" -lt 750
+    idle_memory; note "Memory in use with nothing open (limit: $memory_limit MB)" "$(cat "$out/ram.txt") MB"
+    check "With nothing open it needs less than $memory_limit MB" test "$(cat "$out/ram.txt")" -lt "$memory_limit"
     save ram-by-program.txt root "free -m; for p in /proc/[0-9]*; do awk -v n=\$(tr '\0' ' ' < \$p/cmdline 2>/dev/null | cut -c1-60 | tr ' ' '_') '/^Pss:/{print int(\$2/1024), n}' \$p/smaps_rollup 2>/dev/null; done | sort -rn | head -40; grep -E 'Slab|SUnreclaim|Shmem:|PageTables|KernelStack|Percpu|AnonPages|VmallocUsed|MemFree|MemAvailable|Cached' /proc/meminfo; df -h -t tmpfs; du -xh --max-depth=2 /run /run/user/1000 /tmp /dev/shm | sort -h | tail -20; cat /proc/zoneinfo | grep -E 'Node|min |low |high |managed|protection'; ls /sys/kernel/debug/dri 2>/dev/null"
 
     check "The PC knows that it shows a picture" root 'journalctl -b -u myos-check-picture --no-pager; test -e /var/lib/myos/picture-seen && /usr/libexec/myos/has-picture'
@@ -1221,8 +1223,8 @@ test_apps() { # the web browser and app store that install on first start
     sleep 3; photo apps-are-there
     # The worst moment of all: the first day, right after more than a gigabyte of apps was written.
     close_all; sleep 20; idle_memory
-    note "Memory in use on the first day, after the apps came (limit: 750 MB)" "$(cat "$out/ram.txt") MB"
-    check "On the first day it needs less than 750 MB too" test "$(cat "$out/ram.txt")" -lt 750
+    note "Memory in use on the first day, after the apps came (limit: $memory_limit MB)" "$(cat "$out/ram.txt") MB"
+    check "On the first day it needs less than $memory_limit MB too" test "$(cat "$out/ram.txt")" -lt "$memory_limit"
     check "They come from Flathub, the only app source" vm '[ "$(flatpak remotes --columns=name | xargs)" = flathub ] && [ "$(flatpak info --show-origin org.mozilla.firefox)" = flathub ]'
     save flatpak.txt root "flatpak list; flatpak remotes --show-details; systemctl status myos-first-boot.service --no-pager; journalctl -u myos-first-boot.service --no-pager | tail -40; df -h /var"
     desk "niri msg action spawn -- flatpak run org.mozilla.firefox about:blank"
@@ -1667,45 +1669,31 @@ END
     save full.txt root "df -h /var; systemctl --failed --no-pager; journalctl -b -p warning --no-pager | grep -v 'not named after' | tail -50"
 }
 
-test_probe() { # only on this branch: who holds 20 MB more shared memory with the driver for older cards
+test_probe() { # only on this branch: Firefox closed and opened again right away. Does the second start ever get lost
     start_modern_vm
     login_ready; root "systemctl mask --now myos-first-boot.timer myos-first-boot.service myos-update-apps.timer" >/dev/null 2>&1
-    check "Desktop starts" log_in; sleep 50
-    cat >"$out/shm.py" <<'P'
-import glob, re, os
-print(open("/proc/meminfo").read().split("Shmem:")[1].split("\n")[0].strip(), "shared memory in all")
-rows = []
-for f in glob.glob("/proc/[0-9]*/smaps"):
-    try: name = open(f.replace("smaps", "comm")).read().strip(); lines = open(f).read().splitlines()
-    except OSError: continue
-    where, size = "", 0
-    for l in lines:
-        m = re.match(r"[0-9a-f]+-[0-9a-f]+ \S+ \S+ (\S+) \S+ *(.*)", l)
-        if m: where = m[2]; vm = 0
-        elif l.startswith("Size:"): vm = int(l.split()[1])
-        elif l.startswith("Pss:"):
-            if re.search(r"memfd|/dev/shm|SYSV|/dev/zero|/dev/dri|drm|deleted|/dev/nvidia|shm", where) and int(l.split()[1]) > 200: rows.append((int(l.split()[1]), vm, name, where))
-for r in sorted(rows, reverse=True)[:40]: print("%7d of %7d kB  %-16s %s" % r)
-seen = {}
-for d in glob.glob("/proc/[0-9]*/fd"):
-    try: comm = open(d[:-2] + "comm").read().strip()
-    except OSError: continue
-    for x in glob.glob(d + "/*"):
-        try: t = os.readlink(x); s = os.stat(x)
-        except OSError: continue
-        if re.search(r"memfd|/dev/shm|dmabuf|deleted", t): seen.setdefault((s.st_dev, s.st_ino), [s.st_blocks // 2, s.st_size >> 10, t, set()])[3].add(comm)
-print("open pieces:")
-for v in sorted(seen.values(), key=lambda v: -max(v[0], v[1]))[:40]: print("%7d kB in use, %7d kB big  %s  %s" % (v[0], v[1], v[2][:60], ",".join(sorted(v[3]))))
+    check "Desktop starts" log_in; sleep 15
+    T=600 root "flatpak list --system --app | grep -q org.mozilla.firefox || flatpak install --system -y --noninteractive flathub org.mozilla.firefox" >>"$out/log.txt" 2>&1
+    vm "mkdir -p ~/w; for i in \$(seq 0 60); do echo \"<title>page \$i</title>hello\" > ~/w/\$i.html; done; systemd-run --user --unit=w --working-directory=/var/home/tester/w python3 -m http.server 8124" >>"$out/log.txt" 2>&1
+    vm "cat > ~/again.sh" <<'P'
+# times in the PC itself, because each ssh connection takes a while
+open() { systemd-run --user --collect --unit="ff$1" -E DISPLAY="$DISPLAY" -E WAYLAND_DISPLAY="$WAYLAND_DISPLAY" flatpak run org.mozilla.firefox "http://localhost:8124/$1.html" 2>/dev/null; }
+titles() { niri msg --json windows | jq -r '.[] | select(.app_id | test("irefox")) | .title'; }
+comes() { for _ in $(seq "$2"); do titles | grep -q "page $1 " && return 0; sleep 0.25; done; return 1; }
+n=0; open 0; comes 0 160 && echo "first start is there"; sleep 8
+for wait in 0 0.2 0.5 1 1.5 2 3 4 0 0.2 0.5 1 1.5 2 3 4 0.5 1 1.5 2; do
+    n=$((n + 1)); s=$(date +%s%N)
+    niri msg --json windows | jq -r '.[].id' | xargs -r -n1 niri msg action close-window --id
+    sleep "$wait"; old=$(pgrep -c -x firefox); [ -n "$old" ] || old=0
+    open $n; if comes $n 100; then r=ok; else r=LOST; fi
+    echo "closed, $wait s later opened (old one still running: $old): $r, $(( ($(date +%s%N) - s) / 1000000 )) ms, windows: $(titles | tr '\n' '|')"
+    [ $r = ok ] || { ps -eo etimes,args | grep -i "[f]irefox" | cut -c1-120 | head -4; journalctl --user -u ff$n --no-pager -o cat | tail -4; open 0; comes 0 100; }
+    sleep 6
+done
 P
-    scp "${ssh_opts[@]}" -P "$port" "$out/shm.py" tester@127.0.0.1:/tmp/shm.py >/dev/null 2>&1
-    save with.txt root "python3 /tmp/shm.py; du -xk /dev/shm /tmp /run 2>/dev/null | sort -rn | head -8; cat /sys/kernel/debug/dma_buf/bufinfo 2>/dev/null | tail -60; tr '\0' '\n' < /proc/\$(pgrep -f '[d]ms qs' | head -1)/environ | grep -E 'QS_|EGL|GBM|NV'"
-    vm "mkdir -p ~/.config/systemd/user/dms.service.d; printf '[Service]\nUnsetEnvironment=QS_DISABLE_DMABUF\n' > ~/.config/systemd/user/dms.service.d/z.conf; systemctl --user daemon-reload"
-    desk "niri msg action quit --skip-confirmation" >/dev/null 2>&1; sleep 8; root "rm -f /run/greetd.run; systemctl restart greetd"; wait_for 90 vm "systemctl --user is-active dms.service"; sleep 50
-    save without.txt root "python3 /tmp/shm.py; tr '\0' '\n' < /proc/\$(pgrep -f '[d]ms qs' | head -1)/environ | grep -E 'QS_|EGL|GBM|NV'"
-    vm "rm ~/.config/systemd/user/dms.service.d/z.conf; systemctl --user daemon-reload"
-    desk "niri msg action quit --skip-confirmation" >/dev/null 2>&1; sleep 8; root "rm -f /run/greetd.run; systemctl restart greetd"; wait_for 90 vm "systemctl --user is-active dms.service"; sleep 50
-    save with2.txt root "python3 /tmp/shm.py"
-    check "The numbers" head -3 "$out/with.txt" "$out/without.txt" "$out/with2.txt"
+    T=900 save reopen.txt desk "bash ~/again.sh"
+    photo end; save crashes.txt vm "coredumpctl list --no-pager 2>&1 | tail -5"
+    check "The numbers" cat "$out/reopen.txt"
 }
 
 test_nvidia() { # no NVIDIA card in here, so this proves everything except the picture on a real one
