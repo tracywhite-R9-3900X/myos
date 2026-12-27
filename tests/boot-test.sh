@@ -1616,20 +1616,61 @@ END
     save full.txt root "df -h /var; systemctl --failed --no-pager; journalctl -b -p warning --no-pager | grep -v 'not named after' | tail -50"
 }
 
-test_probe() { # only on this branch: which fonts web pages get, and two shares of the store
+drag() { # x y ...: slowly, with a picture in the middle and one just before letting go. NAME first
+    local name=$1; shift
+    python3 - "$out/qmp" "$name" "$@" <<'PY' &
+import json, socket, sys, time
+s = socket.socket(socket.AF_UNIX); s.settimeout(10); s.connect(sys.argv[1]); f = s.makefile("rw"); f.readline()
+def do(what, **more):
+    f.write(json.dumps({"execute": what, "arguments": more}) + "\n"); f.flush()
+    while "return" not in f.readline(): pass
+do("qmp_capabilities")
+def move(x, y): do("input-send-event", events=[{"type": "abs", "data": {"axis": a, "value": int(n * 32767 / size)}} for a, n, size in (("x", x, 1280), ("y", y, 800))])
+def press(down): do("input-send-event", events=[{"type": "btn", "data": {"down": down, "button": "left"}}])
+p = [tuple(map(int, q)) for q in zip(sys.argv[3::2], sys.argv[4::2])]
+move(*p[0]); time.sleep(0.6); press(True); time.sleep(0.5)
+for a, b in zip(p, p[1:]):
+    for i in range(1, 26): move(a[0] + (b[0] - a[0]) * i / 25, a[1] + (b[1] - a[1]) * i / 25); time.sleep(0.05)
+    time.sleep(0.4)
+time.sleep(5); press(False); time.sleep(1)
+PY
+    sleep 4; photo "$name-middle"; wait $!; sleep 2; photo "$name-after"
+}
+test_probe() { # only on this branch: dragging a file into sealed apps
     start_modern_vm
-    login_ready; check "Desktop starts" log_in
-    wait_for 900 vm "test -e /var/lib/myos/first-boot-done"; sleep 5
-    cat >"$out/fonts.html" <<'HTML'
-<title>fonts</title><body style="font-size:15px;margin:10px"><script>
-for (const f of ["Arial","Helvetica","Times New Roman","Georgia","Courier New","Verdana","Calibri","Segoe UI","Roboto","sans-serif","serif","monospace","system-ui"])
- document.write(`<p style="margin:7px 0;font-family:'${f}'">${f}: The quick brown fox jumps over the lazy dog. Pão, coração, ação 0123456789 <b>bold</b> <span style="font-size:12px">small text on a page</span></p>`.replace(/'(sans-serif|serif|monospace|system-ui)'/, "$1"));
+    login_ready; check "The apps are there" wait_for 900 vm "test -e /var/lib/myos/first-boot-done && flatpak info org.mozilla.firefox && flatpak info io.github.kolunmi.Bazaar"; no_background_downloads; check "Desktop starts" log_in; sleep 10
+    title_is() { desk "niri msg --json windows | jq -e 'any((.app_id // \"\" | test(\"$1\")) and (.title // \"\" | test(\"$2\")))'"; }
+    mkdir -p "$out/web"; cat >"$out/web/drop.html" <<'HTML'
+<title>Drop it here</title><body style="margin:0;height:100vh;background:navy;color:white;font:30px sans-serif"><pre id=l></pre><script>
+const say = t => l.textContent += t + "\n"; let over = 0;
+addEventListener("dragenter", e => say("enter " + [...e.dataTransfer.types].join(" ")));
+addEventListener("dragover", e => { e.preventDefault(); if (!over++) say("over " + e.dataTransfer.effectAllowed + " " + e.dataTransfer.dropEffect); });
+addEventListener("dragleave", e => say("leave"));
+addEventListener("drop", async e => { e.preventDefault(); say("drop " + e.dataTransfer.files.length); const f = e.dataTransfer.files[0];
+    try { document.title = f.name + " has " + (await f.arrayBuffer()).byteLength + " bytes"; } catch (error) { document.title = "Not readable: " + error; } say(document.title); });
 </script>
 HTML
-    vm "cat >~/fonts.html" <"$out/fonts.html"
-    save fonts.txt vm 'for f in Arial Helvetica "Times New Roman" Georgia "Courier New" Verdana Calibri Cambria "Segoe UI" Roboto sans-serif serif monospace system-ui; do echo "$f | outside: $(fc-match "$f") | firefox: $(flatpak run --command=fc-match org.mozilla.firefox "$f" 2>&1 | tail -1) | gnome app: $(flatpak run --command=fc-match org.gnome.TextEditor "$f" 2>&1 | tail -1)"; done; flatpak run --command=sh org.mozilla.firefox -c "fc-list | sed s,:.*,, | sort | head -80"'
-    desk "niri msg action spawn -- flatpak run org.mozilla.firefox /var/home/tester/fonts.html"; wait_for 90 window_open firefox; sleep 12; click 640 364; sleep 6; photo fonts-1
-    desk "niri msg action set-column-width 100%"; sleep 3; photo fonts-2
+    (cd "$out/web" && exec python3 -m http.server 8204 >"$out/web.log" 2>&1) & web=$!
+    site=http://10.0.2.2:8204
+    convert -size 640x400 xc:magenta png:- | vm "mkdir -p ~/Pictures/drag; cat > ~/Pictures/drag/holiday.png"
+    desk "niri msg action spawn -- xdg-open $site/drop.html"; wait_for 90 window_open firefox; sleep 12; click 640 364; sleep 6; photo f-0; close_all; sleep 5
+    round() { # name, how thunar starts
+        close_all; sleep 2; desk "niri msg action spawn-sh -- '$2 thunar /var/home/tester/Pictures/drag >>/var/home/tester/$1.log 2>&1'"; wait_for 20 title_is "[Tt]hunar" drag
+        desk "niri msg action set-column-width 50%; niri msg action spawn -- xdg-open $site/drop.html"
+        wait_for 60 title_is firefox "Drop it here"; desk "niri msg action set-column-width 50%; niri msg action focus-column-left"; sleep 1; desk "niri msg action focus-column-right"; sleep 4; photo "$1-0"
+        read -r x y < <(convert "$out/$1-0.png" -alpha off -fuzz 15% -fill black +opaque magenta -trim -format '%[fx:int(page.x+w/2)] %[fx:int(page.y+h/2)]\n' info:); echo "It is at $x $y" >>"$out/log.txt"
+        drag "$1" "$x" "$y" 500 400 900 500 960 560
+        check "The picture arrives ($1)" wait_for 5 title_is firefox "holiday.png has $(vm 'stat -c %s ~/Pictures/drag/holiday.png') bytes"
+        vm "niri msg --json windows | jq -c '.[] | [.app_id, .title]'" | tee -a "$out/log.txt"
+    }
+    round plain ""
+    vm "thunar -q"; round debug "WAYLAND_DEBUG=1"
+    save debug.txt vm "grep -a -E 'data_device|data_source|data_offer|toplevel_drag' ~/debug.log | cut -c1-200 | tail -150"
+    vm "echo hello >~/Pictures/drag/a.txt"
+    close_all; desk "niri msg action spawn -- thunar /var/home/tester/Pictures/drag"; wait_for 20 title_is "[Tt]hunar" drag; desk "niri msg action set-column-width 50%; niri msg action spawn -- flatpak run org.gnome.TextEditor"; wait_for 40 window_open TextEditor
+    desk "niri msg action set-column-width 50%; niri msg action focus-column-left"; sleep 1; desk "niri msg action focus-column-right"; sleep 3; photo t-0; drag t 243 190 500 400 900 500 960 560
+    save warnings.txt vm "journalctl --user -b --no-pager -o cat | grep -v -E 'audit|not named after' | tail -120; ls -la /usr/lib64/thunarx-3; ls -laR /run/user/1000/doc | head -30"
+    kill "$web"
 }
 
 test_looks() { # only on this branch: how does it look?
