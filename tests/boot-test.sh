@@ -385,8 +385,8 @@ test_fresh() { # someone broke things and does not know what
 }
 
 test_games() { # Steam with one click, what happens while a game runs, and the drive where Windows keeps its games
-    truncate -s 400M "$out/drive.img"
-    printf 'label: gpt\nsize=200M, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7\ntype=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7\n' | sfdisk -q "$out/drive.img"
+    truncate -s 7G "$out/drive.img"
+    printf 'label: gpt\nsize=6500M, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7\ntype=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7\n' | sfdisk -q "$out/drive.img"
     loop=$(sudo losetup -Pf --show "$out/drive.img")
     { sudo mkfs.ntfs -Q -q -L "My Games" "${loop}p1"; sudo mkfs.ntfs -Q -q -L Windows "${loop}p2"; } >>"$out/log.txt" 2>&1; sudo losetup -d "$loop"
     start_modern_vm -drive "file=$out/drive.img,if=virtio,format=raw"
@@ -431,7 +431,10 @@ END
     is_open() { vm "findmnt -n -o TARGET,FSTYPE,OPTIONS '$drive' | tee /dev/stderr | grep -w rw"; }
     desk "niri msg action spawn -- udisksctl mount -b $(part 'My.x20Games' PATH)"; sleep 5; photo games-5-password; keys t e s t e r ret
     check "A drive inside the PC can be opened with the password" wait_for 15 is_open
-    vm "mkdir -p '$library/steamapps/compatdata/730' $steam/config; echo half >'$library/steamapps/compatdata/730/version'; cat >$steam/config/libraryfolders.vdf" <<VDF
+    vm "mkdir -p '$library/steamapps/compatdata/730' $steam/config; touch '$library/steamapps/appmanifest_'{730,228980}.acf"
+    check "The Games window finds the games on it" vm "/usr/libexec/myos/games info | tee /dev/stderr | jq -e '.windows == [{device: \"$(part 'My.x20Games' PATH)\", name: \"My Games\", size: 7, open: true, games: 1, used: false}]'"
+    desk "niri msg action spawn -- /usr/libexec/myos/welcome games"; sleep 6; keys down down down down down down; sleep 1; photo games-5b-drive; close_all
+    vm "echo half >'$library/steamapps/compatdata/730/version'; cat >$steam/config/libraryfolders.vdf" <<VDF
 "libraryfolders"
 {
 	"0"
@@ -1186,7 +1189,8 @@ addEventListener("drop", async e => { e.preventDefault(); const f = e.dataTransf
 HTML
     close_all; desk "niri msg action spawn -- thunar $(vm 'echo ~/Pictures/drag')"; wait_for 20 title_is "[Tt]hunar" drag
     desk "niri msg action set-column-width 50%; niri msg action spawn -- xdg-open $site/drop.html"
-    wait_for 60 title_is firefox "Drop it here"; desk "niri msg action set-column-width 50%"; sleep 4; photo drag-1-before
+    # The other window is a step to the left of the screen now. Going there and back shows both.
+    wait_for 60 title_is firefox "Drop it here"; desk "niri msg action set-column-width 50%; niri msg action focus-column-left"; sleep 1; desk "niri msg action focus-column-right"; sleep 4; photo drag-1-before
     # Its small picture in the file manager is the only thing with that colour.
     read -r x y < <(convert "$out/drag-1-before.png" -alpha off -fuzz 15% -fill black +opaque magenta -trim -format '%[fx:int(page.x+w/2)] %[fx:int(page.y+h/2)]\n' info:); echo "It is at $x $y" >>"$out/log.txt"
     click "$x" "$y" $((x + 8)) $((y + 8)) $((x + 30)) $((y + 30)) 600 400 800 450 900 480 905 485 910 490 915 495 920 500
@@ -1275,7 +1279,8 @@ EOF
     wait_for 40 window_open "org.myos.welcome"; sleep 4; keys left ret
     check "A yes installs it" wait_for 10 vm "grep -x pass ~/answer"
     # The same with a real press on "Install" in the store. Its button is the fourth place for the Tab key.
-    close_all; desk "niri msg action spawn -- gio open appstream://com.valvesoftware.Steam"; wait_for 60 window_open Bazaar; sleep 20
+    close_all; desk "niri msg action spawn -- gio open appstream://com.valvesoftware.Steam"
+    wait_for 60 window_open Bazaar || save no-store.txt root "journalctl -b -n 80 --no-pager | grep -v kauditd; ps -eo pid,etimes,stat,args | grep -i [b]azaar; flatpak ps"; sleep 20
     desk "niri msg action maximize-column"; sleep 3; for _ in 1 2 3 4; do keys tab; sleep 1; done; photo store-steam; keys ret
     check "A real press on Install in the store asks too" wait_for 60 window_open "org.myos.welcome"
     sleep 4; photo store-asks; keys ret; sleep 8; photo store-refused

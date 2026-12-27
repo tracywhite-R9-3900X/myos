@@ -5,12 +5,16 @@ import "keys.js" as Keyboard
 
 Rectangle {
     id: root
-    property var info: null // {steam, heroic: "no" | "coming" | "yes", mode, drives, graphics, room}
+    property var info: null // {steam, heroic: "no" | "coming" | "yes", mode, drives, graphics, room, windows: [{device, name, size, open, games, used}]}
     property string problem
     property real big: 1
     signal install(string app)
     signal open(string app)
     signal choose(string what, bool on)
+    signal openDrive(string device)
+    property string opening // this drive, right now
+    // A button that was just used can be gone. The keyboard must not hang in the air then.
+    onInfoChanged: Qt.callLater(() => { const now = root.Window.activeFocusItem; if (!now || !now.visible) root.forceActiveFocus() })
     signal done
 
     color: "#0f0e1c"
@@ -19,29 +23,37 @@ Rectangle {
     Keys.onEscapePressed: root.done()
 
     component Body: Text { color: "#c9c4dd"; font.pixelSize: 17 * root.big; width: parent.width; wrapMode: Text.WordWrap; lineHeight: 1.2 }
-    component App: Rectangle {
+    component Line: Rectangle {
         id: line
-        property string app
         property string title
         property string text
-        readonly property string is: root.info ? root.info[app] : ""
+        property alias button: button
+        signal clicked
         width: parent.width; height: Math.max(words.height, button.height) + 28; radius: 14; color: "#1b1930"
         Column {
             id: words
-            anchors { left: parent.left; right: button.left; leftMargin: 18; rightMargin: 18; verticalCenter: parent.verticalCenter }
+            anchors { left: parent.left; right: button.visible ? button.left : parent.right; leftMargin: 18; rightMargin: 18; verticalCenter: parent.verticalCenter }
             spacing: 4
             Text { text: line.title; color: "#ffffff"; font.pixelSize: 18 * root.big; font.weight: Font.DemiBold; width: parent.width; wrapMode: Text.WordWrap }
-            Body { text: line.is === "coming" ? L.t("It is being installed. You can close this window, a message tells you when it is ready.") : line.text; font.pixelSize: 16 * root.big }
+            Body { text: line.text; font.pixelSize: 16 * root.big }
         }
         PushButton {
             id: button
             anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }
-            big: root.big; strong: line.is === "no" && line.app === "steam"
-            text: line.is === "yes" ? L.t("Open") : line.is === "coming" ? L.t("Installing...") : L.t("Install")
+            big: root.big
             Accessible.name: text + " " + line.title
-            enabled: line.is === "yes" || line.is === "no"
-            onClicked: line.is === "yes" ? root.open(line.app) : root.install(line.app)
+            onClicked: line.clicked()
         }
+    }
+    component App: Line {
+        property string app
+        property string about
+        readonly property string is: root.info ? root.info[app] : ""
+        text: is === "coming" ? L.t("It is being installed. You can close this window, a message tells you when it is ready.") : about
+        button.strong: is === "no" && app === "steam"
+        button.text: is === "yes" ? L.t("Open") : is === "coming" ? L.t("Installing...") : L.t("Install")
+        button.enabled: is === "yes" || is === "no"
+        onClicked: is === "yes" ? root.open(app) : root.install(app)
     }
 
     LongPage {
@@ -51,8 +63,8 @@ Rectangle {
             width: scroll.room; spacing: 14
             Text { text: L.t("Games"); color: "#ffffff"; font.pixelSize: 30 * root.big; font.weight: Font.DemiBold }
             Body { visible: text !== ""; text: root.info && root.info.graphics ? L.t("Your graphics card: %1", root.info.graphics) : "" }
-            App { app: "steam"; title: "Steam"; text: L.t("Your Steam games, also those made for Windows. Volunteers at Flathub pack it for Linux, not Valve itself.") }
-            App { app: "heroic"; title: L.t("Epic, GOG and Amazon games"); text: L.t("With the app Heroic, packed by its own makers. Plays the games you own there.") }
+            App { app: "steam"; title: "Steam"; about: L.t("Your Steam games, also those made for Windows. Volunteers at Flathub pack it for Linux, not Valve itself.") }
+            App { app: "heroic"; title: L.t("Epic, GOG and Amazon games"); about: L.t("With the app Heroic, packed by its own makers. Plays the games you own there.") }
             Toggle {
                 width: parent.width; big: root.big; on: root.info ? root.info.mode : true
                 title: L.t("Game mode")
@@ -64,6 +76,23 @@ Rectangle {
                 title: L.t("Games on other drives")
                 text: L.t("Lets Steam and Heroic use the other drives in this PC, also those from Windows. Close them first.")
                 onToggled: on => root.choose("drives", on)
+            }
+            // The games that Windows installed are often on a drive of their own. Steam only sees it when it is open.
+            Repeater {
+                model: root.info && root.info.steam === "yes" && root.info.drives ? root.info.windows || [] : []
+                Line {
+                    id: drive
+                    required property var modelData
+                    title: L.t("Drive from Windows: %1", (modelData.name || "?") + ", " + modelData.size + " GB")
+                    text: root.opening === modelData.device ? L.t("One moment...")
+                        : !modelData.open ? L.t("Are your Steam games on it? Open it to see.")
+                        : modelData.used ? L.t("Steam uses this drive. It opens by itself from now on.")
+                        : modelData.games > 0 ? L.t("Steam games: %1. To play them here, open Settings in Steam, then Storage, and add this drive. It works, but slower than from the drive of this system, and Valve does not recommend it.", modelData.games)
+                        : L.t("There are no Steam games on it.")
+                    button.visible: !modelData.open
+                    button.text: L.t("Open")
+                    onClicked: root.openDrive(modelData.device)
+                }
             }
         }
     }
