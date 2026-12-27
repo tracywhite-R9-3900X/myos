@@ -1325,6 +1325,13 @@ END
     check "\"Gestor de tarefas\" in the app menu opens the system monitor" wait_for 30 title_is dev.duxlabs.shell "[Mm]onitor"
     close_all; typed "control panel" control-panel
     check "\"Control panel\" opens Settings" wait_for 30 title_is dev.duxlabs.shell "Definições|Configurações|Settings"
+    close_all; typed "colunas" sound-settings; sleep 3; photo sound-settings
+    check "\"Colunas\" opens the page for sound in Settings" wait_for 30 title_is dev.duxlabs.shell "Definições|Configurações|Settings"
+    close_all; typed "desinstalar" uninstall-word
+    check "\"Desinstalar\" opens the app store" wait_for 60 window_open bazaar
+    close_all; typed "sobre este" about-this-pc
+    check "\"Sobre este PC\" shows what is in the PC" wait_for 30 title_is dev.duxlabs.shell "[Mm]onitor"
+    sleep 5; photo about-this-pc
     close_all; vm "ls ~/.local/state/myos/screenshots/ | wc -l >~/pictures-before"; typed "snipping" snipping
     sleep 4; photo snipping-tool; keys ret
     check "\"Snipping\" takes a picture of the screen" wait_for 30 vm 'test "$(ls ~/.local/state/myos/screenshots/ | wc -l)" -gt "$(cat ~/pictures-before)"'
@@ -1577,19 +1584,25 @@ END
     save full.txt root "df -h /var; systemctl --failed --no-pager; journalctl -b -p warning --no-pager | grep -v 'not named after' | tail -50"
 }
 
-test_probe() { # only on this branch: removing an app from the app menu
+test_probe() { # only on this branch: the changed pages of Settings, "About this PC", the power menu from the app menu
     start_modern_vm
-    login_ready; check "Desktop starts" log_in
-    wait_for 900 vm "test -e /var/lib/myos/first-boot-done"; sleep 15
-    close_all; desk "dms ipc call spotlight toggle"; sleep 3; keys c a l c u l a t; sleep 3; photo un-0-menu
-    button=right click 600 224; sleep 2; photo un-1-right-click
-    keys up; sleep 1; photo un-2-up; keys ret; sleep 3; photo un-3-asks; save log1.txt desk "niri msg --json layers; niri msg --json windows"
-    keys tab; sleep 1; photo un-4-tab; keys ret; sleep 3; photo un-5; sleep 12; photo un-6
-    save un.txt vm "flatpak list --app; journalctl --user -b --no-pager | grep -i -E 'uninst|flatpak' | tail -20"
-    check "The app is gone" wait_for 10 vm "! flatpak info org.gnome.Calculator"
-    # Mistake in the search for keyboards, and the bar with one keyboard
-    desk "niri msg action spawn -- /usr/libexec/myos/welcome account keyboard"; sleep 6; keys p o r t u g a l; sleep 2; photo kb-1-portugal; keys ret; sleep 4; photo kb-2-one-keyboard
-    keys esc; sleep 1; keys g r e e k; sleep 1; keys ret; sleep 4; photo kb-3-two; close_all
+    login_ready; no_background_downloads
+    check "Desktop starts" log_in
+    sleep 8; mkdir -p "$out"; local n=0 page word
+    for page in user_accounts date_time lock_screen about power_sleep network_wifi network_hotspot plugins; do
+        n=$((n + 1)); desk "dms ipc call settings openWith $page" >>"$out/log.txt" 2>&1; sleep 3; photo "$(printf 'w-%02d-%s' "$n" "$page")"
+    done
+    desk "dms ipc call settings close" >>"$out/log.txt" 2>&1; close_all
+    desk "gtk-launch org.myos.about" >>"$out/log.txt" 2>&1; sleep 8; photo w-20-about; close_all
+    for word in "task man" "control panel" "sound settings" "second monitor" "uninstall" "time zone" "password" "shut down" "turn off" "sleep" "sign out" "snip" "cmd" "this pc" "wifi" "bluetooth" "volume" "wallpaper" "printer" "music" "re" "s" "store" "display"; do
+        n=$((n + 1)); local key words=(); for ((key = 0; key < ${#word}; key++)); do words+=("${word:key:1}"); done
+        desk "dms ipc call spotlight toggle"; sleep 2; keys "${words[@]/ /spc}"; sleep 3; photo "$(printf 'w-%02d-%s' "$n" "${word// /-}")"; keys esc; sleep 1; keys esc; sleep 1
+    done
+    desk "dms ipc call spotlight toggle"; sleep 2; keys s h u t; sleep 3; keys ret; sleep 3; photo w-90-shut
+    check "It asks" desk "niri msg layers | grep power-menu"
+    monitor "sendkey ret 1500"; sleep 1; photo w-91-held; sleep 20; photo w-92-off
+    if [[ -e "$out/qemu.pid" ]]; then ps -p "$(cat "$out/qemu.pid")" >>"$out/log.txt" 2>&1; fi
+    save shell.log true
 }
 
 test_looks() { # only on this branch: how does it look?

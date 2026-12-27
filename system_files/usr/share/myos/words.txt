@@ -3726,3 +3726,21 @@ bildschirmfoto;ausschneiden;snipping;aufnahme;foto;druck;screenshot;
 "Administrador de tareas", "panel de control" o "apagar" en el menú de aplicaciones encuentra lo que buscas. El PC solo se apaga después de que lo confirmes.
 « Gestionnaire des tâches », « panneau de configuration » ou « éteindre » dans le menu des applications trouve ce que vous cherchez. Le PC ne s'éteint qu'après votre confirmation.
 "Task-Manager", "Systemsteuerung" oder "Herunterfahren" im App-Menü findet, was Sie meinen. Der PC geht erst aus, wenn Sie es bestätigen.
+
+About this PC
+Sobre este PC
+Acerca de este PC
+À propos de ce PC
+Info zu diesem PC
+
+The processor, the graphics card, the memory, the drives and the version of the system
+O processador, a placa gráfica, a memória, os discos e a versão do sistema
+El procesador, la tarjeta gráfica, la memoria, los discos y la versión del sistema
+Le processeur, la carte graphique, la mémoire, les disques et la version du système
+Prozessor, Grafikkarte, Arbeitsspeicher, Laufwerke und die Version des Systems
+
+specs;specifications;hardware;properties;system;info;version;winver;processor;cpu;gpu;graphics;card;memory;ram;
+especificações;características;hardware;propriedades;sistema;informação;versão;processador;placa gráfica;memória;
+especificaciones;características;hardware;propiedades;sistema;información;versión;procesador;tarjeta gráfica;memoria;
+caractéristiques;matériel;propriétés;système;informations;version;processeur;carte graphique;mémoire;
+technische daten;hardware;eigenschaften;system;info;version;prozessor;grafikkarte;arbeitsspeicher;speicher;

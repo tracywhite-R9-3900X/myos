@@ -101,7 +101,7 @@ mkdir -p "$more/translations"
 for language in pt es fr de; do
     LANG=$language MYOS_WORDS_FILE=/usr/share/myos/words.txt /usr/libexec/myos/words list |
         jq --rawfile menu "$more/Look.qml" --rawfile page <(cat /ctx/build/settings-*.qml /ctx/build/desktop-changes.py) 'with_entries(select(.key as $text | $menu + $page | contains("trFor(\"myosLook\", \"\($text)\")")) | .value = {(.key): .value})' >"$more/translations/$language.json"
-    jq -e 'length == 9' "$more/translations/$language.json"
+    jq -e 'length == 11' "$more/translations/$language.json"
 done
 
 # The terminal: letters of a normal size, some room around them, and the colours of the desktop, which writes them into
@@ -122,8 +122,8 @@ entry() { # file, name, icon, words to find it with
     cat "$file.new" >"$file"; rm "$file.new"
     grep -qx "Name=$2" "$file"
 }
-entry foot Terminal org.myos.terminal "shell;prompt;command;commandline;console;bash"
-entry thunar Files org.myos.files "file;manager;explorer;folders;documents;browse"
+entry foot Terminal org.myos.terminal "shell;prompt;command;commandline;console;bash;cmd;powershell"
+entry thunar Files org.myos.files "file;manager;explorer;folders;documents;browse;my computer;this pc;recycle bin;trash"
 entry thunar-bulk-rename "Rename many files" org.myos.files "bulk;batch"
 entry org.gnome.FileRoller Archives org.gnome.FileRoller "zip;rar;7z;tar;unpack;extract;compress"
 # The same in other languages, for these and our own entries. The English words to find a program with stay too.

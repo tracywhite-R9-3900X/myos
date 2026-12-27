@@ -178,6 +178,28 @@ WORDS = {
 for name, words in WORDS.items():
     change(f"words that find {name}", "Services/AppSearchService.qml", f'                id: "{name}",\n',
            f'                id: "{name}",\n                keywords: {json.dumps(sorted(set(words.split(";"))), ensure_ascii=False)},\n')
+# The same for the apps that come along. Their own words are English, and "uninstall" finds no store.
+APPS = {
+    "io.github.kolunmi.bazaar": "install;uninstall;remove;add or remove programs;programs and features;microsoft store;play store;download apps;loja;instalar;"
+                                "desinstalar;remover;programas;tienda;instalar;desinstalar;eliminar;boutique;magasin;installer;désinstaller;supprimer;"
+                                "installieren;deinstallieren;entfernen;programme",
+    "org.mozilla.firefox": "pdf;navegador;navigateur;explorador;site;página",
+    "org.gnome.loupe": "photos;pictures;images;fotos;fotografias;imagens;fotografías;imágenes;bilder",
+    "org.gnome.showtime": "films;movies;mp4;mkv;filme;filmes;película;películas;vidéo;vidéos;videos",
+    "org.gnome.decibels": "music;song;mp3;música;canção;canción;musique;chanson;musik;lied",
+    "org.gnome.texteditor": "notepad;txt;bloco de notas;bloc de notas;bloc-notes;notizen",
+    "foot": "linha de comandos;consola;línea de comandos;consola;ligne de commande;console;invite de commandes;kommandozeile;eingabeaufforderung;konsole",
+    "thunar": "explorador de ficheiros;ficheiros;pastas;documentos;o meu computador;lixo;reciclagem;explorador de archivos;archivos;carpetas;mi pc;"
+              "este equipo;papelera;explorateur de fichiers;fichiers;dossiers;poste de travail;corbeille;dateien;ordner;dateimanager;dieser pc;papierkorb",
+    "org.gnome.fileroller": "descompactar;extrair;comprimir;descomprimir;extraer;décompresser;extraire;archive;entpacken;packen;archiv",
+    "org.gnome.calculator": "calc;sums;contas;cuentas;calculette;taschenrechner;rechner",
+}
+extra = {name: list(dict.fromkeys(words.split(";"))) for name, words in APPS.items()}
+change("words that find the apps that come along", "Services/AppSearchService.qml",
+       "                        keywords: app.keywords ? app.keywords.map(k => k.toLowerCase()) : []\n",
+       "                        keywords: (app.keywords ? app.keywords.map(k => k.toLowerCase()) : []).concat(root.moreWords[(app.id || \"\").toLowerCase().replace(/\\.desktop$/, \"\")] || [])\n")
+change("those words", "Services/AppSearchService.qml", "    function _visibleSearchIndex() {\n",
+       f"    readonly property var moreWords: ({json.dumps(extra, ensure_ascii=False)})\n\n    function _visibleSearchIndex() {{\n")
 change("words that find the desktop's own windows", "Services/AppSearchService.qml", "                comment: plugin.comment,\n                action: plugin.action,\n",
        "                comment: plugin.comment,\n                keywords: plugin.keywords || [],\n                action: plugin.action,\n")
 change("searching for those words", "Services/AppSearchService.qml", "|| app.comment.toLowerCase().includes(lowerQuery));",
@@ -232,6 +254,111 @@ change("and only this once", "Modals/PowerMenuModal.qml", """    onDialogClosed:
 """, """    onDialogClosed: () => {
         contentLoader.item?.cancelHold();
         SessionService.chosenPowerAction = "";
+""")
+
+# "About this PC" in the app menu opens the last page of the system monitor. There, the things people look for come first,
+# and the desktop's own numbers last. "3 errors, 9 warnings" was about parts that are left out here on purpose.
+change("opening a page of the system monitor", "DMSShellIPC.qml", """            return "PROCESSLIST_OPEN_SUCCESS";
+        }
+""", """            return "PROCESSLIST_OPEN_SUCCESS";
+        }
+
+        function openWith(page: string): string {
+            PopoutService.showProcessListModal(page);
+            return "PROCESSLIST_OPEN_SUCCESS";
+        }
+""")
+change("the page about this PC", "Modals/ProcessListModal.qml", """        if (t === "disk") {
+            currentTab = 2;
+""", """        if (t === "system") {
+            currentTab = 3;
+        } else if (t === "disk") {
+            currentTab = 2;
+""")
+page = "Modules/ProcessList/SystemView.qml"
+monitor = (shell / page).read_text(encoding="utf-8") if (shell / page).is_file() else ""
+rows = re.search(r"    readonly property var aboutRows: \[(.*)\]\n", monitor)
+rows = re.split(r", (?=row\()", rows[1]) if rows else []
+if len(rows) == 10 and '"DMS"' in rows[0] and "Distribution" in rows[3] and "displays" in rows[9]:
+    change("the first lines about this PC", page, f"aboutRows: [{', '.join(rows)}]", f"aboutRows: [{', '.join(rows[i] for i in (5, 6, 7, 8, 9, 3, 4, 0))}]")
+    change("the first lines about this PC, left", page, "root.aboutRows.slice(0, 5)", "root.aboutRows.slice(0, 4)")
+    change("the first lines about this PC, right", page, "root.aboutRows.slice(5)", "root.aboutRows.slice(4)")
+else:
+    warn("the first lines about this PC")
+change("the order of the parts, left", page, "[0, 3, 4, 6] : [0, 1, 2, 3, 4, 5, 6]", "[1, 3, 4, 6] : [1, 2, 4, 5, 6, 3, 0]")
+change("the order of the parts, right", page, "? [1, 2, 5] : []", "? [2, 5, 0] : []")
+change("a check that is not about this system", page,
+       ', row(I18n.tr("System check"), doctorText, doctorIssues.map(r => r.name + ": " + r.message).join("\\n"), false, facts.doctorRunning)]', "]")
+change("the desktop's own welcome and check", "Modules/Settings/AboutTab.qml", """                SettingsNavRow {
+                    iconName: "waving_hand"
+                    title: I18n.tr("Show welcome")
+                    onClicked: FirstLaunchService.showWelcome()
+                }
+
+                SettingsNavRow {
+                    iconName: "vital_signs"
+                    title: I18n.tr("System check")
+                    onClicked: FirstLaunchService.showDoctor()
+                }
+""", "")
+
+# Settings: the time zone and the password are where people look for them. Both open our own window at the right place.
+change("processes for the date page", "Modules/Settings/DateTimeTab.qml", "import QtQuick\n", "import QtQuick\nimport Quickshell\n")
+change("the time zone on the date page", "Modules/Settings/DateTimeTab.qml", """                settingKey: "timeFormat"
+                iconName: "schedule"
+""", """                settingKey: "timeFormat"
+                iconName: "schedule"
+
+                SettingsNavRow {
+                    title: I18n.trFor("myosLook", "Time zone")
+                    onClicked: Quickshell.execDetached(["/usr/libexec/myos/welcome", "account", "zone"])
+                }
+""")
+change("processes for the account page", "Modules/Settings/UserAccountsTab.qml", "import QtQuick\n", "import QtQuick\nimport Quickshell\n")
+change("the password on the account page", "Modules/Settings/UserAccountsTab.qml", """            settingKey: "userProfile"
+""", """            settingKey: "userProfile"
+
+            SettingsNavRow {
+                iconName: "password"
+                title: I18n.trFor("myosLook", "Change your password")
+                onClicked: Quickshell.execDetached(["/usr/libexec/myos/welcome", "account", "password"])
+            }
+""")
+
+# The search in Settings knows few words, and only English ones. "Sound settings", "second monitor" and "som" found nothing.
+more = {}
+for line in (ours / "settings-words.txt").read_text(encoding="utf-8").splitlines():
+    if line and not line.startswith("#"):
+        name, words = line.split(":", 1)
+        more[name] = [word.strip().lower() for word in words.split(";") if word.strip()]
+lines = json.loads(index.read_text(encoding="utf-8")) if index.is_file() else []
+for line in lines:
+    if line.get("section") in more:
+        line["words"] = more.pop(line["section"])
+        line["keywords"] = list(dict.fromkeys(line.get("keywords", []) + line["words"]))
+if lines:
+    index.write_text(json.dumps(lines, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+if more:
+    warn(f"words for the search in Settings: {', '.join(more)}")
+# One of these words, typed in full, means that page: "monitor" is not first of all the picture of the system monitor in the bar.
+change("those words belong to an entry", "Services/SettingsSearchService.qml", "            keywords: t.keywords,\n", "            keywords: t.keywords,\n            words: item.words || [],\n")
+change("those words come first", "Services/SettingsSearchService.qml", """            if (querySquash)
+                labelScore = Math.max(labelScore, _labelScore(entry.labelSquash""", """            if (entry.words.includes(queryLower))
+                labelScore = Math.max(labelScore, 9900);
+            if (querySquash)
+                labelScore = Math.max(labelScore, _labelScore(entry.labelSquash""")
+change("\"sound settings\" means \"sound\"", "Services/SettingsSearchService.qml", """        if (!queryLower)
+            return [];
+        if (_translatedCache.length === 0)
+""", """        if (!queryLower)
+            return [];
+        var plain = queryLower.replace(/^(definições|configurações|ajustes|configuración|paramètres|réglages|einstellungen)( (de|da|do|das|dos|del|du|des|pour|für)( la| le| los| las)?)? /, "").replace(/ (settings|options|preferences|setup|einstellungen)$/, "");
+        if (plain !== queryLower) {
+            var found = _searchEntries(plain, maxResults);
+            if (found.length > 0)
+                return found;
+        }
+        if (_translatedCache.length === 0)
 """)
 
 print(f"Changes to the desktop: {problems} did not fit.")

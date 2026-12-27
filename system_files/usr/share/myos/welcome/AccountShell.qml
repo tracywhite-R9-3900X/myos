@@ -6,6 +6,8 @@ import Quickshell.Io
 
 Account {
     id: view
+    property bool opened: false // at the place that was asked for: only once
+    Component.onCompleted: if (Quickshell.env("MYOS_STEP") === "password") Qt.callLater(() => step = "password")
     readonly property var helper: ["/usr/bin/python3", "-I", "/usr/share/myos/my-account.py"]
     readonly property var reasons: ({ wrong: L.t("That is not the password you have now."), weak: L.t("The new one is too easy to guess. Make it longer, or use a few words that do not belong together."),
         same: L.t("The new one is too much like the old one.") })
@@ -23,7 +25,7 @@ Account {
         id: listing
         running: true
         command: [...view.helper, "zones"]
-        stdout: StdioCollector { onStreamFinished: { try { const said = JSON.parse(text); view.zones = said.zones; view.zone = said.zone } catch (e) { console.warn("Unknown which time zones there are:", e) } } }
+        stdout: StdioCollector { onStreamFinished: { try { const said = JSON.parse(text); view.zones = said.zones; view.zone = said.zone; if (Quickshell.env("MYOS_STEP") === "zone" && !view.opened) { view.opened = true; view.step = "zone" } } catch (e) { console.warn("Unknown which time zones there are:", e) } } }
     }
     Process {
         id: changing
