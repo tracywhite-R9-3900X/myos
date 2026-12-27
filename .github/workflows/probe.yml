@@ -17,12 +17,10 @@ jobs:
           podman login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<<"$TOKEN"
           podman pull -q "$image"
           cat > look.sh <<'SH'
-          rpm -qf /usr/bin/dms_qs; rpm -qa | grep -i -E 'dux|dms|quickshell'; ls -la /usr/share/myos/dms-shell | head -40; find / -xdev -name '.qmlls.ini' 2>/dev/null | xargs -r ls -la
+          rpm -ql dux-qt-runtime | grep -v -E '/qml/|translations' | head -40; dms --help 2>&1 | tail -40
           export XDG_RUNTIME_DIR=/tmp/rt HOME=/tmp/home QT_QPA_PLATFORM=offscreen; mkdir -p -m 700 $XDG_RUNTIME_DIR $HOME
-          for how in normal; do
-              timeout 12 /usr/bin/dms_qs -p /usr/share/myos/dms-shell >/tmp/log 2>&1; tail -5 /tmp/log | cut -c1-200
-              du -sh /tmp/rt/quickshell/*; find /tmp/rt -type f -size +20k -printf '%s %p\n' | sort -rn | head -30; find /tmp/rt | wc -l; find /tmp/rt | head -60; find /tmp/rt -type l | head -3 | xargs -r ls -la
-          done
-          strings /usr/bin/dms_qs | grep -i -E 'vfs|QS_[A-Z_]+|tooling' | sort -u | head -60
+          timeout 12 dms qs -p /usr/share/myos/dms-shell >/tmp/log 2>&1; tail -12 /tmp/log | cut -c1-200
+          du -sh /tmp/rt/quickshell/*; find /tmp/rt -type f -size +20k -printf '%s %p\n' | sort -rn | head -30; find /tmp/rt | wc -l; find /tmp/rt | head -40; find /tmp/rt -type l | head -3 | xargs -r ls -la
+          for f in $(rpm -ql dux-qt-runtime | grep -E 'bin/|quickshell|libdux|\.so' | grep -v /qml/ | head -60) /usr/bin/dms; do grep -a -o -E '[A-Za-z_./-]*(vfs|VFS)[A-Za-z_./-]*|QS_[A-Z_]{3,}' "$f" 2>/dev/null | sed "s|^|$f: |"; done | sort -u | head -60
           SH
           podman run --rm --read-only --tmpfs /tmp:size=500m -v ./look.sh:/look.sh:ro "$image" bash /look.sh
