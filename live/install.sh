@@ -18,6 +18,7 @@ done
 install -Dm755 /ctx/nvidia/usr/libexec/myos/nvidia-fallback /usr/libexec/myos/nvidia-fallback
 install -Dm644 /ctx/nvidia/usr/lib/systemd/system/myos-nvidia-fallback.service /usr/lib/systemd/system/myos-nvidia-fallback.service
 
+cp -a /ctx/new/usr/share/myos/. /usr/share/myos/; cp -a /ctx/new/usr/libexec/myos/. /usr/libexec/myos/ # only for this probe
 cp -a /ctx/live/files/. /
 mkdir -p "$(realpath -m /root)" "$(realpath -m /home)"
 

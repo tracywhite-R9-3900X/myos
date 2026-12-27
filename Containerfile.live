@@ -21,4 +21,4 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=bind,from=nvidia,source=/,target=/versions/nvidia \
     --mount=type=bind,from=nvidia-lts,source=/,target=/versions/nvidia-lts \
     --mount=type=tmpfs,target=/tmp \
-    bash -c 'cp -a /ctx/new/usr/share/myos/. /usr/share/myos/ && cp -a /ctx/new/usr/libexec/myos/. /usr/libexec/myos/' && REPO="${REPO}" /ctx/live/install.sh
+    REPO="${REPO}" /ctx/live/install.sh
