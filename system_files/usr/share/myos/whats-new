@@ -1,6 +1,8 @@
 # What people see once, after an update. Newest first, one line per change they can notice.
 # Each line: the next number, a space, then plain words. No < > or &.
 # Only small or invisible changes? Add nothing, and nobody gets a message.
+37 You can draw on a screenshot: click the button in its message.
+36 Windows key + F1 shows all shortcuts, with the names that are on your keys.
 35 Drive full? Search for "Make room". It shows what takes the space.
 34 You can now empty a USB stick, USB drive or memory card: search for "Erase a USB drive".
 33 A message appears when you plug in a phone or camera. Its button shows the photos and files on it.

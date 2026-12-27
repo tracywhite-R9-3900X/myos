@@ -3018,3 +3018,33 @@ Mover a janela para o ambiente seguinte
 Mover la ventana al escritorio siguiente
 Déplacer la fenêtre vers le bureau suivant
 Fenster auf die nächste Arbeitsfläche schieben
+
+Screenshot saved
+Captura de ecrã guardada
+Captura guardada
+Capture d'écran enregistrée
+Bildschirmfoto gespeichert
+
+You can also paste it right away.
+Também a pode colar já.
+También puedes pegarla ya.
+Vous pouvez aussi la coller tout de suite.
+Sie können es auch gleich einfügen.
+
+Draw on it
+Desenhar nela
+Dibujar en ella
+Dessiner dessus
+Hineinzeichnen
+
+Windows key + F1 shows all shortcuts, with the names that are on your keys.
+Tecla Windows + F1 mostra todos os atalhos, com os nomes que estão nas teclas.
+La tecla Windows + F1 muestra todos los atajos, con los nombres que hay en las teclas.
+Touche Windows + F1 : tous les raccourcis, avec les noms écrits sur les touches.
+Windows-Taste + F1 zeigt alle Tastenkürzel, mit den Namen, die auf den Tasten stehen.
+
+You can draw on a screenshot: click the button in its message.
+Pode desenhar numa captura de ecrã: carregue no botão da mensagem.
+Puedes dibujar en una captura: pulsa el botón de su mensaje.
+Vous pouvez dessiner sur une capture : cliquez sur le bouton du message.
+Sie können in ein Bildschirmfoto zeichnen: Klicken Sie auf den Knopf in der Meldung.

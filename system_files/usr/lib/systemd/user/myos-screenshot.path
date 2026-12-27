@@ -1,0 +1,11 @@
+[Unit]
+Description=Notice that a picture of the screen was saved
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Path]
+# A link to the folder, because its name differs by language. Costs no memory while nothing happens.
+PathChanged=%h/.local/state/myos/screenshots
+
+[Install]
+WantedBy=graphical-session.target

@@ -75,7 +75,7 @@ login_ready() { # not just running, but drawn on the screen. Before that, nobody
 }
 no_background_downloads() { root "systemctl stop myos-first-boot.timer myos-first-boot.service myos-update-apps.timer myos-update-apps.service" || true; }
 keys() { monitor "$(printf 'sendkey %s\n' "$@")"; }
-click() { # x y : with the mouse, on the 1280x800 screen
+click() { # x y [x y]... : with the mouse, on the 1280x800 screen. With more places it draws a line to them.
     python3 - "$out/qmp" "$@" <<'PY'
 import json, socket, sys, time
 s = socket.socket(socket.AF_UNIX); s.settimeout(10); s.connect(sys.argv[1]); f = s.makefile("rw"); f.readline()
@@ -84,9 +84,13 @@ def do(what, **more):
     while "return" not in f.readline(): pass
     time.sleep(0.15)
 do("qmp_capabilities")
-x, y = (int(int(n) * 32767 / size) for n, size in zip(sys.argv[2:4], (1280, 800)))
-do("input-send-event", events=[{"type": "abs", "data": {"axis": a, "value": v}} for a, v in (("x", x), ("y", y))])
-for down in (True, False): do("input-send-event", events=[{"type": "btn", "data": {"down": down, "button": "left"}}])
+def move(x, y):
+    do("input-send-event", events=[{"type": "abs", "data": {"axis": a, "value": int(int(n) * 32767 / size)}} for a, n, size in (("x", x, 1280), ("y", y, 800))])
+def press(down): do("input-send-event", events=[{"type": "btn", "data": {"down": down, "button": "left"}}])
+places = list(zip(sys.argv[2::2], sys.argv[3::2]))
+move(*places[0]); press(True)
+for place in places[1:]: move(*place)
+press(False)
 PY
 }
 log_in() { # skip the password from here on, and the welcome window too, unless this is about the first login
@@ -537,6 +541,15 @@ test_everyday() { # what people do without thinking about it, on a PC in Portugu
     check "It is remembered, and copied too" desk "cat ~/.local/state/myos/emoji.json; grep 😍 ~/.local/state/myos/emoji.json && [ \"\$(timeout 5 wl-paste -n)\" = 😍 ]"
     check "The disk in the menu with Wi-Fi is the whole drive, not the locked 14 MB" vm 'place=$(jq -r "[.. | objects | select(.id? == \"diskUsage\")][0].mountPath" ~/.config/dms/settings.json); echo "$place"; [ "$place" != / ] && [ "$(df -BG --output=size "$place" | tail -n 1 | tr -dc 0-9)" -gt 5 ]'
     check "A picture of the screen is saved with the Print key, in the right folder" wait_for 10 vm "cat ~/.config/niri/myos-folders.kdl; ls -d ~/*; ls ~/Imagens/Screenshots/*.png"
+    # The message has a small picture of it and two buttons. The second one opens the drawing tool.
+    desk "dms ipc call notifications clearAll" >/dev/null; sleep 2; keys print; sleep 3; keys ret
+    check "A message in the language of the desktop says so" wait_for 10 vm "pgrep -af '[n]otify-send.*Captura de ecrã guardada'"
+    sleep 2; photo everyday-1k-screenshot; click 1120 174
+    drawing() { desk "niri msg --json layers | jq -e 'any(.namespace == \"dms:screenshot-markup\")'"; }
+    check "Its second button opens the drawing tool" wait_for 10 drawing
+    sleep 2; click 500 300 560 330 620 380 700 420; sleep 1; photo everyday-1l-drawing; keys ret
+    check "The drawn one is saved next to it, and it differs" wait_for 15 desk 'cd ~/Imagens/Screenshots; ls -la; one=$(ls *"(2).png") && python3 -c "import sys; from PIL import Image, ImageChops; a, b = (Image.open(x).convert(\"RGB\") for x in sys.argv[1:]); print(a.size, b.size, ImageChops.difference(a, b).getbbox()); sys.exit(a.size != b.size or not ImageChops.difference(a, b).getbbox())" "${one% (2).png}.png" "$one"'
+    check "Nothing of it stays in memory" vm '! ls "/run/user/$(id -u)" | grep -E "ppm"'
     loud="wpctl get-volume @DEFAULT_AUDIO_SINK@"
     desk "wpctl set-mute @DEFAULT_AUDIO_SINK@ 0; wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.5"; keys volumeup; sleep 1; photo everyday-2-louder
     check "The volume keys work" desk "$loud; $loud | grep -x 'Volume: 0.55'"
