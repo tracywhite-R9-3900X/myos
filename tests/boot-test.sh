@@ -928,6 +928,7 @@ test_desktop() {
     check "Space again: the warning is forgotten" wait_for 60 vm "$look; ! ls -A $told | grep space"
 
     check "Low-memory protection is on" vm "systemctl is-active systemd-oomd && swapon --show --noheadings | grep zram"
+    check "It would close a program, never the desktop" vm "systemctl --user show -P ManagedOOMPreference niri.service | grep -x omit && systemctl --user show -P ManagedOOMPreference dms.service | grep -x avoid"
     # An app that eats memory until something stops it. The desktop has to survive that.
     desk "systemd-run --user --collect --unit=hog python3 -c 'a=[]
 while True: a.append(b\"x\" * 20000000)'" >>"$out/log.txt" 2>&1
