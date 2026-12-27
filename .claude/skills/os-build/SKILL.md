@@ -512,6 +512,11 @@ These projects change monthly. Before relying on a detail, read the source in a 
 
 ## When something of the desktop itself is broken
 
+- **Files in the app menu:** the menu calls a program named `dsearch`. Ours is `usr/bin/dsearch`: it walks through the home folder
+  for at most a second when someone types (200,000 files take 0.3 s), keeps no list and leaves nothing running. The page for files
+  ("/" first) also looks at other opened drives. `build/desktop-changes.py` makes found files open with `gio open`.
+- Digits need Shift on French and Belgian keyboards, so shortcuts with a digit need a second line there (`defaults.kdl`).
+- The test area `full` fills the drive to the last byte, restarts, logs in and makes room again.
 - systemd starts what `OnFailure=` names at **every** crash, also when `Restart=` is about to start it again. The helper has to look.
 - `dms.service` gives up after five crashes in a minute and starts `myos-desktop-failed.service`: "Fix a problem" opens with only
   what helps then. The desktop is also what asks for passwords, so in that case `foot` runs `pkexec`, which then asks in the terminal.

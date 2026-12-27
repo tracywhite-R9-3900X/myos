@@ -3673,6 +3673,12 @@ Guárdala primero como .jpg o .png e inténtalo de nuevo.
 Enregistrez-la d'abord en .jpg ou .png, puis réessayez.
 Speichern Sie es zuerst als .jpg oder .png und versuchen Sie es noch einmal.
 
+The app menu finds your files and folders by their name.
+O menu de aplicações encontra os seus ficheiros e pastas pelo nome.
+El menú de aplicaciones encuentra tus archivos y carpetas por su nombre.
+Le menu des applications trouve vos fichiers et dossiers par leur nom.
+Das App-Menü findet Ihre Dateien und Ordner am Namen.
+
 A game does not start? "Fix a problem" looks for the reason. Steam games on a drive from Windows: see "Games".
 Um jogo não arranca? "Resolver um problema" procura o motivo. Jogos da Steam num disco do Windows: veja "Jogos".
 ¿Un juego no arranca? "Resolver un problema" busca el motivo. Juegos de Steam en una unidad de Windows: mira "Juegos".

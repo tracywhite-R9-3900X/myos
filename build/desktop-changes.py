@@ -86,4 +86,40 @@ change("the keyboard in the bar, drawn", "Modules/SurfaceWidgets/SurfaceWidgetHo
 change("default apps", "Modules/Settings/DefaultAppsTab.qml",
        "            if (!desktopFileId) {", '            if (!desktopFileId || desktopFileId.startsWith("myos-no-")) {')
 
+# Files in the app menu (see usr/bin/dsearch). Opened the way the file manager does it: the menu's own way puts the file behind
+# the whole command, and then a sealed app starts without being allowed to see it. "Open with" has only that way, so it is mended.
+change("opening a file from the menu", "Services/SessionService.qml", """        const fallback = () => Qt.openUrlExternally("file://" + path);
+        if (!DMSService.isConnected) {
+            fallback();
+            return;
+        }
+        DMSService.sendRequest("mime.getDefault", {
+            "path": path
+        }, response => {
+            const entry = resolveDesktopId(response?.result?.desktopId);
+            if (!entry) {
+                fallback();
+                return;
+            }
+            launchDesktopEntry(entry, false, [path]);
+        });
+""", """        const prefix = (Quickshell.env("DMS_DEFAULT_LAUNCH_PREFIX") || "").split(" ").filter(word => word);
+        spawnApp(prefix.concat(["gio", "open", path]), Quickshell.env("HOME"), restoreWrapperEnv({}));
+""")
+change("Open with, for sealed apps", "Services/SessionService.qml",
+       "        let cmd = args?.length ? [...desktopEntry.command, ...args] : desktopEntry.command;\n",
+       """        let cmd = [...desktopEntry.command];
+        // Flatpak hands over the files between "@@" and "@@", or the addresses between "@@u" and "@@".
+        const end = cmd.lastIndexOf("@@"), uris = cmd[end - 1] === "@@u";
+        const files = (args || []).map(one => uris && one.startsWith("/") ? "file://" + one.split("/").map(encodeURIComponent).join("/") : one);
+        cmd.splice(end > 0 && (uris || cmd[end - 1] === "@@") ? end : cmd.length, 0, ...files);
+""")
+# Under the apps, a few files are enough. The page for files shows more of them.
+change("fewer files under the apps", "Modals/DLauncherV2/Controller.qml", "                limit: 20,\n                fuzzy: true,\n",
+       '                limit: currentMode === "all" ? (queryType === "dir" ? 3 : 6) : 20,\n                fuzzy: true,\n')
+# Files come a moment later than the rest. If by then only "Look in the app store" is there to pick, the file is the better first one.
+change("a found file is the first choice", "Modals/DLauncherV2/Controller.qml",
+       'var restoreSelection = preserveSelectionAfterUpdate(searchMode === "files");\n        var fileSections = [];',
+       'var restoreSelection = preserveSelectionAfterUpdate(searchMode === "files" || (fileItems.length > 0 && /^myos-(app|web)$/.test(selectedItem?.id || "")));\n        var fileSections = [];')
+
 print(f"Changes to the desktop: {problems} did not fit.")
