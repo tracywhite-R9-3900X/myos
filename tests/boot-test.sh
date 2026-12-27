@@ -431,9 +431,11 @@ test_desktop() {
     save windows.txt desk "niri msg windows"; photo 6-floating
     check "Switch back to tiling" desk "myos windows tiling && niri validate"
     check "Every entry in the app menu opens something" every_entry_opens
-    local before; before=$(window_ids); keys ctrl-alt-delete
-    check "Ctrl+Alt+Delete opens the task manager" wait_for 15 new_window "$before"
-    sleep 3; photo 6b-task-manager; keys ctrl-alt-delete
+    # A program that fills the screen and hangs, like a game does.
+    desk "niri msg action spawn -- foot --app-id hangs --fullscreen"; sleep 3; vm "pkill -STOP -f 'app-id [h]angs'"
+    keys ctrl-alt-delete
+    check "Ctrl+Alt+Delete opens the task manager, also over a full screen program that hangs" wait_for 15 desk "niri msg --json focused-window | tee /dev/stderr | jq -e '.title | test(\"Monitor|Process\")'"
+    sleep 3; photo 6b-task-manager; keys ctrl-alt-delete; vm "pkill -KILL -f 'app-id [h]angs'"
     in_documents() { vm 'for p in $(pgrep -u tester bash); do readlink "/proc/$p/cwd"; done | grep -x /var/home/tester/Documents'; }
     then_check=in_documents check "Open Terminal Here in the file manager" opens_window "$(vm "grep -o '<command>.*</command>' /etc/xdg/Thunar/uca.xml | head -n 1" | sed 's/<[^>]*>//g; s|%f|/var/home/tester/Documents|')"
     check "Status command works" root "myos status"
@@ -735,21 +737,23 @@ test_probe() { # only on this branch: which program meets the read error at the 
     start_modern_vm
 }
 
-test_looks() { # only on this branch: why does our own window sometimes open at the edge?
-    start_modern_vm; login_ready; no_background_downloads
-    check "Desktop starts" log_in
-    sleep 15; local i kind id
-    vm "cp -r /usr/share/myos/welcome ~/late; sed -i 's/^    FloatingWindow {/    FloatingWindow {\n        id: only\n        visible: false\n        Component.onCompleted: Qt.callLater(() => only.visible = true)/' ~/late/shell.qml; grep -A5 'FloatingWindow {' ~/late/shell.qml"
-    for kind in /usr/share/myos/welcome /var/home/tester/late; do
-        for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
-            ((i % 2)) && root "for n in 1 2 3 4; do systemd-run --quiet --collect -p RuntimeMaxSec=7 sh -c 'while :; do :; done'; done"
-            desk "niri msg action spawn -- sh -c 'WAYLAND_DEBUG=1 QS_APP_ID=org.myos.welcome dms qs -p $kind >/tmp/debug.log 2>&1'"; sleep 7
-            echo "$kind $i: $(desk "niri msg --json windows" | jq -c '.[] | [.app_id, .is_floating, .layout.window_size]')"
-            if desk "niri msg --json windows" | jq -e 'any(.is_floating | not)' >/dev/null || [ $i = 1 ]; then
-                save "debug-${kind##*/}-$i.txt" vm "grep -E 'xdg_|get_toplevel|attach|commit|set_app_id|wl_surface.*(create|destroy)' /tmp/debug.log | head -90"
-            fi
-            for id in $(window_ids); do desk "niri msg action close-window --id $id"; done; sleep 2
-        done
+test_looks() { # only on this branch: why does our own window sometimes open at the edge, right after the first login?
+    local i t; start_modern_vm -smp 4; login_ready; no_background_downloads
+    root "mkdir -p /etc/systemd/user/niri.service.d /etc/systemd/user/myos-welcome.service.d
+        printf '[Service]\nEnvironment=RUST_LOG=niri=debug\n' >/etc/systemd/user/niri.service.d/debug.conf
+        printf '[Service]\nEnvironment=WAYLAND_DEBUG=1\nStandardError=truncate:/var/tmp/welcome.log\n' >/etc/systemd/user/myos-welcome.service.d/debug.conf
+        printf '\n[initial_session]\ncommand = \"niri-session\"\nuser = \"tester\"\n' >>/etc/greetd/config.toml"
+    for i in $(seq 1 22); do
+        root "systemctl stop greetd; loginctl terminate-user tester" || true; sleep 4
+        root "cd /var/home/tester && find . -mindepth 1 -maxdepth 1 ! -name .ssh -exec rm -rf {} +; cp -a /etc/skel/. .; chown -R tester:tester .; restorecon -R . 2>/dev/null; rm -f /run/greetd.run /var/tmp/welcome.log"
+        ((i % 3)) || root "for n in 1 2 3 4; do systemd-run --quiet --collect -p RuntimeMaxSec=25 sh -c 'while :; do :; done'; done"
+        t=$(date +%H:%M:%S); root "systemctl start greetd"
+        wait_for 60 desk "niri msg --json windows | jq -e 'any(.app_id == \"org.myos.welcome\")'" >/dev/null; sleep 5
+        echo "$i: $(desk "niri msg --json windows" | jq -c '.[] | [.app_id, .is_floating, .layout.window_size]')"
+        if [ "$i" = 1 ] || desk "niri msg --json windows" | jq -e 'any(.is_floating | not)' >/dev/null; then
+            save "debug-$i.txt" root "grep -E 'xdg_|get_toplevel|attach|commit|set_app_id|wl_output|wl_surface.*(create|destroy)' /var/tmp/welcome.log | head -90 | cut -c1-200; journalctl -b --no-pager _UID=1000 --since $t | grep -v audit | cut -c1-240 | tail -150"
+            photo "opened-$i"
+        fi
     done >"$out/opened.txt" 2>&1
     cat "$out/opened.txt"
 }
