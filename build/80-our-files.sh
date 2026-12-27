@@ -98,8 +98,8 @@ more=/etc/xdg/quickshell/dms-plugins/myosLook
 mkdir -p "$more/translations"
 for language in pt es fr de; do
     LANG=$language MYOS_WORDS_FILE=/usr/share/myos/words.txt /usr/libexec/myos/words list |
-        jq --rawfile menu "$more/Look.qml" --rawfile page <(cat /ctx/build/settings-*.qml) 'with_entries(select(.key as $text | $menu + $page | contains("trFor(\"myosLook\", \"\($text)\")")) | .value = {(.key): .value})' >"$more/translations/$language.json"
-    jq -e 'length == 8' "$more/translations/$language.json"
+        jq --rawfile menu "$more/Look.qml" --rawfile page <(cat /ctx/build/settings-*.qml /ctx/build/desktop-changes.py) 'with_entries(select(.key as $text | $menu + $page | contains("trFor(\"myosLook\", \"\($text)\")")) | .value = {(.key): .value})' >"$more/translations/$language.json"
+    jq -e 'length == 9' "$more/translations/$language.json"
 done
 
 # The terminal: letters of a normal size, some room around them, and the colours of the desktop, which writes them into

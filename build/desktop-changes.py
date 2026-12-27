@@ -122,4 +122,16 @@ change("a found file is the first choice", "Modals/DLauncherV2/Controller.qml",
        'var restoreSelection = preserveSelectionAfterUpdate(searchMode === "files");\n        var fileSections = [];',
        'var restoreSelection = preserveSelectionAfterUpdate(searchMode === "files" || (fileItems.length > 0 && /^myos-(app|web)$/.test(selectedItem?.id || "")));\n        var fileSections = [];')
 
+# The health of a drive in the task manager. It names a program for people who test drives by hand. Our own warnings do not need it.
+change("the missing program for drives", "Modules/ProcessList/DriveCard.qml",
+       'visible: DriveService.smartctlPath === "" && DriveService.installCommand === ""', "visible: false")
+change("the button for that program", "Modules/ProcessList/DriveCard.qml",
+       'visible: DriveService.smartctlPath === "" && DriveService.installCommand !== ""', "visible: false")
+
+# Laptops with two graphics chips: a line in the menu of an app starts it on the NVIDIA one. Only where that makes a difference.
+change("the fast graphics card", "Services/SessionService.qml", "nvidia=; command -v prime-run >/dev/null 2>&1 && nvidia=prime-run\n",
+       "nvidia=; [ -x /usr/libexec/myos/second-nvidia ] && /usr/libexec/myos/second-nvidia && nvidia=prime-run\n")
+for file in ("Modules/Dock/DockContextMenu.qml", "Modals/DLauncherV2/ActionPanel.qml", "Modals/DLauncherV2/LauncherContextMenu.qml"):
+    change("its name", file, 'I18n.tr("Launch on dGPU")', 'I18n.trFor("myosLook", "Start on the fast graphics card")')
+
 print(f"Changes to the desktop: {problems} did not fit.")

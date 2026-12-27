@@ -3673,6 +3673,12 @@ Guárdala primero como .jpg o .png e inténtalo de nuevo.
 Enregistrez-la d'abord en .jpg ou .png, puis réessayez.
 Speichern Sie es zuerst als .jpg oder .png und versuchen Sie es noch einmal.
 
+Start on the fast graphics card
+Iniciar na placa gráfica rápida
+Iniciar en la tarjeta gráfica rápida
+Lancer sur la carte graphique rapide
+Mit der schnellen Grafikkarte starten
+
 The app menu finds your files and folders by their name.
 O menu de aplicações encontra os seus ficheiros e pastas pelo nome.
 El menú de aplicaciones encuentra tus archivos y carpetas por su nombre.
