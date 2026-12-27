@@ -129,10 +129,16 @@ takes_picture() { # command... : this one is not a window. It darkens the screen
     if wait_for 10 vm "new=\$(ls -t ~/.local/state/myos/screenshots/ | head -n 1); [ -n \"\$new\" ] && [ \"\$new\" != '$before' ]"; then echo "a picture is taken: $*"; return 0; fi
     echo "NOTHING HAPPENS: $*"; keys esc; return 1
 }
+opens_quick_menu() { # command... : the menu with Wi-Fi, sound and Bluetooth. It is part of the bar, not a window
+    desk "niri msg action spawn -- $*"
+    if wait_for 10 desk "dms ipc call control-center status | tee /dev/stderr | grep -x visible"; then echo "the quick menu opens: $*"; else echo "NOTHING HAPPENS: $*"; return 1; fi
+    sleep 1; desk "dms ipc call control-center hide"; sleep 1
+}
 every_entry_opens() {
     local entry result=0
     for entry in $(vm 'grep -L -i -E "^(NoDisplay|Hidden)=true" /usr/share/applications/*.desktop'); do
         if [[ "$entry" == */org.myos.screenshot.desktop ]]; then takes_picture gio launch "$entry" || result=1; continue; fi
+        if [[ "$entry" == */org.myos.bluetooth.desktop ]]; then opens_quick_menu gio launch "$entry" || result=1; continue; fi
         opens_window gio launch "$entry" || result=1
     done
     return $result
