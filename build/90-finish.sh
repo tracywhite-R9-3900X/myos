@@ -5,9 +5,18 @@ set -euo pipefail
 systemctl set-default graphical.target
 systemctl preset greetd.service bluetooth.service NetworkManager.service \
     power-profiles-daemon.service sshd.service sshd.socket \
-    systemd-oomd.service myos-first-boot.timer myos-auto-update.timer myos-check-picture.service \
+    systemd-oomd.service myos-first-boot.timer myos-auto-update.timer myos-update-apps.timer myos-check-picture.service \
     greenboot-healthcheck.service greenboot-set-rollback-trigger.service
 systemctl preset cups.socket cups.path
+# Something looks for this folder at every start, and reported an error because it cannot make it.
+[[ -e /usr/local/sbin ]] || mkdir /usr/local/sbin
+
+# The installer offers these languages. One that does not exist here falls back to a way of writing without accents.
+locales=$(locale -a)
+for language in ar_EG bn_BD de_DE el_GR en_GB en_US es_ES fa_IR fr_FR he_IL hi_IN it_IT ja_JP ko_KR nl_NL pl_PL pt_BR pt_PT ru_RU \
+    sv_SE th_TH tr_TR uk_UA vi_VN zh_CN zh_TW; do
+    grep -qx "$language.utf8" <<<"$locales" || { echo "The language $language is missing." >&2; exit 1; }
+done
 # Text in any of these languages must not show as empty boxes.
 for language in am ar bn de el es fa fr he hi hy ja ka km ko my pt ru ta te th tr uk ur vi zh-cn zh-tw; do
     [[ -n "$(fc-list ":lang=$language" family)" ]] || { echo "No letters for the language $language." >&2; exit 1; }

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Boots the finished OS in a virtual machine and checks one area of it, like a user would.
 # Usage: boot-test.sh AREA DISK.qcow2 SSH_KEY NEXT_VERSION_IMAGE
-# Areas: old-pc desktop windows apps update rollback auto-update no-3d print easier, and nvidia (for the NVIDIA version only). Each gets a fresh copy of the disk.
+# Areas: old-pc desktop everyday windows apps update rollback auto-update no-3d print easier, and nvidia (for the NVIDIA version only). Each gets a fresh copy of the disk.
 # Needs: KVM, qemu, xvfb, imagemagick. Writes report.md, logs and pictures to ./results/AREA.
 set -uo pipefail
 
 area=$1 disk=$(realpath "$2") key=$3 next_image=$4
-declare -A numbers=([old-pc]=1 [desktop]=2 [windows]=3 [apps]=4 [update]=5 [nvidia]=6 [rollback]=7 [auto-update]=8 [no-3d]=9 [print]=10 [easier]=11)
+declare -A numbers=([old-pc]=1 [desktop]=2 [windows]=3 [apps]=4 [update]=5 [nvidia]=6 [rollback]=7 [auto-update]=8 [no-3d]=9 [print]=10 [easier]=11 [everyday]=12)
 number=${numbers[$area]:?unknown area}
 port=$((2220 + number)) screen=:$((90 + number))
 out=results/$area; mkdir -p "$out"
@@ -37,7 +37,7 @@ save() { local file=$1; shift; "$@" >"$out/$file" 2>&1; }
 cp /usr/share/OVMF/OVMF_VARS_4M.fd "$out/vars.fd"
 qemu-img create -q -f qcow2 -F qcow2 -b "$disk" "$out/disk.qcow2"
 Xvfb "$screen" -screen 0 2080x1300x24 >/dev/null 2>&1 & xvfb=$!
-trap 'kill $qemu $xvfb 2>/dev/null; rm -f "$out/sound.wav" "$out/vars.fd" "$out/disk.qcow2" "$out/stick.img" "$out/second.img"' EXIT
+trap 'kill $qemu $xvfb 2>/dev/null; rm -f "$out/sound.wav" "$out/vars.fd" "$out/disk.qcow2" "$out"/*.img' EXIT
 qemu=
 sleep 2
 start_vm() { # extra qemu options...
@@ -66,7 +66,7 @@ start_modern_vm() { # extra qemu options...
 login_ready() { # not just running, but drawn on the screen. Before that, nobody could log in.
     wait_for 90 root 'systemctl is-active greetd && pid=$(pgrep -u greeter -x niri) && s=$(ls /run/user/*/niri.*."$pid".sock) && NIRI_SOCKET=$s niri msg --json layers | jq -e "length > 0"'
 }
-no_background_downloads() { root "systemctl stop myos-first-boot.timer myos-first-boot.service" || true; }
+no_background_downloads() { root "systemctl stop myos-first-boot.timer myos-first-boot.service myos-update-apps.timer myos-update-apps.service" || true; }
 keys() { monitor "$(printf 'sendkey %s\n' "$@")"; }
 click() { # x y : with the mouse, on the 1280x800 screen
     python3 - "$out/qmp" "$@" <<'PY'
@@ -170,18 +170,113 @@ test_old_pc() { # BIOS mode and a 2008-era processor, like a Xeon X3460
     sleep 15; photo old-pc
 }
 
-test_print() { # on a pretend network printer, which the build machine runs
-    start_modern_vm
+test_everyday() { # what people do without thinking about it, on a PC in Portuguese
+    local kind loop sticks=()
+    # USB sticks as they are sold (exFAT), from a Windows PC (NTFS), and small old ones (FAT).
+    for kind in exfat ntfs vfat; do
+        truncate -s 200M "$out/$kind.img"; echo 'start=2048, type=7' | sfdisk -q "$out/$kind.img"
+        loop=$(sudo losetup -fP --show "$(realpath "$out/$kind.img")")
+        case "$kind" in ntfs) sudo mkfs.ntfs -Q -q -L from-windows "${loop}p1" ;; *) sudo "mkfs.$kind" "${loop}p1" ;; esac >>"$out/log.txt" 2>&1
+        sudo losetup -d "$loop"
+        sticks+=(-drive "if=none,id=$kind,file=$out/$kind.img,format=raw")
+    done
+    start_modern_vm -device qemu-xhci,id=usb3 "${sticks[@]}"
+    login_ready; no_background_downloads
+    # What the installer writes down.
+    root "localectl set-locale LANG=pt_PT.UTF-8; localectl set-x11-keymap pt"
+    check "Desktop starts for the everyday test" log_in
+    sleep 15
+    check "The chosen language is in use" desk 'v=$(systemctl --user show-environment | grep ^LANG=); echo "$v"; [ "$v" = LANG=pt_PT.UTF-8 ] && [ "$(LANG=pt_PT.UTF-8 locale charmap)" = UTF-8 ]'
+    check "Names with accents work in the terminal" desk 'export LANG=pt_PT.UTF-8; mkdir -p ~/Documents; echo "olá" > ~/Documents/ação.txt; ls ~/Documents | grep -x "ação.txt" && ls --help | grep -i "utilização"'
+    desk "niri msg action spawn -- thunar; niri msg action spawn -- foot -e sh -c 'ls --color ~/Documents; echo ação ç ã é; sleep 60'"; sleep 6; photo everyday-1-language
+    close_all() { desk "niri msg --json windows | jq -r '.[].id' | xargs -r -n1 niri msg action close-window --id"; sleep 1; }
+    close_all
+
+    for kind in exfat ntfs vfat; do
+        monitor "device_add usb-storage,id=stick-$kind,drive=$kind,bus=usb3.0,removable=on"
+        # The way the file manager does it: no password, and it lands where every app finds it.
+        stick="d=\$(lsblk -rno PATH,FSTYPE,HOTPLUG | awk '\$2 == \"$kind\" && \$3 == 1 {print \$1}'); echo \"drive: \$d\"; [ -b \"\$d\" ]"
+        folder="f=\$(findmnt -rno TARGET \"\$d\"); echo \"folder: \$f\"; [ -d \"\$f\" ]"
+        check "A USB stick ($kind) opens" wait_for 40 vm "$stick && { gio mount -d \"\$d\"; $folder; }"
+        check "Files can be put on it, and it can be taken out" vm "$stick && $folder && cp ~/Documents/ação.txt \"\$f/\" && gio mount -e \"\$f\" && ! findmnt \"\$d\""
+        monitor "device_del stick-$kind"; sleep 2
+    done
+    save sticks.txt root "lsblk -f; journalctl -b --no-pager | grep -i -E 'udisks|ntfs|exfat|usb-storage' | tail -40"
+
+    keys print; sleep 3; keys ret
+    check "A picture of the screen is saved with the Print key" wait_for 10 vm "ls ~/Pictures/Screenshots/*.png"
+    loud="wpctl get-volume @DEFAULT_AUDIO_SINK@"
+    desk "wpctl set-mute @DEFAULT_AUDIO_SINK@ 0; wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.5"; keys volumeup; sleep 1; photo everyday-2-louder
+    check "The volume keys work" desk "$loud; $loud | grep -x 'Volume: 0.55'"
+    keys audiomute; sleep 1
+    check "The mute key works" desk "$loud | grep MUTED"; keys audiomute
+    desk "timeout 3 wl-copy --foreground 'copied text'; true"
+    check "Copied text is still there after closing the app" desk "wl-paste | grep -x 'copied text'"
+    vm "echo gone > ~/Documents/old.txt; gio trash ~/Documents/old.txt" >>"$out/log.txt" 2>&1
+    check "A deleted file can be brought back" vm 'gio trash --list | grep old.txt && gio trash --restore "$(gio trash --list | awk "/old.txt/{print \$1}")" && grep gone ~/Documents/old.txt'
+
+    locked="dms ipc call lock isLocked | grep -x"
+    keys meta_l-l
+    check "The screen locks" wait_for 15 desk "$locked true"
+    sleep 3; photo everyday-3-locked
+    keys w r o n g ret; sleep 5; photo everyday-4-wrong
+    check "A wrong password does not open it" desk "$locked true"
+    keys t e s t e r ret
+    check "The right password opens it" wait_for 15 desk "$locked false"
+    sleep 2; photo everyday-5-unlocked
+    desk "niri msg action spawn -- pkexec touch /root/allowed"; sleep 4; photo everyday-6-password
+    keys t e s t e r ret
+    check "A program that needs the password asks for it" wait_for 15 root "test -e /root/allowed"
+
+    # Programs crash. That must never leave someone in front of a black screen.
+    root "pkill -9 -f 'dms qs -p /usr/share/myos/dms-shell'"; sleep 2
+    check "The bar comes back when it crashes" wait_for 40 desk "systemctl --user is-active dms.service && niri msg --json layers | jq -e 'any(.namespace | test(\"bar\"))'"
+    vm "dms ipc call session logout || niri msg action quit -s" >>"$out/log.txt" 2>&1 || desk "niri msg action quit -s"
+    check "Logging out leads to the login screen" login_ready
+    sleep 6; photo everyday-7-logged-out
+    keys t e s t e r ret
+    check "Logging in again works" wait_for 60 vm "systemctl --user is-active niri.service && systemctl --user is-active dms.service"
+    sleep 10; photo everyday-8-again
+    check "Saved passwords of apps are open after logging in" vm "busctl --user get-property org.freedesktop.secrets /org/freedesktop/secrets/collection/login org.freedesktop.Secret.Collection Locked | grep -x 'b false'"
+    root "pkill -9 -u tester -x niri"
+    check "When the whole desktop crashes, the login screen comes back" wait_for 60 login_ready
+    sleep 5; photo everyday-9-crashed
+    keys t e s t e r ret
+    check "And logging in works again" wait_for 60 vm "systemctl --user is-active niri.service && systemctl --user is-active dms.service"
+    save session.txt root "loginctl list-sessions; journalctl -b --no-pager -u greetd | tail -40; journalctl -b --no-pager _UID=1000 -p warning | tail -80"
+}
+
+test_print() { # and other things around a PC: phones and shared folders. The build machine pretends to be them.
+    start_modern_vm -device qemu-xhci,id=usb3
     login_ready; no_background_downloads
     check "Desktop starts for the printing test" log_in
     sleep 20
     check "Nothing for printing runs before someone prints" vm 'systemctl is-active cups.socket && ! systemctl is-active cups.service avahi-daemon.service ipp-usb.service'
     check "The printer page wakes the print service" desk 'dms ipc call settings openWith printers; sleep 3; systemctl is-active cups.socket; lpstat -h localhost:631 -r | grep "is running" && systemctl is-active cups.service'
     sleep 5; photo printers
+    check "Asking for a name on the local network wakes what finds it" vm 'getent hosts nobody-here.local; systemctl is-active avahi-daemon.service'
+    root "systemctl stop avahi-daemon.service"
     check "An app can look for printers on the network" vm 'busctl --system call org.freedesktop.Avahi / org.freedesktop.Avahi.Server GetVersionString && systemctl is-active avahi-daemon.service'
     check "A printer can be added without a driver" root 'lpadmin -p Test_printer -E -v ipp://10.0.2.2:8631/ipp/print -m everywhere && lpstat -p -d'
     vm "echo 'Hello printer.' > ~/letter.txt; lp -d Test_printer ~/letter.txt" >>"$out/log.txt" 2>&1
     check "A page really comes out" wait_for 90 bash -c 'find printed -type f -size +200c | grep .'
+    # Real printers have a name instead of a fixed number.
+    scp "${ssh_opts[@]}" -P "$port" tests/pretend-name.py tester@127.0.0.1: >>"$out/log.txt" 2>&1
+    root "systemd-run --unit=pretend-name python3 /var/home/tester/pretend-name.py test-printer.local 10.0.2.2" >>"$out/log.txt" 2>&1
+    check "A printer can be reached by its name" wait_for 30 vm "getent hosts test-printer.local | grep '^10.0.2.2 '"
+    check "A printer can be added by its name" root 'lpadmin -p Named_printer -E -v ipp://test-printer.local:8631/ipp/print -m everywhere && lpstat -p Named_printer; lpadmin -x Named_printer'
+    root "systemctl stop pretend-name"
+
+    mkdir -p "$out/phone/Pictures"; echo "a day at the sea" >"$out/phone/Pictures/holiday.txt"
+    monitor "device_add usb-mtp,id=phone,bus=usb3.0,rootdir=$(realpath "$out/phone"),desc=Phone"
+    phone='p=$(gio mount -li | grep -o "mtp://[^ ]*" | head -n 1); p=${p%/}; [ -n "$p" ]'
+    check "A phone shows up when it is plugged in" wait_for 60 vm "$phone"
+    check "The pictures on it can be copied" vm "$phone && { gio mount \"\$p\"; gio copy \"\$p/Phone/Pictures/holiday.txt\" ~/from-phone.txt && grep 'a day at the sea' ~/from-phone.txt; }"
+    check "A shared folder of a Windows PC can be opened" vm "gio mount -a smb://10.0.2.2:4455/photos; gio cat smb://10.0.2.2:4455/photos/hello.txt | grep 'Hello from another PC'"
+    desk "niri msg action spawn -- thunar"; sleep 8; photo phone
+    save phone.txt vm "gio mount -li; journalctl --user -b --no-pager | grep -i -E 'mtp|gvfs' | tail -20"
+    desk "niri msg action close-window"; monitor "device_del phone"
+
     desk "niri msg action spawn -- simple-scan"
     check "The scan app opens" wait_for 30 window_open "simple.?scan"
     sleep 3; photo scan
@@ -189,6 +284,10 @@ test_print() { # on a pretend network printer, which the build machine runs
     # It is needed until the printer says it is done, which takes longer than the paper coming out.
     check "What was printed is not kept on the PC" wait_for 60 root "lpstat -W completed -o | grep Test_printer; ! ls /var/spool/cups | grep '^d'"
     check "The print service stops again by itself" wait_for 240 vm "! systemctl is-active cups.service"
+    # Not a check yet: first find out whether a pretend PC can sleep and wake up at all.
+    root "sleep 2; systemctl suspend" >>"$out/log.txt" 2>&1 & sleep 20; monitor system_wakeup; sleep 12
+    T=15 save sleep.txt root "cat /sys/power/mem_sleep; journalctl -b --no-pager | grep -i -E 'PM: |suspend|resume|hibernat' | tail -40; systemctl is-active NetworkManager"
+    photo after-sleep; T=15 save sleep-desktop.txt desk "niri msg outputs"
     save print.txt root "lpstat -t; systemctl status cups.service cups.socket --no-pager; journalctl -b -u cups -u avahi-daemon --no-pager | tail -60; ls -la /etc/cups; ls /etc/cups/ppd"
 }
 
@@ -267,6 +366,7 @@ test_desktop() {
     check "Status command works" root "myos status"
     check "No update message at the very first login" vm "[ \"\$(cat ~/.local/state/myos/news-seen)\" = \"\$(grep -m1 -oE '^[0-9]+' /usr/share/myos/whats-new)\" ] && ! journalctl --user -u myos-update-notice --no-pager | grep -i fail"
     save system.txt root "bootc status; swapon --show; zramctl; sysctl vm.swappiness vm.page-cluster vm.dirty_ratio vm.max_map_count; head /sys/block/sd*/bdi/{strict_limit,max_bytes}"
+    check "The PC does not report itself to Fedora" vm '! systemctl list-timers --all --no-pager | grep countme && systemctl is-enabled rpm-ostree-countme.timer | grep -x masked'
     check "Memory settings are active" vm '[ "$(sysctl -n vm.swappiness vm.page-cluster vm.dirty_ratio vm.max_map_count | xargs)" = "150 0 10 2147483642" ] && grep -q "\[zstd\]" /sys/block/zram0/comp_algorithm'
     check "Copying to a USB stick cannot fill the memory" vm 'grep -x 1 /sys/block/sda/bdi/strict_limit && [ "$(cat /sys/block/sda/bdi/max_bytes)" -le 17000000 ]'
     # A shorter wait at shutdown must not cut off the service that finishes an update.
@@ -324,6 +424,15 @@ test_windows() { # a Windows program, which also tries to steal a planted secret
     sleep 5; photo windows-app
     vm "cat ~/Games/canary/result.txt" >"$out/canary.txt" 2>/dev/null
     check "It cannot read private files" bash -c "grep -q own_folder=readable $out/canary.txt && grep -q blocked $out/canary.txt && ! grep -q STOLEN $out/canary.txt"
+    # A window is one thing. Drawing like a game goes through Vulkan, and needs a driver for that kind of program.
+    for bits in 64 32; do
+        scp "${ssh_opts[@]}" -P "$port" "results/draw$bits.exe" tester@127.0.0.1:Games/canary/ >>"$out/log.txt" 2>&1
+        desk "systemd-run --user --collect --unit=draw$bits -E DISPLAY=\$DISPLAY -E WAYLAND_DISPLAY=\$WAYLAND_DISPLAY myos-run-exe ~/Games/canary/draw$bits.exe draw$bits.txt" >>"$out/log.txt" 2>&1
+        wait_for 240 vm "grep -qsx end ~/Games/canary/draw$bits.txt || ! systemctl --user is-active -q draw$bits"
+        check "A $bits-bit Windows game can draw with DirectX 11" vm "cat ~/Games/canary/draw$bits.txt; grep -qx dx11=drawn ~/Games/canary/draw$bits.txt"
+        check "A $bits-bit Windows game can draw with DirectX 12" vm "grep -qx dx12=drawn ~/Games/canary/draw$bits.txt"
+        save "draw$bits.log" vm "cat ~/Games/canary/draw$bits.txt; journalctl --user -u draw$bits --no-pager -o cat | tail -60"
+    done
     save windows-app.log vm "journalctl --user -u canary --no-pager -o cat | tail -200; du -sh ~/.local/share/myos/windows/*; ls -la ~/.local/share/myos/windows/master; df -h /var /tmp"
 }
 
@@ -365,6 +474,13 @@ test_apps() { # the web browser and app store that install on first start
     check "An MP4 video really plays" wait_for 60 magenta
     save open-apps.txt desk "niri msg --json windows | jq -r '.[] | [.app_id, .title] | @tsv'"
     sleep 5; photo basic-apps
+
+    # An app that is behind, as after some weeks. Its owner does nothing.
+    behind='a=org.gnome.Calculator; new=$(flatpak remote-info --show-commit flathub $a); now=$(flatpak info --show-commit $a); echo "newest $new, here $now"'
+    T=300 root "$behind"'; old=$(flatpak remote-info --log flathub $a | sed -n "s/^ *Commit: //p" | grep -v "$new" | head -n 1); flatpak update -y --noninteractive --commit="$old" $a' >>"$out/log.txt" 2>&1
+    check "An old app is there for the update test" root "$behind"'; [ -n "$new" ] && [ "$now" != "$new" ]'
+    T=300 check "The PC updates its apps by itself" root "$behind"'; systemctl is-active myos-update-apps.timer && systemctl start myos-update-apps.service; journalctl -b -u myos-update-apps.service -o cat --no-pager | tail -20; now=$(flatpak info --show-commit $a); echo "after: $now"; [ "$now" = "$new" ]'
+    check "Firefox and the other apps are still there" root 'for a in org.mozilla.firefox org.gnome.Loupe org.gnome.TextEditor org.gnome.Showtime; do flatpak info $a >/dev/null || exit 1; done'
 
     # An update that brings one more app, on a PC whose owner removed the calculator.
     check "An app from a later update gets installed too" root 'flatpak uninstall -y --noninteractive org.gnome.Calculator; l=/usr/share/flatpak/preinstall.d/myos.preinstall

@@ -5,8 +5,8 @@ set -euo pipefail
 usage() {
     cat <<'TXT'
 myos status              Which version is running, and is an update waiting?
-myos update              Download the newest version now. It is used after a restart.
-myos updates on|off      Should new versions be downloaded by themselves?
+myos update              Update the apps, and download the newest version. It is used after a restart.
+myos updates on|off      Should the apps and the system be updated by themselves?
 myos news                What did the last updates change?
 myos rollback            Go back to the previous version. Your files are not changed.
 myos windows tiling      Windows are arranged for you.
@@ -43,6 +43,8 @@ cmd_status() {
 
 cmd_update() {
     local current image
+    say "Updating your apps."
+    as_admin /usr/libexec/myos/update-apps now || say "Some apps could not be updated. The system comes next."
     current=$(as_admin bootc status --json | jq -r '.spec.image | select(.transport == "registry") | .image') || true
     image=${current:+$(/usr/libexec/myos/fitting-version "$current")}
     if [[ "$image" != "$current" ]]; then
@@ -62,9 +64,9 @@ cmd_updates() {
         *) usage; exit 2 ;;
     esac
     if [[ "$1" == on ]]; then
-        say "Automatic updates are on. New versions download quietly and are used after a restart."
+        say "Automatic updates are on. Apps update quietly. New versions of the system are used after a restart."
     else
-        say "Automatic updates are off. Get new versions with: myos update"
+        say "Automatic updates are off, for apps too. Get new versions with: myos update"
         say "Old versions have known security holes, so do that at least once a month."
     fi
 }

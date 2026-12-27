@@ -6,6 +6,7 @@ enable myos-first-boot.timer
 enable myos-check-picture.service
 enable systemd-oomd.service
 enable myos-auto-update.timer
+enable myos-update-apps.timer
 # Go back by itself when a new version does not work.
 enable greenboot-healthcheck.service
 enable greenboot-set-rollback-trigger.service

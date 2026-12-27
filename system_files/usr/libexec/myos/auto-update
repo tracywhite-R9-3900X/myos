@@ -5,12 +5,7 @@ set -u
 state=/var/lib/myos
 stop() { echo "$*"; exit 0; }
 
-[[ "$(cat "$state/updates" 2>/dev/null)" != off ]] || stop "Automatic updates are switched off."
-
-# 1 and 3 mean "yes" and "probably": a phone hotspot or another connection with a data limit.
-metered=$(busctl get-property org.freedesktop.NetworkManager /org/freedesktop/NetworkManager \
-    org.freedesktop.NetworkManager Metered 2>/dev/null)
-case "$metered" in "u 1" | "u 3") stop "This connection has a data limit. Trying again later." ;; esac
+reason=$(/usr/libexec/myos/may-download) || stop "$reason"
 
 status=$(bootc status --json) || exit 1
 image=$(jq -r '.spec.image | select(.transport == "registry") | .image' <<<"$status")

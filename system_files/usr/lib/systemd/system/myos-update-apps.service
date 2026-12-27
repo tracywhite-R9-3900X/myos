@@ -1,0 +1,18 @@
+[Unit]
+Description=Update the apps
+Wants=network-online.target
+# Not while the first apps are still being installed.
+After=network-online.target myos-first-boot.service
+ConditionPathExists=/run/ostree-booted
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/myos/update-apps
+# A download that hangs must not stop all later updates.
+TimeoutStartSec=3h
+# Nobody should notice it: everything else on the PC goes first.
+Nice=19
+CPUWeight=idle
+IOSchedulingClass=idle
+# Shutting down in the middle is not an error. The next time it continues.
+SuccessExitStatus=SIGTERM

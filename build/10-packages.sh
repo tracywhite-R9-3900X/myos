@@ -28,7 +28,8 @@ for pkg in "${wanted[@]}"; do
         *.x86_64) kinds=x86_64 pkg=${pkg%.x86_64} ;;
         *) kinds='x86_64|noarch' ;;
     esac
-    rpm -q --whatprovides --qf '%{ARCH}\n' "$pkg" | grep -qxE "$kinds" || missing+=("$pkg ($kinds)")
+    arrived=$(rpm -q --whatprovides --qf '%{ARCH}\n' "$pkg" || true)
+    grep -qxE "$kinds" <<<"$arrived" || missing+=("$pkg ($kinds)")
 done
 if ((${#missing[@]})); then
     printf 'Did not arrive: %s\n' "${missing[@]}" >&2

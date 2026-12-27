@@ -24,6 +24,7 @@ xdg-desktop-portal-gnome      # screen sharing
 gnome-keyring                 # stores app passwords
 gnome-keyring-pam             # unlocks them at login
 libnotify                     # lets our scripts show notifications
+glibc-all-langpacks           # languages. Without it no language exists here, and letters like "ã" break in names and in the terminal
 default-fonts-core-sans       # normal text
 default-fonts-core-mono       # terminal text
 default-fonts-core-emoji      # emoji
@@ -89,6 +90,7 @@ splix                         # older Samsung and Xerox laser printers
 gutenprint-cups               # older Epson and Canon printers
 hplip                         # older HP printers
 simple-scan                   # the app to scan with
+libsane-hpaio                 # scanning with HP devices that need hplip
 sane-airscan                  # scanners on the network, and newer USB ones
 sane-backends-drivers-scanners # older USB scanners
 

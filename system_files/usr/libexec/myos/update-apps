@@ -1,0 +1,12 @@
+#!/usr/bin/bash
+# Updates the apps. They come from Flathub and not with the system, so nothing else does it. The web browser needs its
+# security fixes as much as the system. An app that is open keeps running as it is, and is new the next time it opens.
+set -u
+if [[ "${1:-}" != now ]]; then
+    reason=$(/usr/libexec/myos/may-download) || { echo "$reason"; exit 0; }
+fi
+result=0
+flatpak update --system -y --noninteractive || result=1
+# What only old versions of apps needed. Otherwise it stays on the drive forever.
+flatpak uninstall --system --unused -y --noninteractive || result=1
+exit "$result"
