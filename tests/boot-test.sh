@@ -206,12 +206,18 @@ test_old_pc() { # BIOS mode and a 2008-era processor, like a Xeon X3460
 }
 
 windows_started() { [ "$(grep -ac "PRETEND WINDOWS HAS STARTED" "$out/serial.log")" = "$1" ]; }
-pick_windows() { # restart, and choose the last line of the start menu. Any key stops its countdown.
+menu_on_screen() { # white letters on black, and one line that is light all the way: the chosen one
+    photo now
+    [[ "$(convert "$out/now.png" -colorspace Gray -format '%[fx:int(100*mean)]' info: 2>/dev/null || echo 99)" -lt 12 ]] &&
+        convert "$out/now.png" -colorspace Gray -resize '20x60!' -threshold 45% txt:- 2>/dev/null |
+        awk -F'[,:]' '/#FFFFFF|gray\(255\)|white/ {n[$2]++} END {for (line in n) if (n[line] >= 18) found = 1; exit !found}'
+}
+pick_windows() { # restart, and choose the last line of the start menu the way a person does: see it, press one key, look, press Enter
     root "systemctl reboot" >/dev/null 2>&1
-    wait_for 60 bash -c "! timeout 5 ssh ${ssh_opts[*]} -p $port tester@127.0.0.1 true" || return 1
-    # It is still shutting down now, and the menu waits only five seconds. A key more does no harm in either.
-    for ((i = 0; i < 60; i++)); do keys end; sleep 0.7; done
-    photo start-menu; keys ret
+    local i
+    for ((i = 0; i < 300; i++)); do if menu_on_screen; then break; fi; sleep 0.2; done
+    keys end; sleep 8 # longer than the menu waits when nobody presses a key
+    photo "start-menu${1:-}"; keys ret
 }
 
 test_dual_boot() { # Windows on another drive of the same PC
@@ -273,7 +279,7 @@ test_fresh() { # someone broke things and does not know what
     check "Desktop starts before the fresh start" log_in
     check "The apps are there before the fresh start" wait_for 600 vm "test -e /var/lib/myos/first-boot-done"
     root "nmcli connection add type wifi con-name Home ssid Home wifi-sec.key-mgmt wpa-psk wifi-sec.psk 12345678; localectl set-keymap pt
-        echo 'kernel.printk = 1' >/etc/sysctl.d/99-broken.conf; echo broken >/etc/nsswitch.conf; rm /etc/greetd/config.toml; systemctl disable cups.socket" >>"$out/log.txt" 2>&1
+        echo 'kernel.printk = 1' >/etc/sysctl.d/99-broken.conf; sed -i '/^hosts:/s/ dns//' /etc/nsswitch.conf; rm /etc/greetd/config.toml; systemctl disable cups.socket" >>"$out/log.txt" 2>&1
     vm 'echo "layout { gaps 60; }" >>~/.config/niri/user.kdl; echo broken >~/.config/dms/settings.json; echo mine >~/Documents/mine.txt; echo key >~/.ssh-key; mkdir -p ~/.var/app/org.example.Game; echo 100 >~/.var/app/org.example.Game/score'
     desk "niri msg action spawn -- gtk-launch org.myos.fresh"
     check "The window for a fresh start opens" wait_for 20 window_open "org.myos.welcome"
@@ -283,7 +289,7 @@ test_fresh() { # someone broke things and does not know what
     check "It restarts and is like new" wait_for 300 restarted 3
     login_ready; photo fresh-3-login
     save fresh.txt vm "journalctl -b -1 -u myos-fresh-start --no-pager; find ~/Old*"
-    check "What was broken in the system is whole again" root 'grep ^hosts: /etc/nsswitch.conf && ls /etc/greetd/config.toml && systemctl is-enabled cups.socket && [ ! -e /etc/sysctl.d/99-broken.conf ]'
+    check "What was broken in the system is whole again" root 'grep '^hosts:.* dns' /etc/nsswitch.conf && ls /etc/greetd/config.toml && systemctl is-enabled cups.socket && [ ! -e /etc/sysctl.d/99-broken.conf ]'
     check "The PC still knows where /boot is, and updates can come" root 'findmnt /boot && findmnt /boot/efi && systemctl cat boot.mount && bootc status && [ -z "$(systemctl --failed --no-legend --plain)" ]'
     check "The old settings of the system are kept" root 'grep -r broken /var/lib/myos/old-settings'
     check "Wi-Fi and keyboard stay" root 'nmcli -t -f NAME connection | grep -x Home && localectl | grep "Keymap: pt"'
