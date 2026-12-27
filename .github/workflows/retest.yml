@@ -1,0 +1,37 @@
+name: Test an ISO again (not for people)
+# Push the file "retest-run" with: RUN-ID WAY [WAY...]   (ways: modern old-pc windows)
+on:
+  push: { branches: [probe], paths: [retest-run] }
+permissions: { contents: read, actions: read }
+env: { PLAYWRIGHT_VERSION: 1.66.1 }
+jobs:
+  retest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - name: Tools
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/share/swift
+          sudo apt-get update -q
+          sudo apt-get install -qy --no-install-recommends qemu-system-x86 qemu-system-gui qemu-system-modules-opengl qemu-utils ovmf xvfb \
+            libgl1-mesa-dri libegl-mesa0 libglx-mesa0 imagemagick socat gdisk ntfs-3g dosfstools >/dev/null
+          npm install --no-save --ignore-scripts "playwright-core@$PLAYWRIGHT_VERSION"
+          sudo chmod 666 /dev/kvm; ssh-keygen -q -t ed25519 -N '' -f key
+      - name: Get the ISO
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          read -r run ways <retest-run
+          gh run download "$run" --repo "$GITHUB_REPOSITORY" --dir iso; find iso -name '*.iso' -exec mv {} test.iso \; ; ls -lh test.iso; df -h /
+          echo "WAYS=$ways" >>"$GITHUB_ENV"
+      - name: Install it
+        run: |
+          mkdir -p results; ok=0
+          for way in $WAYS; do live/tests/install-test.sh "$way" test.iso key || ok=1; done
+          exit $ok
+      - name: Print the details
+        if: always()
+        run: |
+          find results -type f \( -name '*.txt' -o -name '*.log' \) -size +0 | sort | while read -r f; do echo "::group::$f"; tail -c 15000 "$f"; echo; echo "::endgroup::"; done
+          find results -type f -name '*.png' -size +0 | sort | while read -r f; do echo "::group::picture $f"; convert "$f" -resize 1000x -quality 55 jpg:- | base64 -w 4000; echo "::endgroup::"; done
