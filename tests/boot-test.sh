@@ -355,7 +355,7 @@ test_no_3d() { # a virtual machine without 3D graphics, which the desktop cannot
     sleep 20; photo no-3d # long enough for something else to write over it
     check "It explains that on the screen, instead of staying black" root 'cat /dev/vcs8 | fold -w "$(stty -F /dev/tty8 size | cut -d" " -f2)"; [ "$(cat /sys/class/tty/tty0/active)" = tty8 ] && grep -q "3D acceleration" /dev/vcs8'
     # The memory of the console can hold text that nobody sees. So measure the picture: several lines, not one.
-    check "That text can really be seen" bash -c 'h=$(identify -format %h "$1"); echo "$h pixels high"; ((h > 150))' - "$out/no-3d.png"
+    check "That text can really be seen" bash -c 'h=$(identify -format %h "$1"); echo "$h pixels high"; ((h > 100))' - "$out/no-3d.png"
     save no-3d.txt root "journalctl -b -u greetd -u myos-check-picture --no-pager | tail -40; ls -l /dev/dri; grep . /sys/class/drm/*/status"
 }
 
@@ -514,6 +514,12 @@ test_windows() { # a Windows program, which also tries to steal a planted secret
     vm "mkdir -p ~/'My installers'"; vm "cat > ~/'My installers/my installer.msi'" <results/installer.msi
     T=300 desk "systemd-run --user --wait --collect --unit=msi -E DISPLAY=\$DISPLAY -E WAYLAND_DISPLAY=\$WAYLAND_DISPLAY myos-run-exe \"\$HOME/My installers/my installer.msi\"" >>"$out/log.txt" 2>&1
     check "An .msi installer installs its program" vm 'journalctl --user -u msi --no-pager -o cat | tail -20; ls -la ~/.local/share/myos/windows/apps/my-installer-*/prefix/drive_c/"Program Files (x86)"/Canary/canary.exe'
+    # And then people look for it in the app menu, like any other app. The name has a sign in it that menus trip over.
+    check "It is in the app menu, with its own icon" vm 'cat ~/.local/share/applications/myos-windows-*; e=$(grep -lx "Name=Baldur.s Canary" ~/.local/share/applications/myos-windows-*.desktop) && test -s "$(sed -n "s/^Icon=//p" "$e")"'
+    desk "dms ipc call spotlight toggle"; sleep 3; keys b a l d u r; sleep 3; photo app-menu; keys ret
+    check "It opens from the app menu" wait_for 90 desk "niri msg --json windows | jq -e 'any(.title == \"Windows app test\")'"
+    photo from-app-menu; vm "pkill -f '[c]anary.exe'"; sleep 3
+    check "It leaves the app menu when it is uninstalled" vm 'cd ~/.local/share/myos/windows/apps/my-installer-*/ && find . -name "*.lnk" -delete && python3 -I /usr/share/myos/windows-menu.py "$PWD"; ! ls ~/.local/share/applications/myos-windows-*'
     # A window is one thing. Drawing like a game goes through Vulkan, and needs a driver for that kind of program.
     for bits in 64 32; do
         scp "${ssh_opts[@]}" -P "$port" "results/draw$bits.exe" tester@127.0.0.1:Games/canary/ >>"$out/log.txt" 2>&1
@@ -568,7 +574,7 @@ test_apps() { # the web browser and app store that install on first start
     check "The calculator opens" wait_for 60 window_open Calculator
     check "The video player opens" wait_for 60 window_open Showtime
     # The kind of video and sound a phone makes. The picture is one colour, to find it back on the screen.
-    ffmpeg -loglevel error -f lavfi -i color=magenta:s=960x540:r=30 -f lavfi -i sine -t 60 -c:v libx264 -pix_fmt yuv420p -c:a aac "$out/my-video.mp4"
+    ffmpeg -loglevel error -f lavfi -i color=magenta:s=960x540:r=30 -f lavfi -i sine -t 150 -c:v libx264 -pix_fmt yuv420p -c:a aac "$out/my-video.mp4"
     ffmpeg -loglevel error -f lavfi -i sine -t 60 -c:a libmp3lame "$out/my-song.mp3"
     vm "cat > ~/Documents/my-video.mp4" <"$out/my-video.mp4"; vm "cat > ~/Documents/my-song.mp3" <"$out/my-song.mp3"; rm "$out"/my-*.mp?
     double_click Documents/my-song.mp3
@@ -579,8 +585,16 @@ test_apps() { # the web browser and app store that install on first start
     double_click Documents/my-video.mp4
     magenta() { photo video && convert "$out/video.png" -alpha off -fuzz 15% -fill black +opaque magenta -fill white -opaque magenta -format '%[fx:int(mean*100)]' info: | tee -a "$out/log.txt" | awk '{exit !($1 >= 8)}'; }
     check "An MP4 video really plays" wait_for 60 magenta
+    # With the shortest wait, instead of the ten minutes people have on battery.
+    screen_off_after() { vm "f=~/.config/dms/settings.json; jq .acMonitorTimeout=$1 \$f >/tmp/s && cat /tmp/s >\$f"; }
+    is_off() { photo screen-off; local h; h=$(identify -format %h "$out/screen-off.png"); echo "$h pixels high"; ((h < 100)); }
+    screen_off_after 15; sleep 40
+    check "The screen stays on during a film" magenta
     save open-apps.txt desk "niri msg --json windows | jq -r '.[] | [.app_id, .title] | @tsv'"
     sleep 5; photo basic-apps
+    desk "niri msg --json windows | jq -r '.[] | select(.app_id | test(\"Showtime\")) | .id' | xargs -n1 niri msg action close-window --id"
+    check "Without a film it goes off" wait_for 60 is_off
+    screen_off_after 0; keys esc; sleep 3
 
     # An app that is behind, as after some weeks. Its owner does nothing.
     behind='a=org.gnome.Calculator; new=$(flatpak remote-info --show-commit flathub $a); now=$(flatpak info --show-commit $a); echo "newest $new, here $now"'

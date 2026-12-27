@@ -140,6 +140,29 @@ case "$exe_dir" in
     *) if is_shared "$exe_dir"; then extra=(--ro-bind "$exe" "$exe"); else extra=(--bind "$exe_dir" "$exe_dir"); fi ;;
 esac
 
+# Installers put shortcuts in Windows' start menu, inside the box, where nobody would find them. So they also go in the
+# app menu. Not only at the end: many installers finish by opening their program, and that can stay open for hours.
+menu() {
+    local new
+    new=$(/usr/bin/python3 -I /usr/share/myos/windows-menu.py "$box") || return 0
+    [[ -z "$new" ]] || tell "Now in the app menu: $new"
+}
+watch_menu() {
+    local seen="" now
+    while sleep 5; do
+        now=$(find "$box/prefix/drive_c/ProgramData/Microsoft/Windows/Start Menu" "$box"/prefix/drive_c/users/*/{Desktop,AppData/Roaming/Microsoft/Windows/"Start Menu"} \
+            -name '*.lnk' -printf '%p %s\n' 2>/dev/null) || true
+        [[ "$now" == "$seen" ]] || menu
+        seen=$now
+    done
+}
+if [[ "$exe" != "$home/prefix/"* ]]; then
+    watch_menu & watcher=$!
+    trap 'kill "$watcher" 2>/dev/null; menu' EXIT
+else
+    trap menu EXIT # an uninstaller, or a program that updates itself
+fi
+
 started=$SECONDS
 in_box "$box" "${extra[@]}" --chdir "$(dirname -- "$exe")" \
     --setenv WINEPREFIX "$home/prefix" --setenv GAMEID umu-default --setenv UMU_RUNTIME_UPDATE 0 \

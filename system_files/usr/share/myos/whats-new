@@ -1,6 +1,7 @@
 # What people see once, after an update. Newest first, one line per change they can notice.
 # Each line: the next number, a space, then plain words. No < > or &.
 # Only small or invisible changes? Add nothing, and nobody gets a message.
+15 Windows programs that you install show up in the app menu.
 14 Ctrl+Alt+Delete opens the task manager, also when a game hangs. Open Terminal Here works in the file manager.
 13 The file manager is dark like the rest of the desktop.
 12 Drives of a Windows that only sleeps can be opened without damaging it. Sticks that were pulled out too early open again.

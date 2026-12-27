@@ -29,7 +29,9 @@ jobs:
         run: |
           sudo podman build -q --pull=newer -t localhost/myos:latest .
           mkdir -p results
-          x86_64-w64-mingw32-gcc -O2 -mwindows -o results/canary.exe tests/canary.c
+          convert -size 48x48 xc:orange -fill navy -draw 'circle 24,24 24,8' results/canary.ico
+          x86_64-w64-mingw32-windres -o results/icon.o tests/canary.rc
+          x86_64-w64-mingw32-gcc -O2 -mwindows -o results/canary.exe tests/canary.c results/icon.o
           wixl -o results/installer.msi tests/installer.wxs
           x86_64-w64-mingw32-gcc -O2 -Wall -mwindows -o results/draw64.exe tests/draw3d.c -ld3d11 -ldxgi -ldxguid
           i686-w64-mingw32-gcc -O2 -Wall -mwindows -o results/draw32.exe tests/draw3d.c -ld3d11 -ldxgi -ldxguid

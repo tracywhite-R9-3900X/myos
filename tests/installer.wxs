@@ -1,13 +1,17 @@
 <?xml version="1.0"?>
-<!-- A small Windows installer (.msi) that installs the test program. Made with: wixl -o results/installer.msi tests/installer.wxs -->
+<!-- A small Windows installer (.msi) that installs the test program, with shortcuts to it. Made with: wixl -o results/installer.msi tests/installer.wxs -->
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
   <Product Name="Canary" Id="*" UpgradeCode="5a4b6a5e-6d0e-4d6b-9a35-1f6a3c0c7b11" Language="1033" Version="1.0.0" Manufacturer="Test">
     <Package InstallerVersion="200" Compressed="yes" InstallScope="perMachine"/>
     <Media Id="1" Cabinet="files.cab" EmbedCab="yes"/>
     <Directory Id="TARGETDIR" Name="SourceDir">
       <Directory Id="ProgramFilesFolder"><Directory Id="INSTALLDIR" Name="Canary">
-        <Component Id="program" Guid="0c3f9d0a-7f0a-4b2e-8a55-9a3d3e6f2c42"><File Id="canary" Source="results/canary.exe" KeyPath="yes"/></Component>
+        <Component Id="program" Guid="0c3f9d0a-7f0a-4b2e-8a55-9a3d3e6f2c42"><File Id="canary" Source="results/canary.exe" KeyPath="yes">
+          <Shortcut Id="menu" Directory="ProgramMenuFolder" Name="Baldur's Canary" WorkingDirectory="INSTALLDIR"/>
+          <Shortcut Id="desk" Directory="DesktopFolder" Name="Baldur's Canary" WorkingDirectory="INSTALLDIR"/>
+        </File></Component>
       </Directory></Directory>
+      <Directory Id="ProgramMenuFolder"/><Directory Id="DesktopFolder"/>
     </Directory>
     <Feature Id="all" Level="1"><ComponentRef Id="program"/></Feature>
   </Product>
