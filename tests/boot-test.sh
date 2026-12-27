@@ -549,6 +549,8 @@ test_look() { # "Windows and animations", with only the keyboard, and every way 
 
     # A mistake in one of the files. Without help, niri would use none of them after the next login.
     vm "echo 'layout { gaps 33; }' >~/.config/niri/user.kdl; echo 'binds { Mod+T {' >~/.config/niri/dms/binds.kdl; ! niri validate"
+    # Log out, as people do. With the old one still running, a second desktop ends at once.
+    desk "niri msg action quit --skip-confirmation" >>"$out/log.txt" 2>&1; wait_for 30 vm "! systemctl --user is-active niri.service"; sleep 3
     root "rm -f /run/greetd.run; systemctl restart greetd"
     check "The desktop starts with a mistake in the window settings" wait_for 90 vm "ls ~/.config/niri/dms/binds.kdl.mistake && systemctl --user is-active dms.service && niri validate"
     check "Only that file is set aside" vm "grep 'gaps 33' ~/.config/niri/user.kdl && [ \$(find ~/.config/niri -name '*.mistake' | wc -l) = 1 ]"
@@ -777,6 +779,11 @@ END
     desk "niri msg action quit -s" # what "Log out" in the menu does
     check "Logging out leads to the login screen" login_ready
     sleep 6; photo everyday-7-logged-out
+    ours() { root "pgrep -af '[-]p /run/myos/desktop/login-screen'"; }
+    check "The login screen speaks the Portuguese of Portugal" eval 'ours && vm "grep -h \"Palavra-passe\\.\\.\\.\" /run/myos/desktop/login-screen/translations/poexports/pt_PT.json"'
+    root "umount -l /run/myos/desktop; systemctl restart greetd"; sleep 5
+    check "Without our copy of its files, the login screen comes with its own" eval 'login_ready && ! ours && root "pgrep -af dms-greeter-shell"'
+    root "systemctl start run-myos-desktop.mount; systemctl restart greetd"; sleep 5; login_ready; sleep 6; photo everyday-7-login-screen
     keys t e s t e r ret
     check "Logging in again works" wait_for 60 vm "systemctl --user is-active niri.service && systemctl --user is-active dms.service"
     sleep 10; photo everyday-8-again
@@ -977,6 +984,7 @@ test_desktop() {
     root "systemd-run --on-active=15 --timer-property=AccuracySec=1s cp /proc/meminfo /run/idle" >>"$out/log.txt" 2>&1
     sleep 22; vm "cat /run/idle" | awk '/MemTotal/{t=$2} /MemAvailable/{a=$2} END{print int((t-a)/1024)}' >"$out/ram.txt"
     note "Memory in use with nothing open (limit: 750 MB)" "$(cat "$out/ram.txt") MB"
+    check "With nothing open it needs less than 750 MB" test "$(cat "$out/ram.txt")" -lt 750
     save ram-by-program.txt root "free -m; for p in /proc/[0-9]*; do awk -v n=\$(tr '\0' ' ' < \$p/cmdline 2>/dev/null | cut -c1-60 | tr ' ' '_') '/^Pss:/{print int(\$2/1024), n}' \$p/smaps_rollup 2>/dev/null; done | sort -rn | head -40; grep -E 'Slab|SUnreclaim|Shmem:|PageTables|KernelStack|Percpu|AnonPages|VmallocUsed|MemFree|MemAvailable|Cached' /proc/meminfo; df -h -t tmpfs; du -xh --max-depth=2 /run /run/user/1000 /tmp /dev/shm | sort -h | tail -20; cat /proc/zoneinfo | grep -E 'Node|min |low |high |managed|protection'; ls /sys/kernel/debug/dri 2>/dev/null"
 
     check "The PC knows that it shows a picture" root 'journalctl -b -u myos-check-picture --no-pager; test -e /var/lib/myos/picture-seen && /usr/libexec/myos/has-picture'
@@ -1007,6 +1015,9 @@ test_desktop() {
     desk "niri msg action spawn -- foot"; sleep 3; keys meta_l-d
     here() { desk "niri msg --json workspaces | jq -e '.[] | select(.is_focused) | .active_window_id $1 null'"; }
     check "The Windows key and D show the desktop" wait_for 5 here ==; keys meta_l-d; check "And the windows again" wait_for 5 here !=; close_all
+    keys meta_l-s; sleep 2; photo 3c-search; check "The Windows key and S search" desk "niri msg --json layers | tee /dev/stderr | jq -e 'any(.[]; .namespace | test(\"spotlight|popout\"))'"; keys esc; sleep 1
+    keys meta_l-g; check "The Windows key and G open the games" wait_for 15 desk "niri msg --json focused-window | tee /dev/stderr | jq -e '.title | test(\"Games\")'"; close_all
+    keys meta_l-pause; check "The Windows key and Pause tell about this PC" wait_for 15 desk "niri msg --json windows | tee /dev/stderr | jq -e 'any(.[]; .title | test(\"onitor\"))'"; sleep 2; photo 3d-about; close_all
     keys meta_l-p; check "The Windows key and P open the settings for the screens" wait_for 15 desk "niri msg --json focused-window | tee /dev/stderr | jq -e '.title | test(\"etting\")'"
     sleep 3; photo 3b-screens; keys meta_l-i; sleep 2; close_all
     save windows-key.txt root "systemctl status myos-windows-key --no-pager; p=\$(systemctl show -P MainPID myos-windows-key); grep -E 'Pss|Private' /proc/\$p/smaps_rollup; cat /proc/\$p/schedstat; ls -l /proc/\$p/fd"
@@ -1383,6 +1394,11 @@ EOF
     check "An old app is there for the update test" root "$behind"'; [ -n "$new" ] && [ "$now" != "$new" ]'
     T=300 check "The PC updates its apps by itself" root "$behind"'; systemctl is-active myos-update-apps.timer && systemctl start myos-update-apps.service; journalctl -b -u myos-update-apps.service -o cat --no-pager | tail -20; now=$(flatpak info --show-commit $a); echo "after: $now"; [ "$now" = "$new" ]'
     check "Firefox and the other apps are still there" root 'for a in org.mozilla.firefox org.gnome.Loupe org.gnome.TextEditor org.gnome.Showtime; do flatpak info $a >/dev/null || exit 1; done'
+
+    # An app can hang before it shows a window. Then a click on it does nothing, and nobody can see why.
+    close_all; desk "niri msg action spawn -- flatpak run --command=sleep org.gnome.TextEditor 500; niri msg action spawn -- flatpak run org.gnome.Loupe"; wait_for 40 window_open Loupe; sleep 2
+    check "\"Fix a problem\" shows an app that hangs without a window" desk "/usr/libexec/myos/repair windows | tee /dev/stderr | jq -e '(.windows | map(.id)) as \$ids | (\$ids | index(\"app:org.gnome.TextEditor\")) != null and (\$ids | index(\"app:org.gnome.Loupe\")) == null and (\$ids | length) == 2'"
+    check "And closes it" desk "/usr/libexec/myos/repair close app:org.gnome.TextEditor | jq -e '.windows | length == 1' && ! flatpak ps --columns=application | grep TextEditor"
 
     # Its owner removes the calculator: a right click on it in the app menu, and "Uninstall...".
     close_all; desk "dms ipc call spotlight toggle"; sleep 3; keys c a l c u l a d; sleep 4; photo uninstall-1-found

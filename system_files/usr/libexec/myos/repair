@@ -6,6 +6,7 @@
 # repair internet            {"result": "works" | "back" | "nohardware" | "switch" | "choose" | "router"}
 # repair bluetooth           {"result": "ready" | "none" | "failed"}
 # repair windows             what is open: {"windows": [{"id": ..., "title": ...}]}
+#                            Apps that run without a window have the id "app:ID".
 # repair close ID            close this one, also when it does not answer
 # repair stuck               close Steam, Heroic and all Windows programs
 # repair game                what keeps games from starting, and repairs the driver part for apps if that is missing
@@ -122,11 +123,23 @@ game() {
 
 # --- What is open, and closing one that hangs
 windows() {
-    limit 5 niri msg --json windows | jq -c '{windows: [sort_by(.id)[] | select(.app_id != "org.myos.welcome")
-        | {id: (.id | tostring), title: (if (.title // "") != "" then .title else .app_id // "?" end)}]}' || echo '{"windows": []}'
+    local open pid shown app name hidden=()
+    open=$(limit 5 niri msg --json windows) && [[ -n "$open" ]] || open="[]"
+    # An app from the store can also hang before its window is there. Then a click on it does nothing, until that one is closed.
+    shown=$(for pid in $(jq -r '.[].pid // empty' <<<"$open"); do sed -n 's/^name=//p' "/proc/$pid/root/.flatpak-info" 2>/dev/null; done)
+    while IFS=$'\t' read -r app name; do
+        [[ -n "$app" ]] && ! grep -qxF "$app" <<<"$shown" || continue
+        # Windows of older programs do not say which app they belong to. Their short name is a part of its long one.
+        ! jq -e --arg app "${app,,}" 'any(.[].app_id // "" | ascii_downcase; . != "" and . as $short | $app | contains($short))' <<<"$open" >/dev/null || continue
+        hidden+=("app:$app" "$(/usr/libexec/myos/words "%1 (without a window)" "${name:-$app}")")
+    done < <(limit 10 flatpak list --app --columns=application,name | grep -F -f <(limit 10 flatpak ps --columns=application | sort -u | grep .) || true)
+    jq -c '{windows: ([sort_by(.id)[] | select(.app_id != "org.myos.welcome")
+        | {id: (.id | tostring), title: (if (.title // "") != "" then .title else .app_id // "?" end)}]
+        + [$ARGS.positional as $more | range(0; $more | length; 2) | {id: $more[.], title: $more[. + 1]}])}' --args "${hidden[@]}" <<<"$open" || echo '{"windows": []}'
 }
 close_it() {
     local id=$1 window pid i
+    if [[ "$id" =~ ^app:[A-Za-z0-9_][A-Za-z0-9._-]*$ ]]; then limit 10 flatpak kill "${id#app:}"; sleep 1; windows; return; fi
     [[ "$id" =~ ^[0-9]+$ ]] || exit 2
     here() { limit 5 niri msg --json windows | jq -ce --argjson id "$id" '.[] | select(.id == $id)'; }
     window=$(here) || { windows; return; }

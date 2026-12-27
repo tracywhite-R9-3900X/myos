@@ -1,0 +1,6 @@
+#!/usr/bin/sh
+# The login screen, with our copy of its files (made in build/80-our-files.sh, for the Portuguese of Portugal).
+# If that is not there, it takes its own. Nothing here may keep anyone from logging in.
+ours=/run/myos/desktop/login-screen
+[ ! -r "$ours/shell.qml" ] || export DMS_GREETER_SHELL_DIR="$ours"
+exec /usr/bin/dms-greeter --command niri

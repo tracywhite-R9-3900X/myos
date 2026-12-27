@@ -320,7 +320,7 @@
       "w": 3.5,
       "h": 1,
       "instanceId": "main",
-      "mountPath": "/var",
+      "mountPath": "/",
       "showMountPath": false
     },
     {
