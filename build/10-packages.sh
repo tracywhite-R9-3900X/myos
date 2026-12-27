@@ -20,3 +20,17 @@ fi
 
 # No "weak" dependencies: only what we listed and what it cannot run without.
 dnf5 -y install --setopt=install_weak_deps=False "${wanted[@]}"
+
+# Did everything arrive, and not only its 32-bit version? The 64-bit Vulkan driver was missing for weeks that way.
+for pkg in "${wanted[@]}"; do
+    case $pkg in
+        *.i686) kinds=i686 pkg=${pkg%.i686} ;;
+        *.x86_64) kinds=x86_64 pkg=${pkg%.x86_64} ;;
+        *) kinds='x86_64|noarch' ;;
+    esac
+    rpm -q --whatprovides --qf '%{ARCH}\n' "$pkg" | grep -qxE "$kinds" || missing+=("$pkg ($kinds)")
+done
+if ((${#missing[@]})); then
+    printf 'Did not arrive: %s\n' "${missing[@]}" >&2
+    exit 1
+fi

@@ -11,6 +11,11 @@ file-roller                   # opens and makes zip files. From Fedora: the app 
 thunar-archive-plugin         # "Extract here" in the file manager
 tumbler                       # thumbnails in the file manager
 gvfs                          # trash and USB sticks in the file manager
+gvfs-mtp                      # Android phones in the file manager
+gvfs-afc                      # iPhones and iPads in the file manager
+usbmuxd                       # talks to iPhones. Starts when one is plugged in
+gvfs-gphoto2                  # cameras in the file manager
+gvfs-smb                      # shared folders of Windows PCs and network drives
 wl-clipboard                  # clipboard
 xdg-user-dirs                 # creates Downloads, Pictures and so on
 xdg-utils                     # opens links and files in the right app
@@ -22,6 +27,8 @@ libnotify                     # lets our scripts show notifications
 default-fonts-core-sans       # normal text
 default-fonts-core-mono       # terminal text
 default-fonts-core-emoji      # emoji
+default-fonts-cjk-sans        # Chinese, Japanese and Korean. Without it, web pages and file names show empty boxes
+default-fonts-other-sans      # every other writing system, such as Bengali, Burmese or Khmer
 adwaita-icon-theme            # app icons
 
 # --- Sound
@@ -31,6 +38,7 @@ pipewire-alsa                 # sound for older apps
 wireplumber                   # picks the right speaker or microphone
 alsa-ucm                      # sound card profiles
 alsa-sof-firmware             # sound on newer laptops
+alsa-firmware                 # sound cards that need a file at every start, such as Sound Blaster Z
 
 # --- Hardware
 NetworkManager-wifi           # Wi-Fi
@@ -46,6 +54,9 @@ realtek-firmware              # Realtek Wi-Fi and network
 mt7xxx-firmware               # MediaTek Wi-Fi
 atheros-firmware              # Qualcomm Wi-Fi
 iwlwifi-mvm-firmware          # Intel Wi-Fi
+iwlwifi-dvm-firmware          # Intel Wi-Fi in laptops from about 2008 to 2012
+iwlegacy-firmware             # Intel Wi-Fi in laptops from before that
+bolt                          # Thunderbolt docks. Starts when there is such a port
 brcmfmac-firmware             # Broadcom Wi-Fi
 amd-gpu-firmware              # AMD graphics
 intel-gpu-firmware            # Intel graphics
@@ -54,12 +65,13 @@ pciutils                      # hardware report
 usbutils                      # hardware report
 
 # --- Graphics (64-bit, then 32-bit because many Windows apps still need it)
-mesa-dri-drivers              # OpenGL
-mesa-vulkan-drivers           # Vulkan
-mesa-libGL
-mesa-libEGL
+# Say x86_64 here. Without it, the 32-bit one counts too, and the 64-bit Vulkan driver was silently left out.
+mesa-dri-drivers.x86_64       # OpenGL
+mesa-vulkan-drivers.x86_64    # Vulkan. Windows games draw with it
+mesa-libGL.x86_64
+mesa-libEGL.x86_64
 libglvnd-gles                 # drawing library that newer apps (GTK 4) stop without. Nothing asks for it by itself
-vulkan-loader
+vulkan-loader.x86_64
 mesa-dri-drivers.i686
 mesa-vulkan-drivers.i686
 mesa-libGL.i686
@@ -68,6 +80,7 @@ vulkan-loader.i686
 
 # --- Printing and scanning. Nothing of this runs until someone prints, scans or plugs in a USB printer
 cups                          # prints. Printers since about 2013 need no driver
+nss-mdns                      # finds printers by their name on the network ("printer.local")
 cups-filters                  # turns documents into what the printer understands
 cups-pk-helper                # lets the settings page add a printer after asking for the password
 ipp-usb                       # newer USB printers and scanners, without a driver

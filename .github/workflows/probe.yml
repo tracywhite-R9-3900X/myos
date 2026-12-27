@@ -8,22 +8,16 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
       - name: Look inside
         env: { TOKEN: "${{ github.token }}" }
         run: |
           image=ghcr.io/${GITHUB_REPOSITORY,,}:latest
           podman login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<<"$TOKEN"
           podman pull -q "$image"
-          cat > look.sh <<'SH'
-          part() { echo; echo "=====$1"; }
-          part before; authselect current; ls -l /etc/nsswitch.conf /etc/authselect; rpm -qV authselect-libs | head; cat /usr/lib/systemd/system/authselect-apply-changes.service; grep -r countme /etc/yum.repos.d | head; systemctl cat rpm-ostree-countme.timer rpm-ostree-countme.service
-          part vulkan; rpm -q --whatprovides 'mesa-vulkan-drivers(x86-64)' mesa-vulkan-drivers; ls /usr/share/vulkan/icd.d
-          part install
-          new="nss-mdns gvfs-mtp gvfs-gphoto2 gvfs-afc gvfs-smb usbmuxd iwlwifi-dvm-firmware iwlegacy-firmware zd1211-firmware atmel-firmware b43-openfwwf libertas-firmware alsa-firmware bolt google-noto-sans-cjk-vf-fonts default-fonts-other-sans default-fonts-cjk-sans nss-mdns libheif-ffmpeg pipewire-plugin-libcamera iio-sensor-proxy thermald ModemManager NetworkManager-wwan NetworkManager-bluetooth bluez-obexd"
-          for p in $new; do echo "--- $p: $(dnf5 -q repoquery --qf '%{version} %{installsize}\n' "$p" 2>/dev/null | tail -1)"; dnf5 install --assumeno --setopt=install_weak_deps=False "$p" 2>&1 | grep -E "^ [a-z]|After this|No match" | awk '{print "   "$1,$2,$5,$6}' | head -40; done
-          part really; dnf5 -y install --setopt=install_weak_deps=False nss-mdns gvfs-mtp gvfs-gphoto2 gvfs-afc gvfs-smb usbmuxd iwlwifi-dvm-firmware iwlegacy-firmware alsa-firmware bolt default-fonts-cjk-sans default-fonts-other-sans 2>&1 | tail -60
-          part after; grep hosts /etc/nsswitch.conf; ls -l /etc/nsswitch.conf; rpm -q --scripts nss-mdns; for l in en ar he hi bn ta te kn ml pa gu si km lo my th zh-cn zh-tw ja ko ka am hy ne ur; do printf '%s: %s\n' $l "$(fc-match "sans:lang=$l" family) | $(fc-list ":lang=$l" family | wc -l)"; done; fc-match sans; fc-match monospace; fc-match "sans-serif:lang=ja"
-          ls /usr/lib/firmware/ctefx* /usr/lib/firmware/iwlwifi-1* | head -20; cat /usr/lib/systemd/system/bolt.service /usr/lib/systemd/system/usbmuxd.service | grep -v '^#'; grep -r . /usr/lib/udev/rules.d/*usbmux* /usr/lib/udev/rules.d/*bolt* | head
-          part end
-          SH
-          podman run --rm -v ./look.sh:/look.sh:ro "$image" bash /look.sh
+          podman run --rm -v .:/ctx:ro "$image" bash -c '
+            du -sm /usr | cut -f1; bash /ctx/build/10-packages.sh 2>&1 | tail -45; echo "=== packages ${PIPESTATUS[0]}"; du -sm /usr | cut -f1
+            bash /ctx/build/85-check-drivers.sh; echo "=== drivers $?"
+            cp -a /ctx/system_files/usr/lib/systemd /usr/lib/; mkdir -p /ctx2; sed -n "1,45p" /ctx/build/90-finish.sh | grep -v "ln -s avahi" >/tmp/f.sh; bash /tmp/f.sh; echo "=== finish $?"
+            systemctl is-enabled avahi-daemon.socket avahi-daemon.service cups.socket usbmuxd bolt rpm-ostree-countme.timer; ls /usr/share/vulkan/icd.d | tr "\n" " "; ls /usr/libexec/gvfs*volume* /usr/share/gvfs/mounts/smb* '

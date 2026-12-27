@@ -8,6 +8,13 @@ systemctl preset greetd.service bluetooth.service NetworkManager.service \
     systemd-oomd.service myos-first-boot.timer myos-auto-update.timer myos-check-picture.service \
     greenboot-healthcheck.service greenboot-set-rollback-trigger.service
 systemctl preset cups.socket cups.path
+# Text in any of these languages must not show as empty boxes.
+for language in am ar bn de el es fa fr he hi hy ja ka km ko my pt ru ta te th tr uk ur vi zh-cn zh-tw; do
+    [[ -n "$(fc-list ":lang=$language" family)" ]] || { echo "No letters for the language $language." >&2; exit 1; }
+done
+
+# Real printers on the network have names like "printer.local".
+grep -q '^hosts:.*mdns4_minimal' /etc/nsswitch.conf || { echo "Printers could not be found by their name." >&2; exit 1; }
 # "Enable" would start it with the PC. This is only the name under which apps ask for it.
 ln -s avahi-daemon.service /usr/lib/systemd/system/dbus-org.freedesktop.Avahi.service
 for unit in avahi-daemon.service avahi-daemon.socket; do
@@ -35,6 +42,10 @@ systemctl mask flatpak-add-fedora-repos.service
 systemctl mask geoclue.service
 agent=/etc/xdg/autostart/geoclue-demo-agent.desktop
 if [[ -f "$agent" ]]; then sed -i '/^Hidden=/d; /^\[Desktop Entry\]/a Hidden=true' "$agent"; grep -qx Hidden=true "$agent"; fi
+
+# Fedora counts its PCs: every few days, each one tells a server how old its installation is. The owner has not
+# decided yet whether we ever send anything, so until then we do not.
+systemctl mask rpm-ostree-countme.timer rpm-ostree-countme.service
 
 # Nobody should be able to log in over the network unless the owner turns it on.
 for unit in sshd.service sshd.socket; do
