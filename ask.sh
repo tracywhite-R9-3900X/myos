@@ -1,2 +1,1 @@
-dnf -q repoquery --latest-limit=1 --qf '%{name} %{installsize} %{summary}\n' '*firmware*' 'microcode_ctl' 2>/dev/null | sort -u > /tmp/all; while read -r n s t; do rpm -q $n >/dev/null 2>&1 && h=yes || h=NO; echo "$h $n $((s/1000)) kB $t"; done < /tmp/all | sort | cut -c1-170
-dnf -q repoquery --requires linux-firmware --latest-limit=1 | head -30; echo ==; dnf -q repoquery --recommends linux-firmware --latest-limit=1 | head -40
+rpm -q libnotify; notify-send --help | grep -i icon
