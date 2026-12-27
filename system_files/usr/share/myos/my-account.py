@@ -82,22 +82,37 @@ def installed(root="/"):
             new.write(text)
 
 
+def countries():
+    """"PT" is Portugal, in all our languages. Through the time zones, because their list already knows the names."""
+    found = {}
+    try:
+        with open(PLACES, encoding="utf-8") as file:
+            places = json.load(file)
+        with open("/usr/share/zoneinfo/zone.tab", encoding="utf-8") as file:
+            for code, _, name, *_ in (line.rstrip("\n").split("\t") for line in file if not line.startswith("#")):
+                found.setdefault(code, set()).update(pair[1] for pair in places.get(name, {}).values())
+    except (OSError, ValueError):
+        pass  # then a keyboard is only found by its own name
+    return {code: " ".join(sorted(names)) for code, names in found.items()}
+
+
 def keyboards():
     """The list of the system, with its names in the language of the desktop. "us:intl" is the layout "us", the kind "intl"."""
     ours = {one: gettext.translation("xkeyboard-config", languages=[one], fallback=True).gettext for one in ("en", "pt", "es", "fr", "de")}
     translate = ours.get(LANGUAGE, ours["en"])
-    found = []
+    found, country = [], countries()
     for layout in xml.etree.ElementTree.parse(KEYBOARDS).getroot().iter("layout"):
         code = layout.findtext("configItem/name", "")
         if code == "custom":
             continue
-        countries = " ".join(one.text or "" for one in layout.iter("iso3166Id"))
+        codes = [one.text or "" for one in layout.iter("iso3166Id")]
+        where = " ".join(codes + [country.get(one, "") for one in codes])
         for item in [layout.find("configItem"), *layout.findall("variantList/variant/configItem")]:
             kind = "" if item is layout.find("configItem") else item.findtext("name", "")
             english = item.findtext("description", code)
             # Also found by its names in the other languages, as the cities are.
             others = " ".join(sorted({english, *(one(english) for one in ours.values())}))
-            found.append([f"{code}:{kind}", translate(english), "", "", f"{others} {code} {countries}"])
+            found.append([f"{code}:{kind}", translate(english), "", "", f"{others} {code} {where}"])
     found.sort(key=lambda one: (one[1].casefold(), one[0]))
     now = {}
     for name in ("X11Layout", "X11Variant"):

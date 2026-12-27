@@ -1,5 +1,6 @@
 // What the first window shows: install, or look around first. And the keyboard, so typing is right in both.
 import QtQuick
+import "find.js" as Find
 
 Item {
     id: start
@@ -78,22 +79,18 @@ Item {
         }
         ListView {
             id: list
-            function pick(row) { start.picking = false; start.pickKeyboard(row.code) }
+            function pick(row) { start.picking = false; start.pickKeyboard(row[0]) }
             width: parent.width; height: parent.height - 48 - 46 - 32 - 3 * parent.spacing; clip: true
-            // Names that begin with what was typed come first.
-            model: {
-                const typed = search.text.trim().toLowerCase(), at = row => row.name.toLowerCase().indexOf(typed)
-                const found = start.keyboards.filter(row => at(row) >= 0)
-                return found.filter(row => at(row) === 0).concat(found.filter(row => at(row) > 0))
-            }
+            readonly property var known: Find.prepare(start.keyboards)
+            model: Find.search(known, search.text)
             delegate: Rectangle {
                 required property var modelData
                 required property int index
                 width: ListView.view.width; height: 44; radius: 10
                 color: ListView.isCurrentItem ? "#4a4458" : row.containsMouse ? "#2b2930" : "transparent"
                 Accessible.role: Accessible.ListItem
-                Accessible.name: modelData.name
-                Text { anchors { left: parent.left; leftMargin: 16; verticalCenter: parent.verticalCenter } color: "#e7e3f5"; font.pixelSize: 17; text: parent.modelData.name }
+                Accessible.name: modelData[1]
+                Text { anchors { left: parent.left; leftMargin: 16; verticalCenter: parent.verticalCenter } color: "#e7e3f5"; font.pixelSize: 17; text: parent.modelData[1] }
                 MouseArea { id: row; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: list.pick(parent.modelData) }
             }
         }
