@@ -1,0 +1,7 @@
+[Unit]
+Description=New start for %I
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/myos/repair-hardware %I
+TimeoutStartSec=40

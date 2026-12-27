@@ -1,0 +1,34 @@
+#!/usr/bin/bash
+# The part of "repair" that needs the system: gives Wi-Fi or Bluetooth a new start, like pulling a stick out and plugging it
+# in again. Helps when it does not come back after sleep. Started as myos-repair@network or myos-repair@bluetooth.
+set -u
+
+again() { # folder of the device in /sys
+    local device driver
+    device=$(readlink -f "$1") && driver=$(readlink -f "$device/driver") && [[ -e "$driver/unbind" ]] || return 0
+    echo "New start for ${device##*/} (${driver##*/})."
+    echo "${device##*/}" >"$driver/unbind" && sleep 1
+    echo "${device##*/}" >"$driver/bind"
+}
+
+case "${1:-}" in
+    network)
+        rfkill unblock wifi || true
+        for card in /sys/class/net/*/phy80211; do
+            [[ -e "$card" ]] || continue
+            card=${card%/phy80211}
+            # One that works stays as it is.
+            [[ "$(timeout 5 nmcli -g GENERAL.STATE device show "${card##*/}" 2>/dev/null)" == 100* ]] || again "$card/device"
+        done
+        sleep 1
+        systemctl restart NetworkManager.service ;;
+    bluetooth)
+        rfkill unblock bluetooth || true
+        for card in /sys/class/bluetooth/hci*; do
+            [[ "${card##*/}" =~ ^hci[0-9]+$ ]] || continue
+            again "$card/device"
+        done
+        sleep 2
+        systemctl restart bluetooth.service ;;
+    *) exit 2 ;;
+esac

@@ -1,0 +1,149 @@
+#!/usr/bin/bash
+# The usual repairs, for the window "Fix a problem" (share/myos/welcome/Repair.qml). Answers in one line of JSON.
+# repair info                what there is to repair here: {"earlier": "none" | "older" | "newer"}
+# repair sound               start it again, turn it up, play a tone     {"result": "played" | "none", "outputs": [...]}
+# repair sound-to NUMBER     use this speaker or headphone, play a tone
+# repair internet            {"result": "works" | "back" | "nohardware" | "switch" | "choose" | "router"}
+# repair bluetooth           {"result": "ready" | "none" | "failed"}
+# repair windows             what is open: {"windows": [{"id": ..., "title": ...}]}
+# repair close ID            close this one, also when it does not answer
+# repair stuck               close Steam, Heroic and all Windows programs
+# repair report              write the problem report                    {"result": "saved" | "failed", "file": "..."}
+# Works on a PC with a problem, so nothing may wait forever.
+set -uo pipefail
+
+limit() { timeout -k 2 "$@" </dev/null 2>/dev/null; }
+answer() { jq -cn --arg result "$1" '{result: $result} + $ARGS.named' "${@:2}"; }
+
+# --- Sound
+outputs() {
+    limit 8 pw-dump | jq -c --arg now "$(limit 5 wpctl inspect @DEFAULT_AUDIO_SINK@ | sed -nE '1s/^id ([0-9]+).*/\1/p')" '
+        [.[] | select(.info.props["media.class"]? == "Audio/Sink" and .info.props["node.name"] != "auto_null")
+         | {id: (.id | tostring), name: (.info.props["node.description"] // .info.props["node.name"]), now: ((.id | tostring) == $now)}]' || echo '[]'
+}
+tone() {
+    limit 5 wpctl set-mute @DEFAULT_AUDIO_SINK@ 0
+    # Too quiet to hear, or off. Never louder than it was otherwise.
+    if limit 5 wpctl get-volume @DEFAULT_AUDIO_SINK@ | awk '{exit !($2 < 0.3)}'; then limit 5 wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.4; fi
+    limit 10 pw-play /usr/share/sounds/alsa/Front_Center.wav || limit 10 pw-play /run/myos/desktop/assets/sounds/freedesktop/message.wav
+}
+sound() {
+    local found i
+    limit 20 systemctl --user restart wireplumber.service pipewire.service pipewire-pulse.service
+    for ((i = 0; i < 16; i++)); do
+        found=$(outputs)
+        if jq -e 'any(.now)' <<<"$found" >/dev/null 2>&1; then break; fi
+        sleep 0.5
+    done
+    if [[ "$(jq length <<<"$found")" == 0 ]]; then answer none; return; fi
+    tone
+    answer played --argjson outputs "$(outputs)"
+}
+sound_to() {
+    [[ "$1" =~ ^[0-9]+$ ]] || exit 2
+    limit 5 wpctl set-default "$1"; sleep 0.5
+    tone
+    answer played --argjson outputs "$(outputs)"
+}
+
+# --- Internet. Asks only the two places that the system gets its updates and apps from anyway.
+online() { limit 7 curl -sI -o /dev/null -m 6 https://ghcr.io || limit 7 curl -sI -o /dev/null -m 6 https://dl.flathub.org; }
+devices() { limit 5 nmcli -t -f TYPE,STATE device | grep -E '^(ethernet|wifi|gsm):'; }
+internet() {
+    local end
+    if online; then answer works; return; fi
+    limit 5 nmcli networking on; limit 5 nmcli radio wifi on
+    limit 60 systemctl start myos-repair@network.service
+    end=$((SECONDS + 30))
+    while ((SECONDS < end)); do
+        if devices | grep -q ':connected$' && online; then answer back; return; fi
+        sleep 1
+    done
+    if devices | grep -q ':connected$'; then answer router
+    elif ! devices | grep -q '^wifi:'; then answer nohardware
+    elif limit 5 rfkill --json --output TYPE,HARD | jq -e '.[""] // .rfkilldevices | any(.type == "wlan" and .hard == "blocked")' >/dev/null 2>&1; then answer switch
+    else answer choose; fi
+}
+
+# --- Bluetooth
+bluetooth() {
+    local i
+    limit 45 systemctl start myos-repair@bluetooth.service
+    for ((i = 0; i < 10; i++)); do
+        if ! compgen -G '/sys/class/bluetooth/hci*' >/dev/null; then sleep 1; continue; fi
+        limit 5 bluetoothctl power on >/dev/null
+        if limit 5 bluetoothctl show | grep -q 'Powered: yes'; then answer ready; return; fi
+        sleep 1
+    done
+    if compgen -G '/sys/class/bluetooth/hci*' >/dev/null; then answer failed; else answer none; fi
+}
+
+# --- Games and Windows programs
+stuck() {
+    local app
+    for app in com.valvesoftware.Steam com.heroicgameslauncher.hgl net.lutris.Lutris com.usebottles.bottles; do limit 10 flatpak kill "$app"; done
+    # The closed box around every Windows program of ours. When it goes, everything in it goes too.
+    pkill -u "$UID" -f '^bwrap .*/\.local/share/myos/windows'; sleep 2
+    pkill -9 -u "$UID" -f '^bwrap .*/\.local/share/myos/windows'; pkill -9 -u "$UID" -x 'wineserver|wine64-preloader|wine-preloader'
+    sleep 1; windows
+}
+
+# --- What is open, and closing one that hangs
+windows() {
+    limit 5 niri msg --json windows | jq -c '{windows: [sort_by(.id)[] | select(.app_id != "org.myos.welcome")
+        | {id: (.id | tostring), title: (if (.title // "") != "" then .title else .app_id // "?" end)}]}' || echo '{"windows": []}'
+}
+close_it() {
+    local id=$1 window pid i
+    [[ "$id" =~ ^[0-9]+$ ]] || exit 2
+    here() { limit 5 niri msg --json windows | jq -ce --argjson id "$id" '.[] | select(.id == $id)'; }
+    window=$(here) || { windows; return; }
+    # First politely, as its own button would.
+    limit 5 niri msg action close-window --id "$id"
+    for ((i = 0; i < 6; i++)); do sleep 0.5; here >/dev/null || { windows; return; }; done
+    pid=$(jq -r '.pid // empty' <<<"$window")
+    if [[ "$pid" =~ ^[0-9]+$ && "$(ps -o uid= -p "$pid" | tr -d ' ')" == "$UID" ]]; then
+        if [[ "$(ps -o comm= -p "$pid")" == xwayland* ]]; then
+            # All older programs share this one, games from Steam too. Closing it would close them all, so take the game itself.
+            app=$(jq -r '.app_id // ""' <<<"$window")
+            if [[ "$app" =~ ^steam_app_([0-9]+)$ ]]; then close_game "${BASH_REMATCH[1]}"; else stuck; return; fi
+        else
+            kill "$pid"; sleep 2; ! kill -0 "$pid" 2>/dev/null || kill -9 "$pid"
+        fi
+    fi
+    sleep 1; windows
+}
+close_game() { # every program that Steam started for this game
+    local pid
+    for pid in $(pgrep -u "$UID"); do
+        if tr '\0' '\n' <"/proc/$pid/environ" 2>/dev/null | grep -qx "SteamAppId=$1"; then kill -9 "$pid"; fi
+    done
+}
+
+info() {
+    # The version that would start after "go back": older than this one, or newer when someone went back before.
+    local versions earlier
+    versions=$(limit 20 rpm-ostree status --json)
+    # One that did not work on this PC is no choice.
+    if [[ -s /var/lib/myos/bad-version ]]; then echo '{"earlier": "none"}'; return; fi
+    earlier=$(jq -r '.deployments | (map(select(.booted))[0].timestamp // 0) as $now
+        | map(select((.booted or .staged) | not))[0] | if . == null then "none" elif .timestamp > $now then "newer" else "older" end' <<<"$versions" 2>/dev/null)
+    jq -cn --arg earlier "${earlier:-none}" '{earlier: $earlier}'
+}
+
+case "${1:-}" in
+    info) info ;;
+    sound) sound ;;
+    sound-to) sound_to "${2:-}" ;;
+    internet) internet ;;
+    bluetooth) bluetooth ;;
+    windows) windows ;;
+    close) close_it "${2:-}" ;;
+    stuck) stuck ;;
+    report)
+        if limit 180 /usr/libexec/myos/problem-report >/dev/null; then
+            folder=$(xdg-user-dir DOCUMENTS 2>/dev/null); [[ -d "$folder" ]] || folder=$HOME
+            answer saved --arg file "$folder/myos-problem-report.txt"
+        else answer failed; fi ;;
+    *) sed -n '2,12p' "$0" >&2; exit 2 ;;
+esac

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Fix a problem
+Comment=No sound, no internet, Bluetooth, a program that hangs, or a bad update
+Exec=/usr/libexec/myos/welcome repair
+Icon=org.myos.repair
+Categories=System;Settings;
+Keywords=help;bug;error;support;report;repair;frozen;freeze;hang;crash;sound;audio;internet;wifi;bluetooth;rollback;

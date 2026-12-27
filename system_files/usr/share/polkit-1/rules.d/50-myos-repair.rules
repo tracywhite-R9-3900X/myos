@@ -1,0 +1,8 @@
+// "Fix a problem" gives Wi-Fi and Bluetooth a new start without a password, for someone who sits at the PC.
+polkit.addRule(function (action, subject) {
+    if (action.id == "org.freedesktop.systemd1.manage-units" && action.lookup("verb") == "start" &&
+        (action.lookup("unit") == "myos-repair@network.service" || action.lookup("unit") == "myos-repair@bluetooth.service") &&
+        subject.active && subject.local) {
+        return polkit.Result.YES;
+    }
+});

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Boots the finished OS in a virtual machine and checks one area of it, like a user would.
 # Usage: boot-test.sh AREA DISK.qcow2 SSH_KEY NEXT_VERSION_IMAGE
-# Areas: old-pc desktop everyday windows apps update rollback auto-update no-3d print easier dual-boot bring fresh games look, and nvidia (for the NVIDIA version only). Each gets a fresh copy of the disk.
+# Areas: old-pc desktop everyday windows apps update rollback auto-update no-3d print easier repair dual-boot bring fresh games look, and nvidia (for the NVIDIA version only). Each gets a fresh copy of the disk.
 # Needs: KVM, qemu, xvfb, imagemagick. Writes report.md, logs and pictures to ./results/AREA.
 set -uo pipefail
 
 area=$1 disk=$(realpath "$2") key=$3 next_image=$4
-declare -A numbers=([old-pc]=1 [desktop]=2 [windows]=3 [apps]=4 [update]=5 [nvidia]=6 [rollback]=7 [auto-update]=8 [no-3d]=9 [print]=10 [easier]=11 [dual-boot]=15 [bring]=16 [fresh]=17 [games]=18 [look]=19 [everyday]=12 [probe]=13 [looks]=14)
+declare -A numbers=([old-pc]=1 [desktop]=2 [windows]=3 [apps]=4 [update]=5 [nvidia]=6 [rollback]=7 [auto-update]=8 [no-3d]=9 [print]=10 [easier]=11 [repair]=13 [dual-boot]=15 [bring]=16 [fresh]=17 [games]=18 [look]=19 [everyday]=12 [probe]=20 [looks]=14)
 number=${numbers[$area]:?unknown area}
 port=$((2220 + number)) screen=:$((90 + number))
 out=results/$area; mkdir -p "$out"
@@ -108,8 +108,56 @@ every_entry_opens() {
     done
     return $result
 }
+# With sound=wav,path=$out/sound.wav the virtual PC writes down what a person would hear.
+sound_now() { stat -c %s "$out/sound.wav"; }
+loudest() { # since that moment, from 0 (silence) to 32768
+    python3 -c 'import array, sys
+f = open(sys.argv[1], "rb"); f.seek(44 + max(0, int(sys.argv[2]) - 44) // 4 * 4); d = f.read()
+print(max(map(abs, array.array("h", d[:len(d) // 2 * 2])), default=0))' "$out/sound.wav" "$1"
+}
+heard() { (($(loudest "$1") > 300)); }
 window_open() { desk "niri msg --json windows | jq -e 'any(.app_id // \"\" | test(\"$1\"; \"i\"))'"; }
 
+test_repair() { # "Fix a problem", with things that are really broken
+    sound=wav,path=$out/sound.wav
+    start_modern_vm
+    login_ready; no_background_downloads
+    check "Desktop starts for the repair test" log_in
+    sleep 10
+    gone() { desk "niri msg --json windows | jq -e 'any(.app_id == \"$1\") | not'"; }
+    desk "niri msg action spawn -- foot --app-id hangs --fullscreen"; sleep 3; vm "pkill -STOP -f 'app-id [h]angs'"
+    keys ctrl-alt-delete
+    check "Ctrl+Alt+Delete opens it over a program that hangs" wait_for 20 desk "niri msg --json focused-window | jq -e '.title == \"Fix a problem\"'"
+    sleep 4; photo repair-1; keys tab tab ret; sleep 1; photo repair-2
+    check "The program that hangs is closed, with only the keyboard" wait_for 20 gone hangs
+    sleep 3; keys ctrl-alt-delete; sleep 3; photo repair-3
+    check "Pressing it again does not open a second one" desk "niri msg --json windows | jq -e '[.[] | select(.app_id == \"org.myos.welcome\")] | length == 1'"
+    check "It says that there is no version to go back to" vm "/usr/libexec/myos/repair info | tee /dev/stderr | grep none"
+
+    # From the session of the person, as the window does it. The network is gone in between, so ask for the answer later.
+    repairs() { # what, the right answer, what to break first
+        desk "rm -f /tmp/repair.json; niri msg action spawn-sh -- '${3:-true}; /usr/libexec/myos/repair $1 >/tmp/repair.new 2>/tmp/repair.err; mv /tmp/repair.new /tmp/repair.json'"
+        [[ -z "${4:-}" ]] || { sleep 3; monitor "$4"; sleep "${5:-0}"; monitor "$6"; }
+        wait_for 150 vm "test -s /tmp/repair.json"; vm "cat /tmp/repair.err /tmp/repair.json; jq -e '.result == \"$2\"' /tmp/repair.json"
+    }
+    before=$(sound_now)
+    check "The sound comes back" repairs sound played "wpctl set-mute @DEFAULT_AUDIO_SINK@ 1; systemctl --user stop wireplumber"
+    check "The test can be heard" heard "$before"
+    before=$(sound_now)
+    check "Another speaker can be chosen" repairs "sound-to $(vm "jq -r '.outputs[0].id' /tmp/repair.json")" played
+    check "The test can be heard there" heard "$before"
+    check "It notices that the internet works" repairs internet works
+    check "Internet that was switched off comes back, without a password" repairs internet back "nmcli networking off; sleep 2"
+    check "It notices a cable that is not in" repairs internet nohardware "sleep 8" "set_link net off" 80 "set_link net on"
+    wait_for 60 vm true
+    root "ip rule add to 10.0.2.3 prohibit"
+    check "It notices a router without internet" repairs internet router
+    root "ip rule del to 10.0.2.3 prohibit"
+    check "It notices that there is no Bluetooth" repairs bluetooth none
+    check "Only these two can be started without a password" vm "! systemctl start --no-ask-password myos-repair@else.service && ! systemctl restart --no-ask-password NetworkManager.service"
+    keys tab ret; sleep 4; photo repair-4
+    save repair.txt root "journalctl -b -u 'myos-repair@*' -u NetworkManager --no-pager | tail -80"
+}
 test_easier() { # the page "Easier to see and use", with only the keyboard
     sound=wav,path=$out/sound.wav # writes down what a person would hear
     start_modern_vm
@@ -120,13 +168,6 @@ test_easier() { # the page "Easier to see and use", with only the keyboard
     easier() { [[ "$(desk "/usr/libexec/myos/easier info" | jq -c "$1")" == true ]]; }
     layer() { desk "niri msg --json layers | jq -e 'any(.namespace == \"$1\")'"; }
     no_layer() { desk "niri msg --json layers | jq -e 'any(.namespace == \"$1\") | not'"; }
-    sound_now() { stat -c %s "$out/sound.wav"; }
-    loudest() { # since that moment, from 0 (silence) to 32768
-        python3 -c 'import array, sys
-f = open(sys.argv[1], "rb"); f.seek(44 + max(0, int(sys.argv[2]) - 44) // 4 * 4); d = f.read()
-print(max(map(abs, array.array("h", d[:len(d) // 2 * 2])), default=0))' "$out/sound.wav" "$1"
-    }
-    heard() { (($(loudest "$1") > 300)); }
     check "Nothing of it is on by itself" easier '.text == 1 and ([.contrast, .calm, .keyboard, .reader] | any | not)'
     mark=$(sound_now); desk "notify-send Test 'You have a message'"
     check "A message makes a sound" wait_for 10 heard "$mark"
@@ -454,6 +495,7 @@ test_everyday() { # what people do without thinking about it, on a PC in Portugu
     done
 
     keys print; sleep 3; keys ret
+    check "The disk in the menu with Wi-Fi is the whole drive, not the locked 14 MB" vm 'place=$(jq -r "[.. | objects | select(.id? == \"diskUsage\")][0].mountPath" ~/.config/dms/settings.json); echo "$place"; [ "$place" != / ] && [ "$(df -BG --output=size "$place" | tail -n 1 | tr -dc 0-9)" -gt 5 ]'
     check "A picture of the screen is saved with the Print key, in the right folder" wait_for 10 vm "cat ~/.config/niri/myos-folders.kdl; ls -d ~/*; ls ~/Imagens/Screenshots/*.png"
     loud="wpctl get-volume @DEFAULT_AUDIO_SINK@"
     desk "wpctl set-mute @DEFAULT_AUDIO_SINK@ 0; wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.5"; keys volumeup; sleep 1; photo everyday-2-louder
@@ -651,8 +693,10 @@ test_desktop() {
     # A program that fills the screen and hangs, like a game does.
     desk "niri msg action spawn -- foot --app-id hangs --fullscreen"; sleep 3; vm "pkill -STOP -f 'app-id [h]angs'"
     keys ctrl-alt-delete
-    check "Ctrl+Alt+Delete opens the task manager, also over a full screen program that hangs" wait_for 15 desk "niri msg --json focused-window | tee /dev/stderr | jq -e '.title | test(\"Monitor|Process\")'"
-    sleep 3; photo 6b-task-manager; keys ctrl-alt-delete; vm "pkill -KILL -f 'app-id [h]angs'"
+    check "Ctrl+Alt+Delete opens help, also over a full screen program that hangs" wait_for 15 desk "niri msg --json focused-window | tee /dev/stderr | jq -e '.title == \"Fix a problem\"'"
+    sleep 4; photo 6a-fix-a-problem; keys esc; sleep 1; keys ctrl-shift-esc
+    check "Ctrl+Shift+Escape opens the task manager" wait_for 15 desk "niri msg --json focused-window | tee /dev/stderr | jq -e '.title | test(\"Monitor|Process\")'"
+    sleep 3; photo 6b-task-manager; keys ctrl-shift-esc; vm "pkill -KILL -f 'app-id [h]angs'"
     in_documents() { vm 'for p in $(pgrep -u tester bash); do readlink "/proc/$p/cwd"; done | grep -x /var/home/tester/Documents'; }
     then_check=in_documents check "Open Terminal Here in the file manager" opens_window "$(vm "grep -o '<command>.*</command>' /etc/xdg/Thunar/uca.xml | head -n 1" | sed 's/<[^>]*>//g; s|%f|/var/home/tester/Documents|')"
     check "Status command works" root "myos status"
@@ -746,7 +790,7 @@ test_windows() { # a Windows program, which also tries to steal a planted secret
     check "Nothing of it ran" vm '! ls -d ~/.local/share/myos/windows/apps/Free-game* 2>/dev/null'
     keys left left ret
     check "It opens anyway, two clicks later" wait_for 90 desk "niri msg --json windows | jq -e 'any(.title == \"Windows app test\")'"
-    vm "pkill -f 'Free [g]ame.exe'"; sleep 3
+    check "Fix a problem closes all Windows programs at once" desk "/usr/libexec/myos/repair stuck; niri msg --json windows | jq -e 'any(.title == \"Windows app test\") | not' && ! pgrep -af '[Ff]ree game.exe|[w]ineserver|^bwrap'"
     desk "niri msg action spawn -- /usr/libexec/myos/welcome check \"\$HOME/Games\""
     wait_for 20 window_open "org.myos.welcome"; sleep 8; photo malware-3-folder; keys esc
     save malware.txt root "journalctl -b -u myos-malware-list --no-pager | tail; ls -la /var/lib/myos/malware; systemd-analyze security myos-malware-list --no-pager | tail -3"
@@ -916,6 +960,14 @@ test_update() {
     check "Restarts into the old version" reboot_vm
     check "Old version is running" bash -c "[ '$(version)' = first ]"
     check "Personal files are still there" vm "grep -q keep-me ~/Documents/my-file.txt"
+    # And forward again, with the window for that. The way back goes through the same button.
+    login_ready; log_in; sleep 5
+    check "It knows that there is a newer version" vm "/usr/libexec/myos/repair info | tee /dev/stderr | grep newer"
+    desk "niri msg action spawn -- gtk-launch org.myos.repair"
+    wait_for 20 window_open "org.myos.welcome"; sleep 4; keys tab tab tab tab tab; sleep 1; photo go-back-1
+    keys ret; sleep 4; photo go-back-2-password; keys t e s t e r ret
+    on_version() { [[ "$(version)" == "$1" ]]; }
+    check "The window changes to the other version" wait_for 240 on_version second
     save system.txt root "bootc status; grub2-editenv /boot/grub2/grubenv list; journalctl -u greenboot-healthcheck -u greenboot-set-rollback-trigger --no-pager | tail -60"
 }
 

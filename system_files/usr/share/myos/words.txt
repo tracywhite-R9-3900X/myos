@@ -1111,24 +1111,6 @@ Esto es un ejemplo.
 Ceci est un exemple.
 Das ist ein Beispiel.
 
-Report a problem
-Comunicar um problema
-Informar de un problema
-Signaler un problème
-Problem melden
-
-Collects what is needed to fix a problem, without personal details
-Recolhe o necessário para resolver um problema, sem dados pessoais
-Reúne lo necesario para arreglar un problema, sin datos personales
-Rassemble ce qu'il faut pour corriger un problème, sans détails personnels
-Sammelt, was zum Beheben eines Problems nötig ist, ohne persönliche Angaben
-
-help;bug;error;support;
-ajuda;erro;falha;suporte;
-ayuda;error;fallo;soporte;
-aide;bug;erreur;assistance;
-hilfe;fehler;support;
-
 Collecting. This takes a few seconds.
 A recolher. Demora alguns segundos.
 Recopilando. Tarda unos segundos.
@@ -2004,3 +1986,261 @@ Quando nenhuma aplicação abre um ficheiro, uma mensagem diz qual da loja o abr
 Cuando ninguna aplicación abre un archivo, un mensaje dice cuál de la tienda lo abre.
 Quand aucune application n'ouvre un fichier, un message dit laquelle du magasin le fait.
 Wenn keine App eine Datei öffnet, sagt eine Meldung, welche aus dem Store es kann.
+
+Fix a problem
+Resolver um problema
+Resolver un problema
+Résoudre un problème
+Ein Problem beheben
+
+No sound, no internet, Bluetooth, a program that hangs, or a bad update
+Sem som, sem internet, Bluetooth, um programa que bloqueou ou uma atualização que correu mal
+Sin sonido, sin internet, Bluetooth, un programa que no responde o una actualización que salió mal
+Pas de son, pas d'internet, Bluetooth, un programme bloqué ou une mauvaise mise à jour
+Kein Ton, kein Internet, Bluetooth, ein Programm, das hängt, oder ein schlechtes Update
+
+help;bug;error;support;report;repair;frozen;freeze;hang;crash;sound;audio;internet;wifi;bluetooth;rollback;
+ajuda;erro;problema;reparar;relatório;bloqueado;som;áudio;internet;wifi;bluetooth;voltar atrás;
+ayuda;error;problema;reparar;informe;bloqueado;colgado;sonido;audio;internet;wifi;bluetooth;volver atrás;
+aide;erreur;problème;réparer;rapport;bloqué;figé;son;audio;internet;wifi;bluetooth;revenir;
+hilfe;fehler;problem;reparieren;bericht;hängt;absturz;ton;audio;internet;wlan;bluetooth;zurück;
+
+Repair
+Reparar
+Reparar
+Réparer
+Reparieren
+
+Working on it...
+A tratar disso...
+En ello...
+En cours...
+Läuft...
+
+What is wrong?
+O que se passa?
+¿Qué ocurre?
+Que se passe-t-il ?
+Was stimmt nicht?
+
+Something hangs
+Algo bloqueou
+Algo se ha quedado colgado
+Quelque chose est bloqué
+Etwas hängt
+
+Show what is open
+Mostrar o que está aberto
+Mostrar lo que está abierto
+Montrer ce qui est ouvert
+Zeigen, was offen ist
+
+Closes a program that does not answer any more.
+Fecha um programa que já não responde.
+Cierra un programa que ya no responde.
+Ferme un programme qui ne répond plus.
+Schließt ein Programm, das nicht mehr antwortet.
+
+Nothing is open.
+Não há nada aberto.
+No hay nada abierto.
+Rien n'est ouvert.
+Nichts ist offen.
+
+What is not saved in a program is lost when you close it here.
+O que não estiver guardado num programa perde-se se o fechar aqui.
+Lo que no esté guardado en un programa se pierde al cerrarlo aquí.
+Ce qui n'est pas enregistré dans un programme est perdu si vous le fermez ici.
+Was in einem Programm nicht gespeichert ist, geht verloren, wenn Sie es hier schließen.
+
+Close it
+Fechar
+Cerrarlo
+Fermer
+Schließen
+
+Steam, all games and all Windows programs
+O Steam, todos os jogos e todos os programas do Windows
+Steam, todos los juegos y todos los programas de Windows
+Steam, tous les jeux et tous les programmes Windows
+Steam, alle Spiele und alle Windows-Programme
+
+Close all
+Fechar todos
+Cerrar todo
+Tout fermer
+Alle schließen
+
+No sound
+Sem som
+Sin sonido
+Pas de son
+Kein Ton
+
+Starts the sound again and plays a test.
+Reinicia o som e toca um teste.
+Reinicia el sonido y reproduce una prueba.
+Relance le son et joue un test.
+Startet den Ton neu und spielt einen Test.
+
+This PC finds no speaker and no headphones. Check the cable, or connect them again.
+Este PC não encontra colunas nem auscultadores. Verifique o cabo ou ligue-os de novo.
+Este PC no encuentra altavoces ni auriculares. Revisa el cable o conéctalos de nuevo.
+Ce PC ne trouve ni haut-parleurs ni casque. Vérifiez le câble ou rebranchez-les.
+Dieser PC findet weder Lautsprecher noch Kopfhörer. Prüfen Sie das Kabel oder verbinden Sie sie neu.
+
+The test was played. If you heard nothing, choose where the sound should come out:
+O teste foi tocado. Se não ouviu nada, escolha por onde deve sair o som:
+La prueba se ha reproducido. Si no has oído nada, elige por dónde debe salir el sonido:
+Le test a été joué. Si vous n'avez rien entendu, choisissez où le son doit sortir :
+Der Test wurde gespielt. Wenn Sie nichts gehört haben, wählen Sie, wo der Ton herauskommen soll:
+
+Play again
+Tocar de novo
+Repetir
+Rejouer
+Nochmal spielen
+
+Use this
+Usar este
+Usar este
+Utiliser
+Verwenden
+
+No internet
+Sem internet
+Sin internet
+Pas d'internet
+Kein Internet
+
+Gives Wi-Fi a new start and connects again. This can take a minute.
+Reinicia o Wi-Fi e volta a ligar. Pode demorar um minuto.
+Reinicia el Wi-Fi y vuelve a conectar. Puede tardar un minuto.
+Relance le Wi-Fi et se reconnecte. Cela peut prendre une minute.
+Startet das WLAN neu und verbindet wieder. Das kann eine Minute dauern.
+
+The internet works. If one page or app does not, the trouble is on its side.
+A internet funciona. Se só uma página ou aplicação falha, o problema está do lado dela.
+Internet funciona. Si solo falla una página o aplicación, el problema está en su lado.
+Internet fonctionne. Si une seule page ou application ne marche pas, le problème vient d'elle.
+Das Internet geht. Wenn nur eine Seite oder App nicht geht, liegt es an ihr.
+
+The internet is back.
+A internet voltou.
+Internet ha vuelto.
+Internet est revenu.
+Das Internet ist wieder da.
+
+No network cable is connected, and this PC finds no Wi-Fi. A Wi-Fi stick? Try another USB port.
+Não há cabo de rede ligado e este PC não encontra Wi-Fi. Uma pen Wi-Fi? Experimente outra porta USB.
+No hay cable de red conectado y este PC no encuentra Wi-Fi. ¿Un adaptador USB? Prueba otro puerto USB.
+Aucun câble réseau n'est branché et ce PC ne trouve pas de Wi-Fi. Une clé Wi-Fi ? Essayez un autre port USB.
+Es steckt kein Netzwerkkabel, und dieser PC findet kein WLAN. Ein WLAN-Stick? Probieren Sie einen anderen USB-Anschluss.
+
+Wi-Fi is switched off with a switch or a key on this PC. Look for a key with an antenna or an airplane.
+O Wi-Fi está desligado num botão ou tecla deste PC. Procure uma tecla com uma antena ou um avião.
+El Wi-Fi está apagado con un interruptor o una tecla de este PC. Busca una tecla con una antena o un avión.
+Le Wi-Fi est coupé par un bouton ou une touche de ce PC. Cherchez une touche avec une antenne ou un avion.
+Das WLAN ist mit einem Schalter oder einer Taste an diesem PC ausgeschaltet. Suchen Sie eine Taste mit Antenne oder Flugzeug.
+
+Wi-Fi works, but it is not connected. Press Super + A and choose your Wi-Fi.
+O Wi-Fi funciona, mas não está ligado. Prima Super + A e escolha a sua rede.
+El Wi-Fi funciona, pero no está conectado. Pulsa Super + A y elige tu red.
+Le Wi-Fi marche, mais il n'est pas connecté. Appuyez sur Super + A et choisissez votre réseau.
+Das WLAN geht, ist aber nicht verbunden. Drücken Sie Super + A und wählen Sie Ihr WLAN.
+
+You are connected, but the internet does not answer. Restart your router: pull its plug, wait 30 seconds, plug it in.
+Está ligado, mas a internet não responde. Reinicie o router: tire a ficha da tomada, espere 30 segundos e volte a ligá-la.
+Estás conectado, pero internet no responde. Reinicia el router: desenchúfalo, espera 30 segundos y enchúfalo.
+Vous êtes connecté, mais internet ne répond pas. Redémarrez votre box : débranchez-la, attendez 30 secondes, rebranchez-la.
+Sie sind verbunden, aber das Internet antwortet nicht. Starten Sie den Router neu: Stecker ziehen, 30 Sekunden warten, einstecken.
+
+Bluetooth does not work
+O Bluetooth não funciona
+El Bluetooth no funciona
+Le Bluetooth ne marche pas
+Bluetooth geht nicht
+
+Gives it a new start. Headphones, mice and controllers disconnect for a moment.
+Reinicia-o. Auscultadores, ratos e comandos desligam-se por um momento.
+Lo reinicia. Auriculares, ratones y mandos se desconectan un momento.
+Le relance. Casques, souris et manettes se déconnectent un instant.
+Startet es neu. Kopfhörer, Mäuse und Controller sind kurz getrennt.
+
+Bluetooth is on. Press Super + A to connect your device.
+O Bluetooth está ligado. Prima Super + A para ligar o seu dispositivo.
+El Bluetooth está encendido. Pulsa Super + A para conectar tu dispositivo.
+Le Bluetooth est activé. Appuyez sur Super + A pour connecter votre appareil.
+Bluetooth ist an. Drücken Sie Super + A, um Ihr Gerät zu verbinden.
+
+This PC finds no Bluetooth. A stick? Try another USB port.
+Este PC não encontra Bluetooth. Uma pen? Experimente outra porta USB.
+Este PC no encuentra Bluetooth. ¿Un adaptador USB? Prueba otro puerto USB.
+Ce PC ne trouve pas de Bluetooth. Une clé ? Essayez un autre port USB.
+Dieser PC findet kein Bluetooth. Ein Stick? Probieren Sie einen anderen USB-Anschluss.
+
+Bluetooth is there but does not start. Restart the PC, then try again.
+O Bluetooth existe, mas não arranca. Reinicie o PC e tente de novo.
+El Bluetooth está ahí, pero no arranca. Reinicia el PC y prueba otra vez.
+Le Bluetooth est là, mais ne démarre pas. Redémarrez le PC, puis réessayez.
+Bluetooth ist da, startet aber nicht. Starten Sie den PC neu und versuchen Sie es noch einmal.
+
+It got worse with the last update
+Ficou pior com a última atualização
+Ha empeorado con la última actualización
+C'est pire depuis la dernière mise à jour
+Seit dem letzten Update ist es schlechter
+
+Use the newer one
+Usar a mais recente
+Usar la más nueva
+Prendre la plus récente
+Die neuere verwenden
+
+Go back
+Voltar atrás
+Volver atrás
+Revenir
+Zurückgehen
+
+You are using the version before that update. This restarts the PC with the newer one again.
+Está a usar a versão anterior a essa atualização. Isto reinicia o PC de novo com a mais recente.
+Estás usando la versión anterior a esa actualización. Esto reinicia el PC otra vez con la más nueva.
+Vous utilisez la version d'avant cette mise à jour. Ceci redémarre le PC avec la plus récente.
+Sie benutzen die Version vor diesem Update. Das startet den PC wieder mit der neueren.
+
+Restarts the PC with the version from before. Your files, apps and settings stay as they are.
+Reinicia o PC com a versão anterior. Os seus ficheiros, aplicações e definições ficam como estão.
+Reinicia el PC con la versión anterior. Tus archivos, aplicaciones y ajustes se quedan como están.
+Redémarre le PC avec la version d'avant. Vos fichiers, applications et réglages restent tels quels.
+Startet den PC mit der Version von vorher. Ihre Dateien, Apps und Einstellungen bleiben, wie sie sind.
+
+Something else
+Outra coisa
+Otra cosa
+Autre chose
+Etwas anderes
+
+Make a report
+Fazer um relatório
+Hacer un informe
+Faire un rapport
+Bericht erstellen
+
+Writes down what is going on in this PC, without your name or addresses. Nothing is sent. Show it to someone who can help.
+Regista o que se passa neste PC, sem o seu nome nem endereços. Nada é enviado. Mostre-o a quem possa ajudar.
+Anota lo que ocurre en este PC, sin tu nombre ni direcciones. No se envía nada. Enséñaselo a alguien que pueda ayudar.
+Note ce qui se passe dans ce PC, sans votre nom ni vos adresses. Rien n'est envoyé. Montrez-le à quelqu'un qui peut aider.
+Schreibt auf, was in diesem PC los ist, ohne Ihren Namen und ohne Adressen. Nichts wird verschickt. Zeigen Sie es jemandem, der helfen kann.
+
+The report is in your documents. Look through it before you share it.
+O relatório está nos seus documentos. Leia-o antes de o partilhar.
+El informe está en tus documentos. Échale un vistazo antes de compartirlo.
+Le rapport est dans vos documents. Parcourez-le avant de le partager.
+Der Bericht liegt in Ihren Dokumenten. Sehen Sie ihn durch, bevor Sie ihn weitergeben.
+
+When nothing helps: put the system back to new and keep your files.
+Quando nada ajuda: pôr o sistema como novo e manter os seus ficheiros.
+Cuando nada ayuda: dejar el sistema como nuevo y conservar tus archivos.
+Quand rien n'aide : remettre le système à neuf et garder vos fichiers.
+Wenn nichts hilft: das System zurücksetzen und Ihre Dateien behalten.
