@@ -59,8 +59,8 @@ ShellRoot {
 
     FloatingWindow {
         id: window // "parent" of what is inside is not the window itself
-        title: only === "bring" ? L.t("Bring my files over") : only === "fresh" ? L.t("Fresh start") : only === "games" ? L.t("Games") : only === "look" ? L.t("Windows and animations") : only === "check" ? L.t("Check for malware") : only === "store" ? L.t("Before you install it") : L.t("Welcome")
-        readonly property string only: ["bring", "fresh", "games", "look", "check", "store"].find(page => page === Quickshell.env("MYOS_PAGE")) || ""
+        title: only === "bring" ? L.t("Bring my files over") : only === "fresh" ? L.t("Fresh start") : only === "games" ? L.t("Games") : only === "look" ? L.t("Windows and animations") : only === "check" ? L.t("Check for malware") : only === "store" ? L.t("Before you install it") : only === "repair" ? L.t("Fix a problem") : Quickshell.env("MYOS_PAGE") === "easier" ? L.t("Easier to see and use") : L.t("Welcome")
+        readonly property string only: ["bring", "fresh", "games", "look", "check", "store", "repair"].find(page => page === Quickshell.env("MYOS_PAGE")) || ""
         implicitWidth: 960; implicitHeight: 640
         minimumSize: Qt.size(800, 560)
         color: "#0f0e1c"
@@ -94,6 +94,11 @@ ShellRoot {
             anchors.fill: parent
             active: window.only === "store"; focus: active
             sourceComponent: StoreShell { big: pages.big; onDone: Qt.quit() }
+        }
+        Loader {
+            anchors.fill: parent
+            active: window.only === "repair"; focus: active
+            sourceComponent: RepairShell { big: pages.big; onDone: Qt.quit() }
         }
         Pages {
             id: pages

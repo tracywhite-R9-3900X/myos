@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN" "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <action id="org.myos.go-back">
+    <description>Go back to the other version</description>
+    <description xml:lang="pt">Voltar à outra versão</description>
+    <description xml:lang="es">Volver a la otra versión</description>
+    <description xml:lang="fr">Revenir à l'autre version</description>
+    <description xml:lang="de">Zur anderen Version wechseln</description>
+    <message>Your password is needed to change to the other version of the system</message>
+    <message xml:lang="pt">A sua palavra-passe é necessária para mudar para a outra versão do sistema</message>
+    <message xml:lang="es">Hace falta tu contraseña para cambiar a la otra versión del sistema</message>
+    <message xml:lang="fr">Votre mot de passe est nécessaire pour passer à l'autre version du système</message>
+    <message xml:lang="de">Ihr Passwort wird gebraucht, um zur anderen Version des Systems zu wechseln</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/myos/go-back</annotate>
+  </action>
+</policyconfig>

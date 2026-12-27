@@ -26,7 +26,7 @@ ICONS = {
     "org.myos.games": f'<path fill="#fff" d="M22 20H42C51 20 55 30 55 39C55 47 48 48 44 42L42 39H22L20 42C16 48 9 47 9 39C9 30 13 20 22 20Z"/><path fill="none" stroke="#5a3fd0" stroke-width="3.500" stroke-linecap="round" d="M22 25V34M17.500 29.500H26.500"/><circle cx="39" cy="32" r="2.600" fill="#5a3fd0"/><circle cx="45" cy="27" r="2.600" fill="#5a3fd0"/>',
     "org.myos.easier": f'<circle cx="32" cy="15.500" r="5" fill="#fff"/>{line("M15 24C26 28 38 28 49 24M32 27V36M32 36L24 51M32 36L40 51", 4.5)}',
     "org.myos.look": WINDOW + star(41, 39, 10, "#ffe9a8") + star(26, 36, 5),
-    "org.myos.report": '<path fill="#fff" d="M18 13H46a7 7 0 0 1 7 7V37a7 7 0 0 1-7 7H33L22 53V44H18a7 7 0 0 1-7-7V20a7 7 0 0 1 7-7Z"/><path stroke="#5a3fd0" stroke-width="4.500" stroke-linecap="round" d="M32 20.500V29.500"/><circle cx="32" cy="36.500" r="2.700" fill="#5a3fd0"/>',
+    "org.myos.repair": '<path fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" d="M41.500 14.500A9 9 0 1 0 49.500 22.500"/><path stroke="#fff" stroke-width="9" stroke-linecap="round" d="M33.500 30.500L18.500 45.500"/>',
     "org.myos.terminal": f'{line("M17 22L28 32L17 42M33 43H47", 5)}',
     "org.myos.program": WINDOW + '<path fill="#fff" d="M27 30.500V43L38 36.700Z"/>',
     "org.myos.restart-to-windows": f'{line("M12 32H30M23 24L31 32L23 40")}<rect x="36" y="17" width="17" height="30" rx="4" fill="#fff"/><path stroke="#5a3fd0" stroke-width="2.500" d="M44.500 17V47M36 32H53"/>',

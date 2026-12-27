@@ -1,0 +1,6 @@
+#!/usr/bin/bash
+# "Go back" in the window "Fix a problem": the other version of the system that is on this PC, and a restart. As root, through
+# pkexec, which asks for the password. Files and settings are not touched. auto-update then waits for a newer version.
+set -eu
+bootc rollback
+systemctl reboot

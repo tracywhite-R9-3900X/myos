@@ -42,6 +42,12 @@ case "${1:-}" in
         # Only now: after a crash or a restart in the middle, it comes again at the next login.
         touch "$HOME/.local/state/myos/welcomed" ;;
     easier | bring | fresh | games | look | store) MYOS_PAGE=$1 QS_APP_ID=org.myos.welcome exec dms qs -p /usr/share/myos/welcome ;;
+    repair)
+        # Pressing Ctrl + Alt + Delete again should not open it again.
+        open=$(niri msg --json windows | jq -r --arg title "$(/usr/libexec/myos/words "Fix a problem")" 'map(select(.app_id == "org.myos.welcome" and .title == $title))[0].id // empty') || open=
+        if [[ -n "$open" ]]; then exec niri msg action focus-window --id "$open"; fi
+        if [[ "${2:-}" == hangs ]]; then export MYOS_HANGS=1; fi
+        MYOS_PAGE=repair QS_APP_ID=org.myos.welcome exec dms qs -p /usr/share/myos/welcome ;;
     check)
         shift
         if (($#)); then MYOS_FILES=$(realpath -s -- "$@"); export MYOS_FILES; unset MYOS_FOUND; fi

@@ -1,6 +1,7 @@
 #!/usr/bin/bash
+# Three things of the desktop that differ between PCs and languages, written down at every login.
 # Pictures of the screen belong in the folder for pictures. Its name differs by language ("Imagens"), and the desktop's
-# settings only take a fixed name. So write down the right one at every login.
+# settings only take a fixed name.
 set -eu
 settings="${XDG_CONFIG_HOME:-$HOME/.config}/niri/myos-folders.kdl"
 
@@ -11,6 +12,16 @@ if [[ -f "$ours" ]]; then line="include \"$ours\""; fi
 if [[ "$(cat "$shortcuts" 2>/dev/null)" != "$line" ]]; then
     if [[ -n "$line" ]]; then echo "$line" >"$shortcuts"; else rm -f "$shortcuts"; fi
     niri msg action load-config-file || true
+fi
+
+# "Disk usage" in the menu with Wi-Fi and sound. The desktop knows every drive only once, under the first place where it is
+# opened, and for our system that differs. With another name it shows the locked part of the system: 14 MB and always full.
+desktop="${settings%/*/*}/dms/settings.json"
+tile='.. | objects | select(.id? == "diskUsage" and (.mountPath | IN("/", "/var", "/etc", "/sysroot", "/var/home")))'
+drive=$(findmnt -no SOURCE --target "$HOME" | sed 's/\[.*//') || drive=
+place=$(awk -v drive="$drive" '{for (i = 7; i < NF; i++) if ($i == "-") break; if ($(i + 2) == drive) {print $5; exit}}' /proc/self/mountinfo)
+if [[ -n "$place" ]] && jq -e --arg place "$place" "any($tile; .mountPath != \$place)" "$desktop" >/dev/null 2>&1; then
+    jq --arg place "$place" "($tile).mountPath = \$place" "$desktop" >"$desktop.new" && mv -f "$desktop.new" "$desktop" || true
 fi
 
 xdg-user-dirs-update || true # makes the folders at the very first login
