@@ -151,6 +151,18 @@ Tecla Windows + F1
 Touche Windows + F1
 Windows-Taste + F1
 
+The mouse
+O rato
+El ratón
+La souris
+Die Maus
+
+The menu is at the top left. The bottom left corner shows all windows.
+O menu está em cima, à esquerda. O canto de baixo, à esquerda, mostra todas as janelas.
+El menú está arriba a la izquierda. La esquina inferior izquierda muestra todas las ventanas.
+Le menu est en haut à gauche. Le coin en bas à gauche montre toutes les fenêtres.
+Das Menü ist oben links. Die Ecke unten links zeigt alle Fenster.
+
 Shows all shortcuts. Everything also works with the mouse.
 Mostra todos os atalhos. Tudo funciona também com o rato.
 Muestra todos los atajos. Todo funciona también con el ratón.
