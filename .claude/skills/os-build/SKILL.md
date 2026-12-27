@@ -437,6 +437,9 @@ instead of 914 MB when only our own files changed. rpm-ostree's own tool for thi
 - **Passwords:** "Password and time zone" drives `passwd` through a pretend terminal, so the rules of the system and the
   saved passwords of apps (`pam_gnome_keyring`) go along. What people type goes through a pipe, never into a command line.
   `build/places.py` makes the list of cities from tzdata and ICU.
+- **Programs from the app menu and the dock** were inside `dms.service`: when it starts again, or one of them eats all
+  memory, systemd ends all of them. `DMS_DEFAULT_LAUNCH_PREFIX` (dms.service.d) gives each its own scope (`app-dms-...`).
+- **The desktop asks for the time zone only when it starts**, so `my-account.py` starts it again after a change.
 - **Our windows** are never bigger than the smallest screen has room for, and every page must work at 920x460.
 - `check()` writes what a failed check said to `results/AREA/failed.txt`. Read that before guessing.
 - The desktop's disk tile shows each drive once, under the first place it is mounted. `screenshot-folder` corrects that.

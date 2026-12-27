@@ -619,6 +619,12 @@ test_everyday() { # what people do without thinking about it, on a PC in Portugu
     keys t e s t e r ret
     check "And opens with it" wait_for 15 desk "$locked false"
 
+    # Someone's programs must not end together with the part of the desktop that started them.
+    close_all; keys meta_l; sleep 3; keys f i c h e i r o s; sleep 3; keys ret; sleep 6
+    check "A program from the app menu has a place of its own" vm "grep app-dms /proc/\$(pgrep -x -i thunar | head -1)/cgroup"
+    before=$(vm "pgrep -x -i thunar | head -1"); desk "systemctl --user restart dms.service"; sleep 3
+    check "It stays open when the desktop part starts again" desk "[ \"\$(pgrep -x -i thunar | head -1)\" = '$before' ] && niri msg --json windows | jq -e 'any(.app_id | test(\"unar\"))'"
+
     # Programs crash. That must never leave someone in front of a black screen.
     root "pkill -9 -f 'dms qs -p /run/myos/desktop'"; sleep 2
     check "The bar comes back when it crashes" wait_for 40 desk "systemctl --user is-active dms.service && niri msg --json layers | jq -e 'any(.namespace | test(\"bar\"))'"
