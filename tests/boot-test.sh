@@ -37,7 +37,7 @@ save() { local file=$1; shift; "$@" >"$out/$file" 2>&1; }
 cp /usr/share/OVMF/OVMF_VARS_4M.fd "$out/vars.fd"
 qemu-img create -q -f qcow2 -F qcow2 -b "$disk" "$out/disk.qcow2"
 Xvfb "$screen" -screen 0 2080x1300x24 >/dev/null 2>&1 & xvfb=$!
-trap 'kill $qemu $xvfb 2>/dev/null; rm -f "$out/sound.wav" "$out/vars.fd" "$out/disk.qcow2" "$out"/*.img' EXIT
+trap 'kill $qemu $xvfb 2>/dev/null; rm -f "$out/sound.wav" "$out/traffic.pcap" "$out/vars.fd" "$out/disk.qcow2" "$out"/*.img' EXIT
 qemu=
 sleep 2
 start_vm() { # extra qemu options...
@@ -45,7 +45,7 @@ start_vm() { # extra qemu options...
         -drive file="$out/disk.qcow2",if=virtio,format=qcow2 \
         -device "${graphics:-virtio-vga-gl}",xres=1280,yres=800 -display sdl,gl=on \
         -audiodev "${sound:-none},id=sound" -device intel-hda -device hda-duplex,audiodev=sound -usb -device usb-tablet \
-        -nic user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:"$port"-:22 \
+        -nic user,id=net,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:"$port"-:22 \
         -monitor unix:"$out/monitor",server=on,wait=off -qmp unix:"$out/qmp",server=on,wait=off \
         -serial file:"$out/serial.log" >"$out/qemu.log" 2>&1 & qemu=$!
 }
@@ -202,9 +202,14 @@ test_everyday() { # what people do without thinking about it, on a PC in Portugu
         [[ $kind != pulled ]] || python3 "$(dirname "$0")/pulled-out.py" "$out/$kind.img" $((2048 * 512))
         sticks+=(-drive "if=none,id=$kind,file=$out/$kind.img,format=raw")
     done
-    start_modern_vm -device qemu-xhci,id=usb3 "${sticks[@]}"
+    start_modern_vm -device qemu-xhci,id=usb3 "${sticks[@]}" -object filter-dump,id=traffic,netdev=net,file="$out/traffic.pcap"
     login_ready; no_background_downloads
-    check "The login screen asks nobody for the weather" root "ls -la /var/cache/dms-greeter; jq -e '.lockScreenShowWeather == false' /var/cache/dms-greeter/settings.json; ! journalctl -b --no-pager | grep -i open-meteo"
+    no_weather() { # from all traffic since power-on. Our own question has to be in the list, or the list proves nothing.
+        sleep 10; vm "getent ahosts example.com" >/dev/null
+        python3 -I tests/asked-names.py "$out/traffic.pcap" | tee "$out/asked-names.txt"
+        grep -qx example.com "$out/asked-names.txt" && ! grep -E 'open-meteo|ip-api|weather' "$out/asked-names.txt"
+    }
+    check "The login screen asks nobody for the weather" no_weather
     photo everyday-0-login
     # What the installer writes down.
     root "localectl set-locale LANG=pt_PT.UTF-8; localectl set-x11-keymap pt"
