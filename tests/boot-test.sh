@@ -25,6 +25,7 @@ root() { vm "echo tester | sudo -S -p '' bash -c $(printf %q "$*")"; }
 desk() { # run inside the logged-in desktop
     vm "set -a; . <(systemctl --user show-environment | grep -E '^(NIRI_SOCKET|WAYLAND_DISPLAY|DISPLAY)='); set +a; $*"
 }
+close_all() { desk "niri msg --json windows | jq -r '.[].id' | xargs -r -n1 niri msg action close-window --id"; sleep 1; }
 wait_for() { # seconds command...
     local end=$((SECONDS + $1)); shift
     until "$@" >/dev/null 2>&1; do ((SECONDS < end)) || return 1; sleep 3; done
@@ -363,7 +364,15 @@ test_games() { # Steam with one click, and what happens while a game runs
     sleep 8; photo games-3-ready
     save games.txt vm '/usr/libexec/myos/games info; journalctl --user -b --no-pager -u "myos-get-*" -u "myos-game-mode*" | tail -40'
     check "The window knows that it is there" vm '/usr/libexec/myos/games info | tee /dev/stderr | jq -e ".steam == \"yes\" and .mode"'
-    check "Steam may use other drives only when asked" vm '! flatpak info --show-permissions com.valvesoftware.Steam | grep run/media && /usr/libexec/myos/games drives on && flatpak info --show-permissions com.valvesoftware.Steam | grep run/media && /usr/libexec/myos/games drives off && ! flatpak info --show-permissions com.valvesoftware.Steam | grep run/media'
+    # Asked inside the app, not read from a list: is the folder with the other drives there?
+    vm 'cat >/tmp/drives.sh' <<'END'
+other() { flatpak run --command=ls com.valvesoftware.Steam -d /run/media 2>/dev/null; }
+says() { /usr/libexec/myos/games info | jq -e ".drives == $1"; }
+set -x
+other && says true && /usr/libexec/myos/games drives off && ! other && says false && /usr/libexec/myos/games drives on && other && says true
+END
+    root "mkdir -p /run/media" >/dev/null 2>&1
+    check "The switch for other drives says what is true for Steam, and works" vm 'bash /tmp/drives.sh'
     desk "niri msg action close-window"
     dms() { desk "dms ipc call $*"; }
     quiet() { [[ "$(dms notifications getDoNotDisturb | tee /dev/stderr)" == "$1" ]]; }
@@ -380,7 +389,7 @@ test_games() { # Steam with one click, and what happens while a game runs
     check "Game mode ends with the game" wait_for 90 vm "! ls /run/user/1000/myos/playing"
     sleep 2
     check "Messages come again" quiet false
-    check "Nothing of it keeps running" wait_for 90 vm '! pgrep -af "myos/game-mode|sleep infinity"'
+    check "Nothing of it keeps running" wait_for 90 vm '! pgrep -af "[m]yos/game-mode|[s]leep infinity"'
 }
 
 test_look() { # "Windows and animations", with only the keyboard, and every way a window can open
@@ -463,7 +472,6 @@ test_everyday() { # what people do without thinking about it, on a PC in Portugu
     sleep 15
     check "The chosen language is in use" desk 'v=$(systemctl --user show-environment | grep ^LANG=); echo "$v"; [ "$v" = LANG=pt_PT.UTF-8 ] && [ "$(LANG=pt_PT.UTF-8 locale charmap)" = UTF-8 ]'
     check "Names with accents work in the terminal" desk 'export LANG=pt_PT.UTF-8; mkdir -p ~/Documents; echo "olá" > ~/Documents/ação.txt; ls ~/Documents | grep -x "ação.txt" && ls --help | grep -i -E "^(uso|utilização):"'
-    close_all() { desk "niri msg --json windows | jq -r '.[].id' | xargs -r -n1 niri msg action close-window --id"; sleep 1; }
     desk "niri msg action spawn -- thunar; niri msg action spawn -- foot -e sh -c 'ls --color ~/Documents; echo ação ç ã é; sleep 60'"; sleep 6; photo everyday-1-language
     close_all
     check "Our own windows speak the language" wait_for 30 desk "niri msg --json windows | jq -e 'any(.title == \"Bem-vindo\")' || { setsid -f /usr/libexec/myos/welcome </dev/null >/dev/null 2>&1; sleep 4; false; }"
@@ -677,7 +685,24 @@ test_desktop() {
     check "Nothing listens on the network" root 'f=$(ss -tulnH | grep -vE "127\.0\.0\.|\[::1\]|:22 |:68 |:546 "); echo "$f"; [ -z "$f" ]'
     check "No popup covers the first start" desk "niri msg --json windows | jq -e 'length == 0'"
 
-    desk "dms ipc call spotlight toggle"; sleep 4; photo 3-open-an-app; desk "dms ipc call spotlight toggle"
+    # The Windows key, alone and together with others.
+    menu_open() { desk "niri msg --json layers | jq -e 'any(.namespace | test(\"^dms:(spotlight|launcher)$\"))'"; }
+    no_menu() { ! menu_open >/dev/null; }
+    check "The app menu is closed before" no_menu
+    keys meta_l; check "The Windows key alone opens the app menu" wait_for 10 menu_open; sleep 3; photo 3-open-an-app
+    keys meta_l; check "And closes it" wait_for 10 no_menu
+    keys meta_l-a; sleep 2; check "Not together with another key" no_menu; keys meta_l-a; sleep 1
+    vm "mkdir -p /run/user/1000/myos; touch /run/user/1000/myos/playing"; keys meta_l; sleep 3
+    check "Not while a game runs" no_menu; vm "rm /run/user/1000/myos/playing"
+    desk "niri msg action spawn -- foot"; sleep 3; keys meta_l-d
+    here() { desk "niri msg --json workspaces | jq -e '.[] | select(.is_focused) | .active_window_id $1 null'"; }
+    check "The Windows key and D show the desktop" wait_for 5 here ==; keys meta_l-d; check "And the windows again" wait_for 5 here !=; close_all
+    keys meta_l-p; check "The Windows key and P open the settings for the screens" wait_for 15 desk "niri msg --json focused-window | tee /dev/stderr | jq -e '.title | test(\"etting\")'"
+    sleep 3; photo 3b-screens; keys meta_l-i; sleep 2; close_all
+    save windows-key.txt root "systemctl status myos-windows-key --no-pager; p=\$(systemctl show -P MainPID myos-windows-key); grep -E 'Pss|Private' /proc/\$p/smaps_rollup; cat /proc/\$p/schedstat; ls -l /proc/\$p/fd"
+    # It sees every key, so nothing may come out of it: no network in there, and nothing it could write to.
+    check "The program for the Windows key can pass nothing on" root 'p=$(systemctl show -P MainPID myos-windows-key); set -x
+        [ "$p" -gt 0 ] && [ "$(nsenter -n -t "$p" ip -o link | grep -vc " lo:")" = 0 ] && grep -x "CapEff:.0000000000000000" "/proc/$p/status" && ! nsenter -m -t "$p" touch /etc/x'
     check "Settings app opens" desk "dms ipc call settings focusOrToggle"; sleep 6; photo 4-settings
     desk "dms ipc call settings focusOrToggle"; sleep 2
     desk "niri msg action spawn -- foot; niri msg action spawn -- thunar"; sleep 8; photo 5-apps
@@ -1119,7 +1144,7 @@ test_probe() { # only on this branch: sleep and wake up
 
 test_looks() { # only on this branch: how does it look?
     start_modern_vm; login_ready
-    sleep 6; photo 01-login
+    sleep 6; photo 01-login; click 52 748; sleep 2; photo 01b-power; keys esc; sleep 1
     first_login=yes; check "Desktop starts with the new look" log_in; sleep 9; photo 02-welcome
     save colours.txt vm 'cat ~/.config/niri/dms/{colors,layout,wpblur}.kdl ~/.config/gtk-3.0/dank-colors.css; head -c 1500 ~/.local/state/dms/session.json; niri validate; free -m'
     desk "niri msg action close-window"; sleep 3; photo 03-desktop
@@ -1129,7 +1154,7 @@ test_looks() { # only on this branch: how does it look?
     desk "dms ipc call control-center toggle"; sleep 3; photo 06-control; desk "dms ipc call control-center toggle"; sleep 1
     desk "dms ipc call settings openWith compositor_animations"; sleep 5; photo 07-settings; desk "niri msg action close-window"; sleep 1
     vm 'notify-send "A message" "This is how a message looks."'; sleep 2; photo 08-message
-    for page in games fresh bring easier; do desk "niri msg action spawn -- /usr/libexec/myos/welcome $page"; sleep 5; photo "09-$page"; desk "niri msg action close-window"; sleep 1; done
+    for page in games fresh bring easier look repair updates emoji check; do desk "niri msg action spawn -- /usr/libexec/myos/welcome $page"; sleep 5; photo "09-$page"; desk "niri msg action close-window"; sleep 1; done
     desk "dms ipc call theme light"; sleep 6; desk "niri msg action spawn -- thunar"; sleep 4; photo 10-light; desk "dms ipc call theme dark"; sleep 4
     desk "dms ipc call lock lock"; sleep 5; photo 11-lock
 }

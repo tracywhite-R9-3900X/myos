@@ -1,6 +1,7 @@
 # What people see once, after an update. Newest first, one line per change they can notice.
 # Each line: the next number, a space, then plain words. No < > or &.
 # Only small or invisible changes? Add nothing, and nobody gets a message.
+32 The Windows key alone now opens the app menu. With D it shows the desktop, and with P the settings for your screens.
 31 Emoji: press the Windows key and the dot. The one you pick is written where you were typing.
 30 The login screen and the lock screen have a button to switch off the PC.
 29 Updates, in the app menu: look for new versions, switch them on or off, and go back.

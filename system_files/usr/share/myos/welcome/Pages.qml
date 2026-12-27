@@ -129,7 +129,7 @@ Rectangle {
             width: good.room; spacing: 22
             Title { text: L.t("That's all. Good to know:") }
             Repeater {
-                model: [[L.t("Windows key"), L.t("Press it with Space to find and open anything.")],
+                model: [[L.t("Windows key"), L.t("Press it to find and open anything.")],
                     [L.t("Windows key + F1"), L.t("Shows all shortcuts. Everything also works with the mouse.")],
                     [L.t("Updates"), L.t("Come by themselves and are used at the next restart. A bad one is undone.")],
                     [L.t("Apps"), root.appsComing ? L.t("Firefox and the app store are being installed now. Give it a few minutes.") : L.t("Get more in the app store. It is called Bazaar.")]]

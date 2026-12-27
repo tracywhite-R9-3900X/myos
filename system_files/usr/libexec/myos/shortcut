@@ -1,0 +1,17 @@
+#!/usr/bin/bash
+# What some shortcuts do that need more than one step.
+# shortcut menu       the Windows key alone: the app menu, but never in the middle of a game
+# shortcut desktop    an empty desktop, and back again
+# shortcut screens    the settings for the screens
+set -u
+dms() { command dms ipc call "$@" >/dev/null 2>&1; }
+case "${1:-}" in
+    menu) [[ -e "$XDG_RUNTIME_DIR/myos/playing" ]] || dms spotlight toggle ;;
+    desktop)
+        # niri always keeps one empty desktop at the end.
+        spaces=$(niri msg --json workspaces) || exit 1
+        read -r here last < <(jq -r '(.[] | select(.is_focused)) as $here | ([.[] | select(.output == $here.output) | .idx] | max) as $last | "\($here.idx) \($last)"' <<<"$spaces")
+        if [[ "$here" == "$last" ]]; then niri msg action focus-workspace-previous; else niri msg action focus-workspace "$last"; fi ;;
+    screens) dms settings openWith display_config ;;
+    *) exit 2 ;;
+esac

@@ -7,6 +7,7 @@ enable run-myos-desktop.mount
 enable myos-check-picture.service
 enable myos-windows-start.service
 enable myos-fresh-start.service
+enable myos-windows-key.service
 enable systemd-oomd.service
 enable myos-auto-update.timer
 enable myos-update-apps.timer

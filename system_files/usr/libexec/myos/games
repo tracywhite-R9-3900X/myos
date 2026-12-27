@@ -8,7 +8,7 @@
 set -uo pipefail
 state=${XDG_STATE_HOME:-$HOME/.local/state}/myos
 declare -A app=([steam]=com.valvesoftware.Steam [heroic]=com.heroicgameslauncher.hgl) name=([steam]=Steam [heroic]=Heroic)
-drives=(--filesystem=/run/media --filesystem=/var/mnt --filesystem=/mnt)
+places=(/run/media /media /mnt /var/mnt)
 
 words() { /usr/libexec/myos/words "$@"; }
 there() { flatpak info "$1" >/dev/null 2>&1; }
@@ -35,9 +35,9 @@ case "${1:-}" in
             if there "${app[$one]}"; then is=yes; elif systemctl --user --quiet is-active "myos-get-$one"; then is=coming; fi
             out=$(jq -c --arg one "$one" --arg is "$is" '.[$one] = $is' <<<"$out")
         done
-        mode=true other=false
+        mode=true other=true
         [[ ! -e "$state/no-game-mode" ]] || mode=false
-        ! grep -qs '/run/media' "$HOME/.local/share/flatpak/overrides/${app[steam]}" || other=true
+        ! grep -qs '!/run/media' "$HOME/.local/share/flatpak/overrides/${app[steam]}" || other=false
         room=$(df --output=avail -B 1000000000 /var | tail -n 1)
         jq -c --argjson mode "$mode" --argjson drives "$other" --arg graphics "$(graphics)" --argjson room "${room:-0}" \
             '. + {mode: $mode, drives: $drives, graphics: $graphics, room: $room}' <<<"$out" ;;
@@ -65,11 +65,13 @@ case "${1:-}" in
     drives)
         for one in steam heroic; do
             case "${2:-}" in
-                on) flatpak override --user "${drives[@]}" "${app[$one]}" || exit 1 ;;
-                off) flatpak override --user "${drives[@]/--filesystem=/--nofilesystem=}" "${app[$one]}" || exit 1
-                    # Not "never", only "no longer by us".
+                off) flatpak override --user "${places[@]/#/--nofilesystem=}" "${app[$one]}" || exit 1 ;;
+                on) # Both come from their makers with the other drives open. So only our "no" goes away.
                     file=$HOME/.local/share/flatpak/overrides/${app[$one]}
-                    sed -i 's#!/run/media;\?##; s#!/var/mnt;\?##; s#!/mnt;\?##; /^filesystems=$/d' "$file"; [[ -n "$(grep -v '^\[' "$file" | tr -d '\n')" ]] || rm -f "$file" ;;
+                    [[ -e "$file" ]] || continue
+                    for place in "${places[@]}"; do sed -i "/^filesystems=/s#!$place\\(;\\|\$\\)##" "$file"; done
+                    sed -i '/^filesystems=;*$/d' "$file"
+                    [[ -n "$(grep -v '^\[' "$file" | tr -d '\n')" ]] || rm -f "$file" ;;
                 *) exit 2 ;;
             esac
         done ;;
