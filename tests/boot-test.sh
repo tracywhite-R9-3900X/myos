@@ -790,7 +790,10 @@ END
     check "Saved passwords of apps are open after logging in" vm "busctl --user get-property org.freedesktop.secrets /org/freedesktop/secrets/collection/login org.freedesktop.Secret.Collection Locked | grep -x 'b false'"
     # Only now: this needs a login with the password, as people do it, and not the shortcut the tests take.
     desk "niri msg action spawn -- foot sh -c 'pkexec touch /root/allowed; echo ended with \$?; sleep 60'"; sleep 6; photo everyday-6-password
-    keys t e s t e r ret
+    # A wrong one first. Its makers had no text in our languages for that: build/missing-words.json
+    keys w r o n g ret; sleep 5; photo everyday-6-wrong
+    check "A wrong password is answered in Portuguese" vm 'grep -h "Palavra-passe incorreta - tente novamente" /run/myos/desktop/translations/poexports/pt_PT.json | wc -l | grep -x 1'
+    keys ctrl-a t e s t e r ret
     check "A program that needs the password asks for it" wait_for 15 root "test -e /root/allowed"
     save password.txt root 'loginctl list-sessions; loginctl show-user tester -p Display; loginctl show-session "$(loginctl show-user tester -P Display)" -p Id -p Type -p Class -p State; journalctl -b --no-pager | grep -i -E "polkit|pkexec" | tail -30'
     # "Password, time zone and keyboard", with only the keyboard. "toquio" must find "Tóquio".
