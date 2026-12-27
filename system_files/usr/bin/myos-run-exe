@@ -6,17 +6,19 @@
 # the screen, sound and the internet. It cannot see your other files, saved logins or SSH keys.
 set -euo pipefail
 
-title="Windows app"
-tell() {
-    printf '%s\n' "$*" >&2
-    notify-send --app-name="$title" "$title" "$*" 2>/dev/null || true
+words() { /usr/libexec/myos/words "$@"; }
+title=$(words "Windows App")
+tell() { # text, what goes in %1
+    local text; text=$(words "$@")
+    printf '%s\n' "$text" >&2
+    notify-send --app-name="$title" "$title" "$text" 2>/dev/null || true
 }
-fail() { tell "$*"; exit 1; }
+fail() { tell "$@"; exit 1; }
 
 (($# >= 1)) || fail "Usage: myos-run-exe program.exe"
-exe=$(realpath -e -- "$1") || fail "Could not find $1"
+exe=$(realpath -e -- "$1") || fail "Could not find %1" "$1"
 shift
-[[ -f "$exe" ]] || fail "$exe is not a file."
+[[ -f "$exe" ]] || fail "%1 is not a file." "$exe"
 
 home=$(realpath -- "$HOME")
 data="$home/.local/share/myos/windows"
@@ -166,7 +168,7 @@ esac
 menu() {
     local new
     new=$(/usr/bin/python3 -I /usr/share/myos/windows-menu.py "$box") || return 0
-    [[ -z "$new" ]] || tell "Now in the app menu: $new"
+    [[ -z "$new" ]] || tell "Now in the app menu: %1" "$new"
 }
 watch_menu() {
     local seen="" now
@@ -190,5 +192,5 @@ in_box "$box" "${extra[@]}" --chdir "$(dirname -- "$exe")" \
     --setenv PROTONPATH "$(<"$box/.ready")" \
     -- umu-run "$exe" "$@" || {
     # Many programs also "fail" when they are simply closed. Only worth a message when it hardly started.
-    ((SECONDS - started >= 60)) || fail "$(basename -- "$exe") stopped with an error."
+    ((SECONDS - started >= 60)) || fail "%1 stopped with an error." "$(basename -- "$exe")"
 }

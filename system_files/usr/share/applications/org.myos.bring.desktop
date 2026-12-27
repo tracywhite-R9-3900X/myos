@@ -3,6 +3,6 @@ Type=Application
 Name=Bring my files over
 Comment=Copy documents, pictures and bookmarks from Windows or another drive
 Exec=/usr/libexec/myos/welcome bring
-Icon=document-import
+Icon=org.myos.bring
 Categories=Settings;
 Keywords=windows;import;migrate;transfer;old;pc;copy;backup;bookmarks;documents;pictures;

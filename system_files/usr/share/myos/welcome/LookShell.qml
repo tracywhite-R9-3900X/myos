@@ -1,6 +1,7 @@
 // Does what people choose in Look.qml, with /usr/libexec/myos/look. The example window is a real one, so it opens
 // and closes exactly like all others.
 import QtQuick
+import "words.js" as L
 import Quickshell
 import Quickshell.Io
 
@@ -36,7 +37,7 @@ Look {
     Process {
         id: act
         onExited: code => {
-            if (code !== 0) view.problem = "That did not work."
+            if (code !== 0) view.problem = L.t("That did not work.")
             else if (["open", "speed", "move", "corners", "frame", "glow"].includes(act.command[2])) sample.restart()
             if (view.waiting.length > 0) view.next(); else again.restart()
         }
@@ -52,10 +53,10 @@ Look {
     }
     readonly property var example: FloatingWindow {
         visible: false
-        title: "Example window"
+        title: L.t("Example window")
         implicitWidth: 440; implicitHeight: 260
         minimumSize: Qt.size(440, 260); maximumSize: Qt.size(440, 260)
         color: "#1b1930"
-        Text { anchors.centerIn: parent; text: "This is an example."; color: "#e7e3f5"; font.pixelSize: 20 }
+        Text { anchors.centerIn: parent; text: L.t("This is an example."); color: "#e7e3f5"; font.pixelSize: 20 }
     }
 }

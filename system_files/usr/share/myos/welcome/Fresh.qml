@@ -1,5 +1,6 @@
 // "Fresh start": the system and its settings like new, personal files stay. Only what people see.
 import QtQuick
+import "words.js" as L
 import "keys.js" as Keyboard
 
 Rectangle {
@@ -30,24 +31,21 @@ Rectangle {
         }
     }
 
-    Flickable {
+    LongPage {
         id: scroll
-        anchors { left: parent.left; right: parent.right; top: parent.top; bottom: buttons.top; margins: 40; bottomMargin: 16 }
-        contentHeight: all.height; clip: contentHeight > height; interactive: contentHeight > height
+        anchors { left: parent.left; right: parent.right; top: parent.top; bottom: buttons.top; margins: 40; rightMargin: 26; bottomMargin: 16 }
         Column {
-            id: all
-            width: parent.width; spacing: 14
-            Text { text: "Fresh start"; color: "#ffffff"; font.pixelSize: 30 * root.big; font.weight: Font.DemiBold }
-            Body { text: "For when something is wrong and you do not know what. It takes a restart." }
-            Part { title: "This stays"; text: "Your files, your account and password, Wi-Fi, printers, language and keyboard." }
-            Part { title: "This is like new"; text: "The look, the shortcuts and all settings. Your old ones go into the folder \"Old settings\"." }
+            width: scroll.room; spacing: 14
+            Text { text: L.t("Fresh start"); color: "#ffffff"; font.pixelSize: 30 * root.big; font.weight: Font.DemiBold }
+            Body { text: L.t("For when something is wrong and you do not know what. It takes a restart.") }
+            Part { title: L.t("This stays"); text: L.t("Your files, your account and password, Wi-Fi, printers, language and keyboard.") }
+            Part { title: L.t("This is like new"); text: L.t("The look, the shortcuts and all settings. Your old ones go into the folder \"Old settings\".") }
             Toggle {
                 id: appsToo
                 width: parent.width; big: root.big; on: root.apps
-                title: "Apps like new too"
-                text: "Removes the apps and Windows programs you added. Logins and game progress go into that folder too."
+                title: L.t("Apps like new too")
+                text: L.t("Removes the apps and Windows programs you added. Logins and game progress go into that folder too.")
                 onToggled: on => root.apps = on
-                onActiveFocusChanged: if (activeFocus) scroll.contentY = Math.max(0, all.height - scroll.height)
             }
         }
     }
@@ -59,7 +57,7 @@ Rectangle {
         id: buttons
         anchors { right: parent.right; bottom: parent.bottom; margins: 32 }
         spacing: 14
-        PushButton { big: root.big; text: "Not now"; onClicked: root.done() }
-        PushButton { big: root.big; strong: true; text: "Restart and start fresh"; enabled: !root.busy; onClicked: root.start(root.apps) }
+        PushButton { big: root.big; text: L.t("Not now"); onClicked: root.done() }
+        PushButton { big: root.big; strong: true; text: L.t("Restart and start fresh"); enabled: !root.busy; onClicked: root.start(root.apps) }
     }
 }

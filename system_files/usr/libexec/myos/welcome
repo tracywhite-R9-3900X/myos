@@ -10,6 +10,8 @@
 # welcome try-screen NAME MODE  switch a screen for a moment. Back by itself, unless it reads "keep"
 set -uo pipefail
 niri_dir=${XDG_CONFIG_HOME:-$HOME/.config}/niri
+MYOS_WORDS=$(/usr/libexec/myos/words list) # the texts of the pages in the language of the desktop
+export MYOS_WORDS
 export QT_QPA_PLATFORMTHEME=xdgdesktopportal # or the title bar is white, also on a dark desktop
 
 # Screens that can show more pictures a second than now. First at the same size. Then at a smaller size that is

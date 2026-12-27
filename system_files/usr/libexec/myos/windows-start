@@ -111,15 +111,16 @@ case "${1:-}" in
         systemctl reboot
         ;;
     menu)
+        words() { /usr/libexec/myos/words "$@"; }
         app="$HOME/.local/share/applications/myos-restart-to-windows.desktop"
         [[ -s "$found" ]] || { rm -f "$app"; exit 0; }
         mkdir -p "${app%/*}"
-        printf '%s\n' "[Desktop Entry]" Type=Application "Name=Restart to Windows" "Comment=Starts Windows once" \
-            Icon=system-reboot "Exec=/usr/libexec/myos/windows-start ask" Terminal=false >"$app"
+        printf '%s\n' "[Desktop Entry]" Type=Application "Name=$(words "Restart to Windows")" "Comment=$(words "Starts Windows once")" "Keywords=windows;restart;reboot;" \
+            Icon=org.myos.restart-to-windows "Exec=/usr/libexec/myos/windows-start ask" Terminal=false >"$app"
         ;;
     ask)
         answer=$(/usr/libexec/myos/tell "Restart" "Restart to Windows?" "Save your work first." \
-            --icon=system-reboot --urgency=critical --action=yes=Restart --action="no=Not now")
+            --icon=org.myos.restart-to-windows --urgency=critical --action="yes=$(/usr/libexec/myos/words Restart)" --action="no=$(/usr/libexec/myos/words "Not now")")
         [[ "$answer" != yes ]] || systemctl start myos-restart-to-windows.service
         ;;
     *) echo "Usage: windows-start look|restart|menu|ask" >&2; exit 2 ;;

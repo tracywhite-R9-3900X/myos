@@ -1,0 +1,29 @@
+#!/usr/bin/bash
+# Apps from the app store run in a sandbox and need their own copy of the NVIDIA driver, in exactly
+# the version the system uses. Flatpak does not fetch it by itself after a system update
+# (github.com/flatpak/flatpak/issues/3907), so apps would silently fall back to slow graphics.
+# nvidia-apps         for the driver that runs now
+# nvidia-apps next    for the version of the system that waits for a restart, so games work right after it
+set -euo pipefail
+case "${1:-now}" in
+    now) version=$(</sys/module/nvidia/version) ;;
+    next)
+        folder=$(ostree admin status | sed -nE 's|^[ *]*([^ ]+) ([0-9a-f]{64}\.[0-9]+) \(staged\).*|/ostree/deploy/\1/deploy/\2|p' | head -n 1)
+        [[ -n "$folder" && -f "$folder/usr/share/myos/nvidia-version" ]] || exit 0
+        version=$(<"$folder/usr/share/myos/nvidia-version") ;;
+    *) exit 2 ;;
+esac
+[[ "$version" =~ ^[0-9]+(\.[0-9]+)+$ ]] || { echo "This is not a version: $version" >&2; exit 1; }
+version=${version//./-}
+
+want=("org.freedesktop.Platform.GL.nvidia-$version")
+# The 32-bit copy is only needed by apps such as Steam.
+installed=$(flatpak list --system --runtime --columns=application)
+[[ -n "$installed" ]] || exit 0 # no apps, so nobody needs it. This runs again when there are some.
+if [[ "$installed" == *org.freedesktop.Platform.GL32.* ]]; then
+    want+=("org.freedesktop.Platform.GL32.nvidia-$version")
+fi
+for name in "${want[@]}"; do
+    flatpak info --system "$name" >/dev/null 2>&1 ||
+        flatpak install --system --noninteractive -y flathub "$name"
+done

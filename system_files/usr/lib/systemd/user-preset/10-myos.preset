@@ -8,6 +8,7 @@ enable myos-welcome.service
 enable myos-keep-copied.service
 enable myos-game-mode.path
 enable myos-new-apps.path
+enable myos-waiting-apps.service
 # Off until someone switches them on in "Easier to see and use".
 disable myos-screen-keyboard.service
 disable myos-screen-reader.service

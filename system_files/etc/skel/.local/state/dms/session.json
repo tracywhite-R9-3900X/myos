@@ -1,3 +1,11 @@
 {
-  "wallpaperPath": "/usr/share/backgrounds/myos/dark-night.jpg"
+  "wallpaperPath": "/usr/share/backgrounds/myos/dark-night.jpg",
+  "dockPins": {
+    "dock": [
+      "thunar",
+      "org.mozilla.firefox",
+      "io.github.kolunmi.Bazaar",
+      "org.myos.games"
+    ]
+  }
 }

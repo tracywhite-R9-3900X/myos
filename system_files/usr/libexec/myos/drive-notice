@@ -27,7 +27,7 @@ failing=$(busctl --system --json=short --timeout=20 call org.freedesktop.UDisks2
 while IFS=$'\t' read -r id model; do
     [[ -n "$id" ]] || continue
     if due "failing-$id" 1; then
-        tell "failing-$id" "A drive is failing" "Copy your files elsewhere now. It is the ${model:0:28}." --urgency=critical
+        tell "failing-$id" "A drive is failing" "$(/usr/libexec/myos/words "Copy your files elsewhere now. It is the %1." "${model:0:28}")" --urgency=critical
     fi
 done <<<"$failing"
 
@@ -56,12 +56,12 @@ low=$((size / 10 < 10240 ? size / 10 : 10240))
 if ((free >= 1024)); then left="$((free / 1024)) GB"; else left="$free MB"; fi
 if ((free < low / 4)); then
     if due space-critical 1; then
-        tell space-critical "Your drive is full" "Only $left left. Delete something, or apps and updates will fail." --urgency=critical
+        tell space-critical "Your drive is full" "$(/usr/libexec/myos/words "Only %1 left. Delete something, or apps and updates will fail." "$left")" --urgency=critical
         echo "$now" >"$state/space-low"
     fi
 elif ((free < low)); then
     if due space-low 7; then
-        tell space-low "Your drive is almost full" "Only $left left. Delete files or apps you no longer need."
+        tell space-low "Your drive is almost full" "$(/usr/libexec/myos/words "Only %1 left. Delete files or apps you no longer need." "$left")"
     fi
 elif ((free > low * 5 / 4)); then
     # Space again: the next time counts as new.

@@ -10,6 +10,7 @@ state=${XDG_STATE_HOME:-$HOME/.local/state}/myos
 declare -A app=([steam]=com.valvesoftware.Steam [heroic]=com.heroicgameslauncher.hgl) name=([steam]=Steam [heroic]=Heroic)
 drives=(--filesystem=/run/media --filesystem=/var/mnt --filesystem=/mnt)
 
+words() { /usr/libexec/myos/words "$@"; }
 there() { flatpak info "$1" >/dev/null 2>&1; }
 graphics() {
     local card
@@ -17,11 +18,11 @@ graphics() {
     case "$card" in
         NVIDIA*)
             card=$(sed 's/.*\[\(.*\)\].*/\1/' <<<"${card#*|}")
-            if [[ -r /sys/module/nvidia/version ]]; then echo "$card. NVIDIA's own driver is running."
-            elif [[ "$(/usr/libexec/myos/which-graphics)" == latest ]]; then echo "$card. NVIDIA no longer makes drivers for this card that work here, so new games will be slow."
-            else echo "$card. NVIDIA's own driver is not running, so games will be slow. Get it with an update, then restart."; fi ;;
-        *Intel*) echo "Intel. The driver is part of the system." ;;
-        *AMD* | *ATI*) echo "AMD. The driver is part of the system." ;;
+            if [[ -r /sys/module/nvidia/version ]]; then words "%1. NVIDIA's own driver is running." "$card"
+            elif [[ "$(/usr/libexec/myos/which-graphics)" == latest ]]; then words "%1. NVIDIA no longer makes drivers for this card that work here, so new games will be slow." "$card"
+            else words "%1. NVIDIA's own driver is not running, so games will be slow. Get it with an update, then restart." "$card"; fi ;;
+        *Intel*) words "%1. The driver is part of the system." Intel ;;
+        *AMD* | *ATI*) words "%1. The driver is part of the system." AMD ;;
         *) echo "" ;;
     esac
 }
@@ -52,8 +53,8 @@ case "${1:-}" in
             flatpak install --system -y --noninteractive flathub "${app[$2]}" && break
             sleep $((try * 10))
         done
-        if there "${app[$2]}"; then /usr/libexec/myos/tell Games "${name[$2]} is ready" "You find it in the app menu."
-        else /usr/libexec/myos/tell Games "${name[$2]} could not be installed" "Check your internet and the free space on your drive, then try again."; exit 1; fi ;;
+        if there "${app[$2]}"; then /usr/libexec/myos/tell Games "$(words "%1 is ready" "${name[$2]}")" "You find it in the app menu."
+        else /usr/libexec/myos/tell Games "$(words "%1 could not be installed" "${name[$2]}")" "Check your internet and the free space on your drive, then try again."; exit 1; fi ;;
     mode)
         mkdir -p "$state"
         case "${2:-}" in

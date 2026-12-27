@@ -1,5 +1,6 @@
 // "Windows and animations": sliders and buttons, a drawing that follows them, and the real desktop too. Only what people see.
 import QtQuick
+import "words.js" as L
 import "keys.js" as Keyboard
 
 Rectangle {
@@ -66,7 +67,6 @@ Rectangle {
                     big: root.big; text: modelData[1]; strong: root.now[line.what] === modelData[0]
                     Accessible.name: line.title + ": " + text + (strong ? ", chosen" : "")
                     onClicked: root.pick(line.what, modelData[0])
-                    onActiveFocusChanged: if (activeFocus) scroll.show(line)
                 }
             }
         }
@@ -75,7 +75,7 @@ Rectangle {
     Text {
         id: heading
         anchors { left: parent.left; top: parent.top; right: parent.right; margins: 40; topMargin: 32 }
-        text: "Windows and animations"; color: "#ffffff"; font.pixelSize: 30 * root.big; font.weight: Font.DemiBold; wrapMode: Text.WordWrap
+        text: L.t("Windows and animations"); color: "#ffffff"; font.pixelSize: 30 * root.big; font.weight: Font.DemiBold; wrapMode: Text.WordWrap
     }
 
     // A small desktop that shows it at once, while a slider still moves. Corners, frame and space have their real size.
@@ -122,64 +122,50 @@ Rectangle {
             anchors { right: parent.right; bottom: parent.bottom; margins: 12 }
             width: 190; height: 78; radius: 12; color: Qt.rgba(0.145, 0.133, 0.247, 1 - root.now.glass / 100)
             border.width: 1; border.color: "#5a5478"
-            Text { anchors.centerIn: parent; text: "A menu"; color: "#e7e3f5"; font.pixelSize: 14 }
+            Text { anchors.centerIn: parent; text: L.t("A menu"); color: "#e7e3f5"; font.pixelSize: 14 }
         }
     }
 
-    Flickable {
+    LongPage {
         id: scroll
         anchors { left: parent.left; right: parent.right; top: small.bottom; bottom: buttons.top; leftMargin: 26; rightMargin: 26; topMargin: 12; bottomMargin: 14 }
-        contentHeight: all.height; clip: true; interactive: contentHeight > height; boundsBehavior: Flickable.StopAtBounds
-        function show(line) {
-            const top = line.mapToItem(all, 0, 0).y
-            if (top < contentY) contentY = Math.max(0, top - 10)
-            else if (top + line.height > contentY + height) contentY = Math.min(contentHeight - height, top + line.height + 10 - height)
-        }
         Column {
-            id: all
-            width: scroll.width - 14; spacing: 4
+            width: scroll.room; spacing: 4
             Text {
                 visible: root.now.calm; width: parent.width; leftPadding: 14; bottomPadding: 6; wrapMode: Text.WordWrap
-                text: "\"Less movement\" is on, so nothing glides now. Switch it off in \"Easier to see and use\"."
+                text: L.t("\"Less movement\" is on, so nothing glides now. Switch it off in \"Easier to see and use\".")
                 color: "#ffcf70"; font.pixelSize: 15 * root.big
             }
             Choices {
-                what: "open"; title: "How windows open"; text: "Click one to see it with an example window."
-                all: [["grow", "Grow"], ["fade", "Fade"], ["rise", "Rise"], ["unfold", "Unfold"], ["stardust", "Stardust"]]
+                what: "open"; title: L.t("How windows open"); text: L.t("Click one to see it with an example window.")
+                all: [["grow", L.t("Grow")], ["fade", L.t("Fade")], ["rise", L.t("Rise")], ["unfold", L.t("Unfold")], ["stardust", L.t("Stardust")]]
             }
-            Choices { what: "move"; title: "How things move"; all: [["calm", "Calm"], ["smooth", "Smooth"], ["bouncy", "Bouncy"]] }
+            Choices { what: "move"; title: L.t("How things move"); all: [["calm", L.t("Calm")], ["smooth", L.t("Smooth")], ["bouncy", L.t("Bouncy")]] }
             Slide {
-                width: parent.width; big: root.big; title: "Speed"; from: 25; to: 300; step: 25; value: root.now.speed; shown: value + " %"
-                onMoved: v => root.slide("speed", v); onPicked: root.settle("speed"); onActiveFocusChanged: if (activeFocus) scroll.show(this)
-            }
-            Slide {
-                width: parent.width; big: root.big; title: "Round corners"; to: 24; value: root.now.corners
-                onMoved: v => root.slide("corners", v); onPicked: root.settle("corners"); onActiveFocusChanged: if (activeFocus) scroll.show(this)
+                width: parent.width; big: root.big; title: L.t("Speed"); from: 25; to: 300; step: 25; value: root.now.speed; shown: value + " %"
+                onMoved: v => root.slide("speed", v); onPicked: root.settle("speed")
             }
             Slide {
-                width: parent.width; big: root.big; title: "Frame"; to: 8; value: root.now.frame
-                onMoved: v => root.slide("frame", v); onPicked: root.settle("frame"); onActiveFocusChanged: if (activeFocus) scroll.show(this)
+                width: parent.width; big: root.big; title: L.t("Round corners"); to: 24; value: root.now.corners
+                onMoved: v => root.slide("corners", v); onPicked: root.settle("corners")
             }
             Slide {
-                width: parent.width; big: root.big; title: "Space between windows"; text: "For windows side by side."; to: 32; value: root.now.gaps
-                onMoved: v => root.slide("gaps", v); onPicked: root.settle("gaps"); onActiveFocusChanged: if (activeFocus) scroll.show(this)
+                width: parent.width; big: root.big; title: L.t("Frame"); to: 8; value: root.now.frame
+                onMoved: v => root.slide("frame", v); onPicked: root.settle("frame")
             }
             Slide {
-                width: parent.width; big: root.big; title: "See-through menus"; text: "What is behind them is blurred."; to: 50; step: 5; value: root.now.glass; shown: value + " %"
-                onMoved: v => root.slide("glass", v); onPicked: root.settle("glass"); onActiveFocusChanged: if (activeFocus) scroll.show(this)
+                width: parent.width; big: root.big; title: L.t("Space between windows"); text: L.t("For windows side by side."); to: 32; value: root.now.gaps
+                onMoved: v => root.slide("gaps", v); onPicked: root.settle("gaps")
+            }
+            Slide {
+                width: parent.width; big: root.big; title: L.t("See-through menus"); text: L.t("What is behind them is blurred."); to: 50; step: 5; value: root.now.glass; shown: value + " %"
+                onMoved: v => root.slide("glass", v); onPicked: root.settle("glass")
             }
             Toggle {
-                width: parent.width; big: root.big; title: "Glow"; text: "A soft light around the window you are in."; on: root.now.glow
-                onToggled: on => root.pick("glow", on); onActiveFocusChanged: if (activeFocus) scroll.show(this)
+                width: parent.width; big: root.big; title: L.t("Glow"); text: L.t("A soft light around the window you are in."); on: root.now.glow
+                onToggled: on => root.pick("glow", on)
             }
         }
-    }
-    Rectangle { // there is more below
-        visible: scroll.contentHeight > scroll.height
-        anchors { right: parent.right; rightMargin: 24 }
-        width: 5; radius: 2.5; color: "#8a85a3"
-        height: Math.max(30, scroll.height * scroll.height / Math.max(1, scroll.contentHeight))
-        y: scroll.y + scroll.contentY / Math.max(1, scroll.contentHeight - scroll.height) * (scroll.height - height)
     }
     Text {
         anchors { left: parent.left; right: buttons.left; verticalCenter: buttons.verticalCenter; leftMargin: 40; rightMargin: 20 }
@@ -189,8 +175,8 @@ Rectangle {
         id: buttons
         anchors { right: parent.right; bottom: parent.bottom; margins: 28 }
         spacing: 12
-        PushButton { big: root.big; text: "Like new"; onClicked: { root.past = []; root.reset() } }
-        PushButton { big: root.big; text: "Undo"; enabled: root.past.length > 0; onClicked: root.undo() }
-        PushButton { big: root.big; strong: true; text: "Done"; onClicked: root.done() }
+        PushButton { big: root.big; text: L.t("Like new"); onClicked: { root.past = []; root.reset() } }
+        PushButton { big: root.big; text: L.t("Undo"); enabled: root.past.length > 0; onClicked: root.undo() }
+        PushButton { big: root.big; strong: true; text: L.t("Done"); onClicked: root.done() }
     }
 }

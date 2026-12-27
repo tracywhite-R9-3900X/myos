@@ -9,6 +9,7 @@ Rectangle {
     property bool chosen: false
     property bool moving: true
     property real big: 1
+    property real most: 10000 // how high it may be. The words need their room, so the picture gets smaller
     signal picked
 
     implicitHeight: words.y + words.height + 22
@@ -32,7 +33,7 @@ Rectangle {
     Rectangle {
         id: screen
         anchors { top: parent.top; left: parent.left; right: parent.right; margins: 18 }
-        height: width * 0.56 * (2 - card.big) // bigger text needs the room
+        height: Math.max(44, Math.min(width * 0.56, card.most - words.height - 54))
         radius: 10; color: "#0f0d13"; clip: true
         property real step: 2 // 0: one window. 1: two. 2: three
         readonly property real gap: 8

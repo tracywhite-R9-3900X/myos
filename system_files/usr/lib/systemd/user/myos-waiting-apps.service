@@ -1,0 +1,12 @@
+[Unit]
+Description=Keep a place for the first apps until they are installed
+PartOf=graphical-session.target
+# So the dock never shows an empty place.
+Before=dms.service
+
+[Service]
+Type=exec
+ExecStart=/usr/libexec/myos/waiting-apps
+
+[Install]
+WantedBy=graphical-session.target

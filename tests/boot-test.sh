@@ -416,9 +416,15 @@ test_everyday() { # what people do without thinking about it, on a PC in Portugu
     sleep 15
     check "The chosen language is in use" desk 'v=$(systemctl --user show-environment | grep ^LANG=); echo "$v"; [ "$v" = LANG=pt_PT.UTF-8 ] && [ "$(LANG=pt_PT.UTF-8 locale charmap)" = UTF-8 ]'
     check "Names with accents work in the terminal" desk 'export LANG=pt_PT.UTF-8; mkdir -p ~/Documents; echo "olá" > ~/Documents/ação.txt; ls ~/Documents | grep -x "ação.txt" && ls --help | grep -i -E "^(uso|utilização):"'
-    desk "niri msg action spawn -- thunar; niri msg action spawn -- foot -e sh -c 'ls --color ~/Documents; echo ação ç ã é; sleep 60'"; sleep 6; photo everyday-1-language
     close_all() { desk "niri msg --json windows | jq -r '.[].id' | xargs -r -n1 niri msg action close-window --id"; sleep 1; }
+    desk "niri msg action spawn -- thunar; niri msg action spawn -- foot -e sh -c 'ls --color ~/Documents; echo ação ç ã é; sleep 60'"; sleep 6; photo everyday-1-language
     close_all
+    check "Our own windows speak the language" wait_for 30 desk "niri msg --json windows | jq -e 'any(.title == \"Bem-vindo\")' || { setsid -f /usr/libexec/myos/welcome; sleep 4; false; }"
+    sleep 2; photo everyday-1b-welcome; close_all
+    check "So do the app menu, the messages and the list of shortcuts" desk '. /usr/lib/os-release; for n in Ficheiros Jogos "Começar de novo"; do grep -rqx "Name\[pt\]=$n" /usr/share/applications || exit 1; done; export LANG=pt_PT.UTF-8
+        [ "$(/usr/libexec/myos/words "%1 was updated" "$NAME")" = "$NAME foi atualizado" ] && grep -F shortcuts-pt ~/.config/niri/myos-words.kdl && niri validate'
+    keys meta_l-f1; sleep 2; photo everyday-1c-shortcuts; keys esc; sleep 1
+    desk "dms ipc call spotlight toggle"; sleep 2; keys j o g o s; sleep 2; photo everyday-1d-menu; keys esc; sleep 1; close_all
 
     for kind in exfat ntfs vfat pulled asleep; do
         case "$kind" in pulled | asleep) fs=ntfs ;; *) fs=$kind ;; esac
@@ -742,7 +748,11 @@ test_apps() { # the web browser and app store that install on first start
     login_ready
     root "localectl set-locale LANG=pt_PT.UTF-8" # folders and apps have other names then
     check "Desktop starts for the apps test" log_in
+    check "Until Firefox is there, its place says so" vm "grep -x X-Myos-Waiting=true ~/.local/share/applications/org.mozilla.firefox.desktop"
+    desk "niri msg action close-window; niri msg action spawn -- gio launch ~/.local/share/applications/org.mozilla.firefox.desktop"; sleep 5; photo apps-on-their-way
     check "Firefox, the app store and the basic apps install by themselves" wait_for 600 vm "test -e /var/lib/myos/first-boot-done"
+    check "Then the real one takes that place" wait_for 20 vm "! ls ~/.local/share/applications | grep -E 'firefox|Bazaar'"
+    sleep 3; photo apps-are-there
     check "They come from Flathub, the only app source" vm '[ "$(flatpak remotes --columns=name | xargs)" = flathub ] && [ "$(flatpak info --show-origin org.mozilla.firefox)" = flathub ]'
     save flatpak.txt root "flatpak list; flatpak remotes --show-details; systemctl status myos-first-boot.service --no-pager; journalctl -u myos-first-boot.service --no-pager | tail -40; df -h /var"
     desk "niri msg action spawn -- flatpak run org.mozilla.firefox about:blank"
@@ -944,6 +954,11 @@ test_auto_update() { # the whole way, as on a PC whose owner does nothing: a bro
     T=900 root "bootc switch 10.0.2.2:5000/${next_image%:*}:latest" >>"$out/log.txt" 2>&1
     T=900 look >>"$out/log.txt" 2>&1
     check "After putting in an NVIDIA card, the version for it is downloaded by itself" root "bootc status --json | tee /dev/stderr | jq -e '.status.staged.image.image.image | endswith(\":nvidia\")'"
+    # That pretend version has no driver, so say it has one: any that the app store offers.
+    T=400 root 'f=$(flatpak remote-ls --system --runtime --columns=application flathub | grep -oP "^org.freedesktop.Platform.GL.nvidia-\K[0-9-]+$" | sort -V | tail -n 1); echo "$f"
+        d=$(ls -d /ostree/deploy/*/deploy/"$(ostree admin status | grep -oP "[0-9a-f]{64}\.[0-9]+(?= \(staged\))")"); unshare -m bash -c "mount -o remount,rw /sysroot; chattr -i $d; mkdir -p $d/usr/share/myos; echo ${f//-/.} >$d/usr/share/myos/nvidia-version"
+        flatpak list --system --runtime | grep -q . || flatpak install --system -y --noninteractive flathub org.freedesktop.Platform//25.08; /usr/libexec/myos/nvidia-apps next; flatpak list --system --runtime --columns=application' >"$out/nvidia-apps.txt" 2>&1
+    check "The graphics driver for apps comes before the restart" bash -c "grep -E '^org.freedesktop.Platform.GL.nvidia-[0-9-]+$' $out/nvidia-apps.txt"
     save system.txt root "bootc status; journalctl -u myos-auto-update.service -u greenboot-healthcheck --no-pager | tail -80; systemctl list-timers --no-pager"
 }
 

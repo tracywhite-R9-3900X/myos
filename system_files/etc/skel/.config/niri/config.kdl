@@ -3,6 +3,8 @@
 
 // 1. Defaults that come with the OS. Updated safely with every OS update.
 include "/usr/share/myos/niri/defaults.kdl"
+// The list of shortcuts in your language.
+include optional=true "myos-words.kdl"
 
 // 2. Written by the Settings app.
 include optional=true "dms/colors.kdl"

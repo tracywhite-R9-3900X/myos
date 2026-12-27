@@ -90,21 +90,22 @@ case "${1:-}" in
     *) echo "Usage: problem-report [--show | --window]" >&2; exit 2 ;;
 esac
 
-echo "Collecting. This takes a few seconds."
+words() { /usr/libexec/myos/words "$@"; }
+words "Collecting. This takes a few seconds."
 folder=$(xdg-user-dir DOCUMENTS 2>/dev/null); [[ -d "$folder" ]] || folder=$HOME
 file="$folder/myos-problem-report.txt"
-report=$(collect | hide) && [[ -n "$report" ]] || { echo "Could not make the report." >&2; [[ -z "$window" ]] || read -r; exit 1; }
-printf '%s\n' "$report" >"$file" || { echo "Could not save $file" >&2; [[ -z "$window" ]] || read -r; exit 1; }
+report=$(collect | hide) && [[ -n "$report" ]] || { words "Could not make the report." >&2; [[ -z "$window" ]] || read -r; exit 1; }
+printf '%s\n' "$report" >"$file" || { words "Could not save %1" "$file" >&2; [[ -z "$window" ]] || read -r; exit 1; }
 cat <<TXT
 
-Done. The report is here:
+$(words "Done. The report is here:")
     $file
 
-Your name, PC name, Wi-Fi names, addresses and serial numbers were replaced.
-Nothing was sent. Please look through it before you share it.
+$(words "Your name, PC name, Wi-Fi names, addresses and serial numbers were replaced.")
+$(words "Nothing was sent. Please look through it before you share it.")
 TXT
 if [[ -n "$window" ]]; then
-    read -r -p "Press Enter to open the folder. "
+    read -r -p "$(words "Press Enter to open the folder.") "
     setsid -f thunar "$folder" >/dev/null 2>&1
     sleep 1
 fi

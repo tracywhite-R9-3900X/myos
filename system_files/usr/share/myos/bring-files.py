@@ -17,6 +17,7 @@ import glob
 import hashlib
 import html
 import json
+import locale
 import os
 import re
 import shutil
@@ -499,6 +500,11 @@ def short(name):
     return os.fsencode(stem)[:180].decode("utf-8", "ignore") + "~" + hashlib.sha256(whole).hexdigest()[:8] + end
 
 
+def words(*parts):
+    """Our texts in the language of the desktop."""
+    return subprocess.run(["/usr/libexec/myos/words", *parts], capture_output=True, text=True, timeout=30, check=False).stdout.strip() or parts[0]
+
+
 def copy(home, keys):
     copier = Copier(home, keys)
     end = "done"
@@ -514,8 +520,14 @@ def copy(home, keys):
             out.write("\n".join(copier.problems) + "\n")
     copier.tell(True, state=end)
     now = copier.now
+    count = now["copied"] + now["same"]
+    try:
+        locale.setlocale(locale.LC_NUMERIC, "")
+    except locale.Error:
+        pass
+    files = words("1 file") if count == 1 else words("%1 files", f"{count:n}")
     title, text = {
-        "done": ("Your files are here", f"{now['copied'] + now['same']:,} files came over. Nothing changed on the old drive."),
+        "done": ("Your files are here", words("%1 came over. Nothing changed on the old drive.", files)),
         "full": ("This drive is full", "Not everything came over. Nothing is lost: it is still on the old drive."),
         "gone": ("The old drive is gone", "Plug it in again and start over. What is here already is skipped."),
     }[end]

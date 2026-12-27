@@ -3,6 +3,6 @@ Type=Application
 Name=Welcome
 Comment=Choose how windows open, and get the full speed of your screen
 Exec=/usr/libexec/myos/welcome
-Icon=preferences-desktop
+Icon=org.myos.welcome
 Categories=System;
 Keywords=start;tiling;floating;windows;hz;refresh;screen;help;

@@ -1,0 +1,19 @@
+#!/usr/bin/bash
+# Our own texts in the language of the desktop. The lists are in /usr/share/myos/words.txt.
+# words TEXT [WHAT GOES IN %1] [%2]    the text in that language, or as it is when there is no translation
+# words list                           all texts, for our windows, as JSON
+set -u
+file=${MYOS_WORDS_FILE:-/usr/share/myos/words.txt}
+locale=${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}
+case "$locale" in pt*) line=2 ;; es*) line=3 ;; fr*) line=4 ;; de*) line=5 ;; *) line=1 ;; esac
+if [[ "${1:-}" == list && $# -eq 1 ]]; then
+    ((line > 1)) || exit 0
+    exec jq -Rsc --argjson line "$line" '[split("\n\n")[] | split("\n") | map(select(. != "")) | select(length == 5) | {(.[0]): .[$line - 1]}] | add' "$file"
+fi
+text=${1:-}
+if ((line > 1)); then
+    found=$(TEXT=$text awk -v line="$line" 'NF == 0 { n = 0; next } { n++ } n == 1 { ours = ($0 == ENVIRON["TEXT"]) } ours && n == line { print; exit }' "$file" 2>/dev/null)
+    text=${found:-$text}
+fi
+text=${text//%1/"${2:-}"}
+printf '%s\n' "${text//%2/"${3:-}"}"
