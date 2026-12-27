@@ -7,8 +7,9 @@ After=network-online.target
 Type=oneshot
 StateDirectory=myos
 ExecStart=/usr/libexec/myos/first-apps
-# Files it has written stay in memory otherwise: almost 3 GB, and on the first day the system needs 85 MB more just to keep track of them.
-# Above this it has to let go of what it is done with. It gets slower at worst, and is never closed for it.
-MemoryHigh=300M
+# What it wrote does not stay in memory afterwards.
+ExecStopPost=-/usr/libexec/myos/give-memory-back
+# An old drive may need a while to write everything.
+TimeoutStopSec=5min
 Restart=on-failure
 RestartSec=60

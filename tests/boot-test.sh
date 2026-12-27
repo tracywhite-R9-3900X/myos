@@ -1667,20 +1667,26 @@ END
     save full.txt root "df -h /var; systemctl --failed --no-pager; journalctl -b -p warning --no-pager | grep -v 'not named after' | tail -50"
 }
 
-test_probe() { # only on this branch: what does a budget for the background jobs do to the memory and to their speed
+test_probe() { # only on this branch: does the clean-up at the end of a background job give the memory back, and how fast
     start_modern_vm
     login_ready; root "systemctl mask --now myos-first-boot.timer myos-first-boot.service myos-update-apps.timer" >/dev/null 2>&1
+    scp "${ssh_opts[@]}" -P "$port" tests/give-memory-back tester@127.0.0.1:/tmp/give >/dev/null 2>&1; root "install -m755 /tmp/give /var/lib/myos/give; chcon -t bin_t /var/lib/myos/give; ls -laZ /var/lib/myos/give" | tee "$out/give.txt"
     check "Desktop starts" log_in; sleep 40
     say() { root "systemd-run --on-active=8 --timer-property=AccuracySec=1s cp /proc/meminfo /run/idle" >/dev/null 2>&1; sleep 14
         echo "$1: $(vm "cat /run/idle" | awk '/MemTotal/{t=$2} /MemAvailable/{a=$2} /^SReclaimable/{r=$2} /^SUnreclaim/{u=$2} /^Cached/{c=$2} END{print int((t-a)/1024) " MB used, cached files " int(c/1024) ", kernel " int(u/1024) "+" int(r/1024)}')" | tee -a "$out/numbers.txt"; }
     local apps="org.mozilla.firefox io.github.kolunmi.Bazaar org.gnome.Loupe org.gnome.Showtime org.gnome.TextEditor org.gnome.Calculator org.gnome.Decibels"
-    for budget in infinity 300M 200M infinity 300M 200M; do
+    say "at the start"
+    for way in clean plain clean plain clean; do
         root "flatpak uninstall --system --all -y --noninteractive; flatpak repair --system; ostree --repo=/var/lib/flatpak/repo prune --refs-only --depth=0; rm -rf /var/lib/flatpak/repo/tmp/cache; sync; echo 3 > /proc/sys/vm/drop_caches" >>"$out/log.txt" 2>&1
-        say "budget $budget, before the apps"
-        T=600 root "s=\$(date +%s); systemd-run --wait --collect --unit=job -p MemoryHigh=$budget flatpak install --system -y --noninteractive flathub $apps; echo \"   took \$((\$(date +%s) - s)) s, apps: \$(flatpak list --system --app | wc -l), \$(journalctl -b --no-pager -o cat -u job | grep Consumed | tail -1)\"" 2>&1 | grep "took" | tee -a "$out/numbers.txt"
-        sleep 15; say "budget $budget, after the apps"
+        say "$way, before the apps"
+        after=(); [[ $way == plain ]] || after=(-p ExecStopPost=/var/lib/myos/give)
+        T=600 root "s=\$(date +%s); systemd-run --wait --collect --unit=job --service-type=oneshot ${after[*]} flatpak install --system -y --noninteractive flathub $apps; echo \"   took \$((\$(date +%s) - s)) s, apps: \$(flatpak list --system --app | wc -l), \$(journalctl -b --no-pager -o cat -u job | grep Consumed | tail -1) \$(journalctl -b --no-pager -o short-precise -u job | grep -B1 'Gave back' | tail -2 | cut -c8-22,40-120 | xargs -d '\n')\"" 2>&1 | grep "took" | tee -a "$out/numbers.txt"
+        sleep 5; say "$way, after the apps"
     done
-    save jobs.txt root "journalctl -b --no-pager -u job | tail -60"
+    sleep 60; say "a minute later"
+    root "flatpak info org.mozilla.firefox" >/dev/null; root "sudo -u tester true"; desk "niri msg action spawn -- flatpak run org.mozilla.firefox about:blank"
+    check "Firefox opens" wait_for 60 window_open firefox
+    save jobs.txt root "journalctl -b --no-pager -u job | tail -60; slabtop -o -s c | head -20"
     check "The numbers" cat "$out/numbers.txt"
 }
 
