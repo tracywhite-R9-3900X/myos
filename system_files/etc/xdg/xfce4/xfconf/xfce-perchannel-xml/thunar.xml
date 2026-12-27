@@ -3,4 +3,10 @@
      Icons in the side bar take the colour of the text. Otherwise some are black, also on a dark desktop. -->
 <channel name="thunar" version="1.0">
   <property name="misc-symbolic-icons-in-sidepane" type="bool" value="true"/>
+  <!-- Buttons for the folders one is in, instead of a text like "/var/home/name". Ctrl+L still lets one type it. -->
+  <property name="last-location-bar" type="string" value="ThunarLocationButtons"/>
+  <!-- "Pictures" and not "Pictures - Thunar": nobody here knows that name. -->
+  <property name="misc-window-title-style" type="string" value="THUNAR_WINDOW_TITLE_STYLE_FOLDER_NAME_WITHOUT_THUNAR_SUFFIX"/>
+  <!-- As it comes, and a button for big pictures or a list. -->
+  <property name="last-toolbar-items" type="string" value="menu:0,back:1,forward:1,open-parent:1,open-home:1,new-tab:0,new-window:0,toggle-split-view:0,undo:0,redo:0,zoom-out:0,zoom-in:0,zoom-reset:0,view-as-icons:0,view-as-detailed-list:0,view-as-compact-list:0,location-bar:1,view-switcher:1,show-hidden:0,reload:0,search:1"/>
 </channel>
