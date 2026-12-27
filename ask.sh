@@ -1,4 +1,4 @@
-rpm -qa | grep -i -E "tumbler|heif|avif|webp|gdk-pixbuf|glycin|raw|ffmpegthumb|poppler" | sort
-ls /usr/share/thumbnailers /usr/lib64/tumbler-1/plugins 2>/dev/null; cat /etc/xdg/tumbler/tumbler.rc 2>/dev/null | grep -E "^\[|Disabled|MaxFile" | head -60
-ls /usr/lib64/gdk-pixbuf-2.0/2.10.0/loaders /usr/share/glycin-loaders/2+/conf.d 2>/dev/null; gdk-pixbuf-query-loaders 2>/dev/null | grep -i mime -A0; gdk-pixbuf-query-loaders | grep '"image/' | tr -d '"' | tr '\n' ' '
-which ffmpeg ffprobe heif-thumbnailer 2>&1; cat /usr/share/thumbnailers/*.thumbnailer | head -60
+rpm -qa | grep -i -E "de265|x265|qt6-qtimage|kvantum|python3-pillow|glycin|bubblewrap" ; which gdk-pixbuf-thumbnailer glycin-thumbnailer heif-convert heif-dec
+cd /tmp; curl -fsSL -o a.heic https://raw.githubusercontent.com/strukturag/libheif/master/examples/example.heic; curl -fsSL -o a.avif https://raw.githubusercontent.com/strukturag/libheif/master/examples/example.avif; ls -la a.*
+for f in a.heic a.avif; do echo "== $f"; gio info -a standard::content-type $f | tail -1; timeout 60 gdk-pixbuf-thumbnailer -s 1920 $f $f.png; echo "exit $?"; python3 -c "import sys; from PIL import Image; print(Image.open('$f').size)" 2>&1 | tail -1; done; ls -la /tmp/*.png
+ls /usr/lib64/libheif /usr/libexec/glycin-loaders/2+ ; cat /usr/share/glycin-loaders/2+/conf.d/glycin-heif.conf | head -5; ls /usr/lib64/qt6/plugins/imageformats
