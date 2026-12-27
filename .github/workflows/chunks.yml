@@ -1,0 +1,47 @@
+name: Chunks
+on:
+  push:
+    branches: [probe]
+    paths: [chunks-run]
+permissions:
+  contents: read
+jobs:
+  chunks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Room
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache /usr/share/swift
+          df -h /
+      - name: Split and compare
+        run: |
+          R=ghcr.io/tracywhite-r9-3900x/myos
+          sudo podman run -d --name registry --network host docker.io/library/registry:2
+          read -r -a tags <chunks-run
+          for t in "${tags[@]}"; do
+            sudo podman pull -q "$R:$t"
+            date -u +%T
+            sudo podman run --rm --privileged --security-opt label=disable --network none -v /var/lib/containers:/var/lib/containers "$R:$t" \
+              /usr/libexec/bootc-base-imagectl rechunk "$R:$t" "localhost:5000/c:$t" 2>&1 | tail -80
+            date -u +%T
+            sudo podman push -q --tls-verify=false "localhost:5000/c:$t"
+            date -u +%T
+            sudo podman image inspect "$R:$t" "localhost:5000/c:$t" --format '{{json .Config}} {{.Size}}' | cut -c1-900
+            curl -s -H 'Accept: application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json' "localhost:5000/v2/c/manifests/$t" >"$t.json"
+            sudo podman rmi -f "$R:$t" "localhost:5000/c:$t" >/dev/null; df -h / | tail -1
+          done
+          python3 - "${tags[@]}" <<'PY'
+          import json,sys
+          prev=None
+          for t in sys.argv[1:]:
+              m=json.load(open(t+'.json')); L={l['digest']:l['size'] for l in m['layers']}
+              names={l['digest']:(l.get('annotations') or {}).get('ostree.components','') for l in m['layers']}
+              print('####',t,len(L),'layers',sum(L.values())//10**6,'MB')
+              if prev is not None:
+                  new=[(s//1000,names[d][:150]) for d,s in L.items() if d not in prev]
+                  print('new layers',len(new),'KB',sum(n for n,_ in new)); [print('  ',*n) for n in sorted(new,reverse=True)]
+              prev=L
+          PY
