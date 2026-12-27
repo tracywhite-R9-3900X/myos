@@ -1,0 +1,42 @@
+name: Quick NVIDIA test (not for people)
+on:
+  push: { branches: [probe], paths: [nv-run] }
+permissions: { contents: read, packages: read }
+jobs:
+  quick:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    env: { BUILDER: "quay.io/centos-bootc/bootc-image-builder:latest" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - name: Tools and room
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache /usr/share/swift &
+          sudo apt-get update -q
+          sudo apt-get install -qy --no-install-recommends qemu-system-x86 qemu-system-gui qemu-system-modules-opengl qemu-utils ovmf xvfb libgl1-mesa-dri libegl-mesa0 libegl1 libgl1 libglx-mesa0 imagemagick ntfs-3g dosfstools grub-efi-amd64-bin grub-common gdisk fdisk >/dev/null
+          sudo chmod 666 /dev/kvm; wait
+      - name: Get or build the OS
+        env: { TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        run: |
+          if [ "$(sed -n 2p nv-run)" = build ]; then
+            sudo podman build -q --pull=newer -t localhost/myos:latest .
+            sudo build/split.sh localhost/myos:latest | tail -1
+          else tests/get-image.sh latest; fi
+      - name: Add the driver
+        run: |
+          image=$(sudo nvidia/get-drivers.sh "$(sed -n 3p nv-run)" localhost/myos:latest)
+          sudo podman build -q -f Containerfile.nvidia --build-arg "DRIVERS=$image" -t localhost/myos:nvidia .
+          sudo podman rmi -f "$image" >/dev/null
+          tests/make-disk.sh localhost/myos:nvidia "$BUILDER" >disk.log 2>&1 || { tail -30 disk.log; exit 1; }
+      - name: Test
+        run: |
+          mkdir -p results; ok=0
+          for area in $(head -n 1 nv-run); do tests/boot-test.sh "$area" out/qcow2/disk.qcow2 key none || ok=1; done
+          exit $ok
+      - name: Print the details
+        if: always()
+        run: |
+          cd results || exit 0
+          find . -type f \( -name '*.txt' -o -name '*.log' \) -size +0 | sort | while read -r f; do echo "::group::$f"; tail -c 60000 "$f"; echo; echo "::endgroup::"; done
+          find . -type f -name '*.png' -size +0 | sort | while read -r f; do echo "::group::picture $f"; convert "$f" -resize 1000x -quality 55 jpg:- | base64 -w 4000; echo "::endgroup::"; done

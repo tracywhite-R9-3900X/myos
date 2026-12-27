@@ -1,0 +1,14 @@
+#!/usr/bin/bash
+# Is there an NVIDIA card that runs, while another chip draws the screen? Then the dock offers to start an app on it.
+set -u
+devices=${1:-/sys/bus/pci/devices} nvidia=0 other=0
+for card in "$devices"/*; do
+    [[ "$(cat "$card/class" 2>/dev/null)" == 0x03* ]] || continue
+    # The kernel marks the one that showed the start of the PC. Our desktop uses that one as well.
+    if [[ "$(cat "$card/boot_vga" 2>/dev/null)" == 1 ]]; then
+        [[ "$(cat "$card/vendor")" == 0x10de ]] || other=1
+    elif [[ "$(cat "$card/vendor")" == 0x10de && "$(readlink "$card/driver")" == */nvidia ]]; then
+        nvidia=1
+    fi
+done
+((nvidia && other))

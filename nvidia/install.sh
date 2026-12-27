@@ -79,6 +79,16 @@ install -Dm644 "$key" /usr/share/myos/nvidia-key.der
 echo "$driver" >/usr/share/myos/nvidia-version
 echo "$cards" >/usr/share/myos/graphics-version
 
+# The driver for older cards forgets to close a file for every picture it shows, as soon as a program has used a picture that
+# another program left in the card's memory. After 1024 of them the desktop would crash. NVIDIA repaired newer drivers only:
+# https://github.com/NVIDIA/egl-wayland/issues/196. Our desktop does that for the small previews of windows, so there it
+# takes them through normal memory. Nothing else reads this setting, so apps it starts do not notice.
+if [[ "$cards" == nvidia-lts ]]; then
+    grep -q QS_DISABLE_DMABUF /usr/lib64/libdux-qt-runtime.so.0 || fail "The desktop has no QS_DISABLE_DMABUF any more."
+    mkdir -p /usr/lib/systemd/user/dms.service.d
+    printf '[Service]\nEnvironment=QS_DISABLE_DMABUF=1\n' >/usr/lib/systemd/user/dms.service.d/20-older-nvidia.conf
+fi
+
 # Load the driver at the very start. If it loads late, the login screen can come up black.
 conf=/usr/lib/dracut/dracut.conf.d/99-nvidia.conf
 grep -q omit_drivers "$conf" || fail "$conf changed: check how the driver gets loaded at start."

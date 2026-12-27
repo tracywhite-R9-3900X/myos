@@ -6,7 +6,7 @@
 set -uo pipefail
 
 area=$1 disk=$(realpath "$2") key=$3 next_image=$4
-declare -A numbers=([old-pc]=1 [desktop]=2 [windows]=3 [apps]=4 [update]=5 [nvidia]=6 [rollback]=7 [auto-update]=8 [no-3d]=9 [print]=10 [easier]=11 [repair]=13 [dual-boot]=15 [bring]=16 [fresh]=17 [games]=18 [look]=19 [erase]=14 [full]=21 [everyday]=12 [probe]=20 [looks]=14)
+declare -A numbers=([old-pc]=1 [desktop]=2 [windows]=3 [apps]=4 [update]=5 [nvidia]=6 [rollback]=7 [auto-update]=8 [no-3d]=9 [print]=10 [easier]=11 [repair]=13 [dual-boot]=15 [bring]=16 [fresh]=17 [games]=18 [look]=19 [erase]=14 [full]=21 [everyday]=12 [probe]=20)
 number=${numbers[$area]:?unknown area}
 port=$((2220 + number)) screen=:$((90 + number))
 out=results/$area; mkdir -p "$out"
@@ -1662,69 +1662,31 @@ END
     save full.txt root "df -h /var; systemctl --failed --no-pager; journalctl -b -p warning --no-pager | grep -v 'not named after' | tail -50"
 }
 
-test_probe() { # only on this branch: what fills the memory of the biggest programs, and which settings make them smaller
+test_probe() { # only on this branch: what does NVIDIA's driver add to the memory, without a card
     start_modern_vm
     login_ready; check "The apps are there" wait_for 900 vm "test -e /var/lib/myos/first-boot-done && flatpak info org.mozilla.firefox && flatpak info io.github.kolunmi.Bazaar"; no_background_downloads
     check "Desktop starts" log_in; sleep 60
-    cat >"$out/parts.py" <<'P'
-import glob, re, sys
-for want in sys.argv[1:]:
-    for f in glob.glob("/proc/[0-9]*/cmdline"):
-        line = open(f, "rb").read().replace(b"\0", b" ").decode(errors="replace")
-        if not re.search(want, line) or "parts.py" in line: continue
-        sums, name = {}, ""
-        try: rows = open(f.replace("cmdline", "smaps")).read().splitlines()
-        except OSError: continue
-        for r in rows:
-            m = re.match(r"[0-9a-f]+-[0-9a-f]+ (\S+) \S+ \S+ \S+ *(.*)", r)
-            if m: name = m[2] or "[no name]"; continue
-            k, v = r.split(":", 1)
-            if k in ("Pss", "Private_Dirty", "Private_Clean"): sums.setdefault(name, {}).setdefault(k, 0); sums[name][k] += int(v.split()[0])
-        total = {k: sum(s.get(k, 0) for s in sums.values()) // 1024 for k in ("Pss", "Private_Dirty", "Private_Clean")}
-        print("==", line[:70], total)
-        for n, s in sorted(sums.items(), key=lambda x: -x[1].get("Private_Dirty", 0))[:12]: print("   dirty %6d clean %6d  %s" % (s.get("Private_Dirty", 0), s.get("Private_Clean", 0), n[-90:]))
-P
+    cp tests/parts.py "$out/parts.py"
     scp "${ssh_opts[@]}" -P "$port" "$out/parts.py" tester@127.0.0.1:/tmp/parts.py >/dev/null 2>&1
-    save parts.txt root "python3 /tmp/parts.py '[d]ms qs' '^[n]iri --session' '[d]ms run' '[p]ortal-gnome' '[p]ortal-gtk' '[p]ortal ' '[w]ireplumber' '[N]etworkManager' '[u]disksd' '[x]wayland-satellite'"
-    save system.txt root "cat /proc/sys/vm/min_free_kbytes /sys/kernel/mm/transparent_hugepage/enabled; cat /proc/meminfo; grep -E 'Node|min|low|high|managed|protection' /proc/zoneinfo; df -h | grep tmpfs; du -xsh /run/* /tmp /dev/shm 2>/dev/null | sort -h | tail; lsmod | sort -k2 -rn | head -25"
-    small() { # name, service, what to look for, settings
-        local name=$1 service=$2 what=$3 n; shift 3
-        vm "mkdir -p ~/.config/systemd/user/$service.d; { echo '[Service]'; for e in $*; do echo Environment=\$e; done; } > ~/.config/systemd/user/$service.d/probe.conf; systemctl --user daemon-reload; systemctl --user restart $service"
-        sleep "${wait_time:-15}"
-        root "echo 3 > /proc/sys/vm/drop_caches; systemd-run --on-active=6 --timer-property=AccuracySec=1s cp /proc/meminfo /run/idle" >/dev/null 2>&1; sleep 11
-        echo "$service $name: all $(vm "cat /run/idle" | awk '/MemTotal/{t=$2} /MemAvailable/{a=$2} END{print int((t-a)/1024)}') MB, $(root "python3 /tmp/parts.py '$what'" | grep '^==')" | tee -a "$out/small.txt"
+    save parts.txt root "python3 /tmp/parts.py '[d]ms qs' '^[n]iri --session' '[p]ortal-gnome' '[p]ortal-gtk'"
+    save system.txt root "ls /usr/share/glvnd/egl_vendor.d /usr/share/egl/* ; cat /proc/meminfo; lsmod | sort -k2 -rn | head -25; dmesg | grep -i nvrm | tail -3"
+    again() { # name, services, settings...
+        local name=$1 services=$2 s; shift 2
+        vm "for s in $services; do mkdir -p ~/.config/systemd/user/\$s.service.d; { echo '[Service]'; for e in $*; do echo Environment=\$e; done; } > ~/.config/systemd/user/\$s.service.d/probe.conf; done; systemctl --user daemon-reload"
+        desk "niri msg action quit --skip-confirmation" >/dev/null 2>&1; sleep 8
+        root "rm -f /run/greetd.run; systemctl restart greetd"; wait_for 90 vm "systemctl --user is-active dms.service"; sleep 60
+        root "echo 3 > /proc/sys/vm/drop_caches; systemd-run --on-active=8 --timer-property=AccuracySec=1s cp /proc/meminfo /run/idle" >/dev/null 2>&1; sleep 14
+        echo "$name: all $(vm "cat /run/idle" | awk '/MemTotal/{t=$2} /MemAvailable/{a=$2} END{print int((t-a)/1024)}') MB" | tee -a "$out/small.txt"
+        root "python3 /tmp/parts.py '[d]ms qs' '^[n]iri --session' '[p]ortal-gnome' '[p]ortal-gtk'" | grep '^==' | tee -a "$out/small.txt"
     }
-    for round in 1 2; do
-        small "as it is ($round)" xdg-desktop-portal-gnome.service "[p]ortal-gnome"
-        small "no dmabuf ($round)" xdg-desktop-portal-gnome.service "[p]ortal-gnome" GDK_DISABLE=dmabuf
-        small "no 3D ($round)" xdg-desktop-portal-gnome.service "[p]ortal-gnome" GDK_DISABLE=gl,vulkan,dmabuf GSK_RENDERER=cairo
-        small "no 3D, one arena ($round)" xdg-desktop-portal-gnome.service "[p]ortal-gnome" GDK_DISABLE=gl,vulkan,dmabuf GSK_RENDERER=cairo MALLOC_ARENA_MAX=1
-        small "as it is ($round)" xdg-desktop-portal-gtk.service "[p]ortal-gtk"
-        small "no 3D, one arena ($round)" xdg-desktop-portal-gtk.service "[p]ortal-gtk" GDK_GL=disable MALLOC_ARENA_MAX=1
-    done
-    wait_time=60
-    small "as it is" dms.service "[d]ms qs"
-    small "gives back sooner" dms.service "[d]ms qs" MALLOC_TRIM_THRESHOLD_=65536 MALLOC_TOP_PAD_=65536
-    small "gives back sooner, small pieces" dms.service "[d]ms qs" MALLOC_TRIM_THRESHOLD_=65536 MALLOC_TOP_PAD_=65536 MALLOC_MMAP_THRESHOLD_=65536 MALLOC_ARENA_MAX=2
-    small "as it is again" dms.service "[d]ms qs"
+    local mesa=__EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json
+    again "as it is" "niri dms" A=1
+    again "only the free driver" "niri dms xdg-desktop-portal-gnome xdg-desktop-portal-gtk" $mesa
+    again "as it is again" "niri dms xdg-desktop-portal-gnome xdg-desktop-portal-gtk" A=1
+    again "helpers without 3D" "xdg-desktop-portal-gnome xdg-desktop-portal-gtk" GDK_DISABLE=gl,vulkan,dmabuf GSK_RENDERER=cairo GDK_GL=disable
+    again "only the free driver, helpers without 3D" "niri dms" $mesa
+    photo end
     check "The numbers" cat "$out/small.txt"
-}
-
-test_looks() { # only on this branch: how does it look?
-    start_modern_vm; login_ready
-    sleep 6; photo 01-login; click 52 748; sleep 2; photo 01b-power; keys esc; sleep 1
-    first_login=yes; check "Desktop starts with the new look" log_in; sleep 9; photo 02-welcome
-    save colours.txt vm 'cat ~/.config/niri/dms/{colors,layout,wpblur}.kdl ~/.config/gtk-3.0/dank-colors.css; head -c 1500 ~/.local/state/dms/session.json; niri validate; free -m'
-    desk "niri msg action close-window"; sleep 3; photo 03-desktop
-    save memory.txt vm "free -m; ps -eo rss,args --sort=-rss | head -12 | cut -c1-120"
-    desk "niri msg action spawn -- thunar"; sleep 5; desk "niri msg action spawn -- foot"; sleep 4; photo 04-windows
-    desk "dms ipc call spotlight toggle"; sleep 3; photo 05-menu; desk "dms ipc call spotlight toggle"; sleep 1
-    desk "dms ipc call control-center toggle"; sleep 3; photo 06-control; desk "dms ipc call control-center toggle"; sleep 1
-    desk "dms ipc call settings openWith compositor_animations"; sleep 5; photo 07-settings; desk "niri msg action close-window"; sleep 1
-    vm 'notify-send "A message" "This is how a message looks."'; sleep 2; photo 08-message
-    for page in games fresh bring easier look repair updates emoji check; do desk "niri msg action spawn -- /usr/libexec/myos/welcome $page"; sleep 5; photo "09-$page"; desk "niri msg action close-window"; sleep 1; done
-    desk "dms ipc call theme light"; sleep 6; desk "niri msg action spawn -- thunar"; sleep 4; photo 10-light; desk "dms ipc call theme dark"; sleep 4
-    desk "dms ipc call lock lock"; sleep 5; photo 11-lock
 }
 
 test_nvidia() { # no NVIDIA card in here, so this proves everything except the picture on a real one

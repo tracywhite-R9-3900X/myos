@@ -1,0 +1,5 @@
+#!/usr/bin/bash
+# Runs a program on the NVIDIA card, for laptops where the slower chip next to it draws the screen: prime-run PROGRAM ...
+# These three names come from NVIDIA. Other Linuxes have this command too, so it is what guides on the web tell people to type.
+export __NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia __VK_LAYER_NV_optimus=NVIDIA_only
+exec "$@"
