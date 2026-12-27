@@ -7,8 +7,22 @@
 #
 # Python reads a file of this name by itself, through PYTHONPATH in the file "access" next to it. If anything in here
 # does not fit a newer version, the player starts as its makers wrote it.
+import importlib.machinery
 import importlib.util
+import os
 import sys
+
+
+def run_the_other_one():
+    """Python reads only the first file of this name. The box has its own, and without it the player finds no part of itself."""
+    here = os.path.dirname(os.path.realpath(__file__))
+    folders = [folder for folder in sys.path if os.path.realpath(folder) != here]
+    spec = importlib.machinery.PathFinder.find_spec("sitecustomize", folders)
+    if spec and spec.loader:
+        spec.loader.exec_module(importlib.util.module_from_spec(spec))
+
+
+run_the_other_one()
 
 
 def remember_volume(play_module):
