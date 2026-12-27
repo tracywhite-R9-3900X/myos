@@ -1667,29 +1667,45 @@ END
     save full.txt root "df -h /var; systemctl --failed --no-pager; journalctl -b -p warning --no-pager | grep -v 'not named after' | tail -50"
 }
 
-test_probe() { # only on this branch: does the clean-up at the end of a background job give the memory back, and how fast
+test_probe() { # only on this branch: who holds 20 MB more shared memory with the driver for older cards
     start_modern_vm
     login_ready; root "systemctl mask --now myos-first-boot.timer myos-first-boot.service myos-update-apps.timer" >/dev/null 2>&1
-    scp "${ssh_opts[@]}" -P "$port" tests/give-memory-back tester@127.0.0.1:/tmp/give >/dev/null 2>&1; root "install -m755 /tmp/give /var/lib/myos/give; chcon -t bin_t /var/lib/myos/give; ls -laZ /var/lib/myos/give" | tee "$out/give.txt"
-    check "Desktop starts" log_in; sleep 40
-    say() { root "systemd-run --on-active=8 --timer-property=AccuracySec=1s cp /proc/meminfo /run/idle" >/dev/null 2>&1; sleep 14
-        echo "$1: $(vm "cat /run/idle" | awk '/MemTotal/{t=$2} /MemAvailable/{a=$2} /^SReclaimable/{r=$2} /^SUnreclaim/{u=$2} /^Cached/{c=$2} END{print int((t-a)/1024) " MB used, cached files " int(c/1024) ", kernel " int(u/1024) "+" int(r/1024)}')" | tee -a "$out/numbers.txt"; }
-    local apps="org.mozilla.firefox io.github.kolunmi.Bazaar org.gnome.Loupe org.gnome.Showtime org.gnome.TextEditor org.gnome.Calculator org.gnome.Decibels"
-    say "at the start"
-    for way in clean plain clean; do
-        root "flatpak uninstall --system --all -y --noninteractive; flatpak repair --system; ostree --repo=/var/lib/flatpak/repo prune --refs-only --depth=0; rm -rf /var/lib/flatpak/repo/tmp/cache; sync; echo 3 > /proc/sys/vm/drop_caches" >>"$out/log.txt" 2>&1
-        say "$way, before the apps"
-        after=(); [[ $way == plain ]] || after=(-p ExecStopPost=/var/lib/myos/give)
-        T=600 root "s=\$(date +%s); systemd-run --wait --collect --unit=job --service-type=oneshot ${after[*]} flatpak install --system -y --noninteractive flathub $apps; echo \"   took \$((\$(date +%s) - s)) s, apps: \$(flatpak list --system --app | wc -l), \$(journalctl -b --no-pager -o cat -u job | grep Consumed | tail -1) \$(journalctl -b --no-pager -o short-precise -u job | grep -B1 'Gave back' | tail -2 | cut -c8-22,40-120 | xargs -d '\n')\"" 2>&1 | grep "took" | tee -a "$out/numbers.txt"
-        sleep 5; say "$way, after the apps"
-        root "slabtop -o -s c | sed -n '7,16p'" | tee -a "$out/slabs.txt"; echo "-- $way" >>"$out/slabs.txt"
-        root "sync; echo 2 > /proc/sys/vm/drop_caches"; say "$way, and then every note of every program (only to compare)"
-    done
-    sleep 60; say "a minute later"
-    root "flatpak info org.mozilla.firefox" >/dev/null; root "sudo -u tester true"; desk "niri msg action spawn -- flatpak run org.mozilla.firefox about:blank"
-    check "Firefox opens" wait_for 60 window_open firefox
-    save jobs.txt root "journalctl -b --no-pager -u job | tail -60; slabtop -o -s c | head -20"
-    check "The numbers" cat "$out/numbers.txt"
+    check "Desktop starts" log_in; sleep 50
+    cat >"$out/shm.py" <<'P'
+import glob, re, os
+print(open("/proc/meminfo").read().split("Shmem:")[1].split("\n")[0].strip(), "shared memory in all")
+rows = []
+for f in glob.glob("/proc/[0-9]*/smaps"):
+    try: name = open(f.replace("smaps", "comm")).read().strip(); lines = open(f).read().splitlines()
+    except OSError: continue
+    where, size = "", 0
+    for l in lines:
+        m = re.match(r"[0-9a-f]+-[0-9a-f]+ \S+ \S+ (\S+) \S+ *(.*)", l)
+        if m: where = m[2]; vm = 0
+        elif l.startswith("Size:"): vm = int(l.split()[1])
+        elif l.startswith("Pss:"):
+            if re.search(r"memfd|/dev/shm|SYSV|/dev/zero|/dev/dri|drm|deleted|/dev/nvidia|shm", where) and int(l.split()[1]) > 200: rows.append((int(l.split()[1]), vm, name, where))
+for r in sorted(rows, reverse=True)[:40]: print("%7d of %7d kB  %-16s %s" % r)
+seen = {}
+for d in glob.glob("/proc/[0-9]*/fd"):
+    try: comm = open(d[:-2] + "comm").read().strip()
+    except OSError: continue
+    for x in glob.glob(d + "/*"):
+        try: t = os.readlink(x); s = os.stat(x)
+        except OSError: continue
+        if re.search(r"memfd|/dev/shm|dmabuf|deleted", t): seen.setdefault((s.st_dev, s.st_ino), [s.st_blocks // 2, s.st_size >> 10, t, set()])[3].add(comm)
+print("open pieces:")
+for v in sorted(seen.values(), key=lambda v: -max(v[0], v[1]))[:40]: print("%7d kB in use, %7d kB big  %s  %s" % (v[0], v[1], v[2][:60], ",".join(sorted(v[3]))))
+P
+    scp "${ssh_opts[@]}" -P "$port" "$out/shm.py" tester@127.0.0.1:/tmp/shm.py >/dev/null 2>&1
+    save with.txt root "python3 /tmp/shm.py; du -xk /dev/shm /tmp /run 2>/dev/null | sort -rn | head -8; cat /sys/kernel/debug/dma_buf/bufinfo 2>/dev/null | tail -60; tr '\0' '\n' < /proc/\$(pgrep -f '[d]ms qs' | head -1)/environ | grep -E 'QS_|EGL|GBM|NV'"
+    vm "mkdir -p ~/.config/systemd/user/dms.service.d; printf '[Service]\nUnsetEnvironment=QS_DISABLE_DMABUF\n' > ~/.config/systemd/user/dms.service.d/z.conf; systemctl --user daemon-reload"
+    desk "niri msg action quit --skip-confirmation" >/dev/null 2>&1; sleep 8; root "rm -f /run/greetd.run; systemctl restart greetd"; wait_for 90 vm "systemctl --user is-active dms.service"; sleep 50
+    save without.txt root "python3 /tmp/shm.py; tr '\0' '\n' < /proc/\$(pgrep -f '[d]ms qs' | head -1)/environ | grep -E 'QS_|EGL|GBM|NV'"
+    vm "rm ~/.config/systemd/user/dms.service.d/z.conf; systemctl --user daemon-reload"
+    desk "niri msg action quit --skip-confirmation" >/dev/null 2>&1; sleep 8; root "rm -f /run/greetd.run; systemctl restart greetd"; wait_for 90 vm "systemctl --user is-active dms.service"; sleep 50
+    save with2.txt root "python3 /tmp/shm.py"
+    check "The numbers" head -3 "$out/with.txt" "$out/without.txt" "$out/with2.txt"
 }
 
 test_nvidia() { # no NVIDIA card in here, so this proves everything except the picture on a real one
