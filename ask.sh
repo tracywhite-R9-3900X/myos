@@ -1,7 +1,4 @@
-ls /usr/share/sounds /usr/share/sounds/* | head -60; which wpctl pw-play pactl nmcli rfkill bluetoothctl ping curl speaker-test canberra-gtk-play aplay
-wpctl --help | head -40; rpm -q rpm-ostree wireplumber pipewire-utils NetworkManager bluez iputils
-ls /usr/lib/udev/rules.d | grep -i rfkill; ls -la /dev/rfkill; getcap /usr/bin/ping; sysctl net.ipv4.ping_group_range
-cat /usr/share/polkit-1/actions/org.freedesktop.NetworkManager.policy | grep -A12 -E 'id="org.freedesktop.NetworkManager.(enable-disable-network|enable-disable-wifi|network-control)"' | grep -E "id=|allow"
-ls /usr/share/polkit-1/rules.d /etc/polkit-1/rules.d; systemctl cat bluetooth.service | grep -v "^#" | head -40
-ls /usr/lib/NetworkManager/conf.d /etc/NetworkManager/conf.d; grep -rs connectivity /usr/lib/NetworkManager/conf.d
+dnf5 -y install --setopt=install_weak_deps=False pipewire-utils 2>&1 | tail -15; rpm -q --qf '%{NAME} %{SIZE} %{LICENSE}\n' pipewire-utils; rpm -ql pipewire-utils | grep bin/
+echo; grep -A14 'NetworkManager.network-control\|enable-disable-wifi\|enable-disable-network"' /usr/share/polkit-1/actions/org.freedesktop.NetworkManager.policy | grep -E "action id|allow_"; cat /usr/share/polkit-1/rules.d/org.freedesktop.NetworkManager.rules
+grep -A12 -i "rollback" /usr/share/polkit-1/actions/org.projectatomic.rpmostree1.policy | grep -E "action id|allow_"; wpctl list -h; wpctl reset -h | head
 true
