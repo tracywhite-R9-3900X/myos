@@ -175,6 +175,17 @@ three generations.
 - An installed PC that gets another NVIDIA card: `auto-update` and `myos update` ask `fitting-version` first and
   switch by themselves. Without an NVIDIA card nothing changes.
 
+**Asked and answered by the owner, 2026-12-27:**
+- Updates once public: the owner's PC gets a new version first, everyone else about a week later if nothing broke.
+  Urgent security fixes go out right away. Needs a second name for tested versions (promote the same digest, do not
+  rebuild). Not built yet. Until then `latest` is what everyone gets.
+- First look: "Dark night". Deep dark blue and purple, soft glow, rounded corners. Needs a wallpaper of our own: the
+  one there now came with a package. Not built yet.
+- Languages of our own texts at the public release: 5 or more (offered: English and Portuguese, English only). Told: a
+  wrong warning is dangerous and nobody here can check most of them. So: put all our texts in one place first, let the
+  owner check Portuguese (Portugal), and have a native speaker check each other language before the release.
+- The owner has an old NVIDIA card that uses the open driver. The first real test for that group, from a USB stick.
+
 **First try by the owner:** the plain live ISO in a virtual machine on A, with `live/try-in-vm.sh`. After
 that the Ventoy stick on B.
 
