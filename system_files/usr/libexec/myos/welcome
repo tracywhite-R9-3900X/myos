@@ -78,9 +78,11 @@ case "${1:-}" in
             '{name: $name, style: $style, appsComing: $apps, moving: $moving, screens: $screens}' ;;
     try-screen)
         [[ $# -eq 3 && "$2" != *[\"\\]* && "$3" =~ ^[0-9]+x[0-9]+@[0-9.]+$ ]] || exit 2
-        trap 'niri msg output "$2" mode auto >/dev/null 2>&1' EXIT
+        # Twice: niri works out how big everything should be from the size before the change. The second time that is the new one.
+        show() { niri msg output "$1" mode "$2" >/dev/null 2>&1 && niri msg output "$1" mode "$2" >/dev/null 2>&1; }
+        trap 'show "$2" auto' EXIT
         trap 'exit 1' TERM INT HUP
-        niri msg output "$2" mode "$3" >/dev/null || exit 1
+        show "$2" "$3" || exit 1
         answer=""
         # The window counts from 15. This is the safety net under it: a closed or broken window ends it too.
         read -r -t 18 answer || true

@@ -891,8 +891,9 @@ test_desktop() {
     try="/usr/libexec/myos/welcome try-screen '$screen_name' '$other'"
     printf 'screen %s: %s, other: %s\n' "$screen_name" "$before" "$other" >>"$out/log.txt"
     check "A new screen speed goes back by itself without an answer" desk "(sleep 30 | $try) & sleep 5; $mode | grep -xF '$other' && sleep 17 && $mode | grep -xF '$before'"
+    check "And everything has its normal size again" desk "niri msg --json outputs | jq -e 'all(.[]; .logical.scale == 1)'"
     check "A new screen speed stays when someone keeps it" desk "echo keep | $try && sleep 2 && $mode | grep -xF '$other' && niri validate && grep -F '$other' ~/.config/niri/dms/outputs.kdl"
-    desk ": > ~/.config/niri/dms/outputs.kdl; niri msg action load-config-file"; sleep 3
+    desk ": > ~/.config/niri/dms/outputs.kdl; niri msg action load-config-file; sleep 1; niri msg output $screen_name mode auto; niri msg output $screen_name mode auto" >>"$out/log.txt"; sleep 3
 
     look="systemctl --user start myos-drive-notice.service"; told=.local/state/myos/drives
     check "The drives are looked at regularly" vm "systemctl --user is-active myos-drive-notice.timer"
