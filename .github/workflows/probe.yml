@@ -2,33 +2,53 @@ name: Temporary experiment
 on: workflow_dispatch
 permissions:
   contents: read
+  packages: read
 jobs:
   probe:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - name: Look inside
+        env: { TOKEN: "${{ github.token }}" }
         run: |
-          sudo apt-get update -q >/dev/null; sudo apt-get install -qy imagemagick >/dev/null 2>&1
-          mkdir -p out && cat > out/try.sh <<'SH'
-          set -u
-          dnf5 -q -y install --setopt=install_weak_deps=False stevia sway grim foot util-linux jq dbus-daemon glib2 gsettings-desktop-schemas dejavu-sans-fonts procps-ng cpio xz tar >/tmp/install.log 2>&1 || tail -20 /tmp/install.log
-          mkdir /tmp/src; cd /tmp/src; dnf5 -q download --srpm stevia 2>&1 | tail -2; rpm2cpio stevia*.src.rpm | cpio -id 2>/dev/null; ls; for a in *.tar.*; do tar xf $a; done
-          find . -name '*.c' -o -name '*.h' -o -name '*.md' -o -name 'meson*' -o -name '*.xml' -o -name '*.rst' | grep -v -i layouts | tar cJf /tmp/out/src.txz -T -; ls -la /tmp/out/src.txz
-          cp /usr/bin/sway /usr/local/bin/sway-copy; useradd -m t; install -d -o t -m 700 /run/user/1000
-          cat > /tmp/in.sh <<'IN'
-          export XDG_RUNTIME_DIR=/run/user/1000 WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1
-          printf 'output HEADLESS-1 resolution 1280x800\n' >/tmp/sway.conf; sway-copy -c /tmp/sway.conf >/tmp/out/sway.log 2>&1 &
-          sleep 4; export WAYLAND_DISPLAY=$(basename "$(ls -t $XDG_RUNTIME_DIR/wayland-? | head -1)")
-          gsettings set org.gnome.desktop.input-sources sources "[('xkb','pt')]"; gsettings set org.gnome.desktop.a11y.applications screen-keyboard-enabled true; gsettings set mobi.phosh.osk ignore-hw-keyboards true
-          WAYLAND_DEBUG=1 G_MESSAGES_DEBUG=all phosh-osk-stevia >/tmp/out/stevia.log 2>&1 & sleep 4; grim /tmp/out/1.png
-          echo ASKED >>/tmp/out/stevia.log; gdbus call --session -d sm.puri.OSK0 -o /sm/puri/OSK0 -m sm.puri.OSK0.SetVisible true; sleep 3; grim /tmp/out/2.png
-          echo FOOT >>/tmp/out/stevia.log; foot & sleep 4; grim /tmp/out/3.png
-          IN
-          chmod 777 /tmp/out; su t -c 'dbus-run-session bash /tmp/in.sh' || true
+          image=ghcr.io/${GITHUB_REPOSITORY,,}:latest
+          podman login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<<"$TOKEN"
+          podman pull -q "$image"
+          cat > look.sh <<'SH'
+          part() { echo; echo "=====$1"; }
+          part packages; rpm -qa --qf '%{NAME}.%{ARCH}\n' | sort | tr '\n' ' '
+          part recommended-but-missing
+          rpm -qa --qf '[%{NAME}\t%{RECOMMENDNAME}\n]' | sort -u | while IFS=$'\t' read -r who what; do
+              [ -n "$what" ] || continue
+              case $what in "("*) echo "$who: $what" ;; *) rpm -q --whatprovides "$what" >/dev/null 2>&1 || echo "$who: $what" ;; esac
+          done
+          part names; cat /etc/nsswitch.conf | grep -v '^#'; ls /usr/lib64/libnss_* ; cat /usr/lib/systemd/resolved.conf | grep -i -v '^#'; ls -l /etc/resolv.conf
+          part missing-libraries
+          find /usr/bin /usr/libexec /usr/lib64 /usr/lib -type f \( -perm -u+x -o -name '*.so*' \) 2>/dev/null | grep -v -E 'firmware|/modules/|python3|share' | while read -r f; do
+              ldd "$f" 2>/dev/null | grep "not found" | sed "s|^|$f: |"
+          done | sort -u | head -60
+          part broken-links; find /usr /etc -xtype l 2>/dev/null | grep -v -E '/modules/|/doc/|share/licenses' | head -60
+          part firmware
+          k=$(ls /usr/lib/modules | head -1); echo "$k"
+          for d in net/wireless drivers/bluetooth sound drivers/net/ethernet drivers/net/usb drivers/media; do
+              find "/usr/lib/modules/$k/kernel/$d" "/usr/lib/modules/$k/kernel/drivers/$d" -name '*.ko*' 2>/dev/null | while read -r m; do
+                  have=0 miss=0 first=
+                  while read -r fw; do [ -n "$fw" ] || continue
+                      if ls "/usr/lib/firmware/$fw"* >/dev/null 2>&1; then have=$((have+1)); else miss=$((miss+1)); first=${first:-$fw}; fi
+                  done < <(modinfo -k "$k" -F firmware "$m" 2>/dev/null)
+                  [ "$miss" -eq 0 ] || echo "$d $(basename "$m" | cut -d. -f1): $have there, $miss missing, for example $first"
+              done
+          done
+          part units; find /usr/lib/systemd/system /usr/lib/systemd/user -name 'myos*' | while read -r u; do case $u in *user*) systemd-analyze --user verify "$u" ;; *) systemd-analyze verify "$u" ;; esac; done 2>&1 | grep -i myos | sort -u | head -40
+          part commands
+          for f in $(find /usr/libexec/myos /usr/bin/myos* -type f) /usr/share/myos/*/*.qml; do
+              grep -o -h -E '(^|[|;&(] *|\$\(|sudo |then |do |else |! )[a-z][a-z0-9_.-]{2,}( |$)' "$f" | sed -E 's/^.*[|;&(! ]([a-z][a-z0-9_.-]+) ?$/\1/; s/ $//'
+          done | sort -u | while read -r c; do type "$c" >/dev/null 2>&1 || echo -n "$c "; done
+          part fonts; for l in en pt ru el ar he hi bn ta th zh-cn ja ko vi ka am; do printf '%s: %s\n' $l "$(fc-list ":lang=$l" family | head -1)"; done
+          part file-systems; for m in exfat ntfs3 vfat hfsplus udf iso9660 f2fs xfs apfs; do printf '%s ' "$m"; modinfo -k "$k" -n "$m" 2>/dev/null || echo -; done; ls /usr/bin/ntfs-3g /usr/sbin/mkfs.* /usr/sbin/fsck.* 2>/dev/null | tr '\n' ' '
+          part running; systemctl list-unit-files --state=enabled --no-legend | awk '{print $1}' | tr '\n' ' '; ls /usr/lib/systemd/system | grep -E 'bolt|thermald|sensor|Modem|avahi|cups|udisks|fwupd|bluetooth'
+          part phones; ls /usr/share/gvfs/mounts /usr/libexec/gvfs* 
+          part initramfs; lsinitrd "/usr/lib/modules/$k/initramfs.img" 2>/dev/null | sed -n '/dracut modules/,/^====/p' | tr '\n' ' '; ls -la "/usr/lib/modules/$k/initramfs.img"; cat /usr/lib/dracut/dracut.conf.d/*.conf | grep -v '^#'
+          part end
           SH
-          chmod 777 out
-          podman run --rm --shm-size 256m -v ./out:/tmp/out:z registry.fedoraproject.org/fedora:44 bash /tmp/out/try.sh || true
-          cd out; sudo chown -R "$USER" .; echo "=====LOG"; grep -vE 'wl_shm|wl_buffer|wl_callback|frame|wl_output' stevia.log | cut -c1-230 | head -400; echo "=====END"
-          for f in *.png; do echo "=====PIC $f"; convert "$f" -resize 640x -quality 70 jpg:- | base64 -w0; echo; done
-          echo "=====SRC"; base64 -w0 src.txz; echo
+          podman run --rm --network=none -v ./look.sh:/look.sh:ro "$image" bash /look.sh
