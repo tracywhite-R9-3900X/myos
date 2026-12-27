@@ -78,6 +78,9 @@ else:
 change("the keyboard in the bar", "Modules/SurfaceWidgets/SurfaceWidgetFactory.qml",
        '            "sysmon": DgopService.dgopAvailable\n',
        '            "sysmon": DgopService.dgopAvailable,\n            "keyboard_layout_name": KeyboardLayoutService.layoutCount > 1\n')
+# The same list a second time. This one decides what is drawn, the other one what the mouse can open.
+change("the keyboard in the bar, drawn", "Modules/SurfaceWidgets/SurfaceWidgetHost.qml",
+       '            "sysmon": dgopAvailable,\n', '            "sysmon": dgopAvailable,\n            "keyboard_layout_name": KeyboardLayoutService.layoutCount > 1,\n')
 
 # Our helpers that say "no app here opens this yet" are not an app that someone chose.
 change("default apps", "Modules/Settings/DefaultAppsTab.qml",

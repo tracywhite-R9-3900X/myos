@@ -34,7 +34,10 @@ Rectangle {
             if (words.every(word => city.includes(" " + word))) (city.startsWith(" " + words[0]) ? first : names).push(one)
             else if (words.every(word => city.includes(" " + word) || more.includes(" " + word))) rest.push(one)
         }
-        return first.concat(names, rest)
+        // The shortest name is the plain one: "engl us" is English (US), and not English (Mali, US, intl.).
+        const found = first.concat(names), length = one => one[1].length
+        const plainest = found.reduce((best, one) => length(one) < length(best) ? one : best, found[0])
+        return found.length ? [plainest].concat(found.filter(one => one !== plainest), rest) : rest
     }
     onShownChanged: { list.currentIndex = 0; list.positionViewAtBeginning() }
 
