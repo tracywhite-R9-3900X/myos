@@ -439,7 +439,10 @@ instead of 914 MB when only our own files changed. rpm-ostree's own tool for thi
   `build/places.py` makes the list of cities from tzdata and ICU.
 - **Our lines in the app menu** (sums, app store, web): `/etc/xdg/quickshell/dms-plugins/myosLook`, switched on by
   `plugin_settings.json` in `/etc/skel`. Its translations are made from `words.txt` in `build/80-our-files.sh`. The desktop's
-  own QR line is hidden by `launcherPluginVisibility`; it still comes with `qrg`.
+  own QR line is hidden by `launcherPluginVisibility`; it still comes with `qrg`. `launcherPluginOrder` puts VPNs above settings:
+  typing the name of a VPN and pressing Enter must switch it, and settings match many words.
+- **A message without a button is gone from the list of programs at once** (`notify-send` ends). A check for it looks in
+  `~/.cache/**/notification_history.json`.
 - **Programs from the app menu and the dock** were inside `dms.service`: when it starts again, or one of them eats all
   memory, systemd ends all of them. `DMS_DEFAULT_LAUNCH_PREFIX` (dms.service.d) gives each its own scope (`app-dms-...`).
 - **The desktop asks for the time zone only when it starts**, so `my-account.py` starts it again after a change.

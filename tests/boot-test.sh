@@ -583,7 +583,7 @@ test_everyday() { # what people do without thinking about it, on a PC in Portugu
     sleep 3; photo everyday-1n-vpn-on; keys meta_l; sleep 3; keys t r a b a l h o; sleep 3; photo everyday-1o-vpn-menu; keys ret
     check "Its name in the app menu switches it off" wait_for 20 vm "! nmcli -g NAME connection show --active | grep -x Trabalho"
     keys esc; sleep 1; desk "niri msg action spawn-sh -- 'gio open ~/vpn/broken.ovpn'"
-    check "A broken VPN file says so" wait_for 20 vm "pgrep -af '[n]otify-send.*VPN não funciona'"
+    check "A broken VPN file says so" wait_for 20 vm "grep -rhoE --include=notification_history.json 'VPN não funciona' ~/.cache"
     save vpn.txt root "journalctl -b --no-pager -o cat -u NetworkManager -u openvpn-server@server | grep -i vpn | tail -60; ls -laZ /var/home/tester/.local/share/networkmanagement/certificates; journalctl -b --no-pager | grep -i 'avc.*denied' | tail"
     root "systemctl stop openvpn-server@server" >>"$out/log.txt" 2>&1; close_all
     loud="wpctl get-volume @DEFAULT_AUDIO_SINK@"

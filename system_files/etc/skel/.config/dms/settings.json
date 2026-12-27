@@ -113,6 +113,7 @@
   "dmsWindowsFloatingSeeded": [
     "niri"
   ],
+  "launcherPluginOrder": ["dms_power", "dms_vpn", "dms_settings_search", "dms_clipboard_search", "myosLook"],
   "launcherPluginVisibility": { "dms_qr_generator": { "allowWithoutTrigger": false } },
   "weatherEnabled": false,
   "lockScreenShowWeather": false,
