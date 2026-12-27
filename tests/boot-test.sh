@@ -977,6 +977,7 @@ test_desktop() {
     root "systemd-run --on-active=15 --timer-property=AccuracySec=1s cp /proc/meminfo /run/idle" >>"$out/log.txt" 2>&1
     sleep 22; vm "cat /run/idle" | awk '/MemTotal/{t=$2} /MemAvailable/{a=$2} END{print int((t-a)/1024)}' >"$out/ram.txt"
     note "Memory in use with nothing open (limit: 750 MB)" "$(cat "$out/ram.txt") MB"
+    check "With nothing open it needs less than 750 MB" test "$(cat "$out/ram.txt")" -lt 750
     save ram-by-program.txt root "free -m; for p in /proc/[0-9]*; do awk -v n=\$(tr '\0' ' ' < \$p/cmdline 2>/dev/null | cut -c1-60 | tr ' ' '_') '/^Pss:/{print int(\$2/1024), n}' \$p/smaps_rollup 2>/dev/null; done | sort -rn | head -40; grep -E 'Slab|SUnreclaim|Shmem:|PageTables|KernelStack|Percpu|AnonPages|VmallocUsed|MemFree|MemAvailable|Cached' /proc/meminfo; df -h -t tmpfs; du -xh --max-depth=2 /run /run/user/1000 /tmp /dev/shm | sort -h | tail -20; cat /proc/zoneinfo | grep -E 'Node|min |low |high |managed|protection'; ls /sys/kernel/debug/dri 2>/dev/null"
 
     check "The PC knows that it shows a picture" root 'journalctl -b -u myos-check-picture --no-pager; test -e /var/lib/myos/picture-seen && /usr/libexec/myos/has-picture'
