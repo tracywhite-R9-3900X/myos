@@ -4,6 +4,17 @@
 set -u
 shown=$XDG_RUNTIME_DIR/myos-desktop-failed
 [[ ! -e "$shown" ]] || exit 0
+# systemd calls this at every crash, also when it is about to start the desktop again. Only "failed" means that it gave up.
+steady=0
+for _ in {1..90}; do
+    case $(systemctl --user is-active dms.service) in
+        failed) steady=-1; break ;;
+        active) ((++steady < 15)) || exit 0 ;;
+        *) steady=0 ;;
+    esac
+    sleep 1
+done
+((steady < 0)) || exit 0
 : >"$shown"
 started=$SECONDS
 if /usr/libexec/myos/welcome repair || ((SECONDS - started > 5)); then exit 0; fi

@@ -1,0 +1,130 @@
+#!/usr/bin/python3
+"""Finds files and folders by their name, for the app menu.
+
+The app menu calls a program with this name, and Fedora has none. The original keeps a list of all files and a service that
+watches them. This one looks when someone types and then ends: nothing runs in the background and nothing is written down.
+
+dsearch search WORDS --json [-n NUMBER] [-t file|dir|all] [-e ENDING] [--folder PATH] [--sort score|name|modified|size] [--desc=true|false]
+dsearch version --json
+"""
+import argparse
+import json
+import os
+import sys
+import time
+import unicodedata
+
+# Full of files that nobody looks for by name. Folders that start with a dot are left out too.
+SKIP = {"node_modules", "__pycache__", "steamapps", "lost+found", "$recycle.bin", "system volume information", "found.000"}
+
+
+def plain(text):
+    """"São Paulo.PDF" is "sao paulo.pdf"."""
+    if text.isascii():
+        return text.lower()
+    return "".join(one for one in unicodedata.normalize("NFD", text) if not unicodedata.combining(one)).casefold()
+
+
+def fits(name, words, typed):
+    """How well a name fits, 0 for not at all."""
+    if not all(word in name for word in words):
+        return 0
+    if name == typed or os.path.splitext(name)[0] == typed:
+        return 100
+    if name.startswith(typed):
+        return 90
+    apart = " " + name.translate(APART)
+    if all(" " + word in apart for word in words):
+        return 75
+    # "fi" is in half of all names. Then only what begins with it is worth a line.
+    return 50 if len(typed) > 2 else 0
+
+
+APART = str.maketrans("_-.()[]+,&", " " * 10)
+
+
+def walk(places, seconds):
+    """Everything in these folders, the nearest first, until the time is up."""
+    end, seen, level = time.monotonic() + seconds, set(), [(place, 0) for place in places]
+    while level:
+        below = []
+        for folder, depth in level:
+            if time.monotonic() > end:
+                return
+            try:
+                with os.scandir(folder) as entries:
+                    for entry in entries:
+                        if entry.name.startswith("."):
+                            continue
+                        link = entry.is_symlink()
+                        is_folder = entry.is_dir()
+                        yield entry, is_folder, depth
+                        # A link is followed only when it is right in the home folder, and once.
+                        if is_folder and entry.name.lower() not in SKIP and (not link or depth == 0):
+                            real = os.path.realpath(entry.path) if link else entry.path
+                            if real not in seen and not (link and any(place.startswith(real) for place in places)):
+                                seen.add(real)
+                                below.append((entry.path, depth + 1))
+            except OSError:
+                continue
+        level = below
+
+
+def search(ask):
+    typed = " ".join(plain(ask.words).split())
+    words, now, home = typed.split(), time.time(), os.path.expanduser("~")
+    # All kinds at once: that is the page for files. It looks at other drives as well, and may take longer.
+    thorough = ask.type == "all" or ask.n >= 20
+    places = [os.path.expanduser(ask.folder)] if ask.folder else [home]
+    if thorough and not ask.folder:
+        try:
+            drives = os.path.join("/run/media", os.path.basename(home))
+            places += [entry.path for entry in os.scandir(drives) if entry.is_dir()]
+        except OSError:
+            pass
+    ending = "." + plain(ask.e).lstrip(".") if ask.e else ""
+    found = []
+    for entry, is_folder, depth in walk(places, 3 if thorough else 1) if words else ():
+        if ask.type != "all" and is_folder != (ask.type == "dir"):
+            continue
+        name = plain(entry.name)
+        how = fits(name, words, typed)
+        if not how or not name.endswith(ending):
+            continue
+        try:
+            about = entry.stat()
+        except OSError:
+            continue
+        days = (now - about.st_mtime) / 86400
+        how += (12 if days < 1 else 8 if days < 7 else 4 if days < 30 else 0) - min(depth, 5) * 3
+        found.append((how, entry.name, about.st_mtime, about.st_size, entry.path, is_folder))
+    column = {"name": 1, "modified": 2, "size": 3}.get(ask.sort, 0)
+    # Names from A on, everything else from the highest down. Of two that fit equally well, the newer one.
+    found.sort(key=lambda one: (plain(one[1]) if column == 1 else one[column], one[2]), reverse=column != 1)
+    return {"hits": [{"id": one[4], "score": one[0], "locations": {"doc_type": {"dir" if one[5] else "file": [{}]}}} for one in found[:ask.n]],
+            "total_hits": len(found)}
+
+
+def main():
+    if sys.argv[1:2] == ["version"]:
+        print(json.dumps({"version": "myos", "index_schema": 2}))
+        return
+    read = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    read.add_argument("-n", type=int, default=20)
+    read.add_argument("-t", dest="type", default="all", choices=["file", "dir", "all"])
+    read.add_argument("-e", default="")
+    read.add_argument("--folder", default="")
+    read.add_argument("--sort", default="score")
+    for unused in ("--desc", "-f", "--min-size", "--max-size"):
+        read.add_argument(unused)
+    for unused in ("--json", "--fuzzy"):
+        read.add_argument(unused, action="store_true")
+    if sys.argv[1:2] != ["search"] or len(sys.argv) < 3:
+        sys.exit(__doc__)
+    ask = read.parse_args(sys.argv[3:])
+    ask.words = sys.argv[2]  # read by hand, because people may look for something that starts with a "-"
+    print(json.dumps(search(ask)))
+
+
+if __name__ == "__main__":
+    main()

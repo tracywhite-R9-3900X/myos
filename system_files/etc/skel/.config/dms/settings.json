@@ -118,7 +118,9 @@
   "dmsWindowsFloatingSeeded": [
     "niri"
   ],
-  "launcherPluginOrder": ["dms_power", "dms_vpn", "dms_settings_search", "dms_clipboard_search", "myosLook"],
+  "launcherPluginOrder": ["dms_power", "dms_vpn", "dms_settings_search", "dms_clipboard_search", "__files", "__folders", "myosLook"],
+  "dankLauncherV2IncludeFilesInAll": true,
+  "dankLauncherV2IncludeFoldersInAll": true,
   "launcherPluginVisibility": { "dms_qr_generator": { "allowWithoutTrigger": false } },
   "weatherEnabled": false,
   "lockScreenShowWeather": false,

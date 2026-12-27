@@ -1,6 +1,7 @@
 # What people see once, after an update. Newest first, one line per change they can notice.
 # Each line: the next number, a space, then plain words. No < > or &.
 # Only small or invisible changes? Add nothing, and nobody gets a message.
+45 The app menu finds your files and folders by their name.
 44 A game does not start? "Fix a problem" looks for the reason. Steam games on a drive from Windows: see "Games".
 43 Another keyboard? Pick it from a list and try it at once: search for "keyboard".
 42 Apps have a button that makes their window big. Double-clicking the bar at the top of a window does it too.

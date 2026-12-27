@@ -189,6 +189,11 @@ test_repair() { # "Fix a problem", with things that are really broken
     keys tab ret; sleep 4; photo repair-4
     save repair.txt root "journalctl -b -u 'myos-repair@*' -u NetworkManager --no-pager | tail -80"
 
+    close_all; first=$(vm "systemctl --user show dms.service -P MainPID"); vm "systemctl --user kill --signal=SEGV dms.service"
+    new_bar() { vm "test \$(systemctl --user show dms.service -P MainPID) -gt 0 && test \$(systemctl --user show dms.service -P MainPID) != $first && systemctl --user is-active dms.service"; }
+    check "After one crash the bar comes back by itself" wait_for 30 new_bar
+    sleep 20; photo repair-4b-one-crash
+    check "And then no help opens, because nobody needs it" vm "systemctl --user show myos-desktop-failed.service -P ExecMainStartTimestampMonotonic | tee /dev/stderr | grep -v '^0$' && ! test -e /run/user/\$(id -u)/myos-desktop-failed"
     close_all; vm "mkdir -p ~/.config/systemd/user/dms.service.d; printf '[Service]\nExecStart=\nExecStart=/usr/bin/false\n' >~/.config/systemd/user/dms.service.d/broken.conf; systemctl --user daemon-reload; systemctl --user restart --no-block dms.service"
     check "When the bar crashes again and again, help opens by itself" wait_for 60 window_open "org.myos.welcome"
     sleep 5; photo repair-5-no-bar
@@ -462,7 +467,7 @@ VDF
     check "Games on a drive from Windows get a place for what that drive refuses" wait_for 30 vm "readlink '$library/steamapps/compatdata' | grep '$steam' && grep half '$library/steamapps/compatdata-old-1/730/version'"
     vm 'cat >/tmp/c.sh' <<'END'
 cd "$1" || exit 1
-! ln -s ../drive_c "../c:" || { echo "The drive takes such names after all."; exit 1; }
+! ln -s ../drive_c "${1%/*}/c:" || { echo "The drive takes such names after all."; exit 1; }
 mkdir -p 730/pfx/dosdevices && ln -s ../drive_c "730/pfx/dosdevices/c:" && ls -la 730/pfx/dosdevices
 END
     check "Steam can make the file there that every game for Windows needs" vm "flatpak run --filesystem=/tmp/c.sh:ro --command=bash com.valvesoftware.Steam /tmp/c.sh '$library/steamapps/compatdata'"
@@ -1286,10 +1291,16 @@ END
     double_click Documents/letter.docx
     check "With an office app, it opens there" wait_for 10 vm "cat /tmp/office; grep letter.docx /tmp/office"
 
+    # The name of a file typed into the app menu, as on Windows. No app has such a name, so Enter opens the file.
+    close_all; vm 'mkdir -p ~/Documents/Casa; cp ~/Pictures/my-photo.png "$HOME/Documents/Casa/Férias #1 na praia.png"'
+    desk "dms ipc call spotlight toggle"; sleep 3; keys f e r i a s spc p r a i a; sleep 4; photo app-menu-file; keys ret
+    check "The app menu finds a file by its name, and opens it" wait_for 60 title_is Loupe "na praia"
+    close_all; photo app-menu-file-open; keys meta_l; sleep 2; keys slash c a s a; sleep 4; photo app-menu-files; keys esc; sleep 1; keys esc
+
     # The photo app asks the system to set the wallpaper, and that part writes a file nobody here reads by itself.
     close_all; desk "niri msg action spawn-sh -- 'gio open ~/Pictures/my-photo.png'"; wait_for 60 title_is Loupe my-photo; sleep 4
     keys ctrl-f8; sleep 5; photo wallpaper-from-photo-app; click 526 292
-    check "The photo app can set the wallpaper" wait_for 20 desk "dms ipc call wallpaper get | tee /dev/stderr | grep -v nocturne | grep /"
+    check "The photo app can set the wallpaper" wait_for 20 desk "dms ipc call wallpaper get | tee /dev/stderr | grep 'share/backgrounds/myos-.*png'"
     close_all; photo wallpaper-is-set
 
     # The question before an app is installed that its maker did not confirm. The same way the store asks it.
@@ -1494,6 +1505,41 @@ test_auto_update() { # the whole way, as on a PC whose owner does nothing: a bro
         flatpak list --system --runtime | grep -q . || flatpak install --system -y --noninteractive flathub org.freedesktop.Platform//25.08; /usr/libexec/myos/nvidia-apps next; flatpak list --system --runtime --columns=application' >"$out/nvidia-apps.txt" 2>&1
     check "The graphics driver for apps comes before the restart" bash -c "grep -E '^org.freedesktop.Platform.GL.nvidia-[0-9-]+$' $out/nvidia-apps.txt"
     save system.txt root "bootc status; journalctl -u myos-auto-update.service -u greenboot-healthcheck --no-pager | tail -80; systemctl list-timers --no-pager"
+}
+
+test_full() { # a drive that is full to the last byte. On Windows and on many Linuxes this is where logging in stops working.
+    start_modern_vm
+    login_ready; no_background_downloads; keys t e s t e r ret
+    check "Desktop starts for the full-drive test" wait_for 60 vm "systemctl --user is-active dms.service"
+    vm "mkdir -p ~/.local/state/myos; touch ~/.local/state/myos/welcomed"; sleep 10; close_all
+    vm 'cat >~/fill.sh' <<'END'
+free=$(df --output=avail -BM ~ | tail -1 | tr -d ' M'); fallocate -l $((free - 200))M ~/big
+for n in 1 2 3; do dd if=/dev/zero of=~/big$n bs=1M status=none; sync; done
+# Many small files as well. They fill the part where the names of files are kept.
+mkdir -p ~/small; end=$((SECONDS + 60)) i=0
+while ((SECONDS < end)) && head -c 1500 /dev/urandom >~/small/$i; do i=$((i + 1)); done
+for n in 1 2 3; do cat /dev/zero >~/rest$n; sync; done
+df -h ~
+END
+    save full-fill.txt vm 'bash ~/fill.sh 2>&1'
+    check "Not even a megabyte is left" vm "df --output=avail -BK ~ | tail -1 | tee /dev/stderr | awk '{exit !(\$1 + 0 < 1024)}'"
+    desk "dms ipc call settings set fontScale 1.1; dms ipc call theme light; sleep 3" >>"$out/log.txt"
+    settings() { vm "jq -e '.barConfigs | length > 0' ~/.config/dms/settings.json && jq -e .wallpaperPath ~/.local/state/dms/session.json"; }
+    check "Changing a setting then does not lose all of them" settings
+    boot=$(vm "cat /proc/sys/kernel/random/boot_id"); root "systemctl reboot" >/dev/null 2>&1
+    check "It starts with a full drive" wait_for 300 vm "[ \"\$(cat /proc/sys/kernel/random/boot_id)\" != '$boot' ]"
+    check "The login screen is there" login_ready
+    sleep 4; keys t e s t e r ret
+    check "Logging in works" wait_for 90 vm "systemctl --user is-active dms.service"
+    check "The settings are still there after that" settings
+    sleep 10; desk "niri msg action spawn -- /usr/libexec/myos/welcome room"; sleep 12; photo full-1-room
+    keys tab tab ret; sleep 6; photo full-2-in-the-bin
+    check "A big file can go to the bin" wait_for 20 vm "! test -e ~/big && ls ~/.local/share/Trash/files/big"
+    # The list was made again. The bin is the biggest now. The first press only asks.
+    keys tab ret; sleep 2; photo full-3-asks; keys ret
+    check "Emptying the bin makes room" wait_for 60 vm "sync; df --output=avail -BG ~ | tail -1 | tee /dev/stderr | awk '{exit !(\$1 + 0 >= 2)}'"
+    sleep 4; photo full-4-room
+    save full.txt root "df -h /var; systemctl --failed --no-pager; journalctl -b -p warning --no-pager | grep -v 'not named after' | tail -50"
 }
 
 test_probe() { # only on this branch: removing an app from the app menu
