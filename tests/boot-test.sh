@@ -693,14 +693,23 @@ test_everyday() { # what people do without thinking about it, on a PC in Portugu
     keys t e s t e r ret
     check "A program that needs the password asks for it" wait_for 15 root "test -e /root/allowed"
     save password.txt root 'loginctl list-sessions; loginctl show-user tester -p Display; loginctl show-session "$(loginctl show-user tester -P Display)" -p Id -p Type -p Class -p State; journalctl -b --no-pager | grep -i -E "polkit|pkexec" | tail -30'
-    # "Password and time zone", with only the keyboard. "toquio" must find "Tóquio".
+    # "Password, time zone and keyboard", with only the keyboard. "toquio" must find "Tóquio".
     close_all; before=$(vm "readlink /etc/localtime")
     desk "niri msg action spawn -- /usr/libexec/myos/welcome account"; sleep 6; photo everyday-8a-account
     keys down down ret; sleep 2; keys t o q u i o; sleep 2; photo everyday-8b-time-zone; keys ret
     check "Another time zone, without a password" wait_for 15 vm "readlink /etc/localtime | grep Asia/Tokyo"
     sleep 4; photo everyday-8c-time-in-tokyo
     root "ln -sfn $before /etc/localtime; systemctl try-restart systemd-timedated"
-    keys up ret; sleep 1; keys w r o n g ret c a s a spc a z u l spc p e q u e n a ret c a s a spc a z u l spc p e q u e n a ret; sleep 6; photo everyday-8d-wrong-password
+    # Another keyboard: the German one has Y and Z in each other's place.
+    keys down down down ret; sleep 2; keys a l e m; sleep 2; photo everyday-8c-keyboards; keys ret
+    layout_is() { desk "niri msg --json keyboard-layouts | tee /dev/stderr | jq -e '.names[.current_idx] | test(\"$1\")'"; }
+    check "Another keyboard works right away, without a password" wait_for 15 layout_is "^German$"
+    sleep 1; keys y z; sleep 1; photo everyday-8c-try-the-keyboard; keys esc; sleep 1
+    check "It is there for the login screen too" vm "localectl status; busctl get-property org.freedesktop.locale1 /org/freedesktop/locale1 org.freedesktop.locale1 X11Layout | grep -x 's \"de\"'"
+    keys i n g l spc u s; sleep 2; photo everyday-8c-keyboard-back; keys ret
+    check "And back again" wait_for 15 layout_is "^English .US.$"
+    keys ret; sleep 1
+    keys down ret; sleep 1; keys w r o n g ret c a s a spc a z u l spc p e q u e n a ret c a s a spc a z u l spc p e q u e n a ret; sleep 6; photo everyday-8d-wrong-password
     check "With the wrong password it stays as it was" vm "echo tester | sudo -k -S -p '' true"
     keys t e s t e r ret; sleep 1; keys ret; sleep 1; keys ret; sleep 8; photo everyday-8e-password-changed
     new() { vm "echo 'casa azul pequena' | sudo -k -S -p '' $*"; }
@@ -1103,6 +1112,14 @@ test_apps() { # the web browser and app store that install on first start
     desk "niri msg action spawn -- xdg-open $site/my-download.zip"
     check "A download lands in the download folder" wait_for 40 vm 'f=$(xdg-user-dir DOWNLOAD)/my-download.zip; ls -la "$f"; [ "$(stat -c %s "$f")" = 123456 ]'
     photo downloaded
+    # "Show in folder" in the list of downloads. Browsers and other apps ask for it this way.
+    vm "cat > /tmp/show.sh" <<'SH'
+gdbus call --session --dest org.freedesktop.FileManager1 --object-path /org/freedesktop/FileManager1 --method org.freedesktop.FileManager1.ShowItems \
+    "['$(python3 -c 'import pathlib, sys; print(pathlib.Path(sys.argv[1]).as_uri())' "$(xdg-user-dir DOWNLOAD)/my-download.zip")']" ""
+SH
+    close_all; desk "bash /tmp/show.sh"
+    check "\"Show in folder\" opens the folder of a download" wait_for 20 title_is "[Tt]hunar" "$(vm 'basename "$(xdg-user-dir DOWNLOAD)"')"
+    sleep 1; photo show-in-folder
     # Dragging a picture from the file manager onto a web page. Firefox is sealed: it can only read what it is really given.
     convert -size 640x400 xc:magenta png:- | vm "mkdir -p ~/Pictures/drag; cat > ~/Pictures/drag/holiday.png"
     cat >"$out/web/drop.html" <<'HTML'
@@ -1385,14 +1402,21 @@ test_auto_update() { # the whole way, as on a PC whose owner does nothing: a bro
     save system.txt root "bootc status; journalctl -u myos-auto-update.service -u greenboot-healthcheck --no-pager | tail -80; systemctl list-timers --no-pager"
 }
 
-test_probe() { # only on this branch: our page for updates in Settings, and what an app gets when it wants to share the screen
+test_probe() { # only on this branch: what is left of Settings, and "Set as Background" in the photo app
     start_modern_vm
-    login_ready; no_background_downloads
+    login_ready; root "systemctl start myos-first-boot.service" >/dev/null 2>&1
     check "Desktop starts" log_in
     sleep 8; mkdir -p "$out"
-    desk "dms ipc call settings openWith updater" >>"$out/log.txt" 2>&1; sleep 4; photo upd-1-page
-    for y in 240 280 320 360; do click 800 $y; sleep 3; photo "upd-2-click-$y"; desk "niri msg --json windows | jq -c '[.[].title]'" | tee -a "$out/log.txt"; done
-    save shell.log vm "journalctl --user -b -u dms --no-pager | grep -v INFO | tail -60"
+    for page in system security sound_media network default_apps updater; do desk "dms ipc call settings openWith $page" >>"$out/log.txt" 2>&1; sleep 3; photo "hid-$page"; done
+    click 60 60; sleep 1; keys g r e e t e r; sleep 2; photo hid-search
+    wait_for 900 vm "test -e /var/lib/myos/first-boot-done"; close_all
+    desk "dms ipc call settings openWith default_apps" >/dev/null 2>&1; sleep 4; photo hid-default-apps-later; close_all
+    convert -size 1600x900 gradient:magenta-orange png:- | vm "mkdir -p ~/Pictures; cat > ~/Pictures/my-photo.png"
+    desk "niri msg action spawn-sh -- 'gio open ~/Pictures/my-photo.png'"; sleep 10; keys ctrl-f8; sleep 6; photo bg-1-ask
+    click 526 292; sleep 6; close_all; photo bg-2-set; save bg.txt desk "ls -la ~/.config/background ~/.local/share/backgrounds; dms ipc call wallpaper get; journalctl --user -b --no-pager | grep -i -E 'wallpaper|background' | tail -20"
+    printf '[InternetShortcut]\r\nURL=https://example.org/\r\n' | vm "cat > ~/Pictures/link.url"; vm "printf 'L\0\0\0\001\024\002\0\0\0\0\0\300\0\0\0\0\0\0F' > ~/Pictures/Game.lnk"
+    desk "niri msg action spawn-sh -- 'gio open ~/Pictures/Game.lnk'"; sleep 4; photo win-1-lnk
+    desk "niri msg action spawn-sh -- 'gio open ~/Pictures/link.url'"; sleep 15; photo win-2-url
 }
 
 test_looks() { # only on this branch: how does it look?

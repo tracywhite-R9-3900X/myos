@@ -18,6 +18,17 @@ if [[ "$file" == mail ]]; then
     exec flatpak run io.github.kolunmi.Bazaar appstream://org.mozilla.thunderbird
 fi
 
+# --- A link that Windows saved as a file. Only addresses for the browser, mail and games: "file:" and others can do harm.
+if [[ "$kind" == application/x-mswinurl ]]; then
+    link=$(tr -d '\r\0' <"$file" | sed -n 's/^URL=//p' | head -n 1)
+    if [[ "$link" =~ ^(https?|mailto|steam):[^[:space:]]+$ ]]; then exec gio open "$link"; fi
+    exec /usr/libexec/myos/tell "Files" "This link does not work here" "It does not lead to a web page." --icon=org.myos.files
+fi
+# --- A shortcut from the desktop of Windows
+if [[ "$kind" == application/x-ms-shortcut ]]; then
+    exec /usr/libexec/myos/tell "Files" "This is only a shortcut" "It leads to something on a Windows PC, and does nothing here. You can delete it." --icon=org.myos.files --expire-time=12000
+fi
+
 # --- An app itself, for another kind of system: .deb, .rpm, .AppImage, .dmg, .apk and so on
 case "$kind" in *debian* | *-deb | *rpm | *redhat* | *appimage | *diskimage | *android* | *snap | *x-xar)
     # "google-chrome-stable_current_amd64.deb" is "google chrome", "vlc-3.0.20-1.fc44.x86_64.rpm" is "vlc"
@@ -34,8 +45,8 @@ esac
 
 # --- Another file. The names are from Flathub, and their makers confirmed all of them (looked up on 2026-12-27).
 case "$kind" in
+    application/epub+zip | image/vnd.djvu* | *xps* | application/postscript | *mobipocket*) app=org.kde.okular title=Okular ;;
     image/*) app=org.gimp.GIMP title=GIMP ;;
-    application/epub+zip) app=org.kde.okular title=Okular ;;
     application/x-bittorrent) app=de.haeckerfelix.Fragments title=Fragments ;;
     message/rfc822 | text/calendar) app=org.mozilla.thunderbird title=Thunderbird ;;
     font/*) app=org.gnome.font-viewer title=Fonts ;;

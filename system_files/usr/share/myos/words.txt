@@ -1975,6 +1975,30 @@ Buscar allí
 Chercher là-bas
 Dort suchen
 
+This link does not work here
+Esta ligação não funciona aqui
+Este enlace no funciona aquí
+Ce lien ne marche pas ici
+Dieser Link geht hier nicht
+
+It does not lead to a web page.
+Não leva a uma página da Internet.
+No lleva a una página web.
+Il ne mène pas à une page web.
+Er führt nicht zu einer Webseite.
+
+This is only a shortcut
+Isto é só um atalho
+Esto es solo un acceso directo
+Ce n'est qu'un raccourci
+Das ist nur eine Verknüpfung
+
+It leads to something on a Windows PC, and does nothing here. You can delete it.
+Leva a algo num PC com Windows e aqui não faz nada. Pode apagá-lo.
+Lleva a algo en un PC con Windows y aquí no hace nada. Puedes borrarlo.
+Il mène à quelque chose sur un PC Windows et ne fait rien ici. Vous pouvez le supprimer.
+Sie führt zu etwas auf einem Windows-PC und tut hier nichts. Sie können sie löschen.
+
 No app here opens this yet
 Falta uma aplicação para isto
 Falta una aplicación para esto
@@ -3235,17 +3259,17 @@ Los archivos de VPN (.ovpn) se abren con un doble clic.
 Les fichiers VPN (.ovpn) s'ouvrent avec un double-clic.
 VPN-Dateien (.ovpn) öffnen sich mit einem Doppelklick.
 
-Password and time zone
-Palavra-passe e fuso horário
-Contraseña y zona horaria
-Mot de passe et fuseau horaire
-Passwort und Zeitzone
+Password, time zone and keyboard
+Palavra-passe, fuso horário e teclado
+Contraseña, zona horaria y teclado
+Mot de passe, fuseau horaire et clavier
+Passwort, Zeitzone und Tastatur
 
-Change the password you log in with, or the city for the clock
-Mude a palavra-passe com que entra, ou a cidade do relógio
-Cambia la contraseña con la que entras, o la ciudad del reloj
-Changez le mot de passe de connexion, ou la ville de l'horloge
-Das Passwort zum Anmelden ändern, oder die Stadt für die Uhr
+Change the password you log in with, the city for the clock, or your keyboard
+Mude a palavra-passe com que entra, a cidade do relógio ou o teclado
+Cambia la contraseña con la que entras, la ciudad del reloj o el teclado
+Changez le mot de passe de connexion, la ville de l'horloge ou le clavier
+Das Passwort zum Anmelden, die Stadt für die Uhr oder die Tastatur ändern
 
 Change your password
 Mudar a palavra-passe
@@ -3325,6 +3349,42 @@ Que cidade grande fica perto de si?
 Quelle grande ville est près de chez vous ?
 Welche große Stadt ist in Ihrer Nähe?
 
+Keyboard
+Teclado
+Teclado
+Clavier
+Tastatur
+
+Which keyboard do you have?
+Que teclado tem?
+¿Qué teclado tienes?
+Quel clavier avez-vous ?
+Welche Tastatur haben Sie?
+
+Search a language or country
+Procurar uma língua ou um país
+Buscar un idioma o país
+Chercher une langue ou un pays
+Sprache oder Land suchen
+
+Not found. Try the language, or the country.
+Não encontrado. Tente a língua ou o país.
+No encontrado. Prueba el idioma o el país.
+Introuvable. Essayez la langue ou le pays.
+Nicht gefunden. Versuchen Sie die Sprache oder das Land.
+
+Try it here. Also the keys you use for a password, and letters with accents. If they are wrong, go back and pick another one.
+Experimente aqui. Também as teclas que usa em palavras-passe e as letras com acentos. Se estiverem trocadas, volte atrás e escolha outro.
+Pruébalo aquí. También las teclas que usas en contraseñas y las letras con acentos. Si salen mal, vuelve atrás y elige otro.
+Essayez-le ici. Aussi les touches de vos mots de passe et les lettres accentuées. Si elles sont fausses, revenez en arrière et choisissez-en un autre.
+Probieren Sie sie hier aus. Auch die Tasten für Ihr Passwort und Buchstaben mit Akzenten. Wenn sie falsch sind, gehen Sie zurück und wählen Sie eine andere.
+
+It is right
+Está certo
+Está bien
+C'est le bon
+Sie stimmt
+
 Search a city or country
 Procurar uma cidade ou um país
 Buscar una ciudad o un país
@@ -3373,11 +3433,11 @@ Cambiar la contraseña o la zona horaria: busca "contraseña".
 Changer le mot de passe ou le fuseau horaire : cherchez « mot de passe ».
 Passwort oder Zeitzone ändern: Suchen Sie nach "Passwort".
 
-password;login;account;clock;time;date;timezone;hour;city;
-palavra-passe;senha;conta;entrar;relógio;hora;data;fuso;cidade;
-contraseña;clave;cuenta;entrar;reloj;hora;fecha;zona;ciudad;
-mot de passe;compte;connexion;horloge;heure;date;fuseau;ville;
-passwort;kennwort;anmelden;konto;uhr;zeit;datum;zeitzone;stadt;
+password;login;account;clock;time;date;timezone;hour;city;keyboard;layout;
+palavra-passe;senha;conta;entrar;relógio;hora;data;fuso;cidade;teclado;teclas;
+contraseña;clave;cuenta;entrar;reloj;hora;fecha;zona;ciudad;teclado;teclas;
+mot de passe;compte;connexion;horloge;heure;date;fuseau;ville;clavier;touches;
+passwort;kennwort;anmelden;konto;uhr;zeit;datum;zeitzone;stadt;Tastatur;Tasten;Layout;
 
 The app menu does sums, and looks for things in the app store or on the web when they are not on this PC.
 O menu de aplicações faz contas e procura na loja ou na Internet o que não está neste PC.

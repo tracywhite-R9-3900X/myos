@@ -12,7 +12,7 @@
 # welcome updates               "Updates"
 # welcome erase                 "Erase a USB drive"
 # welcome room                  "Make room"
-# welcome account               "Password and time zone"
+# welcome account               "Password, time zone and keyboard"
 # welcome shortcuts             all shortcuts, or close it when it is open
 # welcome emoji                 "Emoji", or close it when it is open
 # welcome info                  what the window needs to know, as JSON

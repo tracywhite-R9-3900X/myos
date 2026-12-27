@@ -47,15 +47,8 @@ shell=$(dirname "${shell_files[0]}")
 for texts in "$shell/translations/poexports" "$shell/DCommon/translations/poexports"; do
     python3 -I /ctx/build/portuguese.py "$texts"
 done
-# The app menu writes "Plugin" next to some lines, which says nothing to people. Labels that say something stay. If this does
-# not fit a newer desktop any more, the word is back and nothing else.
-row=$shell/Modals/DLauncherV2/Components/LauncherRow.qml
-sed -i 's/root\.item\.type !== "dmenu" \&\& !Live/root.item.type !== "dmenu" \&\& (root.item.type !== "plugin" || (root.item.badgeLabel ?? "") !== "") \&\& !Live/' "$row"
-grep -q '"plugin" || (root.item.badgeLabel' "$row" || echo "::warning::The word \"Plugin\" is back in the app menu: see build/80-our-files.sh"
-# One place for updates: ours.
-page=$shell/Modules/Settings/SoftwareUpdatesTab.qml
-test -f "$page" # or it has another name now
-cat /ctx/build/settings-updates.qml >"$page"
+# Pages and words that do not fit here
+python3 -I /ctx/build/desktop-changes.py "$shell" /ctx/build/settings-updates.qml
 # Only there when the file could be opened. Otherwise the desktop does what it always did, and still starts.
 echo "DMS_SHELL_DIR=/run/myos/desktop" >"$shell/myos.env"
 chmod -R u=rwX,go=rX "$shell"; find "$shell" -exec touch -h {} +
@@ -97,7 +90,7 @@ done
 test -e /etc/xdg/Thunar/uca.xml # or it reads them from another place now
 # Its own "Set as wallpaper" does nothing here: it only knows two other desktops. Ours is in file-menu.py.
 rm /usr/lib64/thunarx-3/thunar-wallpaper-plugin.so
-# The cities of "Password and time zone"
+# The cities of "Password, time zone and keyboard"
 python3 -I /ctx/build/places.py /usr/share/myos/places.json
 python3 -I /ctx/build/file-menu.py /usr/share/myos/words.txt /etc/xdg/Thunar/uca.xml
 # Our lines in the app menu, in the other languages. The desktop reads them in this form.

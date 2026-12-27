@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=Password and time zone
-Comment=Change the password you log in with, or the city for the clock
+Name=Password, time zone and keyboard
+Comment=Change the password you log in with, the city for the clock, or your keyboard
 Exec=/usr/libexec/myos/welcome account
 Icon=org.myos.account
 Categories=System;Settings;
-Keywords=password;login;account;clock;time;date;timezone;hour;city;
+Keywords=password;login;account;clock;time;date;timezone;hour;city;keyboard;layout;
