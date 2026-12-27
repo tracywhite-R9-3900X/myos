@@ -93,6 +93,17 @@ for place in places[1:]: move(*place)
 press(False)
 PY
 }
+vpn_files() { # folder address : both ends of a VPN with their own keys, made new for every test
+    mkdir -p "$1"; local n; local new=(-newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes)
+    openssl req -x509 "${new[@]}" -days 9 -subj "/CN=Test" -keyout "$1/ca.key" -out "$1/ca.crt"
+    for n in server client; do
+        openssl req "${new[@]}" -subj "/CN=$n" -keyout "$1/$n.key" -out "$1/$n.csr"
+        openssl x509 -req -in "$1/$n.csr" -CA "$1/ca.crt" -CAkey "$1/ca.key" -CAcreateserial -days 9 -extfile <(printf "keyUsage=digitalSignature\nextendedKeyUsage=${n}Auth\n") -out "$1/$n.crt"
+    done
+    printf '%s\n' "dev tun" "proto udp" "port 1194" "topology subnet" "server 10.99.0.0 255.255.255.0" "dh none" "ca ca.crt" "cert server.crt" "key server.key" >"$1/server.conf"
+    { printf '%s\n' client "dev tun" "proto udp" "remote $2 1194" nobind "remote-cert-tls server"
+      for n in ca:ca.crt cert:client.crt key:client.key; do echo "<${n%:*}>"; cat "$1/${n#*:}"; echo "</${n%:*}>"; done; } >"$1/Trabalho.ovpn"
+}
 log_in() { # skip the password from here on, and the welcome window too, unless this is about the first login
     [[ "${first_login:-}" == yes ]] || vm "mkdir -p ~/.local/state/myos; touch ~/.local/state/myos/welcomed"
     root "printf '\n[initial_session]\ncommand = \"niri-session\"\nuser = \"tester\"\n' >> /etc/greetd/config.toml; rm -f /run/greetd.run; systemctl restart greetd"
@@ -507,6 +518,9 @@ test_everyday() { # what people do without thinking about it, on a PC in Portugu
             sleep 4; photo everyday-1e-stick; click 1114 115
             check "Pressing it opens the stick" wait_for 20 desk "niri msg --json windows | jq -e 'any(.title // \"\" | test(\"from-windows\"))'"
             photo everyday-1f-stick-open; close_all
+            # Opening, closing and changing a drive makes the system announce it again.
+            root "udevadm trigger --settle -c change --subsystem-match=block" >>"$out/log.txt" 2>&1; sleep 3
+            check "The message comes only once" vm "journalctl --user -b --no-pager -o cat -u 'myos-stick@*' | grep -c Started; ! systemctl --user list-units --no-legend 'myos-stick@*' | grep running && ! pgrep -af '[n]otify-send.*from-windows'"
         fi
         check "A USB stick ($kind) opens" wait_for 40 vm "$stick && { gio mount -d \"\$d\"; $folder; }"
         if [[ $kind == asleep ]]; then
@@ -550,6 +564,24 @@ test_everyday() { # what people do without thinking about it, on a PC in Portugu
     sleep 2; click 500 300 560 330 620 380 700 420; sleep 1; photo everyday-1l-drawing; keys ret
     check "The drawn one is saved next to it, and it differs" wait_for 15 desk 'cd ~/Imagens/Screenshots; ls -la; one=$(ls *"(2).png") && python3 -c "import sys; from PIL import Image, ImageChops; a, b = (Image.open(x).convert(\"RGB\") for x in sys.argv[1:]); print(a.size, b.size, ImageChops.difference(a, b).getbbox()); sys.exit(a.size != b.size or not ImageChops.difference(a, b).getbbox())" "${one% (2).png}.png" "$one"'
     check "Nothing of it stays in memory" vm '! ls "/run/user/$(id -u)" | grep -E "ppm"'
+
+    # A VPN file, as work or a VPN company sends it. The other end of it runs in the same virtual PC.
+    vpn_files "$out/vpn" 10.0.2.15 >>"$out/log.txt" 2>&1
+    tar -c -C "$out/vpn" . | vm "mkdir -p ~/vpn; tar -x -C ~/vpn; echo nonsense > ~/vpn/broken.ovpn"
+    root "cp /var/home/tester/vpn/*.{crt,key,conf} /etc/openvpn/server/; systemctl start openvpn-server@server; sleep 2; systemctl is-active openvpn-server@server" >>"$out/log.txt" 2>&1
+    vpn_on() { vm "nmcli -g NAME connection show --active | grep -x Trabalho && ip -4 addr | grep 10.99.0."; }
+    desk "dms ipc call notifications clearAll" >/dev/null; desk "niri msg action spawn-sh -- 'gio open ~/vpn/Trabalho.ovpn'"
+    check "A VPN file opens with a double-click" wait_for 20 vm "nmcli -g NAME,TYPE,AUTOCONNECT connection | grep -x Trabalho:vpn:no"
+    sleep 4; photo everyday-1m-vpn
+    check "Nothing connects before someone says so" bash -c "$(declare -f vm vpn_on); $(declare -p ssh_opts port); ! vpn_on"
+    click 1114 115
+    check "Its button connects it" wait_for 40 vpn_on
+    sleep 3; photo everyday-1n-vpn-on; keys meta_l; sleep 3; keys t r a b a l h o; sleep 3; photo everyday-1o-vpn-menu; keys ret
+    check "Its name in the app menu switches it off" wait_for 20 vm "! nmcli -g NAME connection show --active | grep -x Trabalho"
+    keys esc; sleep 1; desk "niri msg action spawn-sh -- 'gio open ~/vpn/broken.ovpn'"
+    check "A broken VPN file says so" wait_for 20 vm "pgrep -af '[n]otify-send.*VPN não funciona'"
+    save vpn.txt root "journalctl -b --no-pager -o cat -u NetworkManager -u openvpn-server@server | grep -i vpn | tail -60; ls -laZ /var/home/tester/.local/share/networkmanagement/certificates; journalctl -b --no-pager | grep -i 'avc.*denied' | tail"
+    root "systemctl stop openvpn-server@server" >>"$out/log.txt" 2>&1; close_all
     loud="wpctl get-volume @DEFAULT_AUDIO_SINK@"
     desk "wpctl set-mute @DEFAULT_AUDIO_SINK@ 0; wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.5"; keys volumeup; sleep 1; photo everyday-2-louder
     check "The volume keys work" desk "$loud; $loud | grep -x 'Volume: 0.55'"
@@ -694,7 +726,7 @@ test_erase() { # "Erase a USB drive": it does what it says, and never to a drive
     sleep 2; photo erase-4
     check "It is empty, and files can be put on it" vm "f=\$(findmnt -no TARGET ${dev% *}1); ls -A \"\$f\"; [ -z \"\$(ls -A \"\$f\")\" ] && echo new >\"\$f/new.txt\""
     close_all
-    check "No second message about it" vm "! journalctl --user -b --no-pager -u 'myos-stick@*' --since -60s | grep Started; ! pgrep -af '[n]otify-send.*USB'"
+    check "No second message about it" vm "! systemctl --user list-units --no-legend 'myos-stick@*' | grep running && ! pgrep -af '[n]otify-send.*USB'"
     check "The other kind, for old TVs and cars" says "erase $dev old Música" '.end == "done" and .name == "MUSICA"'
     check "It is what those can read" vm "lsblk -no FSTYPE,FSVER,LABEL,PARTTYPE ${dev% *}1 | tee /dev/stderr | grep -E '^vfat +FAT(16|32) +MUSICA +0xc'"
     monitor "device_del full"; sleep 3

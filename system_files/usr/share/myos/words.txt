@@ -3048,3 +3048,81 @@ Pode desenhar numa captura de ecrã: carregue no botão da mensagem.
 Puedes dibujar en una captura: pulsa el botón de su mensaje.
 Vous pouvez dessiner sur une capture : cliquez sur le bouton du message.
 Sie können in ein Bildschirmfoto zeichnen: Klicken Sie auf den Knopf in der Meldung.
+
+VPN
+VPN
+VPN
+VPN
+VPN
+
+Add this VPN
+Adicionar esta VPN
+Añadir esta VPN
+Ajouter ce VPN
+Dieses VPN hinzufügen
+
+Adds a VPN file to the network settings
+Adiciona um ficheiro de VPN às definições de rede
+Añade un archivo de VPN a los ajustes de red
+Ajoute un fichier VPN aux réglages du réseau
+Fügt eine VPN-Datei zu den Netzwerkeinstellungen hinzu
+
+This VPN file does not work
+Este ficheiro de VPN não funciona
+Este archivo de VPN no funciona
+Ce fichier VPN ne fonctionne pas
+Diese VPN-Datei funktioniert nicht
+
+Something in it is missing or too old. Ask the people it came from for a new one.
+Falta algo nele ou é demasiado antigo. Peça um novo a quem lho deu.
+Le falta algo o es demasiado antiguo. Pide uno nuevo a quien te lo dio.
+Il manque quelque chose ou il est trop ancien. Demandez-en un nouveau à ceux qui vous l'ont donné.
+Etwas darin fehlt oder ist zu alt. Fragen Sie dort, woher sie kommt, nach einer neuen.
+
+%1 was added
+%1 foi adicionada
+%1 se ha añadido
+%1 a été ajouté
+%1 wurde hinzugefügt
+
+To switch it on later: press the Windows key, type its name and press Enter.
+Para a ligar depois: prima a tecla Windows, escreva o nome dela e prima Enter.
+Para activarla después: pulsa la tecla Windows, escribe su nombre y pulsa Intro.
+Pour l'activer plus tard : touche Windows, tapez son nom, puis Entrée.
+Später einschalten: Windows-Taste drücken, den Namen tippen, Eingabe drücken.
+
+To switch it off: press the Windows key, type its name and press Enter.
+Para a desligar: prima a tecla Windows, escreva o nome dela e prima Enter.
+Para desactivarla: pulsa la tecla Windows, escribe su nombre y pulsa Intro.
+Pour le désactiver : touche Windows, tapez son nom, puis Entrée.
+Ausschalten: Windows-Taste drücken, den Namen tippen, Eingabe drücken.
+
+Connect
+Ligar
+Conectar
+Connecter
+Verbinden
+
+%1 is on
+%1 está ligada
+%1 está activa
+%1 est activé
+%1 ist an
+
+It could not connect
+Não foi possível ligar
+No se ha podido conectar
+La connexion a échoué
+Keine Verbindung möglich
+
+Check your internet, and the name and password for it.
+Verifique a internet, e o nome e a palavra-passe da VPN.
+Comprueba tu internet, y el nombre y la contraseña de la VPN.
+Vérifiez votre connexion, le nom et le mot de passe du VPN.
+Prüfen Sie Ihr Internet sowie Name und Passwort für das VPN.
+
+VPN files (.ovpn) open with a double-click.
+Os ficheiros de VPN (.ovpn) abrem com um duplo clique.
+Los archivos de VPN (.ovpn) se abren con un doble clic.
+Les fichiers VPN (.ovpn) s'ouvrent avec un double-clic.
+VPN-Dateien (.ovpn) öffnen sich mit einem Doppelklick.

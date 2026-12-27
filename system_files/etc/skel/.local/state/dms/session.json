@@ -1,5 +1,14 @@
 {
   "wallpaperPath": "/usr/share/backgrounds/myos/dark-night.jpg",
+  "desktopWidgetInstancePositions": {
+    "lock_date": {
+      "_synced": {
+        "anchorX": "center",
+        "x": 0,
+        "y": 0.05
+      }
+    }
+  },
   "dockPins": {
     "dock": [
       "thunar",

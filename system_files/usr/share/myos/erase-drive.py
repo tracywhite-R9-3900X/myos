@@ -18,7 +18,7 @@ import unicodedata
 
 OUTSIDE = ("/run/media/", "/media/", "/mnt/", "/var/mnt/")
 HIDDEN = {"system volume information", "$recycle.bin", "lost+found", "found.000", "recycler"}
-BUSY = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "myos-erasing")  # /usr/libexec/myos/stick looks at it
+SAID = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "myos-sticks")  # these get no "is plugged in" (libexec/myos/stick)
 
 
 def run(*command, limit=60):
@@ -119,8 +119,8 @@ def erase(device, seq, kind, name=""):
     if kind == "old":  # knows no small letters and no accents
         name = re.sub(r"[^A-Z0-9 _-]", "", unicodedata.normalize("NFKD", name).upper())
     name = "".join(c for c in name if c.isalnum() or c in " -_").strip()[:11]
-    with open(BUSY, "w", encoding="utf-8"):
-        pass
+    with open(SAID, "a", encoding="utf-8") as said:
+        said.write(f"{seq}\n")
     try:
         for part in drive["inside"]:
             # Closing it writes what is still on its way, which can take a while on a slow stick.
@@ -142,7 +142,6 @@ def erase(device, seq, kind, name=""):
         return {"end": str(why)}
     finally:
         run("udevadm", "settle", "--timeout=5")
-        os.unlink(BUSY)
 
 
 def show(device):
