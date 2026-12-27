@@ -509,3 +509,17 @@ These projects change monthly. Before relying on a detail, read the source in a 
 - `share/myos/vulkan.py` says which Vulkan the card knows. "none" in the test VM, which has only the processor for it.
 - A message with a button needs no `--expire-time`, or a long one: notify-send ends at that time, but the message stays as long as
   the mouse is on it, and its button then does nothing.
+
+## When something of the desktop itself is broken
+
+- `dms.service` gives up after five crashes in a minute and starts `myos-desktop-failed.service`: "Fix a problem" opens with only
+  what helps then. The desktop is also what asks for passwords, so in that case `foot` runs `pkexec`, which then asks in the terminal.
+- `libexec/myos/window-settings` runs before niri. One mistake in any file with window settings makes niri ignore all of them, so
+  the file with the mistake is renamed to `NAME.mistake`. A new niri that no longer knows an old word is the likely reason one day.
+- Both buttons in tests are found by counting Tab presses. A new card in `Repair.qml` moves the ones below it.
+- Crash dumps are limited to 1 GB (`coredump.conf.d`). The default is 32 GB, written while the person waits.
+
+## Not possible from our side
+
+- Pasting a copied file into a sealed app: Firefox takes only the plain path (`text/uri-list`) and may not open it. Dragging works,
+  because Firefox asks the portal there. A picture that is copied itself, not as a file, can be pasted.
