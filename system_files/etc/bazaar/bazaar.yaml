@@ -1,0 +1,8 @@
+# Settings of the app store (Bazaar). It reads them through the permission in /usr/share/myos/app-store-access.
+# Our own service updates the apps, with a limit for mobile data: a second switch for that would only confuse.
+hide-auto-update-options: true
+hooks:
+  # Before an app is installed that its maker did not confirm: say so, and what it can reach.
+  - id: myos-ask-first
+    when: before-transaction
+    shell: exec flatpak-spawn --host /usr/libexec/myos/store-ask "$BAZAAR_HOOK_STAGE" "$BAZAAR_TS_TYPE" "$BAZAAR_TS_APPID"

@@ -983,27 +983,31 @@ test_auto_update() { # the whole way, as on a PC whose owner does nothing: a bro
     save system.txt root "bootc status; journalctl -u myos-auto-update.service -u greenboot-healthcheck --no-pager | tail -80; systemctl list-timers --no-pager"
 }
 
-test_probe() { # what the start menu really shows, picture by picture
-    tests/pretend-windows.sh drive "$out/windows.img"
-    start_modern_vm -drive "file=$out/windows.img,if=virtio,format=raw"
-    login_ready; no_background_downloads
-    save files.txt root 'ls -la /boot /boot/grub2 /boot/loader/entries /boot/efi/EFI/*; cat /boot/grub2/grub.cfg /boot/efi/EFI/fedora/*.cfg /boot/grub2/custom.cfg; grub2-editenv - list; efibootmgr -v; lsblk -f; journalctl -b -u greenboot-healthcheck -u greenboot-success -u boot-complete.target --no-pager | tail -20'
-    film() { # name, count, key or nothing
-        local i
-        mkdir -p "$out/$1"
-        for ((i = 0; i < $2; i++)); do
-            import -display "$screen" -window root -resize 25% "$out/$1/$(printf %03d $i).jpg"
-            [[ -z "${3:-}" ]] || (python3 -c 'import socket, sys, time
-s = socket.socket(socket.AF_UNIX); s.connect(sys.argv[1]); time.sleep(0.1); s.sendall(b"sendkey " + sys.argv[2].encode() + b"\n"); print(s.recv(4000)[-200:]); time.sleep(0.2); print(s.recv(4000)[-300:])' "$out/monitor" "$3")
-            date +%T.%N; sleep 0.3
-        done >>"$out/film.txt" 2>&1
-        montage "$out/$1"/*.jpg -tile 10x -geometry 300x+2+2 "$out/film-$1.png"; rm -r "${out:?}/$1"
-    }
-    root "systemctl reboot" >/dev/null 2>&1; film no-keys 60
-    wait_for 120 vm true
-    root "systemctl reboot" >/dev/null 2>&1; film keys 60 end
-    photo at-the-end
-    keys ret; sleep 5; photo after-return
+test_probe() { # only on this branch: the question before an app is installed
+    start_modern_vm
+    login_ready
+    check "Desktop starts" log_in
+    wait_for 900 vm "test -e /var/lib/myos/first-boot-done"
+    in_store() { desk "flatpak run --command=sh io.github.kolunmi.Bazaar -c 'BAZAAR_HOOK_STAGE=$1 BAZAAR_TS_TYPE=install BAZAAR_TS_APPID=$2; export BAZAAR_HOOK_STAGE BAZAAR_TS_TYPE BAZAAR_TS_APPID; \$(sed -n \"s/^ *shell: exec //p\" /run/host/etc/bazaar/bazaar.yaml | sed \"s/\\\"//g; s/\\\$BAZAAR_HOOK_STAGE/$1/; s/\\\$BAZAAR_TS_TYPE/install/; s/\\\$BAZAAR_TS_APPID/$2/\")'"; }
+    check "The store can read our settings for it" vm "flatpak info --show-permissions io.github.kolunmi.Bazaar | grep filesystems; flatpak run --command=grep io.github.kolunmi.Bazaar myos-ask-first /run/host/etc/bazaar/bazaar.yaml"
+    in_store setup org.mozilla.firefox 2>&1 | tee -a "$out/log.txt"
+    in_store teardown org.mozilla.firefox 2>&1 | tee -a "$out/log.txt"
+    vm 'zcat /var/lib/flatpak/appstream/flathub/x86_64/active/appstream.xml.gz' >"$out/list.xml"; ls -la "$out/list.xml"
+    python3 -I - "$out/list.xml" <<'PY' | tee "$out/unconfirmed.txt" | head -60
+import re,sys
+t=open(sys.argv[1]).read()
+for c in re.findall(r'<component .*?</component>',t,re.S):
+    b=re.search(r'<bundle type="flatpak"[^>]*runtime="([^"]*)"[^>]*>app/([^/]*)/',c)
+    if b and 'verified">true' not in c and 'org.gnome.Platform/x86_64/51' in b[1]: print(b[2], re.search(r'<name>(.*?)</name>',c)[1])
+PY
+    rm "$out/list.xml"
+    app=$(head -1 "$out/unconfirmed.txt" | cut -d' ' -f1); echo "APP $app"
+    for a in $app com.valvesoftware.Steam; do
+        desk "niri msg action spawn -- gio open appstream://$a"; sleep 25; photo "store-$a-1"
+        desk "niri msg --json windows | jq -r '.[] | [.app_id, .title, (.is_floating|tostring), (.layout.window_size|tostring)] | @tsv'"
+        for i in 1 2 3 4 5 6; do keys tab; sleep 1; photo "store-$a-tab$i"; done
+    done
+    save bazaar.log vm "journalctl --user -b --no-pager | grep -i -E 'bazaar|hook|store-ask' | tail -60"
 }
 
 test_looks() { # only on this branch: how does it look?

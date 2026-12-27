@@ -5,7 +5,7 @@ set -euo pipefail
 systemctl set-default graphical.target
 systemctl preset greetd.service bluetooth.service NetworkManager.service \
     power-profiles-daemon.service sshd.service sshd.socket \
-    systemd-oomd.service myos-first-boot.timer myos-auto-update.timer myos-update-apps.timer myos-check-picture.service myos-windows-start.service myos-fresh-start.service \
+    systemd-oomd.service myos-first-boot.timer myos-auto-update.timer myos-update-apps.timer myos-malware-list.timer myos-check-picture.service myos-windows-start.service myos-fresh-start.service \
     greenboot-healthcheck.service greenboot-set-rollback-trigger.service
 systemctl preset cups.socket cups.path run-myos-desktop.mount
 systemctl is-enabled run-myos-desktop.mount
