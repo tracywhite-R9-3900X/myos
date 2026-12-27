@@ -108,7 +108,7 @@ gone=$(find /var/lib/containers/storage/overlay -type c | head -n 5)
 du -sh /var/lib/containers/storage
 # The installer works in /mnt, which is a link here.
 rm /mnt && mkdir /mnt
-cp /usr/share/myos/welcome/{PushButton.qml,find.js} /usr/share/myos/live/
+cp /usr/share/myos/welcome/{PushButton.qml,*.js} /usr/share/myos/live/
 sed -i "s/@NAME@/$NAME/" /usr/share/applications/org.myos.install.desktop
 
 # Trying it must not change the clock in the PC. Windows would show a wrong time afterwards.

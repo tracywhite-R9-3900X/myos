@@ -2,6 +2,7 @@
 // hold an edge to change its size. The keyboard passes by: every page has its own way to close, and Escape.
 import QtQuick
 import "words.js" as L
+import "shades.js" as Shade
 
 Item {
     id: root
@@ -16,7 +17,7 @@ Item {
         property Component sign
         signal clicked
         width: 30 * root.big; height: width; radius: width / 2
-        color: mouse.pressed ? "#403b66" : mouse.containsMouse ? "#302c4f" : "transparent"
+        color: mouse.pressed ? Shade.of("#403b66") : mouse.containsMouse ? Shade.of("#302c4f") : "transparent"
         Accessible.role: Accessible.Button; Accessible.name: name; Accessible.onPressAction: clicked()
         Loader { anchors.centerIn: parent; sourceComponent: button.sign }
         MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; onClicked: button.clicked() }
@@ -50,14 +51,14 @@ Item {
         spacing: 4
         Corner {
             name: L.t("Full size")
-            sign: Rectangle { width: 11 * root.big; height: width; radius: 2; color: "transparent"; border.width: 1.5; border.color: "#c9c4dd" }
+            sign: Rectangle { width: 11 * root.big; height: width; radius: 2; color: "transparent"; border.width: 1.5; border.color: Shade.of("#c9c4dd") }
             onClicked: root.target.maximized = !root.target.maximized
         }
         Corner {
             name: L.t("Close")
             sign: Item {
                 width: 14 * root.big; height: width
-                Repeater { model: [45, -45]; Rectangle { required property int modelData; anchors.centerIn: parent; width: parent.width; height: 1.6; radius: 0.8; rotation: modelData; color: "#c9c4dd"; antialiasing: true } }
+                Repeater { model: [45, -45]; Rectangle { required property int modelData; anchors.centerIn: parent; width: parent.width; height: 1.6; radius: 0.8; rotation: modelData; color: Shade.of("#c9c4dd"); antialiasing: true } }
             }
             onClicked: root.close()
         }

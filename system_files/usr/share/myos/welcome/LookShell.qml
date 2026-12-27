@@ -4,6 +4,7 @@ import QtQuick
 import "words.js" as L
 import Quickshell
 import Quickshell.Io
+import "shades.js" as Shade
 
 Look {
     id: view
@@ -56,7 +57,7 @@ Look {
         title: L.t("Example window")
         implicitWidth: 440; implicitHeight: 260
         minimumSize: Qt.size(440, 260); maximumSize: Qt.size(440, 260)
-        color: "#1b1930"
-        Text { anchors.centerIn: parent; text: L.t("This is an example."); color: "#e7e3f5"; font.pixelSize: 20 }
+        color: Shade.of("#1b1930")
+        Text { anchors.centerIn: parent; text: L.t("This is an example."); color: Shade.of("#e7e3f5"); font.pixelSize: 20 }
     }
 }

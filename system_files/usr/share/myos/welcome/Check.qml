@@ -3,6 +3,7 @@
 import QtQuick
 import "words.js" as L
 import "keys.js" as Keyboard
+import "shades.js" as Shade
 
 Rectangle {
     id: root
@@ -21,7 +22,7 @@ Rectangle {
     readonly property bool bad: found.result === "known" || found.result === "odd"
     readonly property string file: (found.file || subject).split("/").pop()
 
-    color: "#0f0e1c"
+    color: Shade.of("#0f0e1c")
     focus: true
     Keys.onPressed: event => Keyboard.step(root, root.Window.activeFocusItem, event)
     Keys.onEscapePressed: root.done()
@@ -29,7 +30,7 @@ Rectangle {
     Keys.onDownPressed: scroll.step(true)
     Component.onCompleted: Qt.callLater(() => close.forceActiveFocus()) // the harmless button
 
-    component Body: Text { color: "#c9c4dd"; font.pixelSize: 18 * root.big; width: parent.width; wrapMode: Text.Wrap; lineHeight: 1.25; textFormat: Text.PlainText }
+    component Body: Text { color: Shade.of("#c9c4dd"); font.pixelSize: 18 * root.big; width: parent.width; wrapMode: Text.Wrap; lineHeight: 1.25; textFormat: Text.PlainText }
 
     readonly property string heading: ({
         looking: L.t("Looking for malware"), known: L.t("This looks like malware"), odd: L.t("This looks unusual"),
@@ -55,14 +56,14 @@ Rectangle {
             width: scroll.room; spacing: 18
             Rectangle {
                 width: 64; height: 64; radius: 32; visible: root.found.result !== "looking"
-                color: root.found.result === "known" ? "#93000a" : root.found.result === "odd" ? "#5c4300" : "#1b1930"
-                Text { anchors.centerIn: parent; text: root.bad ? "!" : root.found.result === "none" ? "0" : "?"; color: "#ffffff"; font.pixelSize: 34; font.weight: Font.Bold }
+                color: root.found.result === "known" ? Shade.of("#93000a") : root.found.result === "odd" ? Shade.of("#5c4300") : Shade.of("#1b1930")
+                Text { anchors.centerIn: parent; text: root.bad ? "!" : root.found.result === "none" ? "0" : "?"; color: Shade.of("#ffffff"); font.pixelSize: 34; font.weight: Font.Bold }
             }
-            Text { text: root.heading; color: "#ffffff"; font.pixelSize: 30 * root.big; font.weight: Font.DemiBold; width: parent.width; wrapMode: Text.WordWrap }
+            Text { text: root.heading; color: Shade.of("#ffffff"); font.pixelSize: 30 * root.big; font.weight: Font.DemiBold; width: parent.width; wrapMode: Text.WordWrap }
             Body { text: root.what }
             Body { text: L.t("Found in %1 of %2 files.", root.found.found || 0, root.found.looked || 0); visible: root.bad && (root.found.found || 0) > 1 }
             Body { text: L.t("There was too much in there to look at everything."); visible: root.found.more === true }
-            Body { text: root.advice; visible: text !== ""; color: "#ffffff" }
+            Body { text: root.advice; visible: text !== ""; color: Shade.of("#ffffff") }
             Body {
                 visible: root.told && root.bad
                 text: (root.opening ? L.t("The list is sometimes wrong. If you open it, it runs in a closed box and cannot see your files. But it can use the internet, and it sees what you type into it.") + "\n\n" : "")
@@ -72,7 +73,7 @@ Rectangle {
     }
     Text {
         anchors { left: parent.left; right: buttons.left; verticalCenter: buttons.verticalCenter; leftMargin: 40; rightMargin: 20 }
-        text: root.problem; visible: text !== ""; color: "#ffb4ab"; font.pixelSize: 16 * root.big; wrapMode: Text.WordWrap
+        text: root.problem; visible: text !== ""; color: Shade.of("#ffb4ab"); font.pixelSize: 16 * root.big; wrapMode: Text.WordWrap
     }
     Row {
         id: buttons

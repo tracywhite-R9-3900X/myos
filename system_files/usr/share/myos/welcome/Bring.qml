@@ -2,6 +2,7 @@
 import QtQuick
 import "words.js" as L
 import "keys.js" as Keyboard
+import "shades.js" as Shade
 
 Rectangle {
     id: root
@@ -26,7 +27,7 @@ Rectangle {
     signal showFiles
     signal done
 
-    color: "#0f0e1c"
+    color: Shade.of("#0f0e1c")
     focus: true
     onStepChanged: root.forceActiveFocus()
     // No frame around anything until someone uses the keyboard.
@@ -38,16 +39,16 @@ Rectangle {
     function number(n) { return n.toLocaleString(Qt.locale(), "f", 0) }
     function files(n) { return n === 1 ? L.t("1 file") : L.t("%1 files", number(n)) }
 
-    component Title: Text { color: "#ffffff"; font.pixelSize: 30 * root.big; font.weight: Font.DemiBold; width: parent.width; wrapMode: Text.WordWrap }
-    component Body: Text { color: "#c9c4dd"; font.pixelSize: 17 * root.big; width: parent.width; wrapMode: Text.WordWrap; lineHeight: 1.2 }
+    component Title: Text { color: Shade.of("#ffffff"); font.pixelSize: 30 * root.big; font.weight: Font.DemiBold; width: parent.width; wrapMode: Text.WordWrap }
+    component Body: Text { color: Shade.of("#c9c4dd"); font.pixelSize: 17 * root.big; width: parent.width; wrapMode: Text.WordWrap; lineHeight: 1.2 }
     component Choice: Rectangle {
         id: choice
         property string title
         property string text
         signal clicked
         width: parent.width; height: words.height + 26; radius: 14
-        color: area.containsMouse || activeFocus ? "#25223f" : "#1b1930"
-        border.width: activeFocus ? 3 : 1; border.color: activeFocus ? "#ffffff" : "#3b3852"
+        color: area.containsMouse || activeFocus ? Shade.of("#25223f") : Shade.of("#1b1930")
+        border.width: activeFocus ? 3 : 1; border.color: activeFocus ? Shade.of("#ffffff") : Shade.of("#3b3852")
         activeFocusOnTab: visible && enabled
         opacity: enabled ? 1 : 0.5
         Accessible.role: Accessible.Button
@@ -62,8 +63,8 @@ Rectangle {
             id: words
             anchors { left: parent.left; right: parent.right; margins: 18; verticalCenter: parent.verticalCenter }
             spacing: 3
-            Text { text: choice.title; color: "#ffffff"; font.pixelSize: 18 * root.big; font.weight: Font.DemiBold; width: parent.width; elide: Text.ElideRight; textFormat: Text.PlainText }
-            Text { text: choice.text; color: "#c9c4dd"; font.pixelSize: 15 * root.big; width: parent.width; wrapMode: Text.WordWrap; visible: text !== ""; textFormat: Text.PlainText }
+            Text { text: choice.title; color: Shade.of("#ffffff"); font.pixelSize: 18 * root.big; font.weight: Font.DemiBold; width: parent.width; elide: Text.ElideRight; textFormat: Text.PlainText }
+            Text { text: choice.text; color: Shade.of("#c9c4dd"); font.pixelSize: 15 * root.big; width: parent.width; wrapMode: Text.WordWrap; visible: text !== ""; textFormat: Text.PlainText }
         }
     }
 
@@ -151,10 +152,10 @@ Rectangle {
         visible: root.step === "copying"; spacing: 18
         Title { text: root.progress.state === "copying" ? L.t("Copying: %1", L.t(root.progress.folder || "")) : root.progress.state === "bookmarks" ? L.t("Bringing your bookmarks") : L.t("Getting ready") }
         Rectangle {
-            width: parent.width; height: 14; radius: 7; color: "#25223f"
+            width: parent.width; height: 14; radius: 7; color: Shade.of("#25223f")
             Accessible.role: Accessible.ProgressBar
             Accessible.name: L.t("How far it is")
-            Rectangle { height: parent.height; radius: 7; color: "#bba8ff"; width: root.progress.total > 0 ? Math.max(14, parent.width * Math.min(1, root.progress.size / root.progress.total)) : 14; Behavior on width { NumberAnimation { duration: 400 } } }
+            Rectangle { height: parent.height; radius: 7; color: Shade.of("#bba8ff"); width: root.progress.total > 0 ? Math.max(14, parent.width * Math.min(1, root.progress.size / root.progress.total)) : 14; Behavior on width { NumberAnimation { duration: 400 } } }
         }
         Body { text: root.progress.total > 0 ? L.t("%1 of %2", root.size(root.progress.size), root.size(root.progress.total)) : L.t("Looking at the files...") }
         Body { text: L.t("You can close this window and use the PC. A message tells you when it is done.") }
@@ -185,7 +186,7 @@ Rectangle {
         id: notice
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 40; rightMargin: 40; bottomMargin: 46 + 46 * root.big }
         text: root.problem || (root.step === "what" && !root.counting && root.needed > root.room ? L.t("That does not fit: there is room for %1 here. Switch something off.", root.size(Math.max(0, root.room))) : "")
-        visible: text !== ""; color: "#ffb4ab"; font.pixelSize: 16 * root.big; wrapMode: Text.WordWrap
+        visible: text !== ""; color: Shade.of("#ffb4ab"); font.pixelSize: 16 * root.big; wrapMode: Text.WordWrap
     }
     Row {
         id: buttons

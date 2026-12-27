@@ -29,6 +29,7 @@ jobs:
       - run: python3 tests/check-words.py
       - run: node tests/check-sums.js
       - run: node tests/check-find.js
+      - run: node tests/check-shades.js
 
   image:
     name: Build the OS and test it in a virtual machine

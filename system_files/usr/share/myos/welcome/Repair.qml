@@ -2,6 +2,7 @@
 import QtQuick
 import "words.js" as L
 import "keys.js" as Keyboard
+import "shades.js" as Shade
 
 Rectangle {
     id: root
@@ -19,7 +20,7 @@ Rectangle {
     signal menu(string section)
     signal done
 
-    color: "#0f0e1c"
+    color: Shade.of("#0f0e1c")
     focus: true
     Keys.onPressed: event => Keyboard.step(root, root.Window.activeFocusItem, event)
     Keys.onEscapePressed: root.done()
@@ -29,7 +30,7 @@ Rectangle {
     onBusyChanged: if (busy) last = busy
     function said(what) { return results[what] ? results[what].result : "" }
 
-    component Body: Text { color: "#c9c4dd"; font.pixelSize: 16 * root.big; wrapMode: Text.WordWrap; lineHeight: 1.2 }
+    component Body: Text { color: Shade.of("#c9c4dd"); font.pixelSize: 16 * root.big; wrapMode: Text.WordWrap; lineHeight: 1.2 }
     component Problem: Rectangle {
         id: line
         property string what
@@ -38,7 +39,7 @@ Rectangle {
         property string button: L.t("Repair")
         property string answer // what came out of it, instead of the text
         default property alias more: extra.data
-        width: parent.width; height: inside.height + 28; radius: 14; color: "#1b1930"
+        width: parent.width; height: inside.height + 28; radius: 14; color: Shade.of("#1b1930")
         onHeightChanged: if (root.last === what) Qt.callLater(() => scroll.show(line))
         Column {
             id: inside
@@ -50,8 +51,8 @@ Rectangle {
                     id: words
                     anchors { left: parent.left; right: push.left; rightMargin: 18; verticalCenter: parent.verticalCenter }
                     spacing: 4
-                    Text { text: line.title; color: "#ffffff"; font.pixelSize: 18 * root.big; font.weight: Font.DemiBold; width: parent.width; wrapMode: Text.WordWrap }
-                    Body { width: parent.width; text: line.answer || line.text; color: line.answer ? "#ffffff" : "#c9c4dd" }
+                    Text { text: line.title; color: Shade.of("#ffffff"); font.pixelSize: 18 * root.big; font.weight: Font.DemiBold; width: parent.width; wrapMode: Text.WordWrap }
+                    Body { width: parent.width; text: line.answer || line.text; color: line.answer ? Shade.of("#ffffff") : Shade.of("#c9c4dd") }
                 }
                 PushButton {
                     id: push
@@ -82,7 +83,7 @@ Rectangle {
         anchors { left: parent.left; right: parent.right; top: parent.top; bottom: buttons.top; margins: 40; rightMargin: 26; bottomMargin: 16 }
         Column {
             width: scroll.room; spacing: 12
-            Text { text: root.empty ? L.t("The bar and the menus do not start.") : L.t("What is wrong?"); color: "#ffffff"; font.pixelSize: 30 * root.big; font.weight: Font.DemiBold; width: parent.width; wrapMode: Text.WordWrap }
+            Text { text: root.empty ? L.t("The bar and the menus do not start.") : L.t("What is wrong?"); color: Shade.of("#ffffff"); font.pixelSize: 30 * root.big; font.weight: Font.DemiBold; width: parent.width; wrapMode: Text.WordWrap }
             Body { visible: root.empty; width: parent.width; text: L.t("Try these, one after the other. Your files and apps are all still there.") }
             Problem {
                 visible: !root.empty

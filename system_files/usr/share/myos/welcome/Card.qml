@@ -1,5 +1,6 @@
 // One choice: a moving picture, a name and a sentence. Works with the mouse, Tab, Space and Enter.
 import QtQuick
+import "shades.js" as Shade
 
 Rectangle {
     id: card
@@ -14,9 +15,9 @@ Rectangle {
 
     implicitHeight: words.y + words.height + 22
     radius: 18
-    color: mouse.containsMouse || activeFocus ? "#25223f" : "#1b1930"
+    color: mouse.containsMouse || activeFocus ? Shade.of("#25223f") : Shade.of("#1b1930")
     border.width: chosen || activeFocus ? 3 : 1
-    border.color: chosen ? "#bba8ff" : activeFocus ? "#ffffff" : "#3b3852"
+    border.color: chosen ? Shade.of("#bba8ff") : activeFocus ? Shade.of("#ffffff") : Shade.of("#3b3852")
     activeFocusOnTab: true
     Accessible.role: Accessible.RadioButton
     Accessible.name: title
@@ -78,7 +79,7 @@ Rectangle {
         id: words
         anchors { top: screen.bottom; left: parent.left; right: parent.right; margins: 18; topMargin: 14 }
         spacing: 6
-        Text { text: card.title; color: "#ffffff"; font.pixelSize: 21 * card.big; font.weight: Font.DemiBold }
-        Text { text: card.text; color: "#c9c4dd"; font.pixelSize: 15 * card.big; width: parent.width; wrapMode: Text.WordWrap; lineHeight: 1.15 }
+        Text { text: card.title; color: Shade.of("#ffffff"); font.pixelSize: 21 * card.big; font.weight: Font.DemiBold }
+        Text { text: card.text; color: Shade.of("#c9c4dd"); font.pixelSize: 15 * card.big; width: parent.width; wrapMode: Text.WordWrap; lineHeight: 1.15 }
     }
 }

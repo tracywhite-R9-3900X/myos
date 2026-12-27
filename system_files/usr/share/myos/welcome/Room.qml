@@ -2,6 +2,7 @@
 import QtQuick
 import "words.js" as L
 import "keys.js" as Keyboard
+import "shades.js" as Shade
 
 Rectangle {
     id: root
@@ -16,7 +17,7 @@ Rectangle {
     signal show(string path)
     signal done
 
-    color: "#0f0e1c"
+    color: Shade.of("#0f0e1c")
     focus: true
     onInfoChanged: root.forceActiveFocus() // the lines are new ones, and the keyboard was on an old one
     Keys.onPressed: event => Keyboard.step(root, root.Window.activeFocusItem, event)
@@ -36,17 +37,17 @@ Rectangle {
         apps: { title: L.t("Apps"), button: L.t("Open the app store"), text: L.t("You can remove the ones you do not use there.") }
     })
 
-    component Body: Text { color: "#c9c4dd"; font.pixelSize: 15 * root.big; wrapMode: Text.Wrap; lineHeight: 1.2; textFormat: Text.PlainText }
-    component Head: Text { color: "#ffffff"; font.pixelSize: 18 * root.big; font.weight: Font.DemiBold; wrapMode: Text.Wrap; textFormat: Text.PlainText }
+    component Body: Text { color: Shade.of("#c9c4dd"); font.pixelSize: 15 * root.big; wrapMode: Text.Wrap; lineHeight: 1.2; textFormat: Text.PlainText }
+    component Head: Text { color: Shade.of("#ffffff"); font.pixelSize: 18 * root.big; font.weight: Font.DemiBold; wrapMode: Text.Wrap; textFormat: Text.PlainText }
 
     LongPage {
         id: scroll
         anchors { left: parent.left; right: parent.right; top: parent.top; bottom: buttons.top; margins: 40; rightMargin: 26; bottomMargin: 16 }
         Column {
             width: scroll.room; spacing: 12
-            Text { text: L.t("Make room"); color: "#ffffff"; font.pixelSize: 30 * root.big; font.weight: Font.DemiBold }
+            Text { text: L.t("Make room"); color: Shade.of("#ffffff"); font.pixelSize: 30 * root.big; font.weight: Font.DemiBold }
             Rectangle {
-                width: parent.width; height: drive.height + 32; radius: 14; color: "#1b1930"
+                width: parent.width; height: drive.height + 32; radius: 14; color: Shade.of("#1b1930")
                 Column {
                     id: drive
                     readonly property real used: root.info ? 1 - root.info.free / root.info.size : 0
@@ -54,8 +55,8 @@ Rectangle {
                     spacing: 10
                     Head { width: parent.width; text: root.info ? L.t("%1 free of %2", root.size(root.info.free), root.size(root.info.size)) : L.t("Looking at what fills your drive...") }
                     Rectangle {
-                        width: parent.width; height: 10; radius: 5; color: "#3b3852"
-                        Rectangle { width: Math.max(10, parent.width * drive.used); visible: root.info !== null; height: 10; radius: 5; color: drive.used > 0.9 ? "#ffb4ab" : "#bba8ff" }
+                        width: parent.width; height: 10; radius: 5; color: Shade.of("#3b3852")
+                        Rectangle { width: Math.max(10, parent.width * drive.used); visible: root.info !== null; height: 10; radius: 5; color: drive.used > 0.9 ? Shade.of("#ffb4ab") : Shade.of("#bba8ff") }
                     }
                     Body { width: parent.width; visible: text !== ""; text: !root.info ? L.t("This takes a few seconds, on an old drive a minute.") : root.deleted ? L.t("It is in the bin. Empty the bin to get the room.") : !root.info.whole ? L.t("There are very many files here, so this is only a part of them.") : "" }
                 }
@@ -68,14 +69,14 @@ Rectangle {
                     readonly property string what: modelData.what
                     readonly property var kind: root.kinds[what]
                     readonly property bool asked: root.sure === what
-                    width: parent.width; height: Math.max(words.height, push.height) + 26; radius: 14; color: "#1b1930"
+                    width: parent.width; height: Math.max(words.height, push.height) + 26; radius: 14; color: Shade.of("#1b1930")
                     Column {
                         id: words
                         anchors { left: parent.left; right: amount.left; leftMargin: 18; rightMargin: 14; verticalCenter: parent.verticalCenter }
                         spacing: 3
                         Head { width: parent.width; text: row.kind.title }
                         Body { width: parent.width; visible: text !== ""; text: root.list(row.modelData.names); maximumLineCount: 2; elide: Text.ElideRight }
-                        Body { width: parent.width; text: row.asked ? L.t("Nobody can bring it back then.") : row.kind.text; color: row.asked ? "#ffb4ab" : "#a7a2bd" }
+                        Body { width: parent.width; text: row.asked ? L.t("Nobody can bring it back then.") : row.kind.text; color: row.asked ? Shade.of("#ffb4ab") : Shade.of("#a7a2bd") }
                     }
                     Head { id: amount; anchors { right: push.visible ? push.left : parent.right; rightMargin: 18; verticalCenter: parent.verticalCenter } text: root.size(row.modelData.size); wrapMode: Text.NoWrap }
                     PushButton {
@@ -96,7 +97,7 @@ Rectangle {
                 Rectangle {
                     id: file
                     required property var modelData
-                    width: parent.width; height: Math.max(about.height, remove.height) + 22; radius: 14; color: "#1b1930"
+                    width: parent.width; height: Math.max(about.height, remove.height) + 22; radius: 14; color: Shade.of("#1b1930")
                     Column {
                         id: about
                         anchors { left: parent.left; right: show.left; leftMargin: 18; rightMargin: 14; verticalCenter: parent.verticalCenter }
@@ -112,7 +113,7 @@ Rectangle {
     }
     Text {
         anchors { left: parent.left; right: buttons.left; verticalCenter: buttons.verticalCenter; leftMargin: 40; rightMargin: 20 }
-        text: root.problem; visible: text !== ""; color: "#ffb4ab"; font.pixelSize: 16 * root.big; wrapMode: Text.WordWrap
+        text: root.problem; visible: text !== ""; color: Shade.of("#ffb4ab"); font.pixelSize: 16 * root.big; wrapMode: Text.WordWrap
     }
     Row {
         id: buttons

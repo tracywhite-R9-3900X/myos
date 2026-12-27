@@ -3,6 +3,7 @@ import QtQuick
 import "words.js" as L
 import "keys.js" as Keyboard
 import "find.js" as Find
+import "shades.js" as Shade
 
 Rectangle {
     id: root
@@ -29,7 +30,7 @@ Rectangle {
     readonly property var shown: Find.search(known, search.text)
     onShownChanged: { list.currentIndex = 0; list.positionViewAtBeginning() }
 
-    color: "#0f0e1c"
+    color: Shade.of("#0f0e1c")
     focus: true
     onStepChanged: {
         problem = ""; root.forceActiveFocus()
@@ -56,16 +57,16 @@ Rectangle {
         root.change(now.text, fresh.text)
     }
 
-    component Title: Text { color: "#ffffff"; font.pixelSize: 30 * root.big; font.weight: Font.DemiBold; width: parent.width; wrapMode: Text.Wrap; textFormat: Text.PlainText }
-    component Body: Text { color: "#c9c4dd"; font.pixelSize: 17 * root.big; width: parent.width; wrapMode: Text.Wrap; lineHeight: 1.2; textFormat: Text.PlainText }
+    component Title: Text { color: Shade.of("#ffffff"); font.pixelSize: 30 * root.big; font.weight: Font.DemiBold; width: parent.width; wrapMode: Text.Wrap; textFormat: Text.PlainText }
+    component Body: Text { color: Shade.of("#c9c4dd"); font.pixelSize: 17 * root.big; width: parent.width; wrapMode: Text.Wrap; lineHeight: 1.2; textFormat: Text.PlainText }
     component Choice: Rectangle {
         id: choice
         property string title
         property string text
         signal clicked
         width: parent.width; height: words.height + 28; radius: 14
-        color: area.containsMouse || activeFocus ? "#25223f" : "#1b1930"
-        border.width: activeFocus ? 3 : 1; border.color: activeFocus ? "#ffffff" : "#3b3852"
+        color: area.containsMouse || activeFocus ? Shade.of("#25223f") : Shade.of("#1b1930")
+        border.width: activeFocus ? 3 : 1; border.color: activeFocus ? Shade.of("#ffffff") : Shade.of("#3b3852")
         activeFocusOnTab: visible
         Accessible.role: Accessible.Button
         Accessible.name: title
@@ -79,8 +80,8 @@ Rectangle {
             id: words
             anchors { left: parent.left; right: parent.right; margins: 18; verticalCenter: parent.verticalCenter }
             spacing: 3
-            Text { text: choice.title; color: "#ffffff"; font.pixelSize: 18 * root.big; font.weight: Font.DemiBold; width: parent.width; elide: Text.ElideRight; textFormat: Text.PlainText }
-            Text { text: choice.text; color: "#c9c4dd"; font.pixelSize: 15 * root.big; width: parent.width; wrapMode: Text.WordWrap; textFormat: Text.PlainText }
+            Text { text: choice.title; color: Shade.of("#ffffff"); font.pixelSize: 18 * root.big; font.weight: Font.DemiBold; width: parent.width; elide: Text.ElideRight; textFormat: Text.PlainText }
+            Text { text: choice.text; color: Shade.of("#c9c4dd"); font.pixelSize: 15 * root.big; width: parent.width; wrapMode: Text.WordWrap; textFormat: Text.PlainText }
         }
     }
     component Secret: Column {
@@ -90,16 +91,16 @@ Rectangle {
         signal enter
         function take() { input.forceActiveFocus() }
         width: Math.min(440 * root.big, parent.width); spacing: 6
-        Text { text: secret.title; color: "#ffffff"; font.pixelSize: 16 * root.big; width: parent.width; wrapMode: Text.WordWrap }
+        Text { text: secret.title; color: Shade.of("#ffffff"); font.pixelSize: 16 * root.big; width: parent.width; wrapMode: Text.WordWrap }
         Rectangle {
-            width: parent.width; height: 44 * root.big; radius: height / 2; color: "#1b1930"; border.width: input.activeFocus ? 2 : 1; border.color: input.activeFocus ? "#bba8ff" : "#8a85a3"
+            width: parent.width; height: 44 * root.big; radius: height / 2; color: Shade.of("#1b1930"); border.width: input.activeFocus ? 2 : 1; border.color: input.activeFocus ? Shade.of("#bba8ff") : Shade.of("#8a85a3")
             TextInput {
                 id: input
                 anchors { fill: parent; leftMargin: 20; rightMargin: 20 }
                 activeFocusOnTab: visible
                 verticalAlignment: TextInput.AlignVCenter; clip: true; maximumLength: 200; selectByMouse: true
                 echoMode: open.on ? TextInput.Normal : TextInput.Password; inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
-                color: "#ffffff"; selectionColor: "#6750d0"; font.pixelSize: 17 * root.big
+                color: Shade.of("#ffffff"); selectionColor: Shade.of("#6750d0"); font.pixelSize: 17 * root.big
                 Accessible.role: Accessible.EditableText; Accessible.name: secret.title; Accessible.passwordEdit: true
                 Keys.onReturnPressed: secret.enter()
                 Keys.onEnterPressed: secret.enter()
@@ -123,7 +124,7 @@ Rectangle {
             Choice { visible: root.step === "start" && root.keyboards.length > 0; title: L.t("Keyboard"); text: root.typing ? root.typing[1] : root.keyboard; onClicked: root.step = "keyboard" }
 
             Title { visible: root.step === "password" || root.step === "working"; text: L.t("Change your password") }
-            Body { visible: root.step === "password"; color: root.problem ? "#ffb4ab" : "#c9c4dd"; text: root.problem || L.t("At least 8 characters. A few words in a row are easy to remember and hard to guess.") }
+            Body { visible: root.step === "password"; color: root.problem ? Shade.of("#ffb4ab") : Shade.of("#c9c4dd"); text: root.problem || L.t("At least 8 characters. A few words in a row are easy to remember and hard to guess.") }
             Body { visible: root.step === "working"; text: L.t("One moment...") }
             Secret { id: now; visible: root.step === "password"; title: L.t("The one you have now"); onEnter: fresh.take() }
             Secret { id: fresh; visible: root.step === "password"; title: L.t("The new one"); onEnter: again.take() }
@@ -132,16 +133,16 @@ Rectangle {
 
             Title { visible: root.step === "try"; text: root.typing ? root.typing[1] : "" }
             Body { visible: root.step === "try"; text: L.t("Try it here. Also the keys you use for a password, and letters with accents. If they are wrong, go back and pick another one.") }
-            Body { visible: root.step === "try" && root.two; color: "#ffffff"; text: L.t("It has no letters from A to Z, and passwords and addresses need them. So English stays too. You change between the two with a click on the letters at the top right, or with the Windows key, Shift and Space together.") }
+            Body { visible: root.step === "try" && root.two; color: Shade.of("#ffffff"); text: L.t("It has no letters from A to Z, and passwords and addresses need them. So English stays too. You change between the two with a click on the letters at the top right, or with the Windows key, Shift and Space together.") }
             Rectangle {
                 visible: root.step === "try"
-                width: Math.min(440 * root.big, parent.width); height: 44 * root.big; radius: height / 2; color: "#1b1930"; border.width: trial.activeFocus ? 2 : 1; border.color: trial.activeFocus ? "#bba8ff" : "#8a85a3"
+                width: Math.min(440 * root.big, parent.width); height: 44 * root.big; radius: height / 2; color: Shade.of("#1b1930"); border.width: trial.activeFocus ? 2 : 1; border.color: trial.activeFocus ? Shade.of("#bba8ff") : Shade.of("#8a85a3")
                 TextInput {
                     id: trial
                     anchors { fill: parent; leftMargin: 20; rightMargin: 20 }
                     activeFocusOnTab: visible
                     verticalAlignment: TextInput.AlignVCenter; clip: true; maximumLength: 200; selectByMouse: true
-                    color: "#ffffff"; selectionColor: "#6750d0"; font.pixelSize: 17 * root.big
+                    color: Shade.of("#ffffff"); selectionColor: Shade.of("#6750d0"); font.pixelSize: 17 * root.big
                     Accessible.role: Accessible.EditableText; Accessible.name: L.t("Keyboard")
                     Keys.onReturnPressed: root.step = "start"
                     Keys.onEnterPressed: root.step = "start"
@@ -161,22 +162,22 @@ Rectangle {
         Rectangle {
             id: line
             anchors { left: parent.left; right: parent.right; top: heading.bottom; topMargin: 14 }
-            height: 44 * root.big; radius: height / 2; color: "#1b1930"; border.width: search.activeFocus ? 2 : 1; border.color: search.activeFocus ? "#bba8ff" : "#8a85a3"
+            height: 44 * root.big; radius: height / 2; color: Shade.of("#1b1930"); border.width: search.activeFocus ? 2 : 1; border.color: search.activeFocus ? Shade.of("#bba8ff") : Shade.of("#8a85a3")
             TextInput {
                 id: search
                 anchors { fill: parent; leftMargin: 20; rightMargin: 20 }
                 activeFocusOnTab: visible
                 verticalAlignment: TextInput.AlignVCenter; clip: true; maximumLength: 60; selectByMouse: true
-                color: "#ffffff"; selectionColor: "#6750d0"; font.pixelSize: 17 * root.big
+                color: Shade.of("#ffffff"); selectionColor: Shade.of("#6750d0"); font.pixelSize: 17 * root.big
                 Accessible.role: Accessible.EditableText; Accessible.name: places.hint
                 Keys.onDownPressed: list.incrementCurrentIndex()
                 Keys.onUpPressed: list.decrementCurrentIndex()
                 Keys.onReturnPressed: root.take(root.shown[list.currentIndex])
                 Keys.onEnterPressed: root.take(root.shown[list.currentIndex])
-                Text { anchors.fill: parent; verticalAlignment: Text.AlignVCenter; visible: !search.text; text: places.hint; color: "#a7a2bd"; font: search.font }
+                Text { anchors.fill: parent; verticalAlignment: Text.AlignVCenter; visible: !search.text; text: places.hint; color: Shade.of("#a7a2bd"); font: search.font }
             }
         }
-        Body { anchors { top: line.bottom; topMargin: 14 } visible: root.problem !== "" || root.shown.length === 0; color: root.problem ? "#ffb4ab" : "#c9c4dd"; text: root.problem || (root.step === "keyboard" ? L.t("Not found. Try the language, or the country.") : L.t("Not found. Try a bigger city, or the country.")) }
+        Body { anchors { top: line.bottom; topMargin: 14 } visible: root.problem !== "" || root.shown.length === 0; color: root.problem ? Shade.of("#ffb4ab") : Shade.of("#c9c4dd"); text: root.problem || (root.step === "keyboard" ? L.t("Not found. Try the language, or the country.") : L.t("Not found. Try a bigger city, or the country.")) }
         ListView {
             id: list
             anchors { left: parent.left; right: parent.right; top: line.bottom; bottom: parent.bottom; topMargin: root.problem ? 50 * root.big : 12 }
@@ -186,15 +187,15 @@ Rectangle {
                 required property var modelData
                 required property int index
                 width: ListView.view.width; height: 44 * root.big; radius: 12
-                color: ListView.isCurrentItem ? "#2f2a52" : over.containsMouse ? "#25223f" : "transparent"
+                color: ListView.isCurrentItem ? Shade.of("#2f2a52") : over.containsMouse ? Shade.of("#25223f") : "transparent"
                 Accessible.role: Accessible.ListItem; Accessible.name: modelData.slice(1, 4).filter(word => word).join(", "); Accessible.onPressAction: root.take(modelData)
                 Row {
                     anchors { left: parent.left; leftMargin: 16; right: clock.left; rightMargin: 16; verticalCenter: parent.verticalCenter }
                     spacing: 12
-                    Text { id: city; text: place.modelData[1]; color: "#ffffff"; font.pixelSize: 17 * root.big; font.weight: Font.DemiBold; textFormat: Text.PlainText }
-                    Text { anchors.baseline: city.baseline; width: Math.max(0, parent.width - city.width - 12); elide: Text.ElideRight; text: place.modelData[2]; color: "#c9c4dd"; font.pixelSize: 15 * root.big; textFormat: Text.PlainText }
+                    Text { id: city; text: place.modelData[1]; color: Shade.of("#ffffff"); font.pixelSize: 17 * root.big; font.weight: Font.DemiBold; textFormat: Text.PlainText }
+                    Text { anchors.baseline: city.baseline; width: Math.max(0, parent.width - city.width - 12); elide: Text.ElideRight; text: place.modelData[2]; color: Shade.of("#c9c4dd"); font.pixelSize: 15 * root.big; textFormat: Text.PlainText }
                 }
-                Text { id: clock; anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter } text: place.modelData[3]; color: "#c9c4dd"; font.pixelSize: 16 * root.big }
+                Text { id: clock; anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter } text: place.modelData[3]; color: Shade.of("#c9c4dd"); font.pixelSize: 16 * root.big }
                 MouseArea { id: over; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.take(place.modelData) }
             }
         }

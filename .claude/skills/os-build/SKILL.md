@@ -408,6 +408,8 @@ instead of 914 MB when only our own files changed. rpm-ostree's own tool for thi
 - What udev should start on the desktop: `SYSTEMD_USER_WANTS` in a rule (`90-myos-stick.rules`). Nothing has to wait for it.
 - Files that no app opens go to `no-app`. Its line in `/usr/share/applications` loses against any installed app.
 - The start menu in a test: look for it on the screen before a key is pressed (`pick_windows`). Blind keys come too early.
+- Our own windows (`share/myos/welcome/`): write every colour as `Shade.of("#1b1930")`, the dark one. `shades.js` has its light partner,
+  `tests/check-shades.js` counts whether it can be read. Small pictures of a desktop inside a page stay dark.
 - Black icons on the dark file manager, white title bars, menu entries that do nothing: nobody reports these, the
   pictures show them. Enlarge the pictures of a run, also in places that are not being worked on.
 - **`mimeinfo.cache` is made when packages are installed**, so our own `.desktop` files were not on it and a Word file opened

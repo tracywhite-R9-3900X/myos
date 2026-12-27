@@ -2,6 +2,7 @@
 import QtQuick
 import "words.js" as L
 import "keys.js" as Keyboard
+import "shades.js" as Shade
 
 Rectangle {
     id: root
@@ -17,7 +18,7 @@ Rectangle {
     signal show
     signal done
 
-    color: "#0f0e1c"
+    color: Shade.of("#0f0e1c")
     focus: true
     onDrivesChanged: if (step === "drives") root.forceActiveFocus() // the lines are new ones
     onStepChanged: { root.forceActiveFocus(); if (step === "sure") no.forceActiveFocus() }
@@ -27,8 +28,8 @@ Rectangle {
     function title(d) { return d.names.length ? d.names.join(", ") : d.model || (d.card ? L.t("Memory card") : L.t("USB drive")) }
     function about(d) { return (d.names.length && d.model ? d.model + ", " : "") + size(d.size) }
 
-    component Title: Text { color: "#ffffff"; font.pixelSize: 30 * root.big; font.weight: Font.DemiBold; width: parent.width; wrapMode: Text.Wrap; textFormat: Text.PlainText; maximumLineCount: 2; elide: Text.ElideRight }
-    component Body: Text { color: "#c9c4dd"; font.pixelSize: 17 * root.big; width: parent.width; wrapMode: Text.Wrap; lineHeight: 1.2; textFormat: Text.PlainText }
+    component Title: Text { color: Shade.of("#ffffff"); font.pixelSize: 30 * root.big; font.weight: Font.DemiBold; width: parent.width; wrapMode: Text.Wrap; textFormat: Text.PlainText; maximumLineCount: 2; elide: Text.ElideRight }
+    component Body: Text { color: Shade.of("#c9c4dd"); font.pixelSize: 17 * root.big; width: parent.width; wrapMode: Text.Wrap; lineHeight: 1.2; textFormat: Text.PlainText }
     component Choice: Rectangle {
         id: choice
         property string title
@@ -36,8 +37,8 @@ Rectangle {
         property bool on: false
         signal clicked
         width: parent.width; height: words.height + 26; radius: 14
-        color: on ? "#2a2350" : area.containsMouse || activeFocus ? "#25223f" : "#1b1930"
-        border.width: activeFocus ? 3 : on ? 2 : 1; border.color: activeFocus ? "#ffffff" : on ? "#bba8ff" : "#3b3852"
+        color: on ? Shade.of("#2a2350") : area.containsMouse || activeFocus ? Shade.of("#25223f") : Shade.of("#1b1930")
+        border.width: activeFocus ? 3 : on ? 2 : 1; border.color: activeFocus ? Shade.of("#ffffff") : on ? Shade.of("#bba8ff") : Shade.of("#3b3852")
         activeFocusOnTab: visible && enabled
         opacity: enabled ? 1 : 0.5
         Accessible.role: Accessible.Button
@@ -52,8 +53,8 @@ Rectangle {
             id: words
             anchors { left: parent.left; right: parent.right; margins: 18; verticalCenter: parent.verticalCenter }
             spacing: 3
-            Text { text: choice.title; color: "#ffffff"; font.pixelSize: 18 * root.big; font.weight: Font.DemiBold; width: parent.width; elide: Text.ElideRight; textFormat: Text.PlainText }
-            Text { text: choice.text; color: "#c9c4dd"; font.pixelSize: 15 * root.big; width: parent.width; wrapMode: Text.WordWrap; visible: text !== ""; textFormat: Text.PlainText }
+            Text { text: choice.title; color: Shade.of("#ffffff"); font.pixelSize: 18 * root.big; font.weight: Font.DemiBold; width: parent.width; elide: Text.ElideRight; textFormat: Text.PlainText }
+            Text { text: choice.text; color: Shade.of("#c9c4dd"); font.pixelSize: 15 * root.big; width: parent.width; wrapMode: Text.WordWrap; visible: text !== ""; textFormat: Text.PlainText }
         }
     }
 
@@ -80,15 +81,15 @@ Rectangle {
             }
             // 2. Really
             Title { visible: root.step === "sure"; text: root.drive ? L.t("Erase %1?", root.title(root.drive)) : "" }
-            Body { visible: root.step === "sure"; color: "#ffb4ab"; text: root.drive ? L.t("Everything on it will be gone, and there is no way back.") + " (" + root.about(root.drive) + ")" : "" }
+            Body { visible: root.step === "sure"; color: Shade.of("#ffb4ab"); text: root.drive ? L.t("Everything on it will be gone, and there is no way back.") + " (" + root.about(root.drive) + ")" : "" }
             Rectangle {
                 visible: root.step === "sure"
-                width: parent.width; height: there.height + 28; radius: 14; color: "#1b1930"
+                width: parent.width; height: there.height + 28; radius: 14; color: Shade.of("#1b1930")
                 Column {
                     id: there
                     anchors { left: parent.left; right: parent.right; margins: 18; verticalCenter: parent.verticalCenter }
                     spacing: 4
-                    Text { text: L.t("What is on it now"); color: "#ffffff"; font.pixelSize: 18 * root.big; font.weight: Font.DemiBold }
+                    Text { text: L.t("What is on it now"); color: Shade.of("#ffffff"); font.pixelSize: 18 * root.big; font.weight: Font.DemiBold }
                     Body {
                         font.pixelSize: 16 * root.big; maximumLineCount: 4; elide: Text.ElideRight
                         text: !root.what ? L.t("Looking...") : root.what.names.length ? root.what.names.join(", ") + (root.what.more ? " " + L.t("and %1 more", root.what.more) : "") + " (" + root.size(root.what.used) + ")"
@@ -100,15 +101,15 @@ Rectangle {
             Choice { visible: root.step === "sure"; on: root.old; title: L.t("For old TVs, cars and consoles"); text: L.t("Old devices can read it, but a file cannot be bigger than 4 GB."); onClicked: root.old = true }
             Row {
                 visible: root.step === "sure"; spacing: 14; width: parent.width
-                Text { id: called; anchors.verticalCenter: parent.verticalCenter; text: L.t("Its new name"); color: "#ffffff"; font.pixelSize: 17 * root.big }
+                Text { id: called; anchors.verticalCenter: parent.verticalCenter; text: L.t("Its new name"); color: Shade.of("#ffffff"); font.pixelSize: 17 * root.big }
                 Rectangle {
-                    width: Math.min(300 * root.big, parent.width - called.width - 14); height: 44 * root.big; radius: height / 2; color: "#1b1930"; border.width: field.activeFocus ? 2 : 1; border.color: field.activeFocus ? "#bba8ff" : "#8a85a3"
+                    width: Math.min(300 * root.big, parent.width - called.width - 14); height: 44 * root.big; radius: height / 2; color: Shade.of("#1b1930"); border.width: field.activeFocus ? 2 : 1; border.color: field.activeFocus ? Shade.of("#bba8ff") : Shade.of("#8a85a3")
                     TextInput {
                         id: field
                         anchors { fill: parent; leftMargin: 20; rightMargin: 20 }
                         activeFocusOnTab: visible
                         verticalAlignment: TextInput.AlignVCenter; clip: true; maximumLength: 11; text: "USB"; selectByMouse: true
-                        color: "#ffffff"; selectionColor: "#6750d0"; font.pixelSize: 17 * root.big
+                        color: Shade.of("#ffffff"); selectionColor: Shade.of("#6750d0"); font.pixelSize: 17 * root.big
                         Accessible.role: Accessible.EditableText; Accessible.name: called.text
                     }
                 }
@@ -131,7 +132,7 @@ Rectangle {
         anchors { right: parent.right; bottom: parent.bottom; margins: 32 }
         spacing: 14
         PushButton { id: no; visible: root.step !== "working"; big: root.big; text: root.step === "end" ? L.t("Close") : L.t("Not now"); onClicked: root.done() }
-        PushButton { visible: root.step === "sure"; big: root.big; strong: true; color: "#ffb4ab"; text: L.t("Erase it"); onClicked: root.erase(field.text) }
+        PushButton { visible: root.step === "sure"; big: root.big; strong: true; color: Shade.of("#ffb4ab"); text: L.t("Erase it"); onClicked: root.erase(field.text) }
         PushButton { visible: root.step === "end" && root.end === "done"; big: root.big; strong: true; text: L.t("Open it"); onClicked: root.show() }
         PushButton { visible: root.step === "end" && root.end !== "done"; big: root.big; text: L.t("Back"); onClicked: root.step = "drives" }
     }

@@ -3,6 +3,7 @@
 import QtQuick
 import "words.js" as L
 import "keys.js" as Keyboard
+import "shades.js" as Shade
 
 Rectangle {
     id: root
@@ -13,7 +14,7 @@ Rectangle {
     signal install
     signal done
 
-    color: "#0f0e1c"
+    color: Shade.of("#0f0e1c")
     focus: true
     Keys.onPressed: event => Keyboard.step(root, root.Window.activeFocusItem, event)
     Keys.onEscapePressed: root.done()
@@ -28,7 +29,7 @@ Rectangle {
         microphone: L.t("The microphone"), internet: L.t("The internet")
     })[what] || what)
 
-    component Body: Text { color: "#c9c4dd"; font.pixelSize: 18 * root.big; wrapMode: Text.Wrap; lineHeight: 1.25; textFormat: Text.PlainText }
+    component Body: Text { color: Shade.of("#c9c4dd"); font.pixelSize: 18 * root.big; wrapMode: Text.Wrap; lineHeight: 1.25; textFormat: Text.PlainText }
 
     LongPage {
         id: scroll
@@ -36,12 +37,12 @@ Rectangle {
         Column {
             width: scroll.room; spacing: 18
             Rectangle {
-                width: 64; height: 64; radius: 32; color: "#5c4300"
-                Text { anchors.centerIn: parent; text: "?"; color: "#ffffff"; font.pixelSize: 34; font.weight: Font.Bold }
+                width: 64; height: 64; radius: 32; color: Shade.of("#5c4300")
+                Text { anchors.centerIn: parent; text: "?"; color: Shade.of("#ffffff"); font.pixelSize: 34; font.weight: Font.Bold }
             }
             Text {
                 text: root.unknown ? L.t("%1 could not be checked", root.app.name) : root.app.confirmed === null ? L.t("%1 is not from the usual place", root.app.name) : L.t("%1 is not confirmed by its maker", root.app.name)
-                color: "#ffffff"; font.pixelSize: 30 * root.big; font.weight: Font.DemiBold; width: parent.width; wrapMode: Text.WordWrap; textFormat: Text.PlainText
+                color: Shade.of("#ffffff"); font.pixelSize: 30 * root.big; font.weight: Font.DemiBold; width: parent.width; wrapMode: Text.WordWrap; textFormat: Text.PlainText
             }
             Body {
                 width: parent.width
@@ -49,7 +50,7 @@ Rectangle {
                     : root.app.confirmed === null ? L.t("It was not found on Flathub, where your other apps come from. Only go on when you trust the place that you got it from.")
                     : L.t("It comes from Flathub, like your other apps. But the people who make it did not confirm it, so someone else may have packed it. That is common, also for well-known apps.")
             }
-            Body { width: parent.width; text: L.t("What it can reach:"); color: "#ffffff" }
+            Body { width: parent.width; text: L.t("What it can reach:"); color: Shade.of("#ffffff") }
             Column {
                 width: parent.width; spacing: 8
                 Repeater {
@@ -58,7 +59,7 @@ Rectangle {
                         id: line
                         required property string modelData
                         width: parent.width; spacing: 14
-                        Rectangle { width: 7; height: 7; radius: 3.5; color: "#bba8ff"; y: 9 * root.big }
+                        Rectangle { width: 7; height: 7; radius: 3.5; color: Shade.of("#bba8ff"); y: 9 * root.big }
                         Body { width: parent.width - 21; text: line.modelData }
                     }
                 }

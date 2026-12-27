@@ -2,6 +2,7 @@
 import QtQuick
 import "words.js" as L
 import "keys.js" as Keyboard
+import "shades.js" as Shade
 
 Rectangle {
     id: root
@@ -34,7 +35,7 @@ Rectangle {
         past = past.slice(0, -1); show(last[0], last[1]); change(last[0], last[1])
     }
 
-    color: "#0f0e1c"
+    color: Shade.of("#0f0e1c")
     focus: true
     Keys.onPressed: event => {
         if (event.key === Qt.Key_Z && event.modifiers & Qt.ControlModifier) { root.undo(); event.accepted = true; return }
@@ -53,8 +54,8 @@ Rectangle {
             id: words
             anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 14; rightMargin: 14; topMargin: 6 }
             spacing: 2
-            Text { text: line.title; color: "#ffffff"; font.pixelSize: 17 * root.big; font.weight: Font.DemiBold; width: parent.width; wrapMode: Text.WordWrap }
-            Text { visible: text !== ""; text: line.text; color: "#c9c4dd"; font.pixelSize: 15 * root.big; width: parent.width; wrapMode: Text.WordWrap }
+            Text { text: line.title; color: Shade.of("#ffffff"); font.pixelSize: 17 * root.big; font.weight: Font.DemiBold; width: parent.width; wrapMode: Text.WordWrap }
+            Text { visible: text !== ""; text: line.text; color: Shade.of("#c9c4dd"); font.pixelSize: 15 * root.big; width: parent.width; wrapMode: Text.WordWrap }
         }
         Flow {
             id: row
@@ -75,7 +76,7 @@ Rectangle {
     Text {
         id: heading
         anchors { left: parent.left; top: parent.top; right: parent.right; margins: 40; topMargin: 32 }
-        text: L.t("Windows and animations"); color: "#ffffff"; font.pixelSize: 30 * root.big; font.weight: Font.DemiBold; wrapMode: Text.WordWrap
+        text: L.t("Windows and animations"); color: Shade.of("#ffffff"); font.pixelSize: 30 * root.big; font.weight: Font.DemiBold; wrapMode: Text.WordWrap
     }
 
     // A small desktop that shows it at once, while a slider still moves. Corners, frame and space have their real size.
@@ -134,7 +135,7 @@ Rectangle {
             Text {
                 visible: root.now.calm; width: parent.width; leftPadding: 14; bottomPadding: 6; wrapMode: Text.WordWrap
                 text: L.t("\"Less movement\" is on, so nothing glides now. Switch it off in \"Easier to see and use\".")
-                color: "#ffcf70"; font.pixelSize: 15 * root.big
+                color: Shade.of("#ffcf70"); font.pixelSize: 15 * root.big
             }
             Choices {
                 what: "open"; title: L.t("How windows open"); text: L.t("Click one to see it with an example window.")
@@ -169,7 +170,7 @@ Rectangle {
     }
     Text {
         anchors { left: parent.left; right: buttons.left; verticalCenter: buttons.verticalCenter; leftMargin: 40; rightMargin: 20 }
-        text: root.problem; visible: text !== ""; color: "#ffb4ab"; font.pixelSize: 16 * root.big; wrapMode: Text.WordWrap
+        text: root.problem; visible: text !== ""; color: Shade.of("#ffb4ab"); font.pixelSize: 16 * root.big; wrapMode: Text.WordWrap
     }
     Row {
         id: buttons
