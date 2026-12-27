@@ -17,9 +17,17 @@ jobs:
           podman login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<<"$TOKEN"
           podman pull -q "$image"
           cat > look.sh <<'SH'
-          echo "=== windows drives"; find /usr/lib/modules -name 'ntfs*' -o -name 'exfat*'; grep -h NTFS /usr/lib/modules/*/config; for m in ntfs ntfs3; do find /usr/lib/modules -name "$m.ko*" | while read -r f; do modinfo "$f" | head -12; modinfo "$f" | grep parm; done; done
-          rpm -qa | grep -i ntfs; ls -la /usr/sbin/mount.ntfs* /usr/bin/ntfsfix 2>&1; cat /etc/udisks2/*.conf* | grep -v '^#' | head; ls /etc/udisks2; grep -rn ntfs /usr/lib/modprobe.d /etc/modprobe.d /usr/lib/udev/rules.d | head
-          f=$(find /usr/lib/modules -name 'ntfs.ko*' | head -1); [ -n "$f" ] && { xz -dc "$f" 2>/dev/null || zstd -dc "$f"; } | grep -a -o -i -E '[ -~]*(hibernat|read-only)[ -~]*' | sort -u | head -20
-          f=$(find /usr/lib/modules -name 'ntfs3.ko*' | head -1); { xz -dc "$f" 2>/dev/null || zstd -dc "$f"; } | grep -a -o -i -E '[ -~]*(hiber|dirty|replay)[ -~]*' | sort -u | head -20
+          dnf5 -y install --setopt=install_weak_deps=False adw-gtk3-theme 2>&1 | tail -12
+          rpm -qi adw-gtk3-theme | head -14; rpm -ql adw-gtk3-theme | head -20; du -sh /usr/share/themes/adw-gtk3*
+          ls /usr/share/glib-2.0/schemas/*.override; grep -h -A12 "desktop.interface" /usr/share/glib-2.0/schemas/*.override
+          export HOME=/root; dbus-run-session gsettings get org.gnome.desktop.interface gtk-theme; dbus-run-session gsettings get org.gnome.desktop.interface color-scheme
+          printf '%s\n' '[org.gnome.desktop.interface]' "gtk-theme='adw-gtk3-dark'" "color-scheme='prefer-dark'" >/usr/share/glib-2.0/schemas/zz_myos.gschema.override
+          glib-compile-schemas --strict /usr/share/glib-2.0/schemas && dbus-run-session gsettings get org.gnome.desktop.interface gtk-theme
+          S=$(rpm -ql $(rpm -qa | grep -i -E "^(dms|dux)") | grep "scripts/gtk.sh"); echo "script: $S"
+          mkdir -p /tmp/h/.config/gtk-3.0 /tmp/h/.local/share/themes; export HOME=/tmp/h
+          for v in "" -dark; do cp -RL /usr/share/themes/adw-gtk3$v /tmp/h/.local/share/themes/; printf 'src=%s\nsha256=%s\n' /usr/share/themes/adw-gtk3$v "$(sha256sum </usr/share/themes/adw-gtk3$v/gtk-3.0/gtk.css | cut -d' ' -f1)" >/tmp/h/.local/share/themes/adw-gtk3$v/.dms-copy; done
+          printf '/* BEGIN DMS OVERRIDE */\n@define-color accent_color #ff0000;\n/* END DMS OVERRIDE */\n' >/tmp/h/.config/gtk-3.0/dank-colors.css
+          bash "$S" /tmp/h/.config patch false; echo "exit dark $?"; bash "$S" /tmp/h/.config patch true; echo "exit light $?"; bash "$S" /tmp/h/.config patch true; echo "exit again $?"; bash "$S" /tmp/h/.config apply true; echo "exit apply $?"
+          which dump.erofs fsck.erofs mkfs.erofs
           SH
           podman run --rm --shm-size 256m --tmpfs /tmp:size=900m -v ./look.sh:/look.sh:ro "$image" bash /look.sh
