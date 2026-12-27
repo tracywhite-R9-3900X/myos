@@ -2544,3 +2544,39 @@ A tecla Windows sozinha abre agora o menu de aplicações. Com D mostra o ambien
 La tecla Windows sola abre ahora el menú de aplicaciones. Con D muestra el escritorio y con P los ajustes de las pantallas.
 La touche Windows seule ouvre maintenant le menu des applications. Avec D, elle affiche le bureau et, avec P, les réglages des écrans.
 Die Windows-Taste allein öffnet jetzt das App-Menü. Mit D zeigt sie den Desktop und mit P die Einstellungen für die Bildschirme.
+
+Phone
+Telemóvel
+Teléfono
+Téléphone
+Handy
+
+Unlock it, and allow access to its files on its screen.
+Desbloqueie-o e permita no ecrã dele o acesso aos ficheiros.
+Desbloquéalo y permite en su pantalla el acceso a los archivos.
+Déverrouillez-le et autorisez sur son écran l'accès aux fichiers.
+Entsperren und auf dem Gerät den Zugriff auf die Dateien erlauben.
+
+Its files are still closed
+Os ficheiros ainda estão fechados
+Los archivos siguen cerrados
+Ses fichiers sont encore fermés
+Die Dateien sind noch gesperrt
+
+Unlock it, and choose "File transfer" or "Allow" on its screen.
+Desbloqueie-o e escolha "Transferir ficheiros" ou "Permitir" no ecrã dele.
+Desbloquéalo y elige "Transferir archivos" o "Permitir" en su pantalla.
+Déverrouillez-le et choisissez « Transfert de fichiers » ou « Autoriser ».
+Entsperren und dort "Dateiübertragung" oder "Zulassen" wählen.
+
+Try again
+Tentar de novo
+Intentar de nuevo
+Réessayer
+Noch einmal
+
+A message appears when you plug in a phone or camera. Its button shows the photos and files on it.
+Aparece uma mensagem quando liga um telemóvel ou uma câmara. O botão mostra as fotografias e os ficheiros que tem.
+Aparece un mensaje al conectar un teléfono o una cámara. Su botón muestra las fotos y los archivos que tiene.
+Un message apparaît quand vous branchez un téléphone ou un appareil photo. Son bouton montre les photos et les fichiers.
+Wenn Sie ein Handy oder eine Kamera anschließen, kommt eine Meldung. Ihr Knopf zeigt die Fotos und Dateien darauf.

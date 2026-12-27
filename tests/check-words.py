@@ -45,7 +45,7 @@ for file in ROOT.rglob("*"):
             if re.search(r"\b(words|tell|fail) ", line) and not line.lstrip().startswith("#"):
                 found += [s for s in re.findall(r'"([A-Z%](?:[^"\\$]|\\.)*)"', line) if not s.startswith("Keywords=")]
                 found += re.findall(r'words "([a-z](?:[^"\\$]|\\.)*)"', line)
-        found += re.findall(r'(?:title|text)="([A-Z%][^"$]*)"', text)
+        found += re.findall(r'(?:title|text|button)="([A-Z%](?:[^"\\$]|\\.)*)"', text)
         found += [words for words in re.findall(r'"(?:\S+\.\S+) [A-Z]\w+ ((?:[\w ]+;)+)"', text)]
     for one in found:
         one = re.sub(r"\\(.)", r"\1", one)

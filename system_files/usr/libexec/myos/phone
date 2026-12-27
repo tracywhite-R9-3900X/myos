@@ -1,0 +1,41 @@
+#!/usr/bin/bash
+# A phone or camera was plugged in: a message says so, with a button that shows its files.
+# phone BUS-NUMBER, for example "phone 001-005". Started by udev through myos-phone@.service.
+set -u
+device=/dev/bus/usb/${1/-//}
+name=$(udevadm info --query=property --property=ID_MODEL --value "$device" | tr '_' ' ')
+[[ -n "$name" ]] || name=$(/usr/libexec/myos/words "Phone")
+title=$(/usr/libexec/myos/words "%1 is plugged in" "${name:0:16}")
+
+place() { # where the file manager finds it: mtp:// for Android, gphoto2:// for cameras, afc:// or gphoto2:// for iPhones
+    LC_ALL=C gio mount -li | awk -v device="$device" -v quote="'" '
+        /^ *Volume\(/ {here = 0}
+        /unix-device:/ && index($0, quote device quote) {here = 1}
+        /activation_root=/ {sub(/.*activation_root=/, ""); if (here) {print; exit} if (/^(mtp|afc|gphoto2):/) other = $0}
+        END {if (!here && other != "") print other}'
+}
+opens() {
+    local i root
+    for ((i = 0; i < 10; i++)); do
+        root=$(place); [[ -z "$root" ]] || break
+        sleep 1
+    done
+    [[ -n "$root" ]] || return 1
+    timeout 40 gio mount "$root" </dev/null || gio info "$root" >/dev/null 2>&1 || return 1
+    # A phone that only charges is there, but empty: no memory at all, or nothing in it.
+    timeout 40 gio list -u "$root" | head -n 5 | while read -r inside; do
+        [[ -z "$(timeout 20 gio list "$inside")" ]] || exit 9
+    done
+    [[ "${PIPESTATUS[2]}" == 9 ]] || return 1
+    # Started by the desktop, or the file manager would close together with this message.
+    niri msg action spawn -- gio open "$root"
+}
+
+text="Unlock it, and allow access to its files on its screen." button="Open"
+for _ in 1 2 3; do
+    choice=$(timeout --signal=INT 300 /usr/libexec/myos/tell "Files" "$title" "$text" \
+        --icon=phone --expire-time=20000 --action=open="$(/usr/libexec/myos/words "$button")")
+    [[ "$choice" == open ]] || exit 0
+    if opens; then exit 0; fi
+    title="Its files are still closed" text="Unlock it, and choose \"File transfer\" or \"Allow\" on its screen." button="Try again"
+done

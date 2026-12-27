@@ -1,0 +1,14 @@
+[Unit]
+Description=Say that a phone or camera was plugged in (USB %i)
+# Not for the login screen, and not for what was already there at login: then the desktop is not running yet.
+ConditionUser=!@system
+ConditionEnvironment=NIRI_SOCKET
+# Pulled out: the message goes away.
+BindsTo=dev-bus-usb-%i.device
+After=dev-bus-usb-%i.device
+
+[Service]
+ExecStart=/usr/libexec/myos/phone %i
+# How notify-send closes its message
+KillSignal=SIGINT
+SuccessExitStatus=INT 1
