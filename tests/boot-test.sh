@@ -1402,21 +1402,42 @@ test_auto_update() { # the whole way, as on a PC whose owner does nothing: a bro
     save system.txt root "bootc status; journalctl -u myos-auto-update.service -u greenboot-healthcheck --no-pager | tail -80; systemctl list-timers --no-pager"
 }
 
-test_probe() { # only on this branch: what is left of Settings, and "Set as Background" in the photo app
+test_probe() { # only on this branch: a video call in Firefox, screen sharing and microphone
     start_modern_vm
-    login_ready; root "systemctl start myos-first-boot.service" >/dev/null 2>&1
+    login_ready
     check "Desktop starts" log_in
-    sleep 8; mkdir -p "$out"
-    for page in system security sound_media network default_apps updater; do desk "dms ipc call settings openWith $page" >>"$out/log.txt" 2>&1; sleep 3; photo "hid-$page"; done
-    click 60 60; sleep 1; keys g r e e t e r; sleep 2; photo hid-search
-    wait_for 900 vm "test -e /var/lib/myos/first-boot-done"; close_all
-    desk "dms ipc call settings openWith default_apps" >/dev/null 2>&1; sleep 4; photo hid-default-apps-later; close_all
-    convert -size 1600x900 gradient:magenta-orange png:- | vm "mkdir -p ~/Pictures; cat > ~/Pictures/my-photo.png"
-    desk "niri msg action spawn-sh -- 'gio open ~/Pictures/my-photo.png'"; sleep 10; keys ctrl-f8; sleep 6; photo bg-1-ask
-    click 526 292; sleep 6; close_all; photo bg-2-set; save bg.txt desk "ls -la ~/.config/background ~/.local/share/backgrounds; dms ipc call wallpaper get; journalctl --user -b --no-pager | grep -i -E 'wallpaper|background' | tail -20"
-    printf '[InternetShortcut]\r\nURL=https://example.org/\r\n' | vm "cat > ~/Pictures/link.url"; vm "printf 'L\0\0\0\001\024\002\0\0\0\0\0\300\0\0\0\0\0\0F' > ~/Pictures/Game.lnk"
-    desk "niri msg action spawn-sh -- 'gio open ~/Pictures/Game.lnk'"; sleep 4; photo win-1-lnk
-    desk "niri msg action spawn-sh -- 'gio open ~/Pictures/link.url'"; sleep 15; photo win-2-url
+    wait_for 900 vm "test -e /var/lib/myos/first-boot-done"
+    wait_for 60 vm "test ! -e ~/.local/share/applications/org.mozilla.firefox.desktop"
+    vm "mkdir -p ~/call; cat > ~/call/index.html" <<'HTML'
+<!doctype html><title>call: waiting</title><body style="background:#fff;font:30px sans-serif">
+<button id=s autofocus style="position:absolute;left:100px;top:100px;width:300px;height:100px">share</button>
+<button id=m style="position:absolute;left:500px;top:100px;width:300px;height:100px">microphone</button>
+<video id=v autoplay muted style="position:absolute;left:100px;top:260px;width:600px"></video><p id=p></p>
+<script>
+const say = t => { document.title = "call: " + t; p.textContent = t; };
+s.onclick = async () => { try {
+  const st = await navigator.mediaDevices.getDisplayMedia({video: true}); v.srcObject = st; await v.play();
+  setTimeout(() => { const c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight; const x = c.getContext("2d"); x.drawImage(v, 0, 0);
+    const d = x.getImageData(0, 0, c.width, c.height).data; let n = 0, seen = new Set(); for (let i = 0; i < d.length; i += 4000) seen.add(d[i] + "," + d[i+1] + "," + d[i+2]);
+    say(`screen ${v.videoWidth}x${v.videoHeight} ${seen.size} colours`); }, 4000);
+  say("sharing"); } catch (e) { say("screen error " + e.name + " " + e.message); } };
+m.onclick = async () => { try { const st = await navigator.mediaDevices.getUserMedia({audio: true}); const a = new AudioContext(), n = a.createAnalyser(); a.createMediaStreamSource(st).connect(n);
+  say("microphone " + st.getAudioTracks()[0].label + " " + a.sampleRate); } catch (e) { say("microphone error " + e.name + " " + e.message); } };
+</script>
+HTML
+    vm "systemd-run --user --unit=web --working-directory=/var/home/tester/call python3 -m http.server 8123" >>"$out/log.txt" 2>&1
+    desk "niri msg action spawn -- xdg-open http://localhost:8123/"; wait_for 60 window_open firefox; sleep 12; photo call-0
+    click 640 364; sleep 4; photo call-0b; keys esc; sleep 1; photo call-1
+    titles() { desk "niri msg --json windows | jq -r '.[].title'"; }
+    # The button is at 250,150 of the page; the page starts below Firefox's own lines.
+    click 250 230; sleep 6; photo call-2-ask
+    click 684 251; sleep 6; photo call-3-which; titles >>"$out/log.txt"; desk "niri msg --json windows" >>"$out/log.txt"
+    keys tab; sleep 1; photo call-3b; keys spc; sleep 1; photo call-3c; keys ret; sleep 3; photo call-3d
+    save call.log vm "systemctl --user status xdg-desktop-portal xdg-desktop-portal-gnome --no-pager; journalctl --user -b --no-pager | grep -i -E 'portal|pipewire|firefox|screencast' | tail -60; pw-cli ls Node | grep -E 'node.name|media.class' | tail -30"
+    # Whatever is left open: with the mouse, where the button of the window for choosing is.
+    click 1040 64; sleep 5; photo call-4; titles | tee -a "$out/log.txt"; sleep 5; photo call-5; titles | tee -a "$out/log.txt"
+    click 650 230; sleep 5; photo call-6-mic; titles >>"$out/log.txt"
+    click 684 251; sleep 5; photo call-7-mic; titles | tee -a "$out/log.txt"
 }
 
 test_looks() { # only on this branch: how does it look?
