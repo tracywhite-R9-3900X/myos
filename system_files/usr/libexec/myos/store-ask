@@ -10,7 +10,7 @@ case "$stage" in
     *) echo ok; exit ;;
 esac
 if [[ "$kind" != install || ! "$app" =~ ^[A-Za-z0-9._-]+$ ]]; then echo pass; exit; fi
-about=$(timeout 30 python3 -I /usr/share/myos/store-check.py "$app") || { echo pass; exit; }
+about=$(timeout 75 python3 -I /usr/share/myos/store-check.py "$app") || { echo pass; exit; }
 if [[ "$(jq -r .confirmed <<<"$about")" == true ]]; then echo pass; exit; fi
 # A second press on "Install" while the window is open: the window is the answer.
 exec 9>"$XDG_RUNTIME_DIR/myos-store.lock"

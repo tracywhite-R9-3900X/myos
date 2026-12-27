@@ -6,9 +6,10 @@ import "keys.js" as Keyboard
 
 Rectangle {
     id: root
-    // From store-check.py: name, confirmed (false, or null when nobody knows the app), can, folders
+    // From store-check.py: name, from, confirmed (false, or null when that is not known), can, folders
     property var app: ({ name: "", confirmed: false, can: [], folders: [] })
     property real big: 1
+    readonly property bool unknown: app.confirmed === null && app.from === "flathub"
     signal install
     signal done
 
@@ -39,12 +40,13 @@ Rectangle {
                 Text { anchors.centerIn: parent; text: "?"; color: "#ffffff"; font.pixelSize: 34; font.weight: Font.Bold }
             }
             Text {
-                text: root.app.confirmed === null ? L.t("%1 is not from the usual place", root.app.name) : L.t("%1 is not confirmed by its maker", root.app.name)
+                text: root.unknown ? L.t("%1 could not be checked", root.app.name) : root.app.confirmed === null ? L.t("%1 is not from the usual place", root.app.name) : L.t("%1 is not confirmed by its maker", root.app.name)
                 color: "#ffffff"; font.pixelSize: 30 * root.big; font.weight: Font.DemiBold; width: parent.width; wrapMode: Text.WordWrap; textFormat: Text.PlainText
             }
             Body {
                 width: parent.width
-                text: root.app.confirmed === null ? L.t("It was not found on Flathub, where your other apps come from. Only go on when you trust the place that you got it from.")
+                text: root.unknown ? L.t("It comes from Flathub, like your other apps. But the list that says who made it did not load, so someone else may have packed it. Try again later, or go on when you know it.")
+                    : root.app.confirmed === null ? L.t("It was not found on Flathub, where your other apps come from. Only go on when you trust the place that you got it from.")
                     : L.t("It comes from Flathub, like your other apps. But the people who make it did not confirm it, so someone else may have packed it. That is common, also for well-known apps.")
             }
             Body { width: parent.width; text: L.t("What it can reach:"); color: "#ffffff" }

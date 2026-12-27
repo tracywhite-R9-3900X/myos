@@ -1,0 +1,39 @@
+#!/usr/bin/bash
+# Someone opened a file that nothing here opens. Without this they get the insides of a .deb file, or a long list with the
+# wrong apps. A message says it in plain words, and its button goes to the right place in the app store.
+# As soon as an app is there that opens the file, that one gets it: see myos-no-app.desktop.
+# no-app FILE
+set -u
+file=${1:?} name=${file##*/}
+kind=$(gio info -a standard::content-type -- "$file" 2>/dev/null | sed -n 's/^ *standard::content-type: //p')
+words() { /usr/libexec/myos/words "$@"; }
+ask() { # title, text, button : did they press it?
+    [[ "$(timeout --signal=INT 300 /usr/libexec/myos/tell "Files" "$1" "$2" --icon=dialog-information --expire-time=20000 --action=yes="$(words "$3")")" == yes ]]
+}
+short=${name:0:24}
+
+# --- An app itself, for another kind of system: .deb, .rpm, .AppImage, .dmg, .apk and so on
+case "$kind" in *debian* | *-deb | *rpm | *redhat* | *appimage | *diskimage | *android* | *snap | *x-xar)
+    # "google-chrome-stable_current_amd64.deb" is "google chrome", "vlc-3.0.20-1.fc44.x86_64.rpm" is "vlc"
+    app=""
+    IFS='-_. ' read -ra parts <<<"${name%.*}"
+    for part in "${parts[@]}"; do
+        [[ ! "$part" =~ ^v?[0-9] ]] || break
+        case "${part,,}" in "") continue ;; stable | current | latest | release | setup | installer | linux | mac | macos | darwin | win | amd64 | x86 | x64 | arm64 | aarch64 | all | universal) break ;; esac
+        app+="${app:+ }$part"
+    done
+    ask "This is for another system" "$(words "%1 does not open here. Apps come from the app store." "$short")" "Look there" || exit 0
+    exec flatpak run io.github.kolunmi.Bazaar --search-for "${app:-${name%.*}}" ;;
+esac
+
+# --- Another file. The names are from Flathub, and their makers confirmed all of them (looked up on 2026-12-27).
+case "$kind" in
+    image/*) app=org.gimp.GIMP title=GIMP ;;
+    application/epub+zip) app=org.kde.okular title=Okular ;;
+    application/x-bittorrent) app=de.haeckerfelix.Fragments title=Fragments ;;
+    message/rfc822 | text/calendar) app=org.mozilla.thunderbird title=Thunderbird ;;
+    font/*) app=org.gnome.font-viewer title=Fonts ;;
+    *) app=org.libreoffice.LibreOffice title=LibreOffice ;;
+esac
+ask "No app here opens this yet" "$(words "%1 in the app store opens %2." "$title" "$short")" "Look there" || exit 0
+exec flatpak run io.github.kolunmi.Bazaar "appstream://$app"

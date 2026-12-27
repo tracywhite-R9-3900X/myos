@@ -43,6 +43,10 @@ setpriv --reuid=nobody --regid=nobody --clear-groups env XDG_RUNTIME_DIR="$unpac
 shell_files=("$unpacked"/dms-shell/*/shell.qml)
 [[ ${#shell_files[@]} == 1 && -f "${shell_files[0]}" ]] || { echo "The desktop did not unpack its files." >&2; exit 1; }
 shell=$(dirname "${shell_files[0]}")
+# Its Portuguese is the one of Brazil. This adds the one of Portugal.
+for texts in "$shell/translations/poexports" "$shell/DCommon/translations/poexports"; do
+    python3 -I /ctx/build/portuguese.py "$texts"
+done
 # Only there when the file could be opened. Otherwise the desktop does what it always did, and still starts.
 echo "DMS_SHELL_DIR=/run/myos/desktop" >"$shell/myos.env"
 chmod -R u=rwX,go=rX "$shell"; find "$shell" -exec touch -h {} +

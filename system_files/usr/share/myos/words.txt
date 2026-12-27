@@ -1807,6 +1807,18 @@ Vor dem Installieren
 %1 n'est pas confirmée par ses créateurs
 %1 ist nicht vom Hersteller bestätigt
 
+%1 could not be checked
+Não foi possível verificar: %1
+No se ha podido comprobar: %1
+%1 n'a pas pu être vérifiée
+%1 konnte nicht geprüft werden
+
+It comes from Flathub, like your other apps. But the list that says who made it did not load, so someone else may have packed it. Try again later, or go on when you know it.
+Vem do Flathub, como as suas outras aplicações. Mas a lista que diz quem a fez não carregou, por isso pode ter sido empacotada por outra pessoa. Tente mais tarde, ou continue se a conhecer.
+Viene de Flathub, como tus otras aplicaciones. Pero la lista que dice quién la ha hecho no se ha cargado, así que puede que la haya empaquetado otra persona. Inténtalo más tarde, o sigue si la conoces.
+Elle vient de Flathub, comme vos autres applications. Mais la liste qui dit qui l'a faite n'a pas été chargée, donc quelqu'un d'autre l'a peut-être préparée. Réessayez plus tard, ou continuez si vous la connaissez.
+Sie kommt von Flathub, wie Ihre anderen Apps. Aber die Liste, in der steht, wer sie gemacht hat, wurde nicht geladen. Vielleicht hat sie jemand anderes gepackt. Versuchen Sie es später noch einmal, oder machen Sie weiter, wenn Sie sie kennen.
+
 %1 is not from the usual place
 %1 não vem do sítio habitual
 %1 no viene del sitio habitual
@@ -1944,3 +1956,51 @@ Quando liga uma pen USB ou um cartão de memória, aparece uma mensagem com um b
 Al conectar una memoria USB o una tarjeta, sale un mensaje con un botón para abrirla.
 Quand vous branchez une clé USB ou une carte mémoire, un message propose de l'ouvrir.
 Beim Anschließen eines USB-Sticks oder einer Speicherkarte kommt eine Meldung mit einem Knopf zum Öffnen.
+
+This is for another system
+Isto é para outro sistema
+Esto es para otro sistema
+C'est pour un autre système
+Das ist für ein anderes System
+
+%1 does not open here. Apps come from the app store.
+%1 não abre aqui. As aplicações vêm da loja.
+%1 no se abre aquí. Las aplicaciones vienen de la tienda.
+%1 ne s'ouvre pas ici. Les applications viennent du magasin.
+%1 lässt sich hier nicht öffnen. Apps kommen aus dem App Store.
+
+Look there
+Procurar lá
+Buscar allí
+Chercher là-bas
+Dort suchen
+
+No app here opens this yet
+Ainda não há aqui aplicação para isto
+Aún no hay aquí una aplicación para esto
+Aucune application ici n'ouvre ça
+Noch keine App hier öffnet das
+
+%1 in the app store opens %2.
+%1, na loja, abre %2.
+%1, en la tienda, abre %2.
+%1, dans le magasin, ouvre %2.
+%1 aus dem App Store öffnet %2.
+
+Look in the app store
+Procurar na loja
+Buscar en la tienda
+Chercher dans le magasin
+Im App Store suchen
+
+For files that no app here opens yet
+Para ficheiros que nenhuma aplicação abre aqui
+Para archivos que aquí no abre ninguna aplicación
+Pour les fichiers qu'aucune application n'ouvre ici
+Für Dateien, die hier noch keine App öffnet
+
+When no app opens a file, a message says which app in the store does.
+Quando nenhuma aplicação abre um ficheiro, uma mensagem diz qual da loja o abre.
+Cuando ninguna aplicación abre un archivo, un mensaje dice cuál de la tienda lo abre.
+Quand aucune application n'ouvre un fichier, un message dit laquelle du magasin le fait.
+Wenn keine App eine Datei öffnet, sagt eine Meldung, welche aus dem Store es kann.

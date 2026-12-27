@@ -213,7 +213,7 @@ menu_on_screen() { # white letters on black, and one line that is light all the 
         awk -F'[,:]' '/#FFFFFF|gray\(255\)|white/ {n[$2]++} END {for (line in n) if (n[line] >= 18) found = 1; exit !found}'
 }
 pick_windows() { # restart, and choose the last line of the start menu the way a person does: see it, press one key, look, press Enter
-    root "systemctl reboot" >/dev/null 2>&1
+    root "systemctl reboot" >>"$out/log.txt" 2>&1
     local i
     for ((i = 0; i < 300; i++)); do if menu_on_screen; then break; fi; sleep 0.2; done
     keys end; sleep 8 # longer than the menu waits when nobody presses a key
@@ -264,7 +264,7 @@ test_bring() { # someone comes from Windows, and its drive is still in the PC
     check "They are in the folders with the right name, also in Portuguese" vm 'cd "$(xdg-user-dir DOCUMENTS)" && grep -q "Dear bank" "letter to the bank.txt" && grep -q Olá "Férias/programa ção.txt" && [ "$(stat -c %s "$(xdg-user-dir PICTURES)/2020/beach.jpg")" = 3000000 ] && [ ! -e desktop.ini ]'
     check "A file that was here already is not replaced" vm 'cd "$(xdg-user-dir DOCUMENTS)" && cat already*; [ "$(cat "already here.txt")" = mine ] && grep -q "from Windows" "already here (from Windows).txt"'
     check "Nothing is written to the drive from Windows" root 'awk "{print; exit \$5 != 0}" "/sys/block/$(lsblk -rno PKNAME,FSTYPE | awk "\$2 == \"ntfs\" {print \$1}")/stat"'
-    check "The drive is closed again afterwards" vm '! findmnt -n -t fuseblk,ntfs,ntfs3'
+    check "The drive is closed again afterwards" vm 'journalctl -b --no-pager | grep -i -E "ntfs|udisks" | tail -n 20; ! findmnt -t fuseblk,ntfs,ntfs3'
     desk "niri msg action close-window; niri msg action spawn -- flatpak run org.mozilla.firefox"
     in_firefox() { vm 'f=$(ls -t ~/.var/app/org.mozilla.firefox/*/mozilla/firefox/*/places.sqlite ~/.var/app/org.mozilla.firefox/.mozilla/firefox/*/places.sqlite 2>/dev/null | head -n 1); cp "$f" /tmp/p.sqlite; cp "$f-wal" /tmp/p.sqlite-wal; python3 -c "import sqlite3; print(*sqlite3.connect(\"/tmp/p.sqlite\").execute(\"SELECT p.url, b.title FROM moz_bookmarks b JOIN moz_places p ON p.id = b.fk\"), sep=\"\n\")"' | tee /dev/stderr | grep -c -E 'news.example|mail.example|recipes.example|games.example' | grep -x 4; }
     check "The bookmarks are in Firefox" wait_for 60 in_firefox
@@ -289,9 +289,9 @@ test_fresh() { # someone broke things and does not know what
     check "It restarts and is like new" wait_for 300 restarted 3
     login_ready; photo fresh-3-login
     save fresh.txt vm "journalctl -b -1 -u myos-fresh-start --no-pager; find ~/Old*"
-    check "What was broken in the system is whole again" root 'grep '^hosts:.* dns' /etc/nsswitch.conf && ls /etc/greetd/config.toml && systemctl is-enabled cups.socket && [ ! -e /etc/sysctl.d/99-broken.conf ]'
+    check "What was broken in the system is whole again" root 'grep "^hosts:.* dns" /etc/nsswitch.conf && ls /etc/greetd/config.toml && systemctl is-enabled cups.socket && [ ! -e /etc/sysctl.d/99-broken.conf ]'
     check "The PC still knows where /boot is, and updates can come" root 'findmnt /boot && findmnt /boot/efi && systemctl cat boot.mount && bootc status && [ -z "$(systemctl --failed --no-legend --plain)" ]'
-    check "The old settings of the system are kept" root 'grep -r broken /var/lib/myos/old-settings'
+    check "The old settings of the system are kept" root 'find /var/lib/myos/old-settings | grep 99-broken.conf && find /var/lib/myos/old-settings | grep nsswitch'
     check "Wi-Fi and keyboard stay" root 'nmcli -t -f NAME connection | grep -x Home && localectl | grep "Keymap: pt"'
     check "The files have the right labels" root '! restorecon -Rnv /etc | grep .'
     check "The same password opens the desktop" log_in
@@ -425,7 +425,7 @@ test_everyday() { # what people do without thinking about it, on a PC in Portugu
     close_all() { desk "niri msg --json windows | jq -r '.[].id' | xargs -r -n1 niri msg action close-window --id"; sleep 1; }
     desk "niri msg action spawn -- thunar; niri msg action spawn -- foot -e sh -c 'ls --color ~/Documents; echo ação ç ã é; sleep 60'"; sleep 6; photo everyday-1-language
     close_all
-    check "Our own windows speak the language" wait_for 30 desk "niri msg --json windows | jq -e 'any(.title == \"Bem-vindo\")' || { setsid -f /usr/libexec/myos/welcome; sleep 4; false; }"
+    check "Our own windows speak the language" wait_for 30 desk "niri msg --json windows | jq -e 'any(.title == \"Bem-vindo\")' || { setsid -f /usr/libexec/myos/welcome </dev/null >/dev/null 2>&1; sleep 4; false; }"
     sleep 2; photo everyday-1b-welcome; close_all
     check "So do the app menu, the messages and the list of shortcuts" desk '. /usr/lib/os-release; for n in Ficheiros Jogos "Começar de novo"; do grep -rqx "Name\[pt\]=$n" /usr/share/applications || exit 1; done; export LANG=pt_PT.UTF-8
         [ "$(/usr/libexec/myos/words "%1 was updated" "$NAME")" = "$NAME foi atualizado" ] && grep -F shortcuts-pt ~/.config/niri/myos-words.kdl && niri validate'
@@ -737,7 +737,8 @@ test_windows() { # a Windows program, which also tries to steal a planted secret
     check "It leaves the app menu when it is uninstalled" vm 'cd ~/.local/share/myos/windows/apps/my-installer-*/ && find . -name "*.lnk" -delete && python3 -I /usr/share/myos/windows-menu.py "$PWD"; ! ls ~/.local/share/applications/myos-windows-*'
     # Known malware. The list gets one line more, which finds a harmless program of ours.
     check "The list of known malware comes by itself" wait_for 400 root "test -s /var/lib/myos/malware/list.yar"
-    root "cat >>/var/lib/myos/malware/list.yar" <tests/pretend-malware.yar
+    vm "cat >/tmp/pretend.yar" <tests/pretend-malware.yar
+    root "cat /tmp/pretend.yar >>/var/lib/myos/malware/list.yar; tail -n 3 /var/lib/myos/malware/list.yar"
     vm "xdg-user-dir DOWNLOAD; cp ~/Games/canary/canary.exe ~/'Transferências/Free game.exe'; echo 'PRETEND MALWARE FOR THE TEST' >>~/'Transferências/Free game.exe'" >>"$out/log.txt" 2>&1
     desk "niri msg action spawn -- myos-run-exe \"\$HOME/Transferências/Free game.exe\""
     check "Known malware does not open, and a window says why" wait_for 30 window_open "org.myos.welcome"
@@ -839,6 +840,34 @@ test_apps() { # the web browser and app store that install on first start
     desk "niri msg --json windows | jq -r '.[] | select(.app_id | test(\"Showtime\")) | .id' | xargs -n1 niri msg action close-window --id"
     check "Without a film it goes off" wait_for 60 is_off
     screen_off_after 0; keys esc; sleep 3
+
+    # What people do who come from another system: download an app from a website and open it.
+    printf '!<arch>\ndebian-binary   1410122664  0     0     100644  4         `\n2.0\n' | vm "cat > ~/Documents/vlc-3.0.20_amd64.deb"
+    double_click Documents/vlc-3.0.20_amd64.deb; sleep 5; photo other-system-1
+    check "An app for another system says so, and does not open as a zip file" vm "pgrep -af '[n]o-app'"
+    click 1114 115
+    check "Its button looks for the app in the app store" wait_for 60 window_open Bazaar
+    sleep 20; photo other-system-2
+
+    # A letter from someone with Word. There is no office app here until somebody wants one.
+    vm "cd ~/Documents && mkdir -p word && echo '<x/>' >word/document.xml && python3 -m zipfile -c letter.docx word"
+    double_click Documents/letter.docx; sleep 5; photo no-app-1; click 1114 115
+    check "A Word document leads to an app that opens it" wait_for 60 title_is Bazaar "LibreOffice|Bazaar"
+    sleep 15; photo no-app-2
+
+    # The question before an app is installed that its maker did not confirm. The same way the store asks it.
+    vm "cat > ~/store-says" <<'EOF'
+exec flatpak run --env=BAZAAR_HOOK_STAGE="$1" --env=BAZAAR_TS_TYPE=install --env=BAZAAR_TS_APPID="$2" --command=sh io.github.kolunmi.Bazaar -c "$(sed -n 's/^ *shell: //p' /etc/bazaar/bazaar.yaml)"
+EOF
+    check "An app that its maker confirmed installs without a question" desk "sh ~/store-says setup org.mozilla.firefox | tee /dev/stderr | grep -x pass"
+    desk "niri msg action spawn -- sh -c 'sh ~/store-says setup com.valvesoftware.Steam >~/answer'"
+    check "Before Steam is installed, a window says that its maker did not confirm it" wait_for 40 window_open "org.myos.welcome"
+    sleep 4; photo ask-first; keys ret
+    check "A no stops it" wait_for 10 desk "grep -x ok ~/answer && sh ~/store-says teardown com.valvesoftware.Steam | grep -x deny"
+    desk "niri msg action spawn -- sh -c 'sh ~/store-says setup com.valvesoftware.Steam >~/answer'"
+    wait_for 40 window_open "org.myos.welcome"; sleep 4; keys left ret
+    check "A yes installs it" wait_for 10 vm "grep -x pass ~/answer"
+    save ask-first.log vm "journalctl --user -b --no-pager | grep -i -E 'store|bazaar' | tail -30; flatpak info --show-permissions io.github.kolunmi.Bazaar"
 
     # An app that is behind, as after some weeks. Its owner does nothing.
     behind='a=org.gnome.Calculator; new=$(flatpak remote-info --show-commit flathub $a); now=$(flatpak info --show-commit $a); echo "newest $new, here $now"'
@@ -990,30 +1019,16 @@ test_auto_update() { # the whole way, as on a PC whose owner does nothing: a bro
     save system.txt root "bootc status; journalctl -u myos-auto-update.service -u greenboot-healthcheck --no-pager | tail -80; systemctl list-timers --no-pager"
 }
 
-test_probe() { # only on this branch: the question before an app is installed
+test_probe() { # only on this branch: a real press on "Install" in the app store
     start_modern_vm
     login_ready
     check "Desktop starts" log_in
     wait_for 900 vm "test -e /var/lib/myos/first-boot-done"
-    in_store() { desk "flatpak run --command=sh io.github.kolunmi.Bazaar -c 'BAZAAR_HOOK_STAGE=$1 BAZAAR_TS_TYPE=install BAZAAR_TS_APPID=$2; export BAZAAR_HOOK_STAGE BAZAAR_TS_TYPE BAZAAR_TS_APPID; \$(sed -n \"s/^ *shell: exec //p\" /run/host/etc/bazaar/bazaar.yaml | sed \"s/\\\"//g; s/\\\$BAZAAR_HOOK_STAGE/$1/; s/\\\$BAZAAR_TS_TYPE/install/; s/\\\$BAZAAR_TS_APPID/$2/\")'"; }
-    check "The store can read our settings for it" vm "flatpak info --show-permissions io.github.kolunmi.Bazaar | grep filesystems; flatpak run --command=grep io.github.kolunmi.Bazaar myos-ask-first /run/host/etc/bazaar/bazaar.yaml"
-    in_store setup org.mozilla.firefox 2>&1 | tee -a "$out/log.txt"
-    in_store teardown org.mozilla.firefox 2>&1 | tee -a "$out/log.txt"
-    vm 'zcat /var/lib/flatpak/appstream/flathub/x86_64/active/appstream.xml.gz' >"$out/list.xml"; ls -la "$out/list.xml"
-    python3 -I - "$out/list.xml" <<'PY' | tee "$out/unconfirmed.txt" | head -60
-import re,sys
-t=open(sys.argv[1]).read()
-for c in re.findall(r'<component .*?</component>',t,re.S):
-    b=re.search(r'<bundle type="flatpak"[^>]*runtime="([^"]*)"[^>]*>app/([^/]*)/',c)
-    if b and 'verified">true' not in c and 'org.gnome.Platform/x86_64/51' in b[1]: print(b[2], re.search(r'<name>(.*?)</name>',c)[1])
-PY
-    rm "$out/list.xml"
-    app=$(head -1 "$out/unconfirmed.txt" | cut -d' ' -f1); echo "APP $app"
-    for a in $app com.valvesoftware.Steam; do
-        desk "niri msg action spawn -- gio open appstream://$a"; sleep 25; photo "store-$a-1"
-        desk "niri msg --json windows | jq -r '.[] | [.app_id, .title, (.is_floating|tostring), (.layout.window_size|tostring)] | @tsv'"
-        for i in 1 2 3 4 5 6; do keys tab; sleep 1; photo "store-$a-tab$i"; done
-    done
+    save lists.txt vm 'ls -la /var/lib/flatpak/appstream /var/lib/flatpak/appstream/*/*/active/ 2>&1'
+    check "The list comes when it is missing" vm 'time python3 -I /usr/share/myos/store-check.py org.mozilla.firefox | tee /dev/stderr | grep "\"confirmed\": true"; ls -la /var/lib/flatpak/appstream'
+    desk "niri msg action spawn -- gio open appstream://com.valvesoftware.Steam"; sleep 25
+    desk "niri msg action maximize-column"; sleep 3; photo steam-1
+    for i in 1 2 3 4 5 6 7 8; do keys tab; sleep 1; photo "steam-tab$i"; done
     save bazaar.log vm "journalctl --user -b --no-pager | grep -i -E 'bazaar|hook|store-ask' | tail -60"
 }
 
