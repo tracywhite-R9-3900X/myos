@@ -1,0 +1,6 @@
+// For the very first login. The desktop writes this file again, from what is chosen in Settings.
+input {
+    keyboard {
+        numlock
+    }
+}

@@ -842,6 +842,10 @@ test_desktop() {
     check "Desktop settings are valid" vm "niri validate"
     check "Desktop uses our settings" vm "grep -q /usr/share/myos/niri/defaults.kdl ~/.config/niri/config.kdl"
     check "Desktop uses the chosen keyboard layout" desk "niri msg --json keyboard-layouts | grep -q Portuguese"
+    check "Num Lock is on after logging in" vm "grep . /sys/class/leds/*::numlock/brightness | tee /dev/stderr | grep -q ':\?1$' && grep -w numlock ~/.config/niri/dms/input.kdl"
+    desk "dms ipc call settings set keyboardNumlock false" >/dev/null; sleep 3
+    check "And its switch in Settings is a real one" vm "test -s ~/.config/niri/dms/input.kdl && ! grep -rw '^ *numlock' ~/.config/niri /usr/share/myos/niri && niri validate"
+    desk "dms ipc call settings set keyboardNumlock true" >/dev/null
     save desktop-settings.txt vm "ls -laR ~/.config/niri ~/.config/dms; cat ~/.config/niri/config.kdl"
     sleep 60; photo 2-desktop
 

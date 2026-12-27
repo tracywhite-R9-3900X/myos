@@ -209,6 +209,7 @@
   ],
   "wellbeingEnabled": false,
   "audioVisualizerEnabled": false,
+  "keyboardNumlock": true,
   "soundsEnabled": true,
   "lockBeforeSuspend": true,
   "batteryNotifyLow": true,
