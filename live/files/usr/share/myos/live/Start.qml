@@ -9,6 +9,7 @@ Item {
     property string problem
     property string graphics
     property bool picking: false
+    property bool opening: false
     signal install
     signal look
     signal pickKeyboard(string code)
@@ -24,10 +25,10 @@ Item {
         Line { text: "Installing asks where to put it, and shows what happens to your drives before it starts. First copy files you cannot lose to another drive." }
         Row {
             spacing: 14; topPadding: 12
-            PushButton { focus: true; text: "Install " + start.osName; strong: true; onClicked: start.install() }
+            PushButton { focus: true; text: start.opening ? "Opening the installer..." : "Install " + start.osName; strong: true; onClicked: start.install() }
             PushButton { text: "Just try it"; onClicked: start.look() }
         }
-        Line { font.pixelSize: 15; text: "To install later, search for \"Install\"." }
+        Line { font.pixelSize: 15; text: start.opening ? "This can take a minute." : "To install later, search for \"Install\"." }
         PushButton { text: "Keyboard: " + start.keyboard; enabled: start.keyboards.length > 0; onClicked: { start.picking = true; search.text = ""; search.forceActiveFocus() } }
         Line { font.pixelSize: 15; text: start.graphics; visible: text !== "" }
         Line { font.pixelSize: 15; color: "#ffb4ab"; text: start.problem; visible: text !== "" }

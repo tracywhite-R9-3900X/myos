@@ -1,5 +1,6 @@
 #!/usr/bin/bash
-# Opens the installer. On its own, so closing the window that started it does not stop an installation.
+# Opens the installer, and ends when its window is there. The installer runs on its own, so closing the window that
+# started it does not stop an installation. "live-install menu" also says that it is coming.
 set -euo pipefail
 answers=/usr/share/anaconda/interactive-defaults.ks
 # The version that fits the graphics card: see which-graphics.
@@ -12,4 +13,20 @@ part() { sed -n "s/^ *X11 $1: *//p" <<<"$status" | cut -d, -f1; }
 layout=$(part Layout) variant=$(part Variant)
 sudo sed -i '/^keyboard /d' "$answers"
 [[ -z "$layout" ]] || echo "keyboard --xlayouts='$layout${variant:+ ($variant)}'" | sudo tee -a "$answers" >/dev/null
-exec systemd-run --user --collect --quiet --unit=myos-install /usr/bin/liveinst "$@"
+# The time zone, from the country of the keyboard. Only a first guess, the installer shows it and it can be changed.
+case "$layout" in
+    # Where most people live, when the list starts with another place
+    au) zone=Australia/Sydney ;; br) zone=America/Sao_Paulo ;; ca) zone=America/Toronto ;; ru) zone=Europe/Moscow ;; ua) zone=Europe/Kyiv ;;
+    *) zone=$(awk -v country="${layout^^}" '$1 == country {print $3; exit}' /usr/share/zoneinfo/zone.tab) ;;
+esac
+sudo sed -i '/^timezone /d' "$answers"
+[[ ! -f "/usr/share/zoneinfo/${zone:-none}" ]] || echo "timezone $zone --utc" | sudo tee -a "$answers" >/dev/null
+
+systemd-run --user --collect --quiet --unit=myos-install /usr/bin/liveinst
+if [[ "${1:-}" == menu ]]; then notify-send --app-name="Installer" "Opening the installer" "This can take a minute." || true; fi
+for ((i = 0; i < 180; i++)); do
+    if niri msg --json windows | jq -e 'any(.app_id == "liveinst")' >/dev/null; then exit 0; fi
+    systemctl --user is-active --quiet myos-install.service || break
+    sleep 1
+done
+exit 1

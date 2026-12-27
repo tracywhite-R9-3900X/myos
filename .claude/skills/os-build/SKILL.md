@@ -175,6 +175,15 @@ three generations.
 - An installed PC that gets another NVIDIA card: `auto-update` and `myos update` ask `fitting-version` first and
   switch by themselves. Without an NVIDIA card nothing changes.
 
+**Learned from the first complete ISO (3.6 GB, 2026-12-27):** starting it works in a VM (modern, old BIOS PC through
+Ventoy, straight from a stick), and the right NVIDIA version is picked. Installing stopped after copying the OS:
+- Anaconda's `bootc` command cannot handle `/var` or `/home` as areas of their own. Only `/`, `/boot` and `/boot/efi`.
+- Its window has the name "liveinst" and no title. It needs up to a minute, so our first window stays until it is there.
+- It asked geoip.fedoraproject.org where the PC is. The switch is `geolocation_provider` under `[Timezone]`, not
+  `use_geolocation`. Off now: the owner has not decided about sending data. The time zone comes from the keyboard.
+- An old BIOS in QEMU only tries the first drive. The test must start the stick first and take it out afterwards.
+- Idea, not built: next to Windows the clock can be wrong by some hours, because Windows keeps it in local time.
+
 **Asked and answered by the owner, 2026-12-27:**
 - Updates once public: the owner's PC gets a new version first, everyone else about a week later if nothing broke.
   Urgent security fixes go out right away. Needs a second name for tested versions (promote the same digest, do not

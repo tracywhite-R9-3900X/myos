@@ -4,6 +4,7 @@
 set -euo pipefail
 [[ "$REPO" =~ ^ghcr\.io/[a-z0-9./_-]+$ ]] || { echo "A strange place to get updates from: $REPO" >&2; exit 1; }
 versions=(latest nvidia nvidia-lts)
+[[ -x /usr/libexec/myos/which-graphics ]] || { echo "This version of the OS cannot tell graphics cards apart yet." >&2; exit 1; }
 
 # --- NVIDIA's drivers, for trying it at full speed. First, while this is still exactly the normal version.
 for version in nvidia nvidia-lts; do
@@ -18,7 +19,6 @@ install -Dm755 /ctx/nvidia/usr/libexec/myos/nvidia-fallback /usr/libexec/myos/nv
 install -Dm644 /ctx/nvidia/usr/lib/systemd/system/myos-nvidia-fallback.service /usr/lib/systemd/system/myos-nvidia-fallback.service
 
 cp -a /ctx/live/files/. /
-[[ -x /usr/libexec/myos/which-graphics ]] || { echo "This version of the OS cannot tell graphics cards apart yet." >&2; exit 1; }
 mkdir -p "$(realpath -m /root)" "$(realpath -m /home)"
 
 # Start files that can find the system inside an ISO.

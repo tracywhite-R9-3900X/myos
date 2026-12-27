@@ -12,7 +12,7 @@ const say = text => console.log(text.replace(/\s+/g, ' ').trim());
     page.setDefaultTimeout(60000);
     let number = 0;
     const picture = name => page.screenshot({ path: `${pictures}/page-${++number}-${name}.png` });
-    const where = () => page.evaluate(() => location.hash.replace('#/anaconda-screen-', ''));
+    const where = () => page.evaluate(() => location.hash.replace('#/anaconda-screen-', '') || 'language');
     try {
         await page.goto(url);
         await page.waitForSelector(next, { timeout: 240000 });
@@ -41,6 +41,7 @@ const say = text => console.log(text.replace(/\s+/g, ' ').trim());
             } else if (at === 'accounts') {
                 const field = '#anaconda-screen-accounts-create-account-';
                 await page.fill(`${field}full-name`, 'Test Person');
+                await page.waitForTimeout(1500); // It makes a user name from the full name. Then the person changes it.
                 await page.fill(`${field}user-name`, 'tester');
                 await page.fill(`${field}password-field`, 'tester-7-moons');
                 await page.fill(`${field}password-confirm-field`, 'tester-7-moons');
@@ -52,7 +53,12 @@ const say = text => console.log(text.replace(/\s+/g, ' ').trim());
             await page.waitForSelector(ready);
             await picture(at);
             await page.click(next);
-            await page.waitForFunction(old => location.hash !== `#/anaconda-screen-${old}`, at);
+            const moved = old => (location.hash.replace('#/anaconda-screen-', '') || 'language') !== old;
+            // With a warning, it stays on the page until the button is pressed again.
+            const warning = page.getByText('to proceed despite');
+            await Promise.race([page.waitForFunction(moved, at), warning.waitFor()]);
+            if (await where() === at) { say('Warned: ' + await page.innerText('main')); await page.click(next); }
+            await page.waitForFunction(moved, at);
             await page.waitForTimeout(1500);
         }
         say('--- installing');

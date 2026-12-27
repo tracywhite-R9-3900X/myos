@@ -62,20 +62,28 @@ UNIT
 )
 Xvfb "$screen" -screen 0 2080x1300x24 >/dev/null 2>&1 & xvfb=$!
 sleep 2
-# The drive starts first, once there is something on it. Until then the stick does.
-DISPLAY=$screen qemu-system-x86_64 -machine q35,accel=kvm -smp 4 -m 5120 "${machine[@]}" \
-    -smbios "$login" -smbios "$start" -smbios "$pretend" -monitor "unix:$out/monitor,server,nowait" \
-    -drive file="$out/target.raw",if=none,id=target,format=raw,discard=unmap -device virtio-blk-pci,drive=target,bootindex=1 \
-    -drive file="$out/other.raw",if=none,id=other,format=raw -device virtio-blk-pci,drive=other \
-    -device qemu-xhci -drive file="$iso",if=none,id=stick,format=raw,snapshot=on \
-    -device usb-storage,drive=stick,removable=on,bootindex=2 \
-    -device virtio-vga-gl,xres=1280,yres=800 -display sdl,gl=on -device intel-hda -device hda-duplex \
-    -nic user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:"$port"-:22 \
-    -serial file:"$out/serial.log" >"$out/qemu.log" 2>&1 & qemu=$!
+start_pc() { # name for the logs, then extra options for qemu
+    local name=$1; shift
+    DISPLAY=$screen qemu-system-x86_64 -machine q35,accel=kvm -smp 4 -m 5120 "${machine[@]}" \
+        -smbios "$login" -smbios "$start" -smbios "$pretend" -monitor "unix:$out/monitor,server,nowait" \
+        -drive file="$out/target.raw",if=none,id=target,format=raw,discard=unmap -device virtio-blk-pci,drive=target,bootindex=2 \
+        -drive file="$out/other.raw",if=none,id=other,format=raw -device virtio-blk-pci,drive=other \
+        -device virtio-vga-gl,xres=1280,yres=800 -display sdl,gl=on -device intel-hda -device hda-duplex \
+        -nic user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:"$port"-:22 \
+        -serial file:"$out/$name-serial.log" "$@" >"$out/$name-qemu.log" 2>&1 & qemu=$!
+}
+stick=(-device qemu-xhci -drive "file=$iso,if=none,id=stick,format=raw,snapshot=on")
+if [[ "$way" == old-pc ]]; then
+    # An old BIOS only tries one drive. The person picks the stick in its menu, and pulls it out for the restart.
+    start_pc stick "${stick[@]}" -device usb-storage,drive=stick,removable=on,bootindex=1 -no-reboot
+else
+    # The drive starts first, once there is something on it. Until then the stick does. The stick stays in.
+    start_pc stick "${stick[@]}" -device usb-storage,drive=stick,removable=on,bootindex=3
+fi
 tunnel=
 trap 'kill $qemu $xvfb $tunnel 2>/dev/null; rm -f "${out:?}/target.raw" "${out:?}/other.raw" "${out:?}/vars.fd"' EXIT
 
-wait_for 420 root "test -d /run/initramfs/live" || { photo stuck; note "Starts" "❌ FAIL"; tail -30 "$out/serial.log"; exit 1; }
+wait_for 420 root "test -d /run/initramfs/live" || { photo stuck; note "Starts" "❌ FAIL"; tail -30 "$out/stick-serial.log"; exit 1; }
 check "Asks whether to try or install" wait_for 120 window "org.myos.welcome"
 sleep 8; photo 1-try-or-install
 check "It picks the driver for a $card" root "grep -qx $version /run/myos/graphics"
@@ -85,8 +93,12 @@ fi
 check "Nothing failed to start while trying it" root 'f=$(systemctl --failed --no-legend --plain); echo "$f"; [ -z "$f" ]'
 root "/usr/libexec/myos/live-keyboard set pt" # what the keyboard button in that window does
 keys ret
-check "The button opens the installer" wait_for 120 window "firefox|installer|anaconda"
-sleep 25; photo 2-installer
+sleep 4; photo 2-opening
+check "The first window stays and says that the installer is coming" window "org.myos.welcome"
+# The installer calls its window "liveinst".
+check "The button opens the installer" wait_for 150 window "liveinst"
+check "Then the first window goes away" wait_for 10 bash -c "$(declare -f root live window); key=$key port=$port; ! window org.myos.welcome"
+sleep 15; photo 2-installer
 ssh -i "$key" -p "$port" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR \
     -N -L "127.0.0.1:$web:127.0.0.1:80" root@127.0.0.1 & tunnel=$!
 sleep 3
@@ -95,10 +107,18 @@ robot=${PIPESTATUS[0]}
 photo 3-installer-end
 check "Installing works" [ "$robot" = 0 ]
 check "It knows the keyboard chosen on the desktop" grep -qE "Keyboard: .*(pt|Portuguese)" "$out/robot.txt"
+check "It guesses the time zone from the keyboard" grep -q "Timezone Europe/Lisbon" "$out/robot.txt"
+check "It does not ask a website where the PC is" root 'grep "skipping because no provider was set" /tmp/anaconda.log'
+check "No warnings that a person cannot do anything about" bash -c '! grep "^Warned" "$1"' - "$out/robot.txt"
 check "With two drives, it does not pick one by itself" grep -qE "Chosen by itself: *$" "$out/robot.txt"
 check "It does not offer the USB stick as a place to install" bash -c 'line=$(grep "^Offered:" "$1") && ! grep -q sda <<<"$line"' - "$out/robot.txt"
 root 'journalctl -b --no-pager -t liveinst -t anaconda | tail -150; tail -n 150 /tmp/anaconda.log; tail -n 60 /tmp/storage.log; tail -n 80 /tmp/program.log; free -m; df -h' >"$out/installer.txt" 2>&1
 
+if [[ "$robot" == 0 && "$way" == old-pc ]]; then
+    check "The restart button restarts" wait_for 120 bash -c "! kill -0 $qemu 2>/dev/null"
+    kill "$tunnel" 2>/dev/null
+    start_pc installed
+fi
 if [[ "$robot" == 0 ]]; then
     check "The installed system starts after the restart button" wait_for 300 root "test ! -d /run/initramfs/live && systemctl is-active greetd"
     sleep 20; photo 4-installed

@@ -44,7 +44,7 @@ ShellRoot {
     Process {
         id: install
         command: ["/usr/libexec/myos/live-install"]
-        onExited: code => { if (code === 0) Qt.quit(); else start.problem = "The installer is already open, or did not start." }
+        onExited: code => { if (code === 0) Qt.quit(); else start.problem = "The installer is already open, or it did not start." }
     }
     FloatingWindow {
         title: "Welcome"
@@ -55,6 +55,7 @@ ShellRoot {
         Start {
             id: start
             anchors.fill: parent
+            opening: install.running
             onInstall: { problem = ""; if (!install.running) install.running = true }
             onLook: Qt.quit()
             onPickKeyboard: code => { if (!change.running) { change.command = ["/usr/libexec/myos/live-keyboard", "set", code]; change.running = true } }
