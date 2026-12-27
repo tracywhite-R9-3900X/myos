@@ -79,11 +79,23 @@ window-rule {
 }
 // Shows how windows open, next to the page where one chooses it. The keyboard stays on that page.
 window-rule {
+    // Small, so people still see where they are writing.
+    match app-id=r#"^org\.myos\.welcome$"# title="^[EÉ]mojis?$"
+    default-column-width { fixed 500; }
+    default-window-height { fixed 520; }
+}
+window-rule {
     match app-id=r#"^org\.myos\.welcome$"# title="^(Example window|Janela de exemplo|Ventana de ejemplo|Fenêtre d'exemple|Beispielfenster)$"
     default-column-width { fixed 440; }
     default-window-height { fixed 260; }
     default-floating-position x=24 y=24 relative-to="bottom-right"
     open-focused false
+}
+
+// Half a screen is too narrow for these on many laptops: Settings would show its list instead of the page one asked for.
+window-rule {
+    match app-id=r#"^dev\.duxlabs\.shell$"# title="^(Settings|Definições|Configurações|Ajustes|Paramètres|Einstellungen|System Monitor|Monitor [Dd]o [Ss]istema|Monitor del sistema|Moniteur système|Systemmonitor)$"
+    default-column-width { fixed 1000; }
 }
 
 window-rule {

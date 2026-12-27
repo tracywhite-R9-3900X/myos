@@ -2580,3 +2580,177 @@ Aparece uma mensagem quando liga um telemóvel ou uma câmara. O botão mostra a
 Aparece un mensaje al conectar un teléfono o una cámara. Su botón muestra las fotos y los archivos que tiene.
 Un message apparaît quand vous branchez un téléphone ou un appareil photo. Son bouton montre les photos et les fichiers.
 Wenn Sie ein Handy oder eine Kamera anschließen, kommt eine Meldung. Ihr Knopf zeigt die Fotos und Dateien darauf.
+
+Erase it...
+Apagar...
+Borrar...
+Effacer...
+Löschen...
+
+Erase a USB drive
+Apagar um disco USB
+Borrar una unidad USB
+Effacer une clé USB
+USB-Laufwerk löschen
+
+Make a USB stick, USB drive or memory card empty and ready to use
+Deixar uma pen USB, um disco USB ou um cartão de memória vazio e pronto a usar
+Dejar una memoria USB, un disco USB o una tarjeta de memoria vacíos y listos para usar
+Rendre une clé USB, un disque USB ou une carte mémoire vide et prêt à l'emploi
+Einen USB-Stick, ein USB-Laufwerk oder eine Speicherkarte leeren und neu einrichten
+
+format;erase;wipe;usb;stick;pen;drive;disk;sd;memory;card;fat32;exfat;
+formatar;apagar;limpar;usb;pen;disco;sd;memória;cartão;fat32;exfat;format;
+formatear;borrar;limpiar;usb;pendrive;memoria;disco;sd;tarjeta;fat32;exfat;format;
+formater;effacer;vider;usb;clé;disque;sd;mémoire;carte;fat32;exfat;format;
+formatieren;löschen;leeren;usb;stick;laufwerk;festplatte;sd;speicher;karte;fat32;exfat;format;
+
+Which one do you want to erase?
+Qual quer apagar?
+¿Cuál quieres borrar?
+Lequel voulez-vous effacer ?
+Welches möchten Sie löschen?
+
+Only drives outside the PC are here. Nothing happens yet.
+Aqui só estão discos fora do PC. Ainda não acontece nada.
+Aquí solo aparecen unidades de fuera del PC. Todavía no pasa nada.
+Seuls les disques hors du PC sont ici. Rien ne se passe encore.
+Hier sind nur Laufwerke außerhalb des PCs. Noch passiert nichts.
+
+None found. Plug in the USB stick, USB drive or memory card.
+Nada encontrado. Ligue a pen USB, o disco USB ou o cartão de memória.
+No se ha encontrado nada. Conecta la memoria USB, el disco USB o la tarjeta de memoria.
+Rien trouvé. Branchez la clé USB, le disque USB ou la carte mémoire.
+Nichts gefunden. Schließen Sie den USB-Stick, das USB-Laufwerk oder die Speicherkarte an.
+
+It is locked. Look for a small switch on its side.
+Está bloqueado. Procure um pequeno interruptor de lado.
+Está bloqueado. Busca un pequeño interruptor en el lateral.
+Il est verrouillé. Cherchez un petit interrupteur sur le côté.
+Es ist gesperrt. Suchen Sie einen kleinen Schalter an der Seite.
+
+Erase %1?
+Apagar %1?
+¿Borrar %1?
+Effacer %1 ?
+%1 löschen?
+
+Everything on it will be gone, and there is no way back.
+Tudo o que lá está desaparece, e não há volta atrás.
+Todo lo que contiene desaparecerá, y no hay vuelta atrás.
+Tout ce qu'il contient disparaîtra, sans retour possible.
+Alles darauf ist dann weg, und es gibt kein Zurück.
+
+What is on it now
+O que lá está agora
+Lo que contiene ahora
+Ce qu'il contient maintenant
+Was jetzt darauf ist
+
+Looking...
+A ver...
+Mirando...
+Recherche...
+Es wird nachgesehen...
+
+It is locked with a password, so nobody can see that here.
+Está protegido com uma palavra-passe, por isso aqui não se consegue ver.
+Está bloqueado con una contraseña, así que aquí no se puede ver.
+Il est protégé par un mot de passe, on ne peut donc pas le voir ici.
+Es ist mit einem Passwort gesperrt, deshalb sieht man das hier nicht.
+
+It cannot be read. It is broken, or from another kind of device.
+Não se consegue ler. Está estragado ou é de outro tipo de aparelho.
+No se puede leer. Está roto o es de otro tipo de aparato.
+Illisible. Il est abîmé, ou vient d'un autre type d'appareil.
+Es ist nicht lesbar. Es ist kaputt oder stammt aus einer anderen Art von Gerät.
+
+Nothing
+Nada
+Nada
+Rien
+Nichts
+
+For everything
+Para tudo
+Para todo
+Pour tout
+Für alles
+
+PCs, Macs, phones and newer TVs. Files can have any size.
+PCs, Macs, telemóveis e televisores mais novos. Os ficheiros podem ter qualquer tamanho.
+PC, Mac, teléfonos y televisores más nuevos. Los archivos pueden tener cualquier tamaño.
+PC, Mac, téléphones et téléviseurs récents. Les fichiers peuvent avoir n'importe quelle taille.
+PCs, Macs, Handys und neuere Fernseher. Dateien dürfen beliebig groß sein.
+
+For old TVs, cars and consoles
+Para televisores, carros e consolas antigos
+Para televisores, coches y consolas antiguos
+Pour les vieux téléviseurs, voitures et consoles
+Für alte Fernseher, Autos und Konsolen
+
+Old devices can read it, but a file cannot be bigger than 4 GB.
+Aparelhos antigos conseguem ler, mas um ficheiro não pode ter mais de 4 GB.
+Los aparatos antiguos pueden leerlo, pero un archivo no puede pasar de 4 GB.
+Les vieux appareils peuvent le lire, mais un fichier ne peut pas dépasser 4 Go.
+Alte Geräte können es lesen, aber eine Datei darf nicht größer als 4 GB sein.
+
+Its new name
+O novo nome
+Su nuevo nombre
+Son nouveau nom
+Der neue Name
+
+Erasing...
+A apagar...
+Borrando...
+Effacement...
+Es wird gelöscht...
+
+Leave it plugged in. This takes seconds, with old ones a few minutes.
+Deixe-o ligado. Demora segundos, ou alguns minutos se for antigo.
+Déjalo conectado. Tarda segundos, o unos minutos si es antiguo.
+Laissez-le branché. Cela prend quelques secondes, ou quelques minutes s'il est vieux.
+Lassen Sie es eingesteckt. Das dauert Sekunden, bei alten ein paar Minuten.
+
+It is empty and ready
+Está vazio e pronto
+Está vacío y listo
+Il est vide et prêt
+Es ist leer und bereit
+
+It is not plugged in any more. Plug it in and start again.
+Já não está ligado. Ligue-o e comece de novo.
+Ya no está conectado. Conéctalo y empieza de nuevo.
+Il n'est plus branché. Branchez-le et recommencez.
+Es ist nicht mehr eingesteckt. Stecken Sie es ein und beginnen Sie noch einmal.
+
+A program still uses it. Close the program, or restart the PC, and try again. Nothing was changed.
+Um programa ainda o está a usar. Feche o programa, ou reinicie o PC, e tente de novo. Nada mudou.
+Un programa todavía lo usa. Cierra el programa, o reinicia el PC, e inténtalo de nuevo. No ha cambiado nada.
+Un programme l'utilise encore. Fermez-le, ou redémarrez le PC, puis réessayez. Rien n'a changé.
+Ein Programm benutzt es noch. Schließen Sie es, oder starten Sie den PC neu, und versuchen Sie es noch einmal. Nichts wurde geändert.
+
+The drive may be broken. Try another USB port. If that changes nothing, do not trust it with your files.
+O disco pode estar estragado. Tente outra porta USB. Se não mudar nada, não lhe confie os seus ficheiros.
+La unidad puede estar rota. Prueba otro puerto USB. Si no cambia nada, no le confíes tus archivos.
+Le disque est peut-être abîmé. Essayez un autre port USB. Si rien ne change, ne lui confiez pas vos fichiers.
+Das Laufwerk ist vielleicht kaputt. Versuchen Sie einen anderen USB-Anschluss. Hilft das nicht, vertrauen Sie ihm keine Dateien an.
+
+Erase it
+Apagar
+Borrar
+Effacer
+Löschen
+
+Open it
+Abrir
+Abrir
+Ouvrir
+Öffnen
+
+You can now empty a USB stick, USB drive or memory card: search for "Erase a USB drive".
+Agora pode esvaziar uma pen USB, um disco USB ou um cartão de memória: procure "Apagar um disco USB".
+Ahora puedes vaciar una memoria USB, un disco USB o una tarjeta de memoria: busca "Borrar una unidad USB".
+Vous pouvez maintenant vider une clé USB, un disque USB ou une carte mémoire : cherchez « Effacer une clé USB ».
+Sie können jetzt einen USB-Stick, ein USB-Laufwerk oder eine Speicherkarte leeren: Suchen Sie nach "USB-Laufwerk löschen".

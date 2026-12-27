@@ -1,0 +1,76 @@
+{
+  "appUsageRanking": {
+    "org.mozilla.firefox": {
+      "name": "Firefox",
+      "exec": "",
+      "icon": "org.mozilla.firefox",
+      "comment": "",
+      "usageCount": 0.9,
+      "lastUsed": 0
+    },
+    "thunar": {
+      "name": "Files",
+      "exec": "",
+      "icon": "thunar",
+      "comment": "",
+      "usageCount": 0.8,
+      "lastUsed": 0
+    },
+    "io.github.kolunmi.Bazaar": {
+      "name": "Bazaar",
+      "exec": "",
+      "icon": "io.github.kolunmi.Bazaar",
+      "comment": "",
+      "usageCount": 0.7,
+      "lastUsed": 0
+    },
+    "org.myos.games": {
+      "name": "Games",
+      "exec": "",
+      "icon": "org.myos.games",
+      "comment": "",
+      "usageCount": 0.6,
+      "lastUsed": 0
+    },
+    "org.myos.bring": {
+      "name": "Bring my files over",
+      "exec": "",
+      "icon": "org.myos.bring",
+      "comment": "",
+      "usageCount": 0.5,
+      "lastUsed": 0
+    },
+    "org.myos.look": {
+      "name": "Windows and animations",
+      "exec": "",
+      "icon": "org.myos.look",
+      "comment": "",
+      "usageCount": 0.4,
+      "lastUsed": 0
+    },
+    "org.myos.easier": {
+      "name": "Easier to see and use",
+      "exec": "",
+      "icon": "org.myos.easier",
+      "comment": "",
+      "usageCount": 0.3,
+      "lastUsed": 0
+    },
+    "org.myos.repair": {
+      "name": "Fix a problem",
+      "exec": "",
+      "icon": "org.myos.repair",
+      "comment": "",
+      "usageCount": 0.2,
+      "lastUsed": 0
+    },
+    "org.myos.updates": {
+      "name": "Updates",
+      "exec": "",
+      "icon": "org.myos.updates",
+      "comment": "",
+      "usageCount": 0.1,
+      "lastUsed": 0
+    }
+  }
+}
