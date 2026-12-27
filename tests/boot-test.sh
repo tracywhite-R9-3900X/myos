@@ -162,6 +162,12 @@ test_repair() { # "Fix a problem", with things that are really broken
         [[ -z "${4:-}" ]] || { sleep 3; monitor "$4"; sleep "${5:-0}"; monitor "$6"; }
         wait_for 150 vm "test -s /tmp/repair.json"; vm "cat /tmp/repair.err /tmp/repair.json; jq -e '.result == \"$2\"' /tmp/repair.json"
     }
+    # Everything thrown out of the bar, and the dock too. The colours are someone's own.
+    vm 'systemctl --user stop dms; cd ~/.config/dms; jq ".barConfigs[0] += {leftWidgets: [], centerWidgets: [], rightWidgets: []} | .dockConfigs[0].enabled = false | .controlCenterWidgets = [] | .fontScale = 1.1" settings.json >new; mv new settings.json; systemctl --user start dms' >>"$out/log.txt" 2>&1
+    sleep 12; photo repair-3b-empty-bar
+    check "A bar and a dock that someone emptied come back" repairs bars "done"
+    sleep 12; photo repair-3c-bar-is-back
+    check "With all that was in them, and nothing else is changed" vm "jq -c '[(.barConfigs[0].rightWidgets | length), (.controlCenterWidgets | length), .dockConfigs[0].enabled, .fontScale]' ~/.config/dms/settings.json | tee /dev/stderr | grep -E '^\[4,[1-9][0-9]*,(true|null),1.1\]$' && systemctl --user is-active dms.service"
     before=$(sound_now)
     check "The sound comes back" repairs sound played "wpctl set-mute @DEFAULT_AUDIO_SINK@ 1; systemctl --user stop wireplumber"
     check "The test can be heard" heard "$before"
@@ -1344,23 +1350,41 @@ test_auto_update() { # the whole way, as on a PC whose owner does nothing: a bro
     save system.txt root "bootc status; journalctl -u myos-auto-update.service -u greenboot-healthcheck --no-pager | tail -80; systemctl list-timers --no-pager"
 }
 
-test_probe() { # only on this branch: the photo app sets a wallpaper, iPhone photos, small previews
+test_probe() { # only on this branch: a video call in Firefox, screen sharing and microphone
     start_modern_vm
     login_ready
     check "Desktop starts" log_in
     wait_for 900 vm "test -e /var/lib/myos/first-boot-done"
-    vm "mkdir -p ~/Pictures; cd ~/Pictures; for f in example.heic example.avif; do curl -fsSL -O https://raw.githubusercontent.com/strukturag/libheif/master/examples/\$f; done; curl -fsSL -o web.webp https://www.gstatic.com/webp/gallery/1.webp; ls -la" >>"$out/log.txt" 2>&1
-    convert -size 1600x900 gradient:magenta-orange png:- | vm "cat > ~/Pictures/my-photo.png"; convert -size 1600x900 gradient:lime-blue jpg:- | vm "cat > ~/Pictures/phone.jpg"
-    desk "niri msg action spawn -- thunar /var/home/tester/Pictures"; sleep 12; photo wall-0-small
-    desk "niri msg action spawn-sh -- 'gio open ~/Pictures/example.heic'"; sleep 12; photo wall-1-heic
-    close_all; desk "niri msg action spawn-sh -- 'gio open ~/Pictures/example.avif'"; sleep 8; photo wall-2-avif
-    close_all; desk "niri msg action spawn-sh -- 'gio open ~/Pictures/my-photo.png'"; sleep 10; keys ctrl-f8; sleep 6; photo wall-3-ask
-    keys ret; sleep 6; photo wall-4; desk "niri msg --json windows | jq -r '.[] | [.app_id, .title] | @tsv'" >>"$out/log.txt"
-    keys tab; sleep 1; photo wall-5; keys ret; sleep 6; close_all; photo wall-6
-    vm "ls -la ~/.config/background ~/.local/share/backgrounds; systemctl --user status myos-wallpaper.path myos-wallpaper.service --no-pager" >>"$out/log.txt" 2>&1
-    # The right-click menu of a picture
-    desk "niri msg action spawn -- thunar /var/home/tester/Pictures"; sleep 8; keys m y; sleep 1; keys menu; sleep 2; photo wall-7-menu; keys esc esc
-    save wall.log vm "journalctl --user -b --no-pager | grep -i -E 'glycin|tumbler|wallpaper|background|portal' | tail -60; ls -R ~/.cache/thumbnails | head -20"
+    wait_for 60 vm "test ! -e ~/.local/share/applications/org.mozilla.firefox.desktop"
+    vm "mkdir -p ~/call; cat > ~/call/index.html" <<'HTML'
+<!doctype html><title>call: waiting</title><body style="background:#fff;font:30px sans-serif">
+<button id=s autofocus style="position:absolute;left:100px;top:100px;width:300px;height:100px">share</button>
+<button id=m style="position:absolute;left:500px;top:100px;width:300px;height:100px">microphone</button>
+<video id=v autoplay muted style="position:absolute;left:100px;top:260px;width:600px"></video><p id=p></p>
+<script>
+const say = t => { document.title = "call: " + t; p.textContent = t; };
+s.onclick = async () => { try {
+  const st = await navigator.mediaDevices.getDisplayMedia({video: true}); v.srcObject = st; await v.play();
+  setTimeout(() => { const c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight; const x = c.getContext("2d"); x.drawImage(v, 0, 0);
+    const d = x.getImageData(0, 0, c.width, c.height).data; let n = 0, seen = new Set(); for (let i = 0; i < d.length; i += 4000) seen.add(d[i] + "," + d[i+1] + "," + d[i+2]);
+    say(`screen ${v.videoWidth}x${v.videoHeight} ${seen.size} colours`); }, 4000);
+  say("sharing"); } catch (e) { say("screen error " + e.name + " " + e.message); } };
+m.onclick = async () => { try { const st = await navigator.mediaDevices.getUserMedia({audio: true}); const a = new AudioContext(), n = a.createAnalyser(); a.createMediaStreamSource(st).connect(n);
+  say("microphone " + st.getAudioTracks()[0].label + " " + a.sampleRate); } catch (e) { say("microphone error " + e.name + " " + e.message); } };
+</script>
+HTML
+    vm "systemd-run --user --unit=web --working-directory=/var/home/tester/call python3 -m http.server 8123" >>"$out/log.txt" 2>&1
+    desk "niri msg action spawn -- xdg-open http://localhost:8123/"; wait_for 60 window_open firefox; sleep 12; photo call-0
+    click 640 364; sleep 4; photo call-0b; keys esc; sleep 1; photo call-1
+    titles() { desk "niri msg --json windows | jq -r '.[].title'"; }
+    # The button is at 250,150 of the page; the page starts below Firefox's own lines.
+    click 250 230; sleep 6; photo call-2-ask; titles >>"$out/log.txt"
+    keys ret; sleep 4; photo call-3; titles >>"$out/log.txt"
+    keys tab ret; sleep 4; photo call-4; titles >>"$out/log.txt"
+    keys tab tab ret; sleep 8; photo call-5; titles >>"$out/log.txt"
+    save call.log vm "journalctl --user -b --no-pager | grep -i -E 'portal|pipewire|firefox|screencast' | tail -60; pw-cli ls Node | grep -E 'node.name|media.class' | tail -30"
+    click 650 230; sleep 5; photo call-6-mic; titles >>"$out/log.txt"
+    keys tab; sleep 1; photo call-7-mic; keys ret; sleep 5; photo call-8-mic; titles | tee -a "$out/log.txt"
 }
 
 test_looks() { # only on this branch: how does it look?

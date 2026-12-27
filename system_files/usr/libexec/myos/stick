@@ -20,7 +20,7 @@ place=$(findmnt -no TARGET "$device" | head -n 1)
 if [[ -z "$place" ]]; then
     if ! gio mount -d "$device"; then
         choice=$(timeout --signal=INT 300 /usr/libexec/myos/tell "Files" "It could not be opened" "It is broken, or it was set up for another kind of device." \
-            --icon=drive-removable-media --action=erase="$(/usr/libexec/myos/words "Erase it...")")
+            --icon=drive-removable-media --expire-time=20000 --action=erase="$(/usr/libexec/myos/words "Erase it...")")
         if [[ "$choice" == erase ]]; then exec niri msg action spawn -- /usr/libexec/myos/welcome erase; fi
         exit 0
     fi

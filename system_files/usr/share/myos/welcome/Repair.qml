@@ -122,6 +122,11 @@ Rectangle {
                 Choice { visible: root.said("bluetooth") === "ready"; text: L.t("The devices around you"); button: L.t("Show"); onChosen: root.menu("bluetooth") }
             }
             Problem {
+                what: "bars"; title: L.t("The bar or the dock looks wrong")
+                text: L.t("Puts the bar, the dock and their menus back as they came. Colours, wallpaper and your own apps in the dock stay.")
+                answer: ({ done: L.t("They are back."), failed: L.t("That did not work. Nothing was changed.") })[root.said("bars")] || ""
+            }
+            Problem {
                 visible: root.earlier !== "none"
                 what: "go-back"; title: L.t("It got worse with the last update")
                 button: root.earlier === "newer" ? L.t("Use the newer one") : L.t("Go back")
