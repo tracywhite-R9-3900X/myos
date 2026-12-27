@@ -206,11 +206,17 @@ test_old_pc() { # BIOS mode and a 2008-era processor, like a Xeon X3460
 }
 
 windows_started() { [ "$(grep -ac "PRETEND WINDOWS HAS STARTED" "$out/serial.log")" = "$1" ]; }
-pick_windows() { # restart, and choose the last line of the start menu. Any key stops its countdown.
+menu_on_screen() { # white letters on black, and one line that is light all the way: the chosen one
+    photo now
+    [[ "$(convert "$out/now.png" -colorspace Gray -format '%[fx:int(100*mean)]' info: 2>/dev/null || echo 99)" -lt 12 ]] &&
+        convert "$out/now.png" -colorspace Gray -resize '20x60!' -threshold 45% txt:- 2>/dev/null |
+        awk -F'[,:]' '/#FFFFFF|gray\(255\)|white/ {n[$2]++} END {for (line in n) if (n[line] >= 18) found = 1; exit !found}'
+}
+pick_windows() { # restart, and choose the last line of the start menu the way a person does: see it, press one key, look, press Enter
     root "systemctl reboot" >/dev/null 2>&1
-    wait_for 60 bash -c "! timeout 5 ssh ${ssh_opts[*]} -p $port tester@127.0.0.1 true" || return 1
-    # It is still shutting down now, and the menu waits only five seconds. A key more does no harm in either.
-    for ((i = 0; i < 60; i++)); do keys end; sleep 0.7; done
+    local i
+    for ((i = 0; i < 300; i++)); do if menu_on_screen; then break; fi; sleep 0.2; done
+    keys end; sleep 8 # longer than the menu waits when nobody presses a key
     photo start-menu; keys ret
 }
 
@@ -273,7 +279,7 @@ test_fresh() { # someone broke things and does not know what
     check "Desktop starts before the fresh start" log_in
     check "The apps are there before the fresh start" wait_for 600 vm "test -e /var/lib/myos/first-boot-done"
     root "nmcli connection add type wifi con-name Home ssid Home wifi-sec.key-mgmt wpa-psk wifi-sec.psk 12345678; localectl set-keymap pt
-        echo 'kernel.printk = 1' >/etc/sysctl.d/99-broken.conf; echo broken >/etc/nsswitch.conf; rm /etc/greetd/config.toml; systemctl disable cups.socket" >>"$out/log.txt" 2>&1
+        echo 'kernel.printk = 1' >/etc/sysctl.d/99-broken.conf; sed -i '/^hosts:/s/ dns//' /etc/nsswitch.conf; rm /etc/greetd/config.toml; systemctl disable cups.socket" >>"$out/log.txt" 2>&1
     vm 'echo "layout { gaps 60; }" >>~/.config/niri/user.kdl; echo broken >~/.config/dms/settings.json; echo mine >~/Documents/mine.txt; echo key >~/.ssh-key; mkdir -p ~/.var/app/org.example.Game; echo 100 >~/.var/app/org.example.Game/score'
     desk "niri msg action spawn -- gtk-launch org.myos.fresh"
     check "The window for a fresh start opens" wait_for 20 window_open "org.myos.welcome"
@@ -283,7 +289,7 @@ test_fresh() { # someone broke things and does not know what
     check "It restarts and is like new" wait_for 300 restarted 3
     login_ready; photo fresh-3-login
     save fresh.txt vm "journalctl -b -1 -u myos-fresh-start --no-pager; find ~/Old*"
-    check "What was broken in the system is whole again" root 'grep ^hosts: /etc/nsswitch.conf && ls /etc/greetd/config.toml && systemctl is-enabled cups.socket && [ ! -e /etc/sysctl.d/99-broken.conf ]'
+    check "What was broken in the system is whole again" root 'grep '^hosts:.* dns' /etc/nsswitch.conf && ls /etc/greetd/config.toml && systemctl is-enabled cups.socket && [ ! -e /etc/sysctl.d/99-broken.conf ]'
     check "The PC still knows where /boot is, and updates can come" root 'findmnt /boot && findmnt /boot/efi && systemctl cat boot.mount && bootc status && [ -z "$(systemctl --failed --no-legend --plain)" ]'
     check "The old settings of the system are kept" root 'grep -r broken /var/lib/myos/old-settings'
     check "Wi-Fi and keyboard stay" root 'nmcli -t -f NAME connection | grep -x Home && localectl | grep "Keymap: pt"'
@@ -722,6 +728,21 @@ test_windows() { # a Windows program, which also tries to steal a planted secret
     check "It opens from the app menu" wait_for 90 desk "niri msg --json windows | jq -e 'any(.title == \"Windows app test\")'"
     photo from-app-menu; vm "pkill -f '[c]anary.exe'"; sleep 3
     check "It leaves the app menu when it is uninstalled" vm 'cd ~/.local/share/myos/windows/apps/my-installer-*/ && find . -name "*.lnk" -delete && python3 -I /usr/share/myos/windows-menu.py "$PWD"; ! ls ~/.local/share/applications/myos-windows-*'
+    # Known malware. The list gets one line more, which finds a harmless program of ours.
+    check "The list of known malware comes by itself" wait_for 400 root "test -s /var/lib/myos/malware/list.yar"
+    root "cat >>/var/lib/myos/malware/list.yar" <tests/pretend-malware.yar
+    vm "xdg-user-dir DOWNLOAD; cp ~/Games/canary/canary.exe ~/'Transferências/Free game.exe'; echo 'PRETEND MALWARE FOR THE TEST' >>~/'Transferências/Free game.exe'" >>"$out/log.txt" 2>&1
+    desk "niri msg action spawn -- myos-run-exe \"\$HOME/Transferências/Free game.exe\""
+    check "Known malware does not open, and a window says why" wait_for 30 window_open "org.myos.welcome"
+    sleep 4; photo malware-1; keys left left ret; sleep 2; photo malware-2-more
+    check "Nothing of it ran" vm '! ls -d ~/.local/share/myos/windows/apps/Free-game* 2>/dev/null'
+    keys left left ret
+    check "It opens anyway, two clicks later" wait_for 90 desk "niri msg --json windows | jq -e 'any(.title == \"Windows app test\")'"
+    vm "pkill -f 'Free [g]ame.exe'"; sleep 3
+    desk "niri msg action spawn -- /usr/libexec/myos/welcome check \"\$HOME/Games\""
+    wait_for 20 window_open "org.myos.welcome"; sleep 8; photo malware-3-folder; keys esc
+    save malware.txt root "journalctl -b -u myos-malware-list --no-pager | tail; ls -la /var/lib/myos/malware; systemd-analyze security myos-malware-list --no-pager | tail -3"
+    save malware-check.txt vm "systemd-run --user --wait --pipe --collect python3 -I /usr/share/myos/malware.py look ~/Games /usr/bin/niri; cat ~/.local/state/myos/checked.json; journalctl --user -b --no-pager | grep -i 'malware\|check.qml' | tail -20"
     # An Xbox controller on a cable, and most others for PCs, which pretend to be one.
     vm "cat > ~/pretend-controller.py" <tests/pretend-controller.py
     root "modprobe vhci-hcd; systemd-run --collect --unit=controller python3 -I /var/home/tester/pretend-controller.py" >>"$out/log.txt" 2>&1

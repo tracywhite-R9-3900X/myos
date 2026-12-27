@@ -14,7 +14,7 @@ program() {
 case "$kind" in
     program) program "$file" ;;
     drive)
-        truncate -s 200M "$file"
+        truncate -s 2G "$file" # "Bring my files over" leaves out very small ones, which Windows keeps for itself
         sgdisk -n1:0:+100M -t1:ef00 -n2:0:+16M -t2:0c01 -n3:0:0 -t3:0700 "$file" >/dev/null
         loop=$(sudo losetup -fP --show "$(realpath "$file")")
         sudo mkfs.vfat -F32 -n SYSTEM "${loop}p1" >/dev/null

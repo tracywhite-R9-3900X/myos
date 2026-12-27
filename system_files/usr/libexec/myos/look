@@ -17,7 +17,8 @@ mine=$niri_dir/myos-look.kdl
 parts=/usr/share/myos/look
 
 desktop() { # setting, value
-    [[ "$(dms ipc call settings set "$1" "$2" 2>&1)" == *SETTINGS_SET_SUCCESS* ]]
+    # The two dashes: without them, dms takes -1 for an option instead of a value.
+    [[ "$(dms ipc call settings set "$1" -- "$2" 2>&1)" == *SETTINGS_SET_SUCCESS* ]]
 }
 opening() { local name; name=$(grep -oPs "look/open/\K[a-z]+(?=\.kdl)" "$mine"); echo "${name:-grow}"; }
 glow() { if grep -qs 'look/no-glow\.kdl' "$mine"; then echo off; else echo on; fi; }

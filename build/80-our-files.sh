@@ -78,10 +78,9 @@ for entry in foot-server footclient panel-preferences thunar-settings; do
     sed -i -e '/^NoDisplay=/d' -e '/^\[Desktop Entry\]/a NoDisplay=true' "$file"
     grep -qx NoDisplay=true "$file"
 done
-# "Open Terminal Here" in the file manager asked a program that only comes with another desktop.
-actions=/etc/xdg/Thunar/uca.xml
-sed -i 's|<command>exo-open .*TerminalEmulator</command>|<command>foot --working-directory=%f</command>|' "$actions"
-grep -qF '<command>foot --working-directory=%f</command>' "$actions"
+# The right-click menu of the file manager. Its own "Open Terminal Here" asked a program that only comes with another desktop.
+test -e /etc/xdg/Thunar/uca.xml # or it reads them from another place now
+python3 -I /ctx/build/file-menu.py /usr/share/myos/words.txt /etc/xdg/Thunar/uca.xml
 
 # The terminal: letters of a normal size, some room around them, and the colours of the desktop, which writes them into
 # that file at every login. Its title bar would have the colour of the text: white, on a dark desktop.

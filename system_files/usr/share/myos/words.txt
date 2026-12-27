@@ -1578,3 +1578,219 @@ Este ambiente fala inglês, português, espanhol, francês e alemão.
 Este escritorio habla inglés, portugués, español, francés y alemán.
 Ce bureau parle anglais, portugais, espagnol, français et allemand.
 Diese Oberfläche spricht Englisch, Portugiesisch, Spanisch, Französisch und Deutsch.
+
+Check for malware
+Procurar malware
+Buscar malware
+Rechercher des logiciels malveillants
+Nach Schadsoftware suchen
+
+Compares it with a list of known malware, on this PC
+Compara com uma lista de malware conhecido, neste PC
+Lo compara con una lista de malware conocido, en este PC
+Compare avec une liste de logiciels malveillants connus, sur ce PC
+Vergleicht mit einer Liste bekannter Schadsoftware, auf diesem PC
+
+Looking for malware
+A procurar malware
+Buscando malware
+Recherche de logiciels malveillants
+Suche nach Schadsoftware
+
+Compares it with a list of known malware, on this PC. Nothing is sent anywhere.
+Compara com uma lista de malware conhecido, neste PC. Nada é enviado para lado nenhum.
+Lo compara con una lista de malware conocido, en este PC. No se envía nada a ningún sitio.
+Compare avec une liste de logiciels malveillants connus, sur ce PC. Rien n'est envoyé.
+Vergleicht mit einer Liste bekannter Schadsoftware, auf diesem PC. Nichts wird irgendwohin gesendet.
+
+This looks like malware
+Isto parece ser malware
+Esto parece malware
+Cela ressemble à un logiciel malveillant
+Das sieht nach Schadsoftware aus
+
+This looks unusual
+Isto parece invulgar
+Esto parece inusual
+Cela semble inhabituel
+Das sieht ungewöhnlich aus
+
+Nothing known was found
+Não foi encontrado nada conhecido
+No se ha encontrado nada conocido
+Rien de connu n'a été trouvé
+Nichts Bekanntes gefunden
+
+There are no programs in there
+Não há programas aí
+Ahí no hay programas
+Il n'y a pas de programmes ici
+Darin sind keine Programme
+
+It could not be checked
+Não foi possível verificar
+No se ha podido comprobar
+La vérification n'a pas pu se faire
+Es konnte nicht geprüft werden
+
+%1 matches "%2" on a list of known malware.
+%1 corresponde a "%2" numa lista de malware conhecido.
+%1 coincide con "%2" en una lista de malware conocido.
+%1 correspond à "%2" dans une liste de logiciels malveillants connus.
+%1 passt zu "%2" auf einer Liste bekannter Schadsoftware.
+
+That kind steals passwords and logins.
+Esse tipo rouba palavras-passe e contas.
+Ese tipo roba contraseñas y cuentas.
+Ce genre vole les mots de passe et les comptes.
+Diese Art stiehlt Passwörter und Zugänge.
+
+That kind locks your files and asks for money.
+Esse tipo bloqueia os seus ficheiros e pede dinheiro.
+Ese tipo bloquea tus archivos y pide dinero.
+Ce genre bloque vos fichiers et demande de l'argent.
+Diese Art sperrt Ihre Dateien und verlangt Geld.
+
+That kind uses your PC to earn money for someone else.
+Esse tipo usa o seu PC para outra pessoa ganhar dinheiro.
+Ese tipo usa tu PC para que otra persona gane dinero.
+Ce genre utilise votre PC pour faire gagner de l'argent à quelqu'un d'autre.
+Diese Art benutzt Ihren PC, um für jemand anderen Geld zu verdienen.
+
+That kind lets someone else control your PC.
+Esse tipo permite que outra pessoa controle o seu PC.
+Ese tipo permite que otra persona controle tu PC.
+Ce genre permet à quelqu'un d'autre de contrôler votre PC.
+Mit dieser Art kann jemand anderes Ihren PC steuern.
+
+That kind does harm.
+Esse tipo causa danos.
+Ese tipo hace daño.
+Ce genre fait des dégâts.
+Diese Art richtet Schaden an.
+
+%1 looks like "%2". That can be a tool for experts or a program that hides how it works, but sometimes it is malware.
+%1 parece ser "%2". Pode ser uma ferramenta para especialistas ou um programa que esconde como funciona, mas às vezes é malware.
+%1 se parece a "%2". Puede ser una herramienta para expertos o un programa que oculta cómo funciona, pero a veces es malware.
+%1 ressemble à "%2". Cela peut être un outil pour experts ou un programme qui cache son fonctionnement, mais parfois c'est un logiciel malveillant.
+%1 sieht aus wie "%2". Das kann ein Werkzeug für Fachleute sein oder ein Programm, das verbirgt, wie es arbeitet, aber manchmal ist es Schadsoftware.
+
+Only programs are compared with the list of known malware.
+Só os programas são comparados com a lista de malware conhecido.
+Solo los programas se comparan con la lista de malware conocido.
+Seuls les programmes sont comparés à la liste des logiciels malveillants connus.
+Nur Programme werden mit der Liste bekannter Schadsoftware verglichen.
+
+Files compared with the list: %1. New malware is on no list at first, so only open what you trust.
+Ficheiros comparados com a lista: %1. O malware novo ainda não está em nenhuma lista, por isso abra só aquilo em que confia.
+Archivos comparados con la lista: %1. El malware nuevo todavía no está en ninguna lista, así que abre solo lo que te inspire confianza.
+Fichiers comparés à la liste : %1. Un nouveau logiciel malveillant n'est d'abord sur aucune liste, alors n'ouvrez que ce en quoi vous avez confiance.
+Mit der Liste verglichene Dateien: %1. Neue Schadsoftware steht zuerst auf keiner Liste. Öffnen Sie also nur, was Sie für vertrauenswürdig halten.
+
+The list of known malware is not here yet. It comes by itself when this PC is on the internet.
+A lista de malware conhecido ainda não está aqui. Chega sozinha quando este PC estiver ligado à internet.
+La lista de malware conocido todavía no está aquí. Llega sola cuando este PC tiene internet.
+La liste des logiciels malveillants connus n'est pas encore là. Elle arrive toute seule quand ce PC est connecté à internet.
+Die Liste bekannter Schadsoftware ist noch nicht da. Sie kommt von selbst, wenn dieser PC im Internet ist.
+
+It is in the trash now.
+Está agora no lixo.
+Ahora está en la papelera.
+C'est maintenant dans la corbeille.
+Es liegt jetzt im Papierkorb.
+
+Only open it when you know where it comes from.
+Abra-o só se souber de onde vem.
+Ábrelo solo si sabes de dónde viene.
+Ne l'ouvrez que si vous savez d'où il vient.
+Öffnen Sie es nur, wenn Sie wissen, woher es kommt.
+
+It was not opened.
+Não foi aberto.
+No se ha abierto.
+Il n'a pas été ouvert.
+Es wurde nicht geöffnet.
+
+Best is to delete it, and to get the program from the people who make it.
+O melhor é apagá-lo e obter o programa junto de quem o faz.
+Lo mejor es borrarlo y conseguir el programa de quienes lo hacen.
+Le mieux est de le supprimer et de prendre le programme chez ceux qui le font.
+Am besten löschen und das Programm direkt vom Hersteller holen.
+
+Found in %1 of %2 files.
+Encontrado em %1 de %2 ficheiros.
+Encontrado en %1 de %2 archivos.
+Trouvé dans %1 fichiers sur %2.
+In %1 von %2 Dateien gefunden.
+
+There was too much in there to look at everything.
+Havia demasiado para verificar tudo.
+Había demasiado para comprobarlo todo.
+Il y en avait trop pour tout vérifier.
+Es war zu viel, um alles zu prüfen.
+
+The list is sometimes wrong. If you open it, it runs in a closed box and cannot see your files. But it can use the internet, and it sees what you type into it.
+Às vezes a lista engana-se. Se o abrir, corre numa caixa fechada e não vê os seus ficheiros. Mas pode usar a internet e vê o que escrever nele.
+A veces la lista se equivoca. Si lo abres, funciona en una caja cerrada y no ve tus archivos. Pero puede usar internet y ve lo que escribas en él.
+La liste se trompe parfois. Si vous l'ouvrez, il tourne dans une boîte fermée et ne voit pas vos fichiers. Mais il peut utiliser internet et voit ce que vous y tapez.
+Die Liste irrt sich manchmal. Wenn Sie es öffnen, läuft es in einer geschlossenen Box und sieht Ihre Dateien nicht. Aber es kann das Internet nutzen und sieht, was Sie darin eintippen.
+
+The rule that found it is %1, by %2.
+A regra que o encontrou é %1, de %2.
+La regla que lo ha encontrado es %1, de %2.
+La règle qui l'a trouvé est %1, de %2.
+Gefunden hat es die Regel %1 von %2.
+
+Open anyway
+Abrir na mesma
+Abrir de todos modos
+Ouvrir quand même
+Trotzdem öffnen
+
+Show more
+Mostrar mais
+Mostrar más
+En savoir plus
+Mehr zeigen
+
+Move to the trash
+Mover para o lixo
+Mover a la papelera
+Mettre à la corbeille
+In den Papierkorb
+
+Do not open
+Não abrir
+No abrir
+Ne pas ouvrir
+Nicht öffnen
+
+Checking %1 before it opens.
+A verificar %1 antes de abrir.
+Comprobando %1 antes de abrirlo.
+Vérification de %1 avant de l'ouvrir.
+%1 wird vor dem Öffnen geprüft.
+
+The list of known malware is not here yet, so %1 was not checked. It still runs in a closed box.
+A lista de malware conhecido ainda não está aqui, por isso %1 não foi verificado. Mesmo assim corre numa caixa fechada.
+La lista de malware conocido todavía no está aquí, así que %1 no se ha comprobado. Aun así funciona en una caja cerrada.
+La liste des logiciels malveillants connus n'est pas encore là, donc %1 n'a pas été vérifié. Il tourne quand même dans une boîte fermée.
+Die Liste bekannter Schadsoftware ist noch nicht da, deshalb wurde %1 nicht geprüft. Es läuft trotzdem in einer geschlossenen Box.
+
+Windows programs are compared with a list of known malware when you open them. On this PC, nothing is sent.
+Os programas do Windows são comparados com uma lista de malware conhecido quando os abre. Neste PC, nada é enviado.
+Los programas de Windows se comparan con una lista de malware conocido cuando los abres. En este PC, no se envía nada.
+Les programmes Windows sont comparés à une liste de logiciels malveillants connus quand vous les ouvrez. Sur ce PC, rien n'est envoyé.
+Windows-Programme werden beim Öffnen mit einer Liste bekannter Schadsoftware verglichen. Auf diesem PC, nichts wird gesendet.
+
+Open a terminal here
+Abrir um terminal aqui
+Abrir una terminal aquí
+Ouvrir un terminal ici
+Hier ein Terminal öffnen
+
+For typing commands in this folder
+Para escrever comandos nesta pasta
+Para escribir órdenes en esta carpeta
+Pour taper des commandes dans ce dossier
+Zum Eingeben von Befehlen in diesem Ordner

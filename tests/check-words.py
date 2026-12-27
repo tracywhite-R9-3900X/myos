@@ -60,6 +60,7 @@ for number, line in re.findall(r"^(\d+) (.*)$", (ROOT / "usr/share/myos/whats-ne
             problems.append(f"has no translation (whats-new): {line}")
 build = (ROOT.parent / "build/80-our-files.sh").read_text(encoding="utf-8")
 used |= {a or b for a, b in re.findall(r'^entry \S+ (?:"([^"]+)"|(\S+))', build, re.M)}
+used |= {text for text in known if f'"{text}"' in (ROOT.parent / "build/file-menu.py").read_text(encoding="utf-8")}
 for text in sorted(set(known) - used):
     problems.append(f"is not used anywhere: {text}")
 print("\n".join(problems) or f"{len(known)} texts in 5 languages.")
