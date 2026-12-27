@@ -706,6 +706,16 @@ test_everyday() { # what people do without thinking about it, on a PC in Portugu
     check "A broken VPN file says so" wait_for 20 vm "grep -rhoE --include=notification_history.json 'VPN não funciona' ~/.cache"
     save vpn.txt root "journalctl -b --no-pager -o cat -u NetworkManager -u openvpn-server@server | grep -i vpn | tail -60; ls -laZ /var/home/tester/.local/share/networkmanagement/certificates; journalctl -b --no-pager | grep -i 'avc.*denied' | tail"
     root "systemctl stop openvpn-server@server" >>"$out/log.txt" 2>&1; close_all
+    # Sharing the internet, as the hotspot does it. There is no Wi-Fi in here, so the other device hangs on a pretend cable.
+    vm "cat >/tmp/share.sh" <<'END'
+ip link add share0 type veth peer name guest0; ip netns add guest; ip link set guest0 netns guest; mkdir -p /etc/netns/guest; echo nameserver 10.42.0.1 >/etc/netns/guest/resolv.conf
+nmcli device set share0 managed yes; nmcli connection show share >/dev/null 2>&1 || nmcli connection add type ethernet ifname share0 con-name share ipv4.method shared ipv6.method ignore
+nmcli connection up share || exit 1
+ip -n guest link set guest0 up; ip -n guest address add 10.42.0.50/24 dev guest0; ip -n guest route add default via 10.42.0.1
+pgrep -a dnsmasq; ip netns exec guest curl -sS -m 20 -o /dev/null -w '%{http_code}\n' https://flathub.org/ | tee /dev/stderr | grep -x 200
+END
+    check "Another device gets the internet from this PC" wait_for 60 root "bash /tmp/share.sh"
+    root "nmcli connection delete share; ip netns delete guest; rm -r /etc/netns/guest; journalctl -b --no-pager -u NetworkManager | grep -i -E 'dnsmasq|share' | tail -15" >>"$out/log.txt" 2>&1
     loud="wpctl get-volume @DEFAULT_AUDIO_SINK@"
     desk "wpctl set-mute @DEFAULT_AUDIO_SINK@ 0; wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.5"; keys volumeup; sleep 1; photo everyday-2-louder
     check "The volume keys work" desk "$loud; $loud | grep -x 'Volume: 0.55'"
