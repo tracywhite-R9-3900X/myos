@@ -22,6 +22,7 @@ Rectangle {
     onInfoChanged: root.forceActiveFocus() // the lines are new ones, and the keyboard was on an old one
     Keys.onPressed: event => Keyboard.step(root, root.Window.activeFocusItem, event)
     Keys.onEscapePressed: root.done()
+    function line(text) { return text.charAt(0).toUpperCase() + text.slice(1) } // "less than 1 MB" can come first
     function size(bytes) {
         if (bytes >= 1e9) return (bytes / 1e9).toLocaleString(Qt.locale(), "f", bytes >= 1e10 ? 0 : 1) + " GB"
         return bytes >= 1e6 ? Math.round(bytes / 1e6) + " MB" : L.t("less than 1 MB")
@@ -53,7 +54,7 @@ Rectangle {
                     readonly property real used: root.info ? 1 - root.info.free / root.info.size : 0
                     anchors { left: parent.left; right: parent.right; margins: 18; verticalCenter: parent.verticalCenter }
                     spacing: 10
-                    Head { width: parent.width; text: root.info ? L.t("%1 free of %2", root.size(root.info.free), root.size(root.info.size)) : L.t("Looking at what fills your drive...") }
+                    Head { width: parent.width; text: root.info ? root.line(L.t("%1 free of %2", root.size(root.info.free), root.size(root.info.size))) : L.t("Looking at what fills your drive...") }
                     Rectangle {
                         width: parent.width; height: 10; radius: 5; color: Shade.of("#3b3852")
                         Rectangle { width: Math.max(10, parent.width * drive.used); visible: root.info !== null; height: 10; radius: 5; color: drive.used > 0.9 ? Shade.of("#ffb4ab") : Shade.of("#bba8ff") }
