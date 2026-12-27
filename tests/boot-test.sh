@@ -163,11 +163,18 @@ test_repair() { # "Fix a problem", with things that are really broken
         wait_for 150 vm "test -s /tmp/repair.json"; vm "cat /tmp/repair.err /tmp/repair.json; jq -e '.result == \"$2\"' /tmp/repair.json"
     }
     # Everything thrown out of the bar, and the dock too. The colours are someone's own.
-    vm 'systemctl --user stop dms; cd ~/.config/dms; jq ".barConfigs[0] += {leftWidgets: [], centerWidgets: [], rightWidgets: []} | .dockConfigs[0].enabled = false | .controlCenterWidgets = [] | .fontScale = 1.1" settings.json >new; mv new settings.json; systemctl --user start dms' >>"$out/log.txt" 2>&1
+    desk "dms ipc call settings get barConfigs >/tmp/bar.json; dms ipc call settings get dockConfigs >/tmp/dock.json"
+    vm 'systemctl --user stop dms; cd ~/.config/dms; jq --slurpfile bar /tmp/bar.json --slurpfile dock /tmp/dock.json ".barConfigs = \$bar[0] | .dockConfigs = \$dock[0] | .barConfigs[0] += {leftWidgets: [], centerWidgets: [], rightWidgets: []} | .dockConfigs[0].enabled = false | .controlCenterWidgets = [] | .fontScale = 1.1" settings.json >new; mv new settings.json; systemctl --user start dms' >>"$out/log.txt" 2>&1
     sleep 12; photo repair-3b-empty-bar
     check "A bar and a dock that someone emptied come back" repairs bars "done"
     sleep 12; photo repair-3c-bar-is-back
-    check "With all that was in them, and nothing else is changed" vm "jq -c '[(.barConfigs[0].rightWidgets | length), (.controlCenterWidgets | length), .dockConfigs[0].enabled, .fontScale]' ~/.config/dms/settings.json | tee /dev/stderr | grep -E '^\[5,[1-9][0-9]*,(true|null),1.1\]$' && systemctl --user is-active dms.service"
+    check "With all that was in them, and nothing else is changed" desk "for part in barConfigs controlCenterWidgets dockConfigs fontScale; do dms ipc call settings get \$part; done | jq -sc '[(.[0][0].rightWidgets | length), (.[1] | length), .[2][0].enabled, .[3]]' | tee /dev/stderr | grep -E '^\[5,[1-9][0-9]*,(true|null),1.1\]$' && systemctl --user is-active dms.service"
+    check "Only what someone changed is written down, so better settings in an update arrive" vm "cat ~/.config/dms/settings.json; jq -e '.fontScale == 1.1 and (has(\"barConfigs\") or has(\"customThemeFile\") | not)' ~/.config/dms/settings.json"
+    # A drive that fills up or a power cut can leave half a file.
+    vm 'systemctl --user stop dms; echo "{\"fontScale\": 1." >~/.config/dms/settings.json; systemctl --user start dms' >>"$out/log.txt" 2>&1; sleep 12; photo repair-3d-damaged-file
+    check "With a damaged settings file it is still our desktop" desk "ls ~/.config/dms/settings.json.broken && dms ipc call settings get customThemeFile | tee /dev/stderr | grep /usr/share/myos/look && dms ipc call settings get powerMenuActions | tee /dev/stderr | grep poweroff"
+    desk "dms ipc call settings set fontScale 1.2" >>"$out/log.txt"
+    check "And what someone changes after that is written down again" wait_for 10 vm "jq -e '.fontScale == 1.2' ~/.config/dms/settings.json"
     before=$(sound_now)
     check "The sound comes back" repairs sound played "wpctl set-mute @DEFAULT_AUDIO_SINK@ 1; systemctl --user stop wireplumber"
     check "The test can be heard" heard "$before"
@@ -639,7 +646,7 @@ test_everyday() { # what people do without thinking about it, on a PC in Portugu
     sleep 4; photo everyday-1f-emoji; keys c o r a c a o; sleep 1; photo everyday-1g-emoji; keys ret; sleep 3; keys ret ctrl-d
     check "The emoji is written where someone was typing" wait_for 10 vm "cat /tmp/typed.txt; grep -x 😍 /tmp/typed.txt"
     check "It is remembered, and copied too" desk "cat ~/.local/state/myos/emoji.json; grep 😍 ~/.local/state/myos/emoji.json && [ \"\$(timeout 5 wl-paste -n)\" = 😍 ]"
-    check "The disk in the menu with Wi-Fi is the whole drive, not the locked 14 MB" vm 'place=$(jq -r "[.. | objects | select(.id? == \"diskUsage\")][0].mountPath" ~/.config/dms/settings.json); echo "$place"; [ "$place" != / ] && [ "$(df -BG --output=size "$place" | tail -n 1 | tr -dc 0-9)" -gt 5 ]'
+    check "The disk in the menu with Wi-Fi is the whole drive, not the locked 14 MB" desk 'place=$(dms ipc call processlist drive); echo "$place"; [ "$place" != / ] && [ "$(df -BG --output=size "$place" | tail -n 1 | tr -dc 0-9)" -gt 5 ]'
     check "A picture of the screen is saved with the Print key, in the right folder" wait_for 10 vm "cat ~/.config/niri/myos-folders.kdl; ls -d ~/*; ls ~/Imagens/Screenshots/*.png"
     # The message has a small picture of it, and a button that opens the drawing tool.
     desk "dms ipc call notifications clearAll" >/dev/null; sleep 2; keys print; sleep 3; keys ret
@@ -1575,7 +1582,7 @@ END
     save full-fill.txt vm 'bash ~/fill.sh 2>&1'
     check "Not even a megabyte is left" vm "df --output=avail -BK ~ | tail -1 | tee /dev/stderr | awk '{exit !(\$1 + 0 < 1024)}'"
     desk "dms ipc call settings set fontScale 1.1; dms ipc call theme light; sleep 3" >>"$out/log.txt"
-    settings() { vm "jq -e '.barConfigs | length > 0' ~/.config/dms/settings.json && jq -e .wallpaperPath ~/.local/state/dms/session.json"; }
+    settings() { desk "dms ipc call settings get fontScale | grep -F 1.1 && jq -e '.fontScale == 1.1' ~/.config/dms/settings.json && jq -e .wallpaperPath ~/.local/state/dms/session.json"; }
     check "Changing a setting then does not lose all of them" settings
     boot=$(vm "cat /proc/sys/kernel/random/boot_id"); root "systemctl reboot" >/dev/null 2>&1
     check "It starts with a full drive" wait_for 300 vm "[ \"\$(cat /proc/sys/kernel/random/boot_id)\" != '$boot' ]"
@@ -1593,61 +1600,25 @@ END
     save full.txt root "df -h /var; systemctl --failed --no-pager; journalctl -b -p warning --no-pager | grep -v 'not named after' | tail -50"
 }
 
-drag() { # x y ...: slowly, with a picture in the middle and one just before letting go. NAME first
-    local name=$1; shift
-    python3 - "$out/qmp" "$name" "$@" <<'PY' &
-import json, socket, sys, time
-s = socket.socket(socket.AF_UNIX); s.settimeout(10); s.connect(sys.argv[1]); f = s.makefile("rw"); f.readline()
-def do(what, **more):
-    f.write(json.dumps({"execute": what, "arguments": more}) + "\n"); f.flush()
-    while "return" not in f.readline(): pass
-do("qmp_capabilities")
-def move(x, y): do("input-send-event", events=[{"type": "abs", "data": {"axis": a, "value": int(n * 32767 / size)}} for a, n, size in (("x", x, 1280), ("y", y, 800))])
-def press(down): do("input-send-event", events=[{"type": "btn", "data": {"down": down, "button": "left"}}])
-p = [tuple(map(int, q)) for q in zip(sys.argv[3::2], sys.argv[4::2])]
-move(*p[0]); time.sleep(0.6); press(True); time.sleep(0.5)
-for a, b in zip(p, p[1:]):
-    for i in range(1, 26): move(a[0] + (b[0] - a[0]) * i / 25, a[1] + (b[1] - a[1]) * i / 25); time.sleep(0.05)
-    time.sleep(0.4)
-time.sleep(5); press(False); time.sleep(1)
-PY
-    sleep 4; photo "$name-middle"; wait $!; sleep 2; photo "$name-after"
-}
-test_probe() { # only on this branch: dragging a file into sealed apps
+test_probe() { # only on this branch: the changed pages of Settings, "About this PC", the power menu from the app menu
     start_modern_vm
-    login_ready; no_background_downloads; check "Desktop starts" log_in
-    wait_for 900 vm "test -e /var/lib/myos/first-boot-done"; sleep 10
-    mkdir -p "$out/web"; cat >"$out/web/drop.html" <<'HTML'
-<title>Drop it here</title><body style="margin:0;height:100vh;background:navy;color:white;font:30px sans-serif"><pre id=l></pre><script>
-const say = t => l.textContent += t + "\n"; let over = 0;
-addEventListener("dragenter", e => say("enter " + [...e.dataTransfer.types].join(" ")));
-addEventListener("dragover", e => { e.preventDefault(); if (!over++) say("over " + e.dataTransfer.effectAllowed + " " + e.dataTransfer.dropEffect); });
-addEventListener("dragleave", e => say("leave"));
-addEventListener("drop", async e => { e.preventDefault(); say("drop " + e.dataTransfer.files.length); const f = e.dataTransfer.files[0];
-    try { document.title = f.name + " has " + (await f.arrayBuffer()).byteLength + " bytes"; } catch (error) { document.title = "Not readable: " + error; } say(document.title); });
-</script>
-HTML
-    (cd "$out/web" && exec python3 -m http.server 8204 >"$out/web.log" 2>&1) & web=$!
-    site=http://10.0.2.2:8204
-    convert -size 640x400 xc:magenta png:- | vm "mkdir -p ~/Pictures/drag; cat > ~/Pictures/drag/holiday.png"
-    desk "niri msg action spawn -- xdg-open $site/drop.html"; wait_for 90 window_open firefox; sleep 12; click 640 364; sleep 6; photo f-0; close_all; sleep 5
-    round() { # name, how thunar starts
-        close_all; sleep 2; desk "niri msg action spawn-sh -- '$2 thunar /var/home/tester/Pictures/drag >>/var/home/tester/$1.log 2>&1'"; wait_for 20 title_is "[Tt]hunar" drag
-        desk "niri msg action set-column-width 50%; niri msg action spawn -- xdg-open $site/drop.html"
-        wait_for 60 title_is firefox "Drop it here"; desk "niri msg action set-column-width 50%; niri msg action focus-column-left"; sleep 1; desk "niri msg action focus-column-right"; sleep 4; photo "$1-0"
-        read -r x y < <(convert "$out/$1-0.png" -alpha off -fuzz 15% -fill black +opaque magenta -trim -format '%[fx:int(page.x+w/2)] %[fx:int(page.y+h/2)]\n' info:); echo "It is at $x $y" >>"$out/log.txt"
-        drag "$1" "$x" "$y" 500 400 900 500 960 560
-        check "The picture arrives ($1)" wait_for 5 title_is firefox "holiday.png has $(vm 'stat -c %s ~/Pictures/drag/holiday.png') bytes"
-        vm "niri msg --json windows | jq -c '.[] | [.app_id, .title]'" | tee -a "$out/log.txt"
-    }
-    round plain ""
-    vm "thunar -q"; round debug "WAYLAND_DEBUG=1"
-    save debug.txt vm "grep -a -E 'data_device|data_source|data_offer|toplevel_drag' ~/debug.log | cut -c1-200 | tail -150"
-    vm "echo hello >~/Pictures/drag/a.txt"
-    close_all; desk "niri msg action spawn -- thunar /var/home/tester/Pictures/drag"; wait_for 20 title_is "[Tt]hunar" drag; desk "niri msg action set-column-width 50%; niri msg action spawn -- flatpak run org.gnome.TextEditor"; wait_for 40 window_open TextEditor
-    desk "niri msg action set-column-width 50%; niri msg action focus-column-left"; sleep 1; desk "niri msg action focus-column-right"; sleep 3; photo t-0; drag t 243 190 500 400 900 500 960 560
-    save warnings.txt vm "journalctl --user -b --no-pager -o cat | grep -v -E 'audit|not named after' | tail -120; ls -la /usr/lib64/thunarx-3; ls -laR /run/user/1000/doc | head -30"
-    kill "$web"
+    login_ready; no_background_downloads
+    check "Desktop starts" log_in
+    sleep 8; mkdir -p "$out"; local n=0 page word
+    for page in user_accounts date_time lock_screen about power_sleep network_wifi network_hotspot plugins; do
+        n=$((n + 1)); desk "dms ipc call settings openWith $page" >>"$out/log.txt" 2>&1; sleep 3; photo "$(printf 'w-%02d-%s' "$n" "$page")"
+    done
+    desk "dms ipc call settings close" >>"$out/log.txt" 2>&1; close_all
+    desk "gtk-launch org.myos.about" >>"$out/log.txt" 2>&1; sleep 8; photo w-20-about; close_all
+    for word in "task man" "control panel" "sound settings" "second monitor" "uninstall" "time zone" "password" "shut down" "turn off" "sleep" "sign out" "snip" "cmd" "this pc" "wifi" "bluetooth" "volume" "wallpaper" "printer" "music" "re" "s" "store" "display"; do
+        n=$((n + 1)); local key words=(); for ((key = 0; key < ${#word}; key++)); do words+=("${word:key:1}"); done
+        desk "dms ipc call spotlight toggle"; sleep 2; keys "${words[@]/ /spc}"; sleep 3; photo "$(printf 'w-%02d-%s' "$n" "${word// /-}")"; keys esc; sleep 1; keys esc; sleep 1
+    done
+    desk "dms ipc call spotlight toggle"; sleep 2; keys s h u t; sleep 3; keys ret; sleep 3; photo w-90-shut
+    check "It asks" desk "niri msg layers | grep power-menu"
+    monitor "sendkey ret 1500"; sleep 1; photo w-91-held; sleep 20; photo w-92-off
+    if [[ -e "$out/qemu.pid" ]]; then ps -p "$(cat "$out/qemu.pid")" >>"$out/log.txt" 2>&1; fi
+    save shell.log true
 }
 
 test_looks() { # only on this branch: how does it look?

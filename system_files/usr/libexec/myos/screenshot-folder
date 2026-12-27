@@ -1,5 +1,5 @@
 #!/usr/bin/bash
-# Six things of the desktop that differ between PCs and languages, written down at every login.
+# Things of the desktop that differ between PCs and languages, and files that got damaged. Runs before the desktop starts.
 # Pictures of the screen belong in the folder for pictures. Its name differs by language ("Imagens"), and the desktop's
 # settings only take a fixed name.
 set -eu
@@ -14,15 +14,13 @@ if [[ "$(cat "$shortcuts" 2>/dev/null)" != "$line" ]]; then
     niri msg action load-config-file || true
 fi
 
-# "Disk usage" in the menu with Wi-Fi and sound. The desktop knows every drive only once, under the first place where it is
-# opened, and for our system that differs. With another name it shows the locked part of the system: 14 MB and always full.
-desktop="${settings%/*/*}/dms/settings.json"
-tile='.. | objects | select(.id? == "diskUsage" and (.mountPath | IN("/", "/var", "/etc", "/sysroot", "/var/home")))'
-drive=$(findmnt -no SOURCE --target "$HOME" | sed 's/\[.*//') || drive=
-place=$(awk -v drive="$drive" '{for (i = 7; i < NF; i++) if ($i == "-") break; if ($(i + 2) == drive) {print $5; exit}}' /proc/self/mountinfo)
-if [[ -n "$place" ]] && jq -e --arg place "$place" "any($tile; .mountPath != \$place)" "$desktop" >/dev/null 2>&1; then
-    jq --arg place "$place" "($tile).mountPath = \$place" "$desktop" >"$desktop.new" && mv -f "$desktop.new" "$desktop" || true
-fi
+# After a power cut or with a full drive, a file with settings can be cut off in the middle. The desktop would then never write
+# to it again and complain at every login. The broken one stays next to it, and the desktop starts with our settings.
+for file in .config/dms/settings.json .config/dms/plugin_settings.json .local/state/dms/session.json; do
+    if [[ -e ~/$file ]] && ! jq -e 'type == "object"' ~/"$file" >/dev/null 2>&1; then
+        mv -f ~/"$file" ~/"$file.broken"; cp "/etc/skel/$file" ~/"$file" || true
+    fi
+done
 
 # Nobody should start with a dead touchpad, because of a key pressed by accident last time.
 rm -f "${settings%/*}/myos-touchpad.kdl"

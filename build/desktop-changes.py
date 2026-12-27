@@ -287,6 +287,10 @@ change("opening a page of the system monitor", "DMSShellIPC.qml", """           
             PopoutService.showProcessListModal(page);
             return "PROCESSLIST_OPEN_SUCCESS";
         }
+
+        function drive(): string {
+            return DgopService.drivePlace("/");
+        }
 """)
 change("the page about this PC", "Modals/ProcessListModal.qml", """        if (t === "disk") {
             currentTab = 2;
@@ -321,6 +325,37 @@ change("the desktop's own welcome and check", "Modules/Settings/AboutTab.qml", "
                     onClicked: FirstLaunchService.showDoctor()
                 }
 """, "")
+
+# Our own settings are what the desktop starts from. In the file of a person is only what they changed themselves. So a better
+# setting in an update reaches everyone who did not choose something else, and a damaged file still gives our desktop.
+settings = json.loads((ours / "our-settings.json").read_text(encoding="utf-8"))
+known = "".join((shell / place / "Common/settings" / name).read_text(encoding="utf-8")
+                for place, name in ((".", "SettingsSpec.js"), ("DCommon", "SharedSettingsSpec.js")))
+for key in settings:
+    if f"\n    {key}: {{" not in known:
+        warn(f"our setting {key}")
+change("our own settings", "Common/settings/SettingsSpec.js", "var SPEC = Util.mergeSpec(Shared.SPEC, LOCAL_SPEC);\n",
+       "var SPEC = Util.mergeSpec(Shared.SPEC, LOCAL_SPEC);\n\nconst OURS = " + json.dumps(settings, ensure_ascii=False) + """;
+for (const key in OURS) {
+    if (!SPEC[key])
+        continue;
+    const def = key === "dockConfigs" ? OURS[key].map(dock => Object.assign(DockConfig.create(dock.id, dock.name), dock)) : OURS[key];
+    SPEC[key] = Object.assign({}, SPEC[key], { def: def });
+}
+""")
+
+# "Disk usage" in the menu with Wi-Fi and sound. The first place is the locked part of our system: 14 MB and always full. The
+# desktop knows every drive only once, under the first place where it is opened, and that is not the same on every PC.
+change("the drive with everything on it", "Services/DgopService.qml", "    function initializeDiskMounts() {\n", """    function drivePlace(place: string): string {
+        if (place !== "/")
+            return place;
+        return ["/var/home", "/var", "/sysroot", "/etc"].find(ours => (diskMounts || []).some(mount => mount.mount === ours)) ?? place;
+    }
+
+    function initializeDiskMounts() {
+""")
+change("the tile with that drive", "Modules/ControlCenter/Widgets/DiskUsageTile.qml", 'widgetData.mountPath || "/"', 'DgopService.drivePlace(widgetData.mountPath || "/")')
+change("its list with that drive", "Modules/ControlCenter/Components/CcDetailBand.qml", 'currentMountPath: widgetEntry?.mountPath || "/"', 'currentMountPath: DgopService.drivePlace(widgetEntry?.mountPath || "/")')
 
 # Settings: the time zone and the password are where people look for them. Both open our own window at the right place.
 change("processes for the date page", "Modules/Settings/DateTimeTab.qml", "import QtQuick\n", "import QtQuick\nimport Quickshell\n")
