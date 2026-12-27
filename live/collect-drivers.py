@@ -31,3 +31,6 @@ for top in ("usr", *etc):
             new += 1; size += info.st_size if stat.S_ISREG(info.st_mode) else 0
 print(f"{target}: {new} files, {size // 1000000} MB. Different from the normal version, not new: {len(changed)}")
 print("\n".join("  " + path for path in sorted(changed)))
+# The driver never changes files of our own. If one differs, these two versions are not of the same age.
+ours = [path for path in changed if "myos" in path and path != "usr/share/myos/graphics-version"]
+if ours: sys.exit("Not made from this normal version, because these are different: " + " ".join(sorted(ours)))

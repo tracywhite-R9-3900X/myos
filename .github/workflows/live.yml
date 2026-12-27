@@ -36,6 +36,13 @@ jobs:
           echo "ISO=$(tr 'A-Z ' 'a-z-' <NAME)" >>"$GITHUB_ENV"
           echo "REPO=ghcr.io/${GITHUB_REPOSITORY,,}" >>"$GITHUB_ENV"
           for version in latest nvidia nvidia-lts; do echo "$version: $(tests/get-image.sh "$version")"; done
+          # The NVIDIA versions are the normal one with a driver on top. If the normal one is newer, PCs with an NVIDIA
+          # card would get old files while trying it, and the old version when installing it.
+          layers() { sudo podman image inspect "localhost/myos:$1" --format '{{json .RootFS.Layers}}'; }
+          for version in nvidia nvidia-lts; do
+            jq -en --argjson normal "$(layers latest)" --argjson this "$(layers "$version")" '$this[:($normal | length)] == $normal' >/dev/null ||
+              { echo "::error::$version was not made from the newest normal version. Run the workflow \"NVIDIA versions\" first."; exit 1; }
+          done
 
       # The versions are built in steps, and a step can say "this file is gone" in a way that does not survive
       # inside an ISO. Fedora's own tool puts what is really there into new layers.
