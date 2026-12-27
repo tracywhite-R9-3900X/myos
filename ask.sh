@@ -1,13 +1,6 @@
-k=$(ls /usr/lib/modules | head -n 1)
-echo "## packages"; rpm -qa | grep -iE 'firmware|microcode|ucode' | sort
-ls -d /usr/lib/firmware/{amd-ucode,intel-ucode} ; ls /usr/lib/firmware/amd-ucode /usr/lib/firmware/intel-ucode | wc -l
-echo "## in the shop"; dnf5 -q repoquery --available '*firmware*' '*ucode*' 'microcode*' --qf '%{name} %{installsize} %{summary}\n' | sort -u
-mkdir /tmp/l; for p in $(dnf5 -q repoquery --available '*firmware*' --qf '%{name}\n' | sort -u); do rpm -q $p >/dev/null 2>&1 || dnf5 -q repoquery --available -l $p | grep /usr/lib/firmware/ | sed "s|^/usr/lib/firmware/||; s|\.\(xz\|zst\)$||; s|$| $p|"; done | sort -u >/tmp/l/files
-wc -l /tmp/l/files
-echo "## drivers with missing files: missing/all, driver, an example, the package that has it"
-find /usr/lib/modules/$k/kernel -name '*.ko*' | sort | while read -r m; do
-  all=0 gone=0 ex= pk=
-  while read -r f; do [ -n "$f" ] || continue; all=$((all+1)); compgen -G "/usr/lib/firmware/$f*" >/dev/null && continue; gone=$((gone+1)); [ -n "$ex" ] || ex=$f; q=$(grep -m1 -F "$f " /tmp/l/files | cut -d' ' -f2); [ -z "$q" ] || { pk=$q; ex=$f; }; done < <(modinfo -F firmware "$m")
-  [ $gone = 0 ] || echo "$gone/$all ${m#*/kernel/} $ex [${pk:-nowhere}]"
-done
-echo "## loaded without saying so"; for f in cirrus ti/tas2781 tas2563 INT8866RCA2.bin aw88395 aw87390 intel/dsp_fw_release.bin intel/avs intel/catpt intel/sof-ace-tplg intel/ish intel/vsc intel/ipu amd/sof qca ath11k ath12k ti-connectivity mrvl nxp cypress brcm rtl_nic rtl_bt mediatek intel/ibt; do echo "$f: here $(ls -d /usr/lib/firmware/$f* 2>/dev/null | wc -l), shop: $(grep -m1 "^$f" /tmp/l/files | cut -d' ' -f2)"; done
+echo "## kernel packages"; rpm -qa 'kernel*' | sort
+k=$(ls /usr/lib/modules | head -n 1); echo "$k"; echo "blacklists:"; grep -rhE '^(blacklist|install)' /usr/lib/modprobe.d /etc/modprobe.d | sort | head -80
+echo "## old wifi"; for p in zd1211-firmware atmel-firmware libertas-firmware b43-openfwwf dvb-firmware mediatek-firmware intel-vsc-firmware qed-firmware ti-firmware; do echo "# $p"; dnf5 -q repoquery --available -l "$p" | grep -v /licenses/ | sort -u | head -12; done
+echo "## speakers"; ls /usr/lib/firmware | grep -iE "^(tas2|tia|aw8|INT8)" | wc -l; ls /usr/lib/firmware/cirrus | wc -l
+echo "## not in the image: kernel-modules-extra"; rpm -q kernel-modules-extra || dnf5 -q repoquery --available -l "kernel-modules-extra-$k" | grep -E '/(drivers/(net/wireless|bluetooth|input|hid|gpu|usb|media/usb|platform|net/usb)|sound)/' | sed 's|.*/kernel/||' | sort -u | head -150
+echo "## drivers people need"; for m in xpad hid-playstation hid-nintendo hid-steam hid-sony hid-logitech-hidpp hid-logitech-dj hid-lg4ff hid-generic hid-multitouch joydev uinput uvcvideo r8169 r8152 e1000e igb igc alx atl1c tg3 sky2 forcedeth b44 ax88179_178a cdc_ether rndis_host cdc_ncm rtl8xxxu rtw88_8821cu rtw88_8822bu rtw88_8723du rtw89_8852bu rtw89_8922au mt76x2u mt76x0u mt7921u mt7925u mt7601u rt2800usb rt73usb rtl8187 carl9170 ath9k_htc brcmfmac brcmsmac b43 wl ath5k ath9k ath10k_pci ath11k_pci ath12k iwl3945 ideapad-laptop thinkpad_acpi asus-nb-wmi asus-armoury dell-laptop hp-wmi msi-wmi acer-wmi lenovo-wmi-gamezone razer apple-gmux apple_bce applespi bcm5974 hid-apple hid-magicmouse sdhci-pci rtsx_pci rtsx_usb thunderbolt typec ucsi_acpi nct6775 it87 k10temp coretemp ntfs3 exfat hfsplus apfs vfat udf iso9660 usblp v4l2loopback snd-usb-audio snd-hda-intel snd-sof-pci-intel-tgl snd-sof-amd-acp63 snd-virtuoso snd-emu10k1 snd-ctxfi snd-ice1712 snd-oxygen vmd nvme ahci sata_nv sata_via megaraid_sas mpt3sas uas; do modinfo -k "$k" -n "$m" >/dev/null 2>&1 || echo "no $m"; done
