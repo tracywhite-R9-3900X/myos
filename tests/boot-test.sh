@@ -196,6 +196,10 @@ test_repair() { # "Fix a problem", with things that are really broken
     check "Its first button starts the bar again" wait_for 60 vm "systemctl --user is-active dms.service"
     sleep 10; photo repair-6-bar-again
     save no-bar.txt vm "journalctl --user -b -u dms -u myos-desktop-failed --no-pager | tail -60"
+
+    # A program with much memory crashes, like a big game.
+    vm "python3 -c 'import os; much = os.urandom(1000000) * 1600; os.abort()'" >>"$out/log.txt" 2>&1
+    check "The crash of a big program does not fill the drive" wait_for 60 root "coredumpctl info --no-pager -1 python3 | tee /dev/stderr | grep -i 'truncated' && ls -la /var/lib/systemd/coredump"
 }
 test_easier() { # the page "Easier to see and use", with only the keyboard
     sound=wav,path=$out/sound.wav # writes down what a person would hear
@@ -1282,6 +1286,12 @@ END
     double_click Documents/letter.docx
     check "With an office app, it opens there" wait_for 10 vm "cat /tmp/office; grep letter.docx /tmp/office"
 
+    # The photo app asks the system to set the wallpaper, and that part writes a file nobody here reads by itself.
+    close_all; desk "niri msg action spawn-sh -- 'gio open ~/Pictures/my-photo.png'"; wait_for 60 title_is Loupe my-photo; sleep 4
+    keys ctrl-f8; sleep 5; photo wallpaper-from-photo-app; click 526 292
+    check "The photo app can set the wallpaper" wait_for 20 desk "dms ipc call wallpaper get | tee /dev/stderr | grep -v nocturne | grep /"
+    close_all; photo wallpaper-is-set
+
     # The question before an app is installed that its maker did not confirm. The same way the store asks it.
     vm "cat > ~/store-says" <<'EOF'
 exec flatpak run --env=BAZAAR_HOOK_STAGE="$1" --env=BAZAAR_TS_TYPE=install --env=BAZAAR_TS_APPID="$2" --command=sh io.github.kolunmi.Bazaar -c "$(sed -n 's/^ *shell: //p' /etc/bazaar/bazaar.yaml)"
@@ -1486,46 +1496,19 @@ test_auto_update() { # the whole way, as on a PC whose owner does nothing: a bro
     save system.txt root "bootc status; journalctl -u myos-auto-update.service -u greenboot-healthcheck --no-pager | tail -80; systemctl list-timers --no-pager"
 }
 
-test_probe() { # only on this branch: a video call in Firefox, screen sharing and microphone
+test_probe() { # only on this branch: removing an app from the app menu
     start_modern_vm
-    login_ready
-    check "Desktop starts" log_in
-    wait_for 900 vm "test -e /var/lib/myos/first-boot-done"
-    wait_for 60 vm "test ! -e ~/.local/share/applications/org.mozilla.firefox.desktop"
-    vm "mkdir -p ~/call; cat > ~/call/index.html" <<'HTML'
-<!doctype html><title>call: waiting</title><body style="background:#fff;font:30px sans-serif">
-<button id=s autofocus style="position:absolute;left:100px;top:100px;width:300px;height:100px">share</button>
-<button id=m style="position:absolute;left:500px;top:100px;width:300px;height:100px">microphone</button>
-<video id=v autoplay muted style="position:absolute;left:100px;top:260px;width:600px"></video><p id=p></p>
-<script>
-const say = t => { document.title = "call: " + t; p.textContent = t; };
-s.onclick = async () => { try {
-  const st = await navigator.mediaDevices.getDisplayMedia({video: true}); v.srcObject = st; await v.play();
-  setTimeout(() => { const c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight; const x = c.getContext("2d"); x.drawImage(v, 0, 0);
-    const d = x.getImageData(0, 0, c.width, c.height).data; let n = 0, seen = new Set(); for (let i = 0; i < d.length; i += 4000) seen.add(d[i] + "," + d[i+1] + "," + d[i+2]);
-    say(`screen ${v.videoWidth}x${v.videoHeight} ${seen.size} colours`); }, 4000);
-  say("sharing"); } catch (e) { say("screen error " + e.name + " " + e.message); } };
-m.onclick = async () => { try { const st = await navigator.mediaDevices.getUserMedia({audio: true}); const a = new AudioContext(), n = a.createAnalyser(); a.createMediaStreamSource(st).connect(n);
-  say("microphone " + st.getAudioTracks()[0].label + " " + a.sampleRate); } catch (e) { say("microphone error " + e.name + " " + e.message); } };
-</script>
-HTML
-    vm "systemd-run --user --unit=web --working-directory=/var/home/tester/call python3 -m http.server 8123" >>"$out/log.txt" 2>&1
-    desk "niri msg action spawn -- xdg-open http://localhost:8123/"; wait_for 60 window_open firefox; sleep 12; photo call-0
-    click 640 364; sleep 4; photo call-0b; keys esc; sleep 1; photo call-1
-    titles() { desk "niri msg --json windows | jq -r '.[].title'"; }
-    # The button is at 250,150 of the page; the page starts below Firefox's own lines.
-    click 250 230; sleep 6; photo call-2-ask
-    click 684 251; sleep 6; photo call-3-which; titles >>"$out/log.txt"; desk "niri msg --json windows" >>"$out/log.txt"
-    click 930 190; sleep 8; photo call-4; titles | tee -a "$out/log.txt"
-    save call.log vm "journalctl --user -b --no-pager | grep -i -E 'portal|pipewire|firefox|screencast' | tail -60; pw-cli ls Node | grep -E 'node.name|media.class' | tail -30"
-    check "The page sees the screen" wait_for 20 desk "niri msg --json windows | jq -r '.[].title' | tee /dev/stderr | grep -E 'screen [0-9]+x[0-9]+ ([5-9]|[0-9][0-9]+) colours'"
-    photo call-5
-    click 650 230; sleep 5; photo call-6-mic; click 684 251; sleep 6; photo call-7-mic
-    check "The page hears the microphone" wait_for 20 desk "niri msg --json windows | jq -r '.[].title' | tee /dev/stderr | grep 'call: microphone' | grep -v error"
-    # Sharing one window instead of the whole screen
-    desk "niri msg action spawn -- foot --title only-this"; sleep 3; desk "niri msg action focus-column-left"; sleep 2
-    keys f5; sleep 5; click 250 230; sleep 5; click 684 251; sleep 5; photo call-8-again; click 590 300; sleep 3; photo call-9-windows
-    keys tab spc; sleep 1; photo call-9b; click 930 190; sleep 8; photo call-10-window; titles | tee -a "$out/log.txt"
+    login_ready; check "Desktop starts" log_in
+    wait_for 900 vm "test -e /var/lib/myos/first-boot-done"; sleep 15
+    close_all; desk "dms ipc call spotlight toggle"; sleep 3; keys c a l c u l a t; sleep 3; photo un-0-menu
+    button=right click 600 224; sleep 2; photo un-1-right-click
+    keys up; sleep 1; photo un-2-up; keys ret; sleep 3; photo un-3-asks; save log1.txt desk "niri msg --json layers; niri msg --json windows"
+    keys tab; sleep 1; photo un-4-tab; keys ret; sleep 3; photo un-5; sleep 12; photo un-6
+    save un.txt vm "flatpak list --app; journalctl --user -b --no-pager | grep -i -E 'uninst|flatpak' | tail -20"
+    check "The app is gone" wait_for 10 vm "! flatpak info org.gnome.Calculator"
+    # Mistake in the search for keyboards, and the bar with one keyboard
+    desk "niri msg action spawn -- /usr/libexec/myos/welcome account keyboard"; sleep 6; keys p o r t u g a l; sleep 2; photo kb-1-portugal; keys ret; sleep 4; photo kb-2-one-keyboard
+    keys esc; sleep 1; keys g r e e k; sleep 1; keys ret; sleep 4; photo kb-3-two; close_all
 }
 
 test_looks() { # only on this branch: how does it look?

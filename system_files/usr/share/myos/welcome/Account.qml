@@ -2,6 +2,7 @@
 import QtQuick
 import "words.js" as L
 import "keys.js" as Keyboard
+import "find.js" as Find
 
 Rectangle {
     id: root
@@ -24,18 +25,8 @@ Rectangle {
     function take(one) { if (one) { if (step === "keyboard") pick(one[0]); else choose(one[0]) } }
     readonly property var typing: keyboards.find(one => one[0] === keyboard) || null
     readonly property var here: zones.find(one => one[0] === zone) || null
-    function plain(text) { return text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "") } // "sao paulo" finds "São Paulo"
-    readonly property var known: all.map(one => [one, " " + plain(one[1]).replace(/[()]/g, " "), " " + plain(one[2] + " " + one[4]).replace(/[()]/g, " ")])
-    readonly property var shown: {
-        const words = plain(search.text).split(/\s+/).filter(word => word)
-        if (!words.length) return all
-        const first = [], names = [], rest = [] // what starts with it comes first: "portug" is Portuguese, and not Esperanto (Portugal)
-        for (const [one, city, more] of known) {
-            if (words.every(word => city.includes(" " + word))) (city.startsWith(" " + words[0]) ? first : names).push(one)
-            else if (words.every(word => city.includes(" " + word) || more.includes(" " + word))) rest.push(one)
-        }
-        return first.concat(names, rest)
-    }
+    readonly property var known: Find.prepare(all)
+    readonly property var shown: Find.search(known, search.text)
     onShownChanged: { list.currentIndex = 0; list.positionViewAtBeginning() }
 
     color: "#0f0e1c"
