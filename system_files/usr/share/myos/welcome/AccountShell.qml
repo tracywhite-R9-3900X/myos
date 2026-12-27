@@ -34,6 +34,7 @@ Account {
     }
     Process {
         id: setting
+        stdout: StdioCollector { onStreamFinished: view.two = text.trim() === "two" }
         onExited: code => { if (code === 0) { if (view.step === "keyboard") { view.keyboard = command[command.length - 1]; view.step = "try" } else { view.step = "start"; listing.running = true } } else { view.problem = ""; view.problem = L.t("That did not work. Nothing was changed.") } }
     }
 }

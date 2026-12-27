@@ -57,6 +57,11 @@ if page.is_file():
 else:
     warn("the page for updates")
 
+# The bar shows which keyboard is on, for people who have two of them. Everyone else does not see it.
+change("the keyboard in the bar", "Modules/SurfaceWidgets/SurfaceWidgetFactory.qml",
+       '            "sysmon": DgopService.dgopAvailable\n',
+       '            "sysmon": DgopService.dgopAvailable,\n            "keyboard_layout_name": KeyboardLayoutService.layoutCount > 1\n')
+
 # Our helpers that say "no app here opens this yet" are not an app that someone chose.
 change("default apps", "Modules/Settings/DefaultAppsTab.qml",
        "            if (!desktopFileId) {", '            if (!desktopFileId || desktopFileId.startsWith("myos-no-")) {')

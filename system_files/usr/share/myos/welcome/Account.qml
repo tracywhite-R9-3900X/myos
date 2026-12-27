@@ -10,6 +10,7 @@ Rectangle {
     property var zones: [] // [[Europe/Lisbon, Lisbon, Portugal, 10:14, other words], ...], from my-account.py
     property string keyboard // pt: or us:intl
     property var keyboards: [] // [["us:intl", its name, "", "", other words], ...]
+    property bool two: false // English stays too, because the chosen one has no Latin letters
     property string problem
     property real big: 1
     signal change(string old, string fresh)
@@ -140,6 +141,7 @@ Rectangle {
 
             Title { visible: root.step === "try"; text: root.typing ? root.typing[1] : "" }
             Body { visible: root.step === "try"; text: L.t("Try it here. Also the keys you use for a password, and letters with accents. If they are wrong, go back and pick another one.") }
+            Body { visible: root.step === "try" && root.two; color: "#ffffff"; text: L.t("It has no letters from A to Z, and passwords and addresses need them. So English stays too. You change between the two with a click on the letters at the top right, or with the Windows key, Shift and Space together.") }
             Rectangle {
                 visible: root.step === "try"
                 width: Math.min(440 * root.big, parent.width); height: 44 * root.big; radius: height / 2; color: "#1b1930"; border.width: trial.activeFocus ? 2 : 1; border.color: trial.activeFocus ? "#bba8ff" : "#8a85a3"

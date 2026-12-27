@@ -167,7 +167,7 @@ test_repair() { # "Fix a problem", with things that are really broken
     sleep 12; photo repair-3b-empty-bar
     check "A bar and a dock that someone emptied come back" repairs bars "done"
     sleep 12; photo repair-3c-bar-is-back
-    check "With all that was in them, and nothing else is changed" vm "jq -c '[(.barConfigs[0].rightWidgets | length), (.controlCenterWidgets | length), .dockConfigs[0].enabled, .fontScale]' ~/.config/dms/settings.json | tee /dev/stderr | grep -E '^\[4,[1-9][0-9]*,(true|null),1.1\]$' && systemctl --user is-active dms.service"
+    check "With all that was in them, and nothing else is changed" vm "jq -c '[(.barConfigs[0].rightWidgets | length), (.controlCenterWidgets | length), .dockConfigs[0].enabled, .fontScale]' ~/.config/dms/settings.json | tee /dev/stderr | grep -E '^\[5,[1-9][0-9]*,(true|null),1.1\]$' && systemctl --user is-active dms.service"
     before=$(sound_now)
     check "The sound comes back" repairs sound played "wpctl set-mute @DEFAULT_AUDIO_SINK@ 1; systemctl --user stop wireplumber"
     check "The test can be heard" heard "$before"
@@ -706,6 +706,14 @@ test_everyday() { # what people do without thinking about it, on a PC in Portugu
     check "Another keyboard works right away, without a password" wait_for 15 layout_is "^German$"
     sleep 1; keys y z; sleep 1; photo everyday-8c-try-the-keyboard; keys esc; sleep 1
     check "It is there for the login screen too" vm "localectl status; busctl get-property org.freedesktop.locale1 /org/freedesktop/locale1 org.freedesktop.locale1 X11Layout | grep -x 's \"de\"'"
+    # One without Latin letters: English must stay, or no password can be typed any more.
+    keys g r e g o; sleep 2; keys ret
+    check "With a Greek keyboard, the American one stays as well" wait_for 15 vm "busctl get-property org.freedesktop.locale1 /org/freedesktop/locale1 org.freedesktop.locale1 X11Layout | grep -x 's \"us,gr\"'"
+    check "And the Greek one is on" wait_for 15 layout_is "^Greek$"
+    sleep 1; keys a b c; sleep 1; photo everyday-8c-greek
+    keys meta_l-shift-spc
+    check "Windows key, Shift and Space change between the two" wait_for 5 layout_is "^English"
+    keys a b c; sleep 1; photo everyday-8c-greek-and-english; keys esc; sleep 1
     keys i n g l spc u s; sleep 2; photo everyday-8c-keyboard-back; keys ret
     check "And back again" wait_for 15 layout_is "^English .US.$"
     keys ret; sleep 1

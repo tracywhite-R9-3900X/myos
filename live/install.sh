@@ -73,6 +73,8 @@ network --hostname=$DEFAULT_HOSTNAME
 # The installer lists / as a drive to mount again at every start. That cannot work on this kind of system, so
 # a service failed every time. Newer installers leave the line out by themselves.
 sed -i -E '/^[^#[:space:]]+[[:space:]]+\/[[:space:]]/d' /etc/fstab
+# With a Greek or Russian keyboard alone, no address can be typed. Never a reason to stop an installation that went well.
+/usr/bin/python3 -I /usr/share/myos/my-account.py installed || true
 # Files made while installing have no valid security label, and then the system may not read its own keyboard
 # setting. The installer runs restorecon, but in here that thinks SELinux is off and quits without a word.
 setfiles -F /etc/selinux/targeted/contexts/files/file_contexts /etc /var
