@@ -12,5 +12,5 @@ jobs:
       - name: Ask
         env: { TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
         run: |
-          tests/get-image.sh latest >/dev/null
-          sudo podman run --rm --security-opt label=disable -v "$PWD/ask.sh:/ask.sh:ro" localhost/myos:latest bash /ask.sh
+          v=$(sed -n "s|^# version: ||p" ask.sh | head -n 1); v=${v:-latest}; tests/get-image.sh "$v" >/dev/null
+          sudo podman run --rm --security-opt label=disable -v "$PWD/ask.sh:/ask.sh:ro" "localhost/myos:$v" bash /ask.sh
