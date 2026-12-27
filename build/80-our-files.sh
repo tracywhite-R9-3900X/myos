@@ -79,6 +79,12 @@ glib-compile-schemas --strict /usr/share/glib-2.0/schemas
 mkdir -p /etc/skel/.local/share/themes
 for theme in adw-gtk3 adw-gtk3-dark; do
     from=/usr/share/themes/$theme to=/etc/skel/.local/share/themes/$theme
+    # The file manager paints the first of these behind a selected file. It was the full accent colour, but the theme's text is
+    # made for a pale one, so the name of a selected file was light on light.
+    for file in "$from"/gtk-3.0/gtk*.css; do
+        printf '%s\n' '@define-color theme_selected_bg_color mix(@view_bg_color, @accent_bg_color, 0.35);' \
+            '@define-color theme_selected_fg_color @view_fg_color;' >>"$file"
+    done
     cp -RL "$from" "$to"
     printf 'src=%s\nsha256=%s\n' "$from" "$(sha256sum <"$from/gtk-3.0/gtk.css" | cut -d' ' -f1)" >"$to/.dms-copy"
 done
