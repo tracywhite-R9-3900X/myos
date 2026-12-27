@@ -8,7 +8,12 @@ set -u
 group=/sys/fs/cgroup$(sed -n 's/^0:://p' /proc/self/cgroup)
 [[ "$group" == */system.slice/*.service && -w "$group/memory.reclaim" ]] || exit 0
 sync -f /var # only what is safely on the drive can go
-before=$(<"$group/memory.current")
-# "Not all of it" is the normal answer here, so it is no error.
-echo "$before swappiness=0" 2>/dev/null >"$group/memory.reclaim" || true
-echo "Gave back $(((before - $(<"$group/memory.current")) / 1048576)) MB of memory."
+now() { echo "$(<"$group/memory.current")"; }
+before=$(now)
+# The first round takes the files, the next ones the notes about them. "Not all of it" is the normal answer here, so it is no error.
+for _ in {1..12}; do
+    last=$(now)
+    echo "$last swappiness=0" 2>/dev/null >"$group/memory.reclaim" || true
+    (($(now) < last - 2000000)) || break
+done
+echo "Gave back $(((before - $(now)) / 1048576)) MB of memory, $(($(now) / 1048576)) MB are left."
