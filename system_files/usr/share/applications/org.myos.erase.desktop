@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Erase a USB drive
+Comment=Make a USB stick, USB drive or memory card empty and ready to use
+Exec=/usr/libexec/myos/welcome erase
+Icon=org.myos.erase
+Categories=System;Settings;
+Keywords=format;erase;wipe;usb;stick;pen;drive;disk;sd;memory;card;fat32;exfat;

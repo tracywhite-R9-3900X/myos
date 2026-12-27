@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Boots the finished OS in a virtual machine and checks one area of it, like a user would.
 # Usage: boot-test.sh AREA DISK.qcow2 SSH_KEY NEXT_VERSION_IMAGE
-# Areas: old-pc desktop everyday windows apps update rollback auto-update no-3d print easier repair dual-boot bring fresh games look, and nvidia (for the NVIDIA version only). Each gets a fresh copy of the disk.
+# Areas: old-pc desktop everyday windows apps update rollback auto-update no-3d print easier repair dual-boot bring fresh games look erase, and nvidia (for the NVIDIA version only). Each gets a fresh copy of the disk.
 # Needs: KVM, qemu, xvfb, imagemagick. Writes report.md, logs and pictures to ./results/AREA.
 set -uo pipefail
 
 area=$1 disk=$(realpath "$2") key=$3 next_image=$4
-declare -A numbers=([old-pc]=1 [desktop]=2 [windows]=3 [apps]=4 [update]=5 [nvidia]=6 [rollback]=7 [auto-update]=8 [no-3d]=9 [print]=10 [easier]=11 [repair]=13 [dual-boot]=15 [bring]=16 [fresh]=17 [games]=18 [look]=19 [everyday]=12 [probe]=20 [looks]=14)
+declare -A numbers=([old-pc]=1 [desktop]=2 [windows]=3 [apps]=4 [update]=5 [nvidia]=6 [rollback]=7 [auto-update]=8 [no-3d]=9 [print]=10 [easier]=11 [repair]=13 [dual-boot]=15 [bring]=16 [fresh]=17 [games]=18 [look]=19 [erase]=14 [everyday]=12 [probe]=20 [looks]=14)
 number=${numbers[$area]:?unknown area}
 port=$((2220 + number)) screen=:$((90 + number))
 out=results/$area; mkdir -p "$out"
@@ -638,6 +638,53 @@ test_print() { # and other things around a PC: phones and shared folders. The bu
     check "What was printed is not kept on the PC" wait_for 60 root "lpstat -W completed -o | grep Test_printer; ! ls /var/spool/cups | grep '^d'"
     check "The print service stops again by itself" wait_for 240 vm "! systemctl is-active cups.service"
     save print.txt root "ss -xp | grep cups; ss -tnp | grep 631; lpstat -t; systemctl status cups.service cups.socket --no-pager; journalctl -b -u cups -u avahi-daemon --no-pager | tail -60; ls -la /etc/cups; ls /etc/cups/ppd"
+}
+
+test_erase() { # "Erase a USB drive": it does what it says, and never to a drive inside the PC
+    local dev
+    truncate -s 300M "$out/full.img" "$out/empty.img" "$out/inside.img"
+    echo 'start=2048, type=c' | sfdisk -q "$out/full.img"
+    echo secret-of-the-sea >"$out/beach.txt"
+    { mkfs.vfat --offset 2048 -n HOLIDAY "$out/full.img"; mcopy -i "$out/full.img@@1M" "$out/beach.txt" ::beach.txt; mkfs.ext4 -q -L INSIDE "$out/inside.img"; } >>"$out/log.txt" 2>&1
+    start_modern_vm -device qemu-xhci,id=usb3 -drive "if=none,id=full,file=$out/full.img,format=raw" -drive "if=none,id=empty,file=$out/empty.img,format=raw" \
+        -drive "if=virtio,file=$out/inside.img,format=raw"
+    no_background_downloads
+    check "Desktop starts for the erase test" log_in
+    sleep 10; close_all
+    monitor "device_add usb-storage,id=full,drive=full,bus=usb3.0,removable=on"; sleep 5
+    # Its own rules only let the person in front of the PC do this, so it has to come from the desktop.
+    drive() { desk "rm -f ~/answer; niri msg action spawn-sh -- 'python3 -I /usr/share/myos/erase-drive.py $1 >~/answer.new 2>~/answer.err; mv ~/answer.new ~/answer'"; wait_for 60 vm "cat ~/answer" >/dev/null; vm "cat ~/answer; cat ~/answer.err >&2"; }
+    says() { local answer; answer=$(drive "$1"); echo "$answer"; jq -e "$2" <<<"$answer"; }
+    check "Only the stick is on the list, no drive inside the PC" says list '.drives | length == 1 and .[0].names == ["HOLIDAY"]'
+    dev=$(drive list | jq -r '.drives[0] | "\(.device) \(.seq)"'); echo "stick: $dev" >>"$out/log.txt"
+    check "It says what is on the stick" says "what ${dev% *}" '.names == ["beach.txt"]'
+    check "Looking leaves the stick closed" vm "! findmnt ${dev% *}1"
+    check "A drive inside the PC is refused" says "erase /dev/vdb 0 any USB" '.end == "gone"'
+    check "Another stick in the same place is refused" says "erase ${dev% *} 99999 any USB" '.end == "gone"'
+    vm "gio mount -d ${dev% *}1; systemd-run --user --unit=user-of-it sleep 600; f=\$(findmnt -no TARGET ${dev% *}1); systemctl --user stop user-of-it; systemd-run --user --unit=user-of-it2 --working-directory=\"\$f\" sleep 600" >>"$out/log.txt" 2>&1
+    check "It stops when a program uses the stick" says "erase $dev any USB" '.end == "busy"'
+    check "And nothing is lost then" vm "systemctl --user stop user-of-it2; grep secret-of-the-sea \"\$(findmnt -no TARGET ${dev% *}1)/beach.txt\""
+
+    desk "niri msg action spawn -- gtk-launch org.myos.erase"
+    check "Its window opens" wait_for 20 window_open "org.myos.welcome"
+    sleep 4; photo erase-1; keys down ret; sleep 5; photo erase-2
+    check "Nothing is erased before someone says so" vm "lsblk -no LABEL ${dev% *}1 | grep HOLIDAY"
+    keys tab ret; sleep 1
+    check "The button erases it" wait_for 60 vm "lsblk -no FSTYPE,LABEL ${dev% *}1 | tee /dev/stderr | grep -x 'exfat *USB'"
+    sleep 4; photo erase-3
+    keys tab tab ret
+    check "It can be opened right away" wait_for 20 desk "niri msg --json windows | jq -e 'any(.app_id | test(\"unar\"))'"
+    sleep 2; photo erase-4
+    check "It is empty, and files can be put on it" vm "f=\$(findmnt -no TARGET ${dev% *}1); ls -A \"\$f\"; [ -z \"\$(ls -A \"\$f\")\" ] && echo new >\"\$f/new.txt\""
+    close_all
+    check "No second message about it" vm "! journalctl --user -b --no-pager -u 'myos-stick@*' --since -60s | grep Started; ! pgrep -af '[n]otify-send.*USB'"
+    check "The other kind, for old TVs and cars" says "erase $dev old Música" '.end == "done" and .name == "MUSICA"'
+    check "It is what those can read" vm "lsblk -no FSTYPE,FSVER,LABEL,PARTTYPE ${dev% *}1 | tee /dev/stderr | grep -E '^vfat +FAT(16|32) +MUSICA +0xc'"
+    monitor "device_del full"; sleep 3
+    monitor "device_add usb-storage,id=empty,drive=empty,bus=usb3.0,removable=on"; sleep 5
+    dev=$(drive list | jq -r '.drives[0] | "\(.device) \(.seq)"')
+    check "A stick with nothing at all on it works again" says "erase $dev any" '.end == "done"'
+    save erase.txt root "lsblk -o PATH,TRAN,RM,RO,SIZE,FSTYPE,LABEL,PARTTYPE,MOUNTPOINTS; journalctl -b --no-pager -u udisks2 | tail -40; journalctl --user -M tester@ -b --no-pager | grep -i -E 'erase|stick' | tail -20"
 }
 
 test_no_3d() { # a virtual machine without 3D graphics, which the desktop cannot use
