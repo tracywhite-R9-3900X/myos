@@ -878,6 +878,7 @@ test_windows() { # a Windows program, which also tries to steal a planted secret
     wait_for 900 vm "grep -qs ran=yes ~/Games/canary/result.txt || ! systemctl --user is-active -q canary"
     check "A Windows program runs" vm "grep -q ran=yes ~/Games/canary/result.txt"
     sleep 5; photo windows-app
+    check "Its window has a picture in the dock" desk 'id=$(niri msg --json windows | jq -r "map(select(.title | test(\"Windows app\")))[0].app_id"); echo "$id"; ls "/usr/share/icons/hicolor/scalable/apps/$id.svg"'
     vm "cat ~/Games/canary/result.txt" >"$out/canary.txt" 2>/dev/null
     check "It cannot read private files" bash -c "grep -q own_folder=readable $out/canary.txt && grep -q blocked $out/canary.txt && ! grep -q STOLEN $out/canary.txt"
     check "What it saves is in the folder Windows files, and what is there it can open" bash -c "grep windows_files=readable $out/canary.txt && $(declare -f vm); $(declare -p ssh_opts port); vm \"grep saved ~/'Windows files/from the program.txt'\""

@@ -48,6 +48,8 @@ def save(name, inside, folder=OUT):
 
 for name, inside in ICONS.items():
     save(name, BACK + inside)
+# The windows of all Windows programs call themselves this. Without a picture, the dock shows an "S".
+save("steam_app_default", BACK + ICONS["org.myos.program"])
 # For the app menu button in the dock: only the moon.
 save("moon", f'<path fill="#cbbcff" transform="translate(-9.600 -9.600) scale(1.300)" d="{MOON}"/>' + star(49, 15, 7, "#ffe9a8") + star(57, 31, 4, "#ffe9a8"),
      OUT.parents[3] / "myos/look")
