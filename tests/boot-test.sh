@@ -163,11 +163,18 @@ test_repair() { # "Fix a problem", with things that are really broken
         wait_for 150 vm "test -s /tmp/repair.json"; vm "cat /tmp/repair.err /tmp/repair.json; jq -e '.result == \"$2\"' /tmp/repair.json"
     }
     # Everything thrown out of the bar, and the dock too. The colours are someone's own.
-    vm 'systemctl --user stop dms; cd ~/.config/dms; jq ".barConfigs[0] += {leftWidgets: [], centerWidgets: [], rightWidgets: []} | .dockConfigs[0].enabled = false | .controlCenterWidgets = [] | .fontScale = 1.1" settings.json >new; mv new settings.json; systemctl --user start dms' >>"$out/log.txt" 2>&1
+    desk "dms ipc call settings get barConfigs >/tmp/bar.json; dms ipc call settings get dockConfigs >/tmp/dock.json"
+    vm 'systemctl --user stop dms; cd ~/.config/dms; jq --slurpfile bar /tmp/bar.json --slurpfile dock /tmp/dock.json ".barConfigs = \$bar[0] | .dockConfigs = \$dock[0] | .barConfigs[0] += {leftWidgets: [], centerWidgets: [], rightWidgets: []} | .dockConfigs[0].enabled = false | .controlCenterWidgets = [] | .fontScale = 1.1" settings.json >new; mv new settings.json; systemctl --user start dms' >>"$out/log.txt" 2>&1
     sleep 12; photo repair-3b-empty-bar
     check "A bar and a dock that someone emptied come back" repairs bars "done"
     sleep 12; photo repair-3c-bar-is-back
-    check "With all that was in them, and nothing else is changed" vm "jq -c '[(.barConfigs[0].rightWidgets | length), (.controlCenterWidgets | length), .dockConfigs[0].enabled, .fontScale]' ~/.config/dms/settings.json | tee /dev/stderr | grep -E '^\[5,[1-9][0-9]*,(true|null),1.1\]$' && systemctl --user is-active dms.service"
+    check "With all that was in them, and nothing else is changed" desk "for part in barConfigs controlCenterWidgets dockConfigs fontScale; do dms ipc call settings get \$part; done | jq -sc '[(.[0][0].rightWidgets | length), (.[1] | length), .[2][0].enabled, .[3]]' | tee /dev/stderr | grep -E '^\[5,[1-9][0-9]*,(true|null),1.1\]$' && systemctl --user is-active dms.service"
+    check "Only what someone changed is written down, so better settings in an update arrive" vm "cat ~/.config/dms/settings.json; jq -e '.fontScale == 1.1 and (has(\"barConfigs\") or has(\"customThemeFile\") | not)' ~/.config/dms/settings.json"
+    # A drive that fills up or a power cut can leave half a file.
+    vm 'systemctl --user stop dms; echo "{\"fontScale\": 1." >~/.config/dms/settings.json; systemctl --user start dms' >>"$out/log.txt" 2>&1; sleep 12; photo repair-3d-damaged-file
+    check "With a damaged settings file it is still our desktop" desk "ls ~/.config/dms/settings.json.broken && dms ipc call settings get customThemeFile | tee /dev/stderr | grep /usr/share/myos/look && dms ipc call settings get powerMenuActions | tee /dev/stderr | grep poweroff"
+    desk "dms ipc call settings set fontScale 1.2" >>"$out/log.txt"
+    check "And what someone changes after that is written down again" wait_for 10 vm "jq -e '.fontScale == 1.2' ~/.config/dms/settings.json"
     before=$(sound_now)
     check "The sound comes back" repairs sound played "wpctl set-mute @DEFAULT_AUDIO_SINK@ 1; systemctl --user stop wireplumber"
     check "The test can be heard" heard "$before"
@@ -639,7 +646,7 @@ test_everyday() { # what people do without thinking about it, on a PC in Portugu
     sleep 4; photo everyday-1f-emoji; keys c o r a c a o; sleep 1; photo everyday-1g-emoji; keys ret; sleep 3; keys ret ctrl-d
     check "The emoji is written where someone was typing" wait_for 10 vm "cat /tmp/typed.txt; grep -x 😍 /tmp/typed.txt"
     check "It is remembered, and copied too" desk "cat ~/.local/state/myos/emoji.json; grep 😍 ~/.local/state/myos/emoji.json && [ \"\$(timeout 5 wl-paste -n)\" = 😍 ]"
-    check "The disk in the menu with Wi-Fi is the whole drive, not the locked 14 MB" vm 'place=$(jq -r "[.. | objects | select(.id? == \"diskUsage\")][0].mountPath" ~/.config/dms/settings.json); echo "$place"; [ "$place" != / ] && [ "$(df -BG --output=size "$place" | tail -n 1 | tr -dc 0-9)" -gt 5 ]'
+    check "The disk in the menu with Wi-Fi is the whole drive, not the locked 14 MB" desk 'place=$(dms ipc call processlist drive); echo "$place"; [ "$place" != / ] && [ "$(df -BG --output=size "$place" | tail -n 1 | tr -dc 0-9)" -gt 5 ]'
     check "A picture of the screen is saved with the Print key, in the right folder" wait_for 10 vm "cat ~/.config/niri/myos-folders.kdl; ls -d ~/*; ls ~/Imagens/Screenshots/*.png"
     # The message has a small picture of it, and a button that opens the drawing tool.
     desk "dms ipc call notifications clearAll" >/dev/null; sleep 2; keys print; sleep 3; keys ret
@@ -1575,7 +1582,7 @@ END
     save full-fill.txt vm 'bash ~/fill.sh 2>&1'
     check "Not even a megabyte is left" vm "df --output=avail -BK ~ | tail -1 | tee /dev/stderr | awk '{exit !(\$1 + 0 < 1024)}'"
     desk "dms ipc call settings set fontScale 1.1; dms ipc call theme light; sleep 3" >>"$out/log.txt"
-    settings() { vm "jq -e '.barConfigs | length > 0' ~/.config/dms/settings.json && jq -e .wallpaperPath ~/.local/state/dms/session.json"; }
+    settings() { desk "dms ipc call settings get fontScale | grep -F 1.1 && jq -e '.fontScale == 1.1' ~/.config/dms/settings.json && jq -e .wallpaperPath ~/.local/state/dms/session.json"; }
     check "Changing a setting then does not lose all of them" settings
     boot=$(vm "cat /proc/sys/kernel/random/boot_id"); root "systemctl reboot" >/dev/null 2>&1
     check "It starts with a full drive" wait_for 300 vm "[ \"\$(cat /proc/sys/kernel/random/boot_id)\" != '$boot' ]"

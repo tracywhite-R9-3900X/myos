@@ -452,11 +452,19 @@ instead of 914 MB when only our own files changed. rpm-ostree's own tool for thi
   memory, systemd ends all of them. `DMS_DEFAULT_LAUNCH_PREFIX` (dms.service.d) gives each its own scope (`app-dms-...`).
 - **Buttons of app windows** come from `button-layout` in `zz_myos.gschema.override` (`80-our-files.sh`), also for Flatpak apps.
   niri has no "minimize", so that one is not there.
-- **People can empty the bar and the dock** with a right click. `repair bars` puts the bar, dock and their menus back from `/etc/skel` and
-  leaves everything else. New bar or dock settings in `/etc/skel` are picked by name there (`^(bar|dock|controlCenter|...)`).
+- **Settings of the desktop: `build/our-settings.json`.** The build makes them the built-in defaults (`desktop-changes.py`, at the end of
+  `SettingsSpec.js`). `~/.config/dms/settings.json` only holds what a person changed, and `/etc/skel` has an almost empty one, so a new
+  default in an update reaches everyone who did not choose something else. Never put settings back into `/etc/skel`. Read them in tests
+  with `dms ipc call settings get NAME`, not from the file. A damaged file is put aside before the desktop starts (`screenshot-folder`).
+- **Words in the app menu and in Settings:** `build/settings-words.txt` (page: words, five languages) and `WORDS`, `APPS`, `POWER` in
+  `desktop-changes.py`. Words for power are compared with `includes`, so a word such as "apagar" (delete) must not be there. The
+  description of an app counts too: "or switch that off" made Updates the first answer for "switch off".
+- **Shutting down from the app menu** opens the power menu with that button chosen. It has to be held.
+- **People can empty the bar and the dock** with a right click. `repair bars` puts the bar, dock and their menus back and
+  leaves everything else. It takes the names of settings out of the file (`^(bar|dock|controlCenter|...)`).
 - **A message with a button** needs `--expire-time`: 20 seconds or more. Without it, it is gone after 5.
 - **Switches in the desktop's Settings can only leave a niri flag out**, never say "off". A flag in our `defaults.kdl` that niri adds up
-  (`numlock`) makes such a switch useless. Set it through `/etc/skel/.config/dms/settings.json` instead. `touchpad` and `mouse` are replaced whole.
+  (`numlock`) makes such a switch useless. Set it in `build/our-settings.json` instead. `touchpad` and `mouse` are replaced whole.
 - **Keys of some keyboards** (mail, calculator, touchpad, light under the keys) go to `libexec/myos/shortcut`. niri 26.04 cannot switch
   a touchpad off with a key; `myos-touchpad.kdl` does it, and is removed at every login.
 - **The desktop asks for the time zone only when it starts**, so `my-account.py` starts it again after a change.
