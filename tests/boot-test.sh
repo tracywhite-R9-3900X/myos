@@ -1350,7 +1350,9 @@ END
     close_all; vm "mkdir -p ~/call; cat >~/call/index.html" <tests/call.html
     vm "systemd-run --user --unit=call --working-directory=/var/home/tester/call python3 -m http.server 8124" >>"$out/log.txt" 2>&1
     desk "systemd-run --user --collect -E DISPLAY=\$DISPLAY -E WAYLAND_DISPLAY=\$WAYLAND_DISPLAY flatpak run --env=LC_ALL=en_US.UTF-8 org.mozilla.firefox http://localhost:8124/" >>"$out/log.txt" 2>&1
-    wait_for 60 title_is firefox "call: waiting"; desk "niri msg action set-column-width 100%"; sleep 6; keys esc; sleep 1; photo call-1
+    # On 2026-12-27 it did not open here, once. If that happens again, this shows what it was waiting for.
+    wait_for 60 title_is firefox "call: waiting" || save firefox-did-not-open.txt vm "ps -eo pid,ppid,etimes,stat,wchan:24,args | grep -i '[f]irefox\|[b]wrap'; journalctl --user --since -90s --no-pager -o short-precise"
+    desk "niri msg action set-column-width 100%"; sleep 6; keys esc; sleep 1; photo call-1
     # The first click on a page that just opened sometimes only wakes it up.
     for _ in 1 2 3; do click 250 360; wait_for 3 title_is firefox "call: (asking|screen)" && break; done
     sleep 5; photo call-2-firefox-asks; click 684 251; sleep 6; photo call-3-which-screen; click 930 190
