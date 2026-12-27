@@ -827,19 +827,15 @@ test_auto_update() { # the whole way, as on a PC whose owner does nothing: a bro
     save system.txt root "bootc status; journalctl -u myos-auto-update.service -u greenboot-healthcheck --no-pager | tail -80; systemctl list-timers --no-pager"
 }
 
-test_probe() { # only on this branch: Steam
+test_probe() {
     start_modern_vm
-    login_ready; no_background_downloads
-    check "Desktop starts" log_in
-    titles() { desk "niri msg --json windows | jq -r '.[] | [.app_id, .title, (.is_floating|tostring), (.layout.window_size|tostring)] | @tsv'"; }
-    T=1500 root "flatpak install -y --noninteractive flathub com.valvesoftware.Steam; flatpak list --columns=application,version,size" 2>&1 | tail -30 | tee -a "$out/log.txt"
-    check "Steam is installed" vm "flatpak info com.valvesoftware.Steam"
-    desk "niri msg action spawn -- gtk-launch com.valvesoftware.Steam"
-    for i in 1 2 3 4 5 6; do sleep 30; photo "steam-$i"; titles; done
-    check "Steam asks to sign in" wait_for 300 bash -c "$(declare -f desk vm titles); $(declare -p ssh_opts port); titles | grep -i 'sign in'"
-    titles; sleep 15; photo steam-end
-    save steam.log vm "journalctl --user -b --no-pager -o cat | tail -250"
-    save steam-files.txt vm "tail -60 ~/.var/app/com.valvesoftware.Steam/.local/share/Steam/logs/{bootstrap_log,console-linux,webhelper}.txt; du -sh ~/.var/app/com.valvesoftware.Steam"
+    login_ready
+    check "Desktop starts for the probe" log_in
+    sleep 60
+    save etc.txt root "ostree admin config-diff; echo; echo '== etc/myos, greetd'; ls -laZ /etc/greetd /etc/skel/.config; ls -la /etc/NetworkManager/system-connections /etc/cups /etc/systemd/system; ls -Zd /usr/etc/passwd /usr/etc/hosts /etc/hosts /usr/etc/ssh/sshd_config /etc/ssh/sshd_config; ls -la /var/lib /var/lib/myos; rpm -qf /usr/bin/pkexec; ls -l /usr/bin/pkexec; findmnt; df -h"
+    save home.txt vm 'find ~ -path ~/.var/app/\*/\* -prune -o -path ~/.cache/\*/\* -prune -o -printf "%y %s %P -> %l\n" | sort -k3 | head -300; ls /usr/share/polkit-1/actions | head -80'
+    root "echo test >/etc/sysctl.d/99-x.conf; sed -i s/x/y/ /etc/nsswitch.conf; rm /etc/hosts" >>"$out/log.txt" 2>&1
+    save etc2.txt root "ostree admin config-diff"
 }
 
 test_looks() { # only on this branch: why does our own window sometimes open at the edge, right after the first login?
