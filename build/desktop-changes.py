@@ -134,4 +134,33 @@ change("the fast graphics card", "Services/SessionService.qml", "nvidia=; comman
 for file in ("Modules/Dock/DockContextMenu.qml", "Modals/DLauncherV2/ActionPanel.qml", "Modals/DLauncherV2/LauncherContextMenu.qml"):
     change("its name", file, 'I18n.tr("Launch on dGPU")', 'I18n.trFor("myosLook", "Start on the fast graphics card")')
 
+# The lock screen page: two cards that can only say "not available, install fprintd" on a PC without the parts for them.
+change("videos on the lock screen", "Modules/Settings/LockScreenTab.qml", """        SettingsDeferred {
+            SettingsCard {
+                width: parent.width
+                iconName: "movie"
+""", """        SettingsDeferred {
+            when: MultimediaService.available
+            SettingsCard {
+                width: parent.width
+                iconName: "movie"
+""")
+change("fingerprint and security key", "Modules/Settings/LockScreenTab.qml", """        SettingsDeferred {
+            SettingsCard {
+                width: parent.width
+                iconName: "key"
+""", """        SettingsDeferred {
+            when: root.lockFprintToggleAvailable || root.lockU2fToggleAvailable
+            SettingsCard {
+                width: parent.width
+                iconName: "key"
+""")
+gone = {"videoScreensaver", "lockScreenVideoEnabled", "lockScreenVideoCycling", "lockAuthSource", "lockPamPath", "enableFprint", "enableU2f", "lockU2fPamPath",
+        "u2fMode", "lockScreenSecurityKeyShortcutEnabled", "lockPamExternallyManaged"}
+lines = json.loads(index.read_text(encoding="utf-8")) if index.is_file() else []
+if len(gone & {line.get("section") for line in lines}) == len(gone):
+    index.write_text(json.dumps([line for line in lines if line.get("section") not in gone], ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+else:
+    warn("the search in Settings, for the lock screen")
+
 print(f"Changes to the desktop: {problems} did not fit.")
