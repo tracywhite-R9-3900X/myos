@@ -431,4 +431,9 @@ change("\"sound settings\" means \"sound\"", "Services/SettingsSearchService.qml
         if (_translatedCache.length === 0)
 """)
 
+# The part that checks passwords runs apart from everything else and knows no language, so its question is always in English.
+change("\"Password\" in the window that asks for it", "Modals/PolkitAuthContent.qml",
+       """(root.currentFlow?.inputPrompt ?? "").replace(/[\\s:]+$/, "")""",
+       """(root.currentFlow?.inputPrompt ?? "").replace(/[\\s:]+$/, "").replace(/^Password$/, "")""")
+
 print(f"Changes to the desktop: {problems} did not fit.")
