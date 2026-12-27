@@ -1,6 +1,7 @@
 # What people see once, after an update. Newest first, one line per change they can notice.
 # Each line: the next number, a space, then plain words. No < > or &.
 # Only small or invisible changes? Add nothing, and nobody gets a message.
+26 A message with a button to open it comes when you plug in a USB stick or a memory card.
 25 The app store says when an app is not confirmed by its maker, and what it can reach, before it installs it.
 24 Windows programs are compared with a list of known malware when you open them. On this PC, nothing is sent.
 23 This desktop speaks English, Portuguese, Spanish, French and German.

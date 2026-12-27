@@ -438,12 +438,19 @@ test_everyday() { # what people do without thinking about it, on a PC in Portugu
         # The way the file manager does it: no password, and it lands where every app finds it.
         stick="d=\$(lsblk -rno PATH,FSTYPE,RM | awk '\$2 == \"$fs\" && \$3 == 1 {print \$1}'); echo \"drive: \$d\"; [ -b \"\$d\" ]"
         folder="f=\$(findmnt -rno TARGET \"\$d\"); echo \"folder: \$f\"; [ -d \"\$f\" ]"
+        if [[ $kind == ntfs ]]; then
+            check "A message says that a USB stick is there" wait_for 30 vm "systemctl --user list-units --no-legend 'myos-stick@*' | grep running"
+            sleep 4; photo everyday-1e-stick; click 1114 115
+            check "Pressing it opens the stick" wait_for 20 desk "niri msg --json windows | jq -e 'any(.title // \"\" | test(\"from-windows\"))'"
+            photo everyday-1f-stick-open; close_all
+        fi
         check "A USB stick ($kind) opens" wait_for 40 vm "$stick && { gio mount -d \"\$d\"; $folder; }"
         if [[ $kind == asleep ]]; then
             check "Nothing gets written to a Windows that only sleeps" vm "$stick && $folder && ls \"\$f/hiberfil.sys\" && ! touch \"\$f/new\" && gio mount -e \"\$f\""
         else check "Files can be put on it, and it can be taken out ($kind)" vm "$stick && $folder && cp ~/Documents/ação.txt \"\$f/\" && gio mount -e \"\$f\" && ! findmnt \"\$d\""; fi
         save "stick-$kind.txt" root "lsblk -o PATH,FSTYPE,RM,SIZE,MOUNTPOINTS; findmnt -t fuseblk,exfat,vfat,ntfs3,ntfs; journalctl -b -k --no-pager | grep -v audit | tail -15; journalctl -b -u udisks2 --no-pager | tail"
         monitor "device_del stick-$kind"; sleep 2
+        [[ $kind != ntfs ]] || check "Without the stick the message is gone" vm "! systemctl --user list-units --no-legend 'myos-stick@*' | grep running"
     done
 
     keys print; sleep 3; keys ret

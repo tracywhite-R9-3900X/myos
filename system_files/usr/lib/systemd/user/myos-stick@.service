@@ -1,0 +1,14 @@
+[Unit]
+Description=Say that %I was plugged in
+# Not for the login screen, and not for what was already there at login: then the desktop is not running yet.
+ConditionUser=!@system
+ConditionEnvironment=NIRI_SOCKET
+# Pulled out: the message goes away.
+BindsTo=dev-%i.device
+After=dev-%i.device
+
+[Service]
+ExecStart=/usr/libexec/myos/stick %I
+# How notify-send closes its message
+KillSignal=SIGINT
+SuccessExitStatus=INT 1

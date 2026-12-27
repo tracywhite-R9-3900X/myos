@@ -1,0 +1,11 @@
+# A USB stick, USB drive or memory card with files on it was plugged in: say so on the desktop, with a button to open it.
+# systemd starts the message for whoever is logged in, so nothing has to run and wait for it.
+ACTION=="remove", GOTO="myos_stick_end"
+SUBSYSTEM!="block", GOTO="myos_stick_end"
+ENV{ID_FS_USAGE}!="filesystem|crypto", GOTO="myos_stick_end"
+# The small start partition that many sticks have next to the real one
+ENV{UDISKS_IGNORE}=="1", GOTO="myos_stick_end"
+ENV{ID_PART_ENTRY_TYPE}=="c12a7328-f81f-11d2-ba4b-00a0c93ec93b|0xef", GOTO="myos_stick_end"
+ENV{ID_BUS}=="usb", ENV{SYSTEMD_USER_WANTS}+="myos-stick@%k.service"
+SUBSYSTEMS=="mmc", ATTRS{type}=="SD", ENV{SYSTEMD_USER_WANTS}+="myos-stick@%k.service"
+LABEL="myos_stick_end"

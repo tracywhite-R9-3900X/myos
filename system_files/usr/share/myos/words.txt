@@ -1902,3 +1902,45 @@ A loja diz quando uma aplicação não foi confirmada por quem a faz, e a que te
 La tienda dice cuándo una aplicación no está confirmada por quien la hace, y a qué tiene acceso, antes de instalarla.
 Avant d'installer une application, le magasin dit si ses créateurs ne l'ont pas confirmée et à quoi elle a accès.
 Vor dem Installieren sagt der App Store, wenn eine App nicht vom Hersteller bestätigt ist und worauf sie zugreifen kann.
+
+%1 is plugged in
+%1 está ligado
+%1 está conectado
+%1 est branché
+%1 ist angeschlossen
+
+USB drive
+Disco USB
+Disco USB
+Disque USB
+USB-Laufwerk
+
+Memory card
+Cartão de memória
+Tarjeta de memoria
+Carte mémoire
+Speicherkarte
+
+Before you pull it out, press the arrow next to its name in the file manager.
+Antes de o retirar, carregue na seta ao lado do nome dele no gestor de ficheiros.
+Antes de sacarlo, pulsa la flecha junto a su nombre en el gestor de archivos.
+Avant de le retirer, cliquez sur la flèche à côté de son nom dans le gestionnaire de fichiers.
+Vor dem Abziehen auf den Pfeil neben dem Namen im Dateimanager klicken.
+
+It could not be opened
+Não foi possível abrir
+No se ha podido abrir
+Impossible de l'ouvrir
+Es konnte nicht geöffnet werden
+
+It is broken, or it was set up for another kind of device.
+Está avariado, ou foi preparado para outro tipo de aparelho.
+Está dañado, o se preparó para otro tipo de aparato.
+Il est abîmé, ou il a été préparé pour un autre type d'appareil.
+Es ist beschädigt oder wurde für eine andere Art von Gerät eingerichtet.
+
+A message with a button to open it comes when you plug in a USB stick or a memory card.
+Quando liga uma pen USB ou um cartão de memória, aparece uma mensagem com um botão para abrir.
+Al conectar una memoria USB o una tarjeta, sale un mensaje con un botón para abrirla.
+Quand vous branchez une clé USB ou une carte mémoire, un message propose de l'ouvrir.
+Beim Anschließen eines USB-Sticks oder einer Speicherkarte kommt eine Meldung mit einem Knopf zum Öffnen.
