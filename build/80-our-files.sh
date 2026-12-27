@@ -90,6 +90,8 @@ done
 test -e /etc/xdg/Thunar/uca.xml # or it reads them from another place now
 # Its own "Set as wallpaper" does nothing here: it only knows two other desktops. Ours is in file-menu.py.
 rm /usr/lib64/thunarx-3/thunar-wallpaper-plugin.so
+# "Send to: Mail Recipient" starts a mail program through a part of Xfce that is not here, so it could only show an error.
+rm /usr/share/Thunar/sendto/thunar-sendto-email.desktop
 # The cities of "Password, time zone and keyboard"
 python3 -I /ctx/build/places.py /usr/share/myos/places.json
 python3 -I /ctx/build/file-menu.py /usr/share/myos/words.txt /etc/xdg/Thunar/uca.xml

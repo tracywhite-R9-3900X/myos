@@ -1301,6 +1301,17 @@ END
     double_click Documents/letter.docx
     check "With an office app, it opens there" wait_for 10 vm "cat /tmp/office; grep letter.docx /tmp/office"
 
+    # A video call. Firefox speaks English here, so its questions have the size that the clicks below need.
+    close_all; vm "mkdir -p ~/call; cat >~/call/index.html" <tests/call.html
+    vm "systemd-run --user --unit=call --working-directory=/var/home/tester/call python3 -m http.server 8124" >>"$out/log.txt" 2>&1
+    desk "systemd-run --user --collect -E DISPLAY=\$DISPLAY -E WAYLAND_DISPLAY=\$WAYLAND_DISPLAY flatpak run --env=LC_ALL=en_US.UTF-8 org.mozilla.firefox http://localhost:8124/" >>"$out/log.txt" 2>&1
+    wait_for 60 title_is firefox "call: waiting"; sleep 6; keys esc; sleep 1; photo call-1
+    click 250 230; sleep 6; photo call-2-firefox-asks; click 684 251; sleep 6; photo call-3-which-screen; click 930 190
+    check "Sharing the screen in a video call shows the screen, and not a black picture" wait_for 30 title_is firefox "call: screen [0-9]+x[0-9]+ ([5-9]|[0-9][0-9]+) colours"
+    photo call-4-shared; click 650 230; sleep 5; photo call-5-microphone; click 740 251
+    check "The call hears the microphone" wait_for 20 title_is firefox "call: microphone (?!error)"
+    photo call-6-both; close_all; vm "systemctl --user stop call" >>"$out/log.txt" 2>&1
+
     # The name of a file typed into the app menu, as on Windows. No app has such a name, so Enter opens the file.
     close_all; vm 'mkdir -p ~/Documents/Casa; cp ~/Pictures/my-photo.png "$HOME/Documents/Casa/Férias #1 na praia.png"'
     desk "dms ipc call spotlight toggle"; sleep 3; keys f e r i a s spc p r a i a; sleep 4; photo app-menu-file; keys ret
