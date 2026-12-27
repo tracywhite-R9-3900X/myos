@@ -42,7 +42,7 @@ for file in ROOT.rglob("*"):
         if file.name == "myos":  # the command for people who use the terminal is in English
             continue
         for line in text.split("\n"):
-            if re.search(r"\b(words|tell|fail) ", line) and not line.lstrip().startswith("#"):
+            if re.search(r"\b(words|tell|fail|ask) ", line) and not line.lstrip().startswith("#"):
                 found += [s for s in re.findall(r'"([A-Z%](?:[^"\\$]|\\.)*)"', line) if not s.startswith("Keywords=")]
                 found += re.findall(r'words "([a-z](?:[^"\\$]|\\.)*)"', line)
         found += re.findall(r'(?:title|text|button)="([A-Z%](?:[^"\\$]|\\.)*)"', text)

@@ -604,6 +604,19 @@ test_everyday() { # what people do without thinking about it, on a PC in Portugu
     vpn_files "$out/vpn" 10.0.2.15 >>"$out/log.txt" 2>&1
     tar -c -C "$out/vpn" . | vm "mkdir -p ~/vpn; tar -x -C ~/vpn; echo nonsense > ~/vpn/broken.ovpn"
     root "cp /var/home/tester/vpn/*.{crt,key,conf} /etc/openvpn/server/; systemctl start openvpn-server@server; sleep 2; systemctl is-active openvpn-server@server" >>"$out/log.txt" 2>&1
+    # Keys that only some keyboards have.
+    close_all; keys computer
+    check "The key for files opens them" wait_for 20 window_open thunar
+    close_all; desk "dms ipc call notifications clearAll" >/dev/null; keys mail
+    check "The key for mail says that there is no mail app yet" wait_for 20 vm "pgrep -af 'notify-send.*Thunderbird'"
+    sleep 3; photo everyday-1m-mail-key
+    desk "dms ipc call notifications clearAll" >/dev/null; sleep 1; desk "niri msg action spawn-sh -- 'gio open mailto:someone@example.org'"
+    check "So does a click on a mail address" wait_for 20 vm "pgrep -af 'notify-send.*Thunderbird'"
+    desk "dms ipc call notifications clearAll; /usr/libexec/myos/shortcut touchpad" >/dev/null 2>&1
+    check "The key for the touchpad switches it off" desk "niri validate && grep off ~/.config/niri/myos-touchpad.kdl"
+    desk "/usr/libexec/myos/shortcut touchpad" >/dev/null 2>&1
+    check "And on again" desk "niri validate && [ ! -e ~/.config/niri/myos-touchpad.kdl ]"
+    desk "dms ipc call notifications clearAll" >/dev/null
     vpn_on() { vm "nmcli -g NAME connection show --active | grep -x Trabalho && ip -4 addr | grep 10.99.0."; }
     desk "dms ipc call notifications clearAll" >/dev/null; desk "niri msg action spawn-sh -- 'gio open ~/vpn/Trabalho.ovpn'"
     check "A VPN file opens with a double-click" wait_for 20 vm "nmcli -g NAME,TYPE,AUTOCONNECT connection | grep -x Trabalho:vpn:no"
@@ -1354,22 +1367,14 @@ test_auto_update() { # the whole way, as on a PC whose owner does nothing: a bro
     save system.txt root "bootc status; journalctl -u myos-auto-update.service -u greenboot-healthcheck --no-pager | tail -80; systemctl list-timers --no-pager"
 }
 
-test_probe() { # only on this branch: every page of the desktop's own Settings
+test_probe() { # only on this branch: our page for updates in Settings, and what an app gets when it wants to share the screen
     start_modern_vm
     login_ready; no_background_downloads
     check "Desktop starts" log_in
     sleep 8; mkdir -p "$out"
-    n=0
-    for page in theme theme_schedule wallpaper_cycling wallpaper_folders theme_icons theme_cursor theme_fonts theme_apps profiles theme_surfaces surface_shadows motion accessibility \
-        dankbar_settings dankbar_appearance dankbar_dot dankbar_widgets dank_dash dock_general dock_widgets dock_appearance dock_advanced launcher desktop_widgets notifications notification_rules osd \
-        wellbeing sound_media audio sounds media_player display_config display_gamma display_widgets keybinds global_shortcuts keyboard mouse_touchpad power_sleep battery network_hotspot network_ethernet \
-        network_vpn network_connections network_firewall network_status users user_create lock_screen greeter greeter_auth default_apps autostart window_rules running_apps date_time weather locale updater \
-        updater_changelog clipboard screenshot compositor_layout compositor_animations compositor_includes multiplexers printers plugins plugins_manage about; do
-        n=$((n + 1)); desk "dms ipc call settings openWith $page" >>"$out/log.txt" 2>&1; sleep 2.5; photo "$(printf 'set-%02d-%s' "$n" "$page")"
-    done
-    desk "dms ipc call settings openWith updater" >/dev/null; sleep 40; photo set-90-updater-later
-    save shell.log vm "journalctl --user -b -u dms --no-pager | grep -v INFO | tail -80"
-    save firewall.txt root "systemctl is-active firewalld nftables; nft list ruleset | head"
+    desk "dms ipc call settings openWith updater" >>"$out/log.txt" 2>&1; sleep 4; photo upd-1-page
+    for y in 240 280 320 360; do click 800 $y; sleep 3; photo "upd-2-click-$y"; desk "niri msg --json windows | jq -c '[.[].title]'" | tee -a "$out/log.txt"; done
+    save shell.log vm "journalctl --user -b -u dms --no-pager | grep -v INFO | tail -60"
 }
 
 test_looks() { # only on this branch: how does it look?

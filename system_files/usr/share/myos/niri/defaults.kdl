@@ -200,8 +200,24 @@ binds {
     XF86AudioPlay allow-when-locked=true { spawn "dms" "ipc" "call" "mpris" "playPause"; }
     XF86AudioNext allow-when-locked=true { spawn "dms" "ipc" "call" "mpris" "next"; }
     XF86AudioPrev allow-when-locked=true { spawn "dms" "ipc" "call" "mpris" "previous"; }
+    XF86AudioStop allow-when-locked=true { spawn "dms" "ipc" "call" "mpris" "stop"; }
     XF86MonBrightnessUp allow-when-locked=true { spawn "dms" "ipc" "call" "brightness" "increment" "5" ""; }
     XF86MonBrightnessDown allow-when-locked=true { spawn "dms" "ipc" "call" "brightness" "decrement" "5" ""; }
+
+    // Special keys that some keyboards and laptops have. Keys for Wi-Fi and sleep work without us.
+    XF86Search repeat=false { spawn "/usr/libexec/myos/shortcut" "menu"; }
+    XF86Explorer repeat=false { spawn "thunar"; }
+    XF86MyComputer repeat=false { spawn "thunar"; }
+    XF86HomePage repeat=false { spawn "/usr/libexec/myos/shortcut" "web"; }
+    XF86WWW repeat=false { spawn "/usr/libexec/myos/shortcut" "web"; }
+    XF86Mail repeat=false { spawn "/usr/libexec/myos/shortcut" "mail"; }
+    XF86Calculator repeat=false { spawn "/usr/libexec/myos/shortcut" "sums"; }
+    XF86Display repeat=false { spawn "/usr/libexec/myos/shortcut" "screens"; }
+    XF86ScreenSaver repeat=false { spawn "dms" "ipc" "call" "lock" "lock"; }
+    XF86TouchpadToggle repeat=false { spawn "/usr/libexec/myos/shortcut" "touchpad"; }
+    XF86KbdBrightnessUp { spawn "/usr/libexec/myos/shortcut" "keyboard-light" "up"; }
+    XF86KbdBrightnessDown { spawn "/usr/libexec/myos/shortcut" "keyboard-light" "down"; }
+    XF86KbdLightOnOff repeat=false { spawn "/usr/libexec/myos/shortcut" "keyboard-light" "toggle"; }
 
     // Lets you escape from an app that has grabbed the keyboard
     Mod+Escape allow-inhibiting=false { toggle-keyboard-shortcuts-inhibit; }

@@ -1993,6 +1993,12 @@ Buscar en la tienda
 Chercher dans le magasin
 Im App Store suchen
 
+For mail addresses, until there is a mail app
+Para endereços de email, até haver uma aplicação
+Para direcciones de correo, hasta que haya una aplicación
+Pour les adresses mail, tant qu'il n'y a pas d'application
+Für Mail-Adressen, bis es eine Mail-App gibt
+
 For files that no app here opens yet
 Para ficheiros que nenhuma aplicação abre aqui
 Para archivos que aquí no abre ninguna aplicación
@@ -2238,6 +2244,48 @@ Já voltaram.
 Ya están de vuelta.
 Les voilà de retour.
 Sie sind wieder da.
+
+Touchpad
+Touchpad
+Panel táctil
+Pavé tactile
+Touchpad
+
+The touchpad is on
+O touchpad está ligado
+El panel táctil está activo
+Le pavé tactile est activé
+Das Touchpad ist an
+
+The same key switches it off.
+A mesma tecla desliga-o.
+La misma tecla lo desactiva.
+La même touche le désactive.
+Dieselbe Taste schaltet es aus.
+
+The touchpad is off
+O touchpad está desligado
+El panel táctil está apagado
+Le pavé tactile est désactivé
+Das Touchpad ist aus
+
+The same key switches it on again.
+A mesma tecla volta a ligá-lo.
+La misma tecla lo activa otra vez.
+La même touche le réactive.
+Dieselbe Taste schaltet es wieder an.
+
+No mail app here yet
+Ainda não há aplicação de email
+Aún no hay aplicación de correo
+Pas encore d'application mail
+Noch keine Mail-App
+
+Thunderbird in the app store is one. Your mail in the browser works too.
+Há o Thunderbird na loja. O seu email também funciona no navegador.
+Thunderbird está en la tienda. Tu correo también va en el navegador.
+Thunderbird est dans la boutique. Le navigateur marche aussi.
+Thunderbird gibt es im App Store. Ihre Mail im Browser geht auch.
 
 Something else
 Outra coisa
@@ -3061,11 +3109,11 @@ Captura guardada
 Capture d'écran enregistrée
 Bildschirmfoto gespeichert
 
-You can also paste it right away.
-Também a pode colar já.
-También puedes pegarla ya.
-Vous pouvez aussi la coller tout de suite.
-Sie können es auch gleich einfügen.
+Click here to open it. It can also be pasted right away.
+Clique aqui para a abrir. Também a pode colar já.
+Haz clic aquí para abrirla. También puedes pegarla ya.
+Cliquez ici pour l'ouvrir. Vous pouvez aussi la coller.
+Klicken Sie hier zum Öffnen. Oder gleich einfügen.
 
 Look further
 Procurar mais

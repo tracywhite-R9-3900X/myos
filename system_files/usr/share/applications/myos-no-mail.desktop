@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Look in the app store
+Comment=For mail addresses, until there is a mail app
+Exec=/usr/libexec/myos/no-app mail
+Icon=org.myos.program
+NoDisplay=true
+# Any installed mail app comes first: the apps from the app store are looked up before /usr/share.
+MimeType=x-scheme-handler/mailto;

@@ -22,10 +22,12 @@ Item {
             id: "myos-sum", name: "= " + answer, comment: I18n.trFor("myosLook", "Copies the answer"),
             icon: "material:calculate", place: "copy", what: answer
         }];
-        return sum.concat([{
+        // Nobody looks for a sum in the app store.
+        const app = answer !== "" ? [] : [{
             id: "myos-app", name: I18n.trFor("myosLook", "Look for %1 in the app store").arg(what), comment: "",
             icon: "material:shopping_bag", place: "app", what: what
-        }, {
+        }];
+        return sum.concat(app, [{
             id: "myos-web", name: I18n.trFor("myosLook", "Search the web for %1").arg(what), comment: "",
             icon: "material:travel_explore", place: "web", what: what
         }]);

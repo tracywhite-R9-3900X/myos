@@ -1,5 +1,5 @@
 #!/usr/bin/bash
-# Five things of the desktop that differ between PCs and languages, written down at every login.
+# Six things of the desktop that differ between PCs and languages, written down at every login.
 # Pictures of the screen belong in the folder for pictures. Its name differs by language ("Imagens"), and the desktop's
 # settings only take a fixed name.
 set -eu
@@ -23,6 +23,9 @@ place=$(awk -v drive="$drive" '{for (i = 7; i < NF; i++) if ($i == "-") break; i
 if [[ -n "$place" ]] && jq -e --arg place "$place" "any($tile; .mountPath != \$place)" "$desktop" >/dev/null 2>&1; then
     jq --arg place "$place" "($tile).mountPath = \$place" "$desktop" >"$desktop.new" && mv -f "$desktop.new" "$desktop" || true
 fi
+
+# Nobody should start with a dead touchpad, because of a key pressed by accident last time.
+rm -f "${settings%/*}/myos-touchpad.kdl"
 
 xdg-user-dirs-update || true # makes the folders at the very first login
 folder=$(xdg-user-dir PICTURES | sed -e 's/%/%%/g' -e 's/[\\"]/\\&/g')

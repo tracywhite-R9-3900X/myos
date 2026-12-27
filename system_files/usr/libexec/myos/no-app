@@ -2,7 +2,7 @@
 # Someone opened a file that nothing here opens. Without this they get the insides of a .deb file, or a long list with the
 # wrong apps. A message says it in plain words, and its button goes to the right place in the app store.
 # As soon as an app is there that opens the file, that one gets it: see myos-no-app.desktop.
-# no-app FILE
+# no-app FILE | mail
 set -u
 file=${1:?} name=${file##*/}
 kind=$(gio info -a standard::content-type -- "$file" 2>/dev/null | sed -n 's/^ *standard::content-type: //p')
@@ -11,6 +11,12 @@ ask() { # title, text, button : did they press it?
     [[ "$(timeout --signal=INT 300 /usr/libexec/myos/tell "Files" "$1" "$2" --icon=org.myos.files --expire-time=20000 --action=yes="$(words "$3")")" == yes ]]
 }
 short=${name:0:24}
+
+# --- Someone clicked on a mail address, or pressed the key for mail.
+if [[ "$file" == mail ]]; then
+    ask "No mail app here yet" "Thunderbird in the app store is one. Your mail in the browser works too." "Look there" || exit 0
+    exec flatpak run io.github.kolunmi.Bazaar appstream://org.mozilla.thunderbird
+fi
 
 # --- An app itself, for another kind of system: .deb, .rpm, .AppImage, .dmg, .apk and so on
 case "$kind" in *debian* | *-deb | *rpm | *redhat* | *appimage | *diskimage | *android* | *snap | *x-xar)

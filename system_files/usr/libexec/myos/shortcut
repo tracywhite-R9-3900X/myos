@@ -3,6 +3,9 @@
 # shortcut menu       the Windows key alone: the app menu, but never in the middle of a game
 # shortcut desktop    an empty desktop, and back again
 # shortcut screens    the settings for the screens
+# shortcut web | mail | sums              special keys of some keyboards: the browser, the mail app, a calculator
+# shortcut keyboard-light up|down|toggle  the light under the keys, on laptops that leave it to the system
+# shortcut touchpad                       off, and on again
 set -u
 dms() { command dms ipc call "$@" >/dev/null 2>&1; }
 case "${1:-}" in
@@ -13,5 +16,30 @@ case "${1:-}" in
         read -r here last < <(jq -r '(.[] | select(.is_focused)) as $here | ([.[] | select(.output == $here.output) | .idx] | max) as $last | "\($here.idx) \($last)"' <<<"$spaces")
         if [[ "$here" == "$last" ]]; then niri msg action focus-workspace-previous; else niri msg action focus-workspace "$last"; fi ;;
     screens) dms settings openWith display_config ;;
+    web)
+        if [[ ! -e /var/lib/flatpak/exports/share/applications/org.mozilla.firefox.desktop && ! -e /var/lib/myos/first-boot-done ]]; then exec /usr/libexec/myos/waiting-apps Firefox; fi
+        exec gtk-launch "$(xdg-settings get default-web-browser)" ;;
+    # Without a mail app this is myos-no-mail.desktop, which says so.
+    mail) exec gtk-launch "$(LC_ALL=C gio mime x-scheme-handler/mailto | grep -oE '[^ :]+\.desktop' | head -n 1)" ;;
+    sums)
+        for app in org.gnome.Calculator org.kde.kalk org.kde.kcalc io.github.Qalculate io.github.Qalculate.qalculate-qt; do
+            [[ ! -e "/var/lib/flatpak/exports/share/applications/$app.desktop" ]] || exec gtk-launch "$app"
+        done
+        dms spotlight toggle ;; # sums can be typed there
+    keyboard-light)
+        for light in /sys/class/leds/*kbd_backlight; do
+            [[ -e "$light/brightness" ]] || continue
+            now=$(<"$light/brightness") most=$(<"$light/max_brightness"); step=$((most > 4 ? most / 4 : 1))
+            case "${2:-}" in up) now=$((now + step)) ;; down) now=$((now - step)) ;; *) now=$((now > 0 ? 0 : most)) ;; esac
+            now=$((now < 0 ? 0 : now > most ? most : now))
+            busctl call org.freedesktop.login1 /org/freedesktop/login1/session/auto org.freedesktop.login1.Session SetBrightness ssu leds "${light##*/}" "$now"
+        done ;;
+    touchpad)
+        # On again at the next login in any case: see screenshot-folder.
+        off="${XDG_CONFIG_HOME:-$HOME/.config}/niri/myos-touchpad.kdl"
+        if [[ -e "$off" ]]; then rm -f "$off"; title="The touchpad is on" text="The same key switches it off."
+        else echo 'input { touchpad { off; }; }' >"$off"; title="The touchpad is off" text="The same key switches it on again."; fi
+        niri msg action load-config-file
+        exec /usr/libexec/myos/tell "Touchpad" "$title" "$text" --icon=org.myos.easier --transient --expire-time=6000 ;;
     *) exit 2 ;;
 esac
