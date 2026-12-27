@@ -10,13 +10,15 @@ if [[ "$file" == app ]]; then file=${XDG_CONFIG_HOME:-$HOME/.config}/background;
 tell() { exec /usr/libexec/myos/tell "Wallpaper" "$1" "$2" --icon=org.myos.look --transient --expire-time=5000; }
 
 # Always a copy: the picture itself may be on a USB stick, or get deleted when someone cleans up.
+# A right click on the desktop shows what else is in the folder of the wallpaper. So the last few stay there, and ours too.
 mkdir -p "$folder" || exit 1
-new=$folder/myos-wallpaper-$(date +%s%N)
+ln -sf /usr/share/backgrounds/myos/*.jpg "$folder/"
+new=$folder/myos-$(sha256sum <"$file" | head -c 16)
 case "$(gio info -a standard::content-type -- "$file" 2>/dev/null | sed -n 's/^ *standard::content-type: //p')" in
     image/jpeg) new+=.jpg ;;&
     image/png) new+=.png ;;&
     image/webp) new+=.webp ;;&
-    image/jpeg | image/png | image/webp) cp -- "$file" "$new" ;;
+    image/jpeg | image/png | image/webp) cp --no-preserve=mode -- "$file" "$new" ;;
     *) # The desktop does not know the other kinds, such as .avif
         new+=.png
         timeout 60 glycin-thumbnailer --input "$(python3 -I -c 'import pathlib, sys; print(pathlib.Path(sys.argv[1]).absolute().as_uri())' "$file")" \
@@ -31,8 +33,9 @@ answer=$(dms ipc call wallpaper set "$new")
 if [[ "$answer" == *"Per-monitor"* ]]; then answer=$(dms ipc call wallpaper setFor "$(niri msg --json focused-output | jq -r .name)" "$new"); fi
 echo "$answer"
 [[ "$answer" == SUCCESS* ]] || exit 1
-# The copies from before, as soon as the desktop wrote down the new one
+# Only the last ones, as soon as the desktop wrote down the new one
 sleep 3
-for old in "$folder"/myos-wallpaper-*; do
-    [[ "$old" == "$new" ]] || grep -qsF "${old##*/}" "${XDG_STATE_HOME:-$HOME/.local/state}/dms/session.json" || rm -f "$old"
+find "$folder" -maxdepth 1 -name 'myos-*' -printf '%C@ %f\n' | sort -rn | tail -n +9 | cut -d' ' -f2- | while read -r old; do
+    grep -qsF "$old" "${XDG_STATE_HOME:-$HOME/.local/state}/dms/session.json" || rm -f "${folder:?}/$old"
 done
+exit 0

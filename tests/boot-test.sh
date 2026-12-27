@@ -75,9 +75,9 @@ login_ready() { # not just running, but drawn on the screen. Before that, nobody
 }
 no_background_downloads() { root "systemctl stop myos-first-boot.timer myos-first-boot.service myos-update-apps.timer myos-update-apps.service" || true; }
 keys() { monitor "$(printf 'sendkey %s\n' "$@")"; }
-click() { # x y [x y]... : with the mouse, on the 1280x800 screen. With more places it draws a line to them.
-    python3 - "$out/qmp" "$@" <<'PY'
-import json, socket, sys, time
+click() { # x y [x y]... : with the mouse, on the 1280x800 screen. With more places it draws a line to them. button=right for that one
+    button=${button:-left} python3 - "$out/qmp" "$@" <<'PY'
+import json, os, socket, sys, time
 s = socket.socket(socket.AF_UNIX); s.settimeout(10); s.connect(sys.argv[1]); f = s.makefile("rw"); f.readline()
 def do(what, **more):
     f.write(json.dumps({"execute": what, "arguments": more}) + "\n"); f.flush()
@@ -86,7 +86,7 @@ def do(what, **more):
 do("qmp_capabilities")
 def move(x, y):
     do("input-send-event", events=[{"type": "abs", "data": {"axis": a, "value": int(int(n) * 32767 / size)}} for a, n, size in (("x", x, 1280), ("y", y, 800))])
-def press(down): do("input-send-event", events=[{"type": "btn", "data": {"down": down, "button": "left"}}])
+def press(down): do("input-send-event", events=[{"type": "btn", "data": {"down": down, "button": os.environ["button"]}}])
 places = list(zip(sys.argv[2::2], sys.argv[3::2]))
 move(*places[0]); press(True)
 for place in places[1:]: move(*place)
@@ -580,7 +580,11 @@ test_everyday() { # what people do without thinking about it, on a PC in Portugu
     desk "niri msg action spawn-sh -- '/usr/libexec/myos/wallpaper ~/Imagens/praia.avif'"
     check "So does an .avif picture" wait_for 30 behind lime
     vm "rm ~/Imagens/férias.webp ~/Imagens/praia.avif"; sleep 4
-    check "It stays when the picture is deleted, and the copy from before is gone" vm "ls ~/.local/share/backgrounds; [ \$(ls ~/.local/share/backgrounds | wc -l) = 1 ] && grep -F \"\$(ls ~/.local/share/backgrounds)\" ~/.local/state/dms/session.json"
+    check "It stays when the picture is deleted" desk "ls -la ~/.local/share/backgrounds; f=\$(dms ipc call wallpaper get); echo \"\$f\"; [ -s \"\$f\" ] && ! pgrep -af '[m]yos/wallpaper'"
+    # A right click on the desktop shows the ones from before, to go back.
+    button=right click 640 300; sleep 3; photo everyday-1l-right-click
+    check "A right click on the desktop opens a menu" desk "niri msg --json layers | jq -e 'any(.namespace == \"dms:desktop-context-menu\")'"
+    keys esc; sleep 1
     vm "cp /usr/share/backgrounds/myos/dark-night.jpg ~/.config/background"
     check "An app can set it too" wait_for 20 desk "f=\$(dms ipc call wallpaper get); echo \$f; cmp \"\$f\" /usr/share/backgrounds/myos/dark-night.jpg"
 
@@ -1065,6 +1069,9 @@ test_apps() { # the web browser and app store that install on first start
     check "A photo opens with a double-click" wait_for 60 title_is Loupe my-photo
     double_click Documents/my-note.txt
     check "A text file opens with a double-click" wait_for 60 title_is TextEditor my-note
+    printf '%%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%%%EOF\n' | vm "cat > ~/Documents/my-ticket.pdf"
+    double_click Documents/my-ticket.pdf
+    check "A PDF opens with a double-click" wait_for 60 title_is firefox my-ticket
     double_click Documents/my-files.zip
     check "A zip file opens with a double-click" wait_for 60 title_is "[Rr]oller" my-files
     desk "niri msg action spawn -- flatpak run org.gnome.Calculator; niri msg action spawn -- flatpak run org.gnome.Showtime"
