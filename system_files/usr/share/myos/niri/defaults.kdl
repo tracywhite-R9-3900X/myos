@@ -96,9 +96,16 @@ window-rule {
 binds {
     // Apps and system
     Mod+Space hotkey-overlay-title="Open an app" { spawn "dms" "ipc" "call" "spotlight" "toggle"; }
+    // This is the Windows key tapped alone: myos-windows-key.service presses "Launch9" then. Also with "Mod", in case
+    // it arrives before the Windows key is up. Not while a game runs, where a slip would throw people out of it.
+    XF86Launch9 repeat=false { spawn "/usr/libexec/myos/shortcut" "menu"; }
+    Mod+XF86Launch9 repeat=false { spawn "/usr/libexec/myos/shortcut" "menu"; }
     Mod+Return hotkey-overlay-title="Terminal" { spawn "foot"; }
     Mod+E hotkey-overlay-title="Files" { spawn "thunar"; }
+    Mod+D repeat=false hotkey-overlay-title="Show the desktop" { spawn "/usr/libexec/myos/shortcut" "desktop"; }
     Mod+I hotkey-overlay-title="Settings" { spawn "dms" "ipc" "call" "settings" "focusOrToggle"; }
+    Mod+P repeat=false hotkey-overlay-title="Second screen" { spawn "/usr/libexec/myos/shortcut" "screens"; }
+    Mod+U repeat=false hotkey-overlay-title="Easier to see and use" { spawn "/usr/libexec/myos/welcome" "easier"; }
     Mod+A hotkey-overlay-title="Wi-Fi, sound and Bluetooth" { spawn "dms" "ipc" "call" "control-center" "toggle"; }
     Mod+N hotkey-overlay-title="Notifications" { spawn "dms" "ipc" "call" "notifications" "toggle"; }
     Mod+V hotkey-overlay-title="Clipboard history" { spawn "dms" "ipc" "call" "clipboard" "toggle"; }

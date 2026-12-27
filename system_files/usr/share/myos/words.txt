@@ -139,11 +139,11 @@ Tecla Windows
 Touche Windows
 Windows-Taste
 
-Press it with Space to find and open anything.
-Prima-a com Espaço para encontrar e abrir qualquer coisa.
-Púlsala con Espacio para buscar y abrir cualquier cosa.
-Appuyez dessus avec Espace pour tout trouver et tout ouvrir.
-Mit der Leertaste drücken, um alles zu finden und zu öffnen.
+Press it to find and open anything.
+Prima-a para encontrar e abrir qualquer coisa.
+Púlsala para buscar y abrir cualquier cosa.
+Appuyez dessus pour tout trouver et tout ouvrir.
+Drücken, um alles zu finden und zu öffnen.
 
 Windows key + F1
 Tecla Windows + F1
@@ -2526,3 +2526,21 @@ Emojis: prima a tecla Windows e o ponto. O que escolher é escrito onde estava a
 Emojis: pulsa la tecla Windows y el punto. El que elijas se escribe donde estabas escribiendo.
 Émojis : appuyez sur la touche Windows et le point-virgule. Celui que vous choisissez s'écrit là où vous écriviez.
 Emojis: Windows-Taste und Punkt drücken. Das ausgesuchte steht dann dort, wo Sie gerade schreiben.
+
+Show the desktop
+Mostrar o ambiente de trabalho
+Mostrar el escritorio
+Afficher le bureau
+Desktop zeigen
+
+Second screen
+Segundo ecrã
+Segunda pantalla
+Deuxième écran
+Zweiter Bildschirm
+
+The Windows key alone now opens the app menu. With D it shows the desktop, and with P the settings for your screens.
+A tecla Windows sozinha abre agora o menu de aplicações. Com D mostra o ambiente de trabalho e com P as definições dos ecrãs.
+La tecla Windows sola abre ahora el menú de aplicaciones. Con D muestra el escritorio y con P los ajustes de las pantallas.
+La touche Windows seule ouvre maintenant le menu des applications. Avec D, elle affiche le bureau et, avec P, les réglages des écrans.
+Die Windows-Taste allein öffnet jetzt das App-Menü. Mit D zeigt sie den Desktop und mit P die Einstellungen für die Bildschirme.

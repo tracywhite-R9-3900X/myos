@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
-# Makes the keyboard on the screen from its source, in a separate step that is thrown away afterwards.
+# Makes the two programs that we compile ourselves, in a separate step that is thrown away afterwards.
+#
+# 1. The keyboard on the screen, from its source.
 # Why not from Fedora: it has none that works with niri (tried: stevia needs Phosh, cosmic-osk needs COSMIC).
 # To update: put the commit of a newer release here. https://github.com/jjsullivan5196/wvkbd/releases
 set -euo pipefail
 source=https://github.com/jjsullivan5196/wvkbd
 version=0.21.1 commit=4ae78249f39e1c9ce67a939d338aab2ad1e3d919
 
-dnf5 -y install --setopt=install_weak_deps=False git-core gcc make pkgconf-pkg-config \
+dnf5 -y install --setopt=install_weak_deps=False git-core gcc make pkgconf-pkg-config kernel-headers \
     wayland-devel libxkbcommon-devel pango-devel cairo-devel
 # Git checks that what arrives is exactly this commit.
 git init -q /tmp/wvkbd && cd /tmp/wvkbd
@@ -28,3 +30,7 @@ CC="gcc -O2 -fstack-protector-strong -D_FORTIFY_SOURCE=3 -fPIE" LDFLAGS="-pie -W
 install -Ds -m 755 wvkbd-deskintl /out/usr/bin/wvkbd-deskintl
 install -Dm 644 -t /out/usr/share/licenses/wvkbd COPYING COPYING_WESTON LICENSE
 printf 'wvkbd %s, from %s commit %s. One change: see build/screen-keyboard.sh in our source.\n' "$version" "$source" "$commit" >/out/usr/share/licenses/wvkbd/SOURCE
+
+# 2. The Windows key alone opens the app menu. Our own, see the top of windows-key.c.
+gcc -O2 -Wall -Wextra -Werror -fstack-protector-strong -D_FORTIFY_SOURCE=3 -fPIE -pie -Wl,-z,relro,-z,now /windows-key.c -o /tmp/windows-key
+install -Ds -m 755 /tmp/windows-key /out/usr/libexec/myos/windows-key
