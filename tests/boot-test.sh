@@ -1388,7 +1388,7 @@ EOF
     close_all; desk "dms ipc call spotlight toggle"; sleep 3; keys c a l c u l a d; sleep 4; photo uninstall-1-found
     button=right click 600 224; sleep 2; photo uninstall-2-menu; click 683 498; sleep 4; photo uninstall-3-asks
     check "Uninstall in the app menu asks first" vm "flatpak info org.gnome.Calculator"
-    keys tab; sleep 1; photo uninstall-4-chosen; keys ret; sleep 3; photo uninstall-5-yes
+    keys right; sleep 1; photo uninstall-4-chosen; keys ret; sleep 3; photo uninstall-5-yes
     check "Then the app is gone" wait_for 40 vm "! flatpak info org.gnome.Calculator"
     photo uninstall-6-gone
 
