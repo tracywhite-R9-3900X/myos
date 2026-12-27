@@ -8,6 +8,8 @@
 # repair windows             what is open: {"windows": [{"id": ..., "title": ...}]}
 # repair close ID            close this one, also when it does not answer
 # repair stuck               close Steam, Heroic and all Windows programs
+# repair game                what keeps games from starting, and repairs the driver part for apps if that is missing
+#                            {"result": "none" | "ready" | "found", "found": ["driver" | "novulkan" | "oldvulkan" | "part" | "partback" | "full" | "sticks" | "asleep"]}
 # repair bars                the bar, the dock and the menus in them as they came   {"result": "done" | "failed"}
 # repair report              write the problem report                    {"result": "saved" | "failed", "file": "..."}
 # Works on a PC with a problem, so nothing may wait forever.
@@ -91,6 +93,33 @@ stuck() {
     sleep 1; windows
 }
 
+# --- A game that does not start. Only what this PC can find out by itself.
+game() {
+    local one card version part place found=()
+    for one in com.valvesoftware.Steam com.heroicgameslauncher.hgl net.lutris.Lutris com.usebottles.bottles ""; do limit 10 flatpak info "$one" >/dev/null && break; done
+    [[ -n "$one" ]] || { answer none; return; }
+    # Without NVIDIA's own driver, nothing below says anything about the card.
+    if [[ -r /sys/module/nvidia/version ]]; then
+        # Apps bring everything along except this part, in exactly the version of the system.
+        part=org.freedesktop.Platform.GL.nvidia-$(tr . - </sys/module/nvidia/version)
+        if ! limit 10 flatpak info "$part" >/dev/null; then
+            limit 900 /usr/libexec/myos/nvidia-apps >/dev/null
+            if limit 10 flatpak info "$part" >/dev/null; then found+=(partback); else found+=(part); fi
+        fi
+    else
+        card=$(limit 10 /usr/libexec/myos/which-graphics)
+        if [[ "$card" == nvidia* ]]; then found+=(driver); fi
+    fi
+    if [[ " ${found[*]} " != *" driver "* ]]; then
+        version=$(limit 20 python3 -I /usr/share/myos/vulkan.py)
+        case "$version" in "" | none) found+=(novulkan) ;; 1.[012]) found+=(oldvulkan) ;; esac
+    fi
+    place=$(df --output=avail -B 1000000000 "$HOME" | tail -n 1)
+    if ((place < 5)); then found+=(full); fi
+    mapfile -t -O "${#found[@]}" found < <(limit 20 /usr/libexec/myos/game-drives trouble)
+    if ((${#found[@]} == 0)); then answer ready; else answer found --argjson found "$(jq -cn '$ARGS.positional' --args "${found[@]}")"; fi
+}
+
 # --- What is open, and closing one that hangs
 windows() {
     limit 5 niri msg --json windows | jq -c '{windows: [sort_by(.id)[] | select(.app_id != "org.myos.welcome")
@@ -166,11 +195,12 @@ case "${1:-}" in
     windows) windows ;;
     close) close_it "${2:-}" ;;
     stuck) stuck ;;
+    game) game ;;
     bars) bars ;;
     report)
         if limit 180 /usr/libexec/myos/problem-report >/dev/null; then
             folder=$(xdg-user-dir DOCUMENTS 2>/dev/null); [[ -d "$folder" ]] || folder=$HOME
             answer saved --arg file "$folder/myos-problem-report.txt"
         else answer failed; fi ;;
-    *) sed -n '2,13p' "$0" >&2; exit 2 ;;
+    *) sed -n '2,15p' "$0" >&2; exit 2 ;;
 esac

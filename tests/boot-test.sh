@@ -384,8 +384,12 @@ test_fresh() { # someone broke things and does not know what
     sleep 5; photo fresh-5-after
 }
 
-test_games() { # Steam with one click, and what happens while a game runs
-    start_modern_vm
+test_games() { # Steam with one click, what happens while a game runs, and the drive where Windows keeps its games
+    truncate -s 400M "$out/drive.img"
+    printf 'label: gpt\nsize=200M, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7\ntype=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7\n' | sfdisk -q "$out/drive.img"
+    loop=$(sudo losetup -Pf --show "$out/drive.img")
+    { sudo mkfs.ntfs -Q -q -L "My Games" "${loop}p1"; sudo mkfs.ntfs -Q -q -L Windows "${loop}p2"; } >>"$out/log.txt" 2>&1; sudo losetup -d "$loop"
+    start_modern_vm -drive "file=$out/drive.img,if=virtio,format=raw"
     login_ready; no_background_downloads
     check "Desktop starts for the games test" log_in
     desk "niri msg action spawn -- gtk-launch org.myos.games"
@@ -421,6 +425,49 @@ END
     sleep 2
     check "Messages come again" quiet false
     check "Nothing of it keeps running" wait_for 90 vm '! pgrep -af "[m]yos/game-mode|[s]leep infinity"'
+
+    drive="/run/media/tester/My Games" library="$drive/SteamLibrary" steam=.var/app/com.valvesoftware.Steam/.local/share/Steam
+    part() { vm "lsblk -rno $2,LABEL | sed -n 's/ $1\$//p'"; }
+    is_open() { vm "findmnt -n -o TARGET,FSTYPE,OPTIONS '$drive' | tee /dev/stderr | grep -w rw"; }
+    desk "niri msg action spawn -- udisksctl mount -b $(part 'My.x20Games' PATH)"; sleep 5; photo games-5-password; keys t e s t e r ret
+    check "A drive inside the PC can be opened with the password" wait_for 15 is_open
+    vm "mkdir -p '$library/steamapps/compatdata/730' $steam/config; echo half >'$library/steamapps/compatdata/730/version'; cat >$steam/config/libraryfolders.vdf" <<VDF
+"libraryfolders"
+{
+	"0"
+	{
+		"path"		"/var/home/tester/$steam"
+	}
+	"1"
+	{
+		"path"		"$library"
+	}
+}
+VDF
+    check "Games on a drive from Windows get a place for what that drive refuses" wait_for 30 vm "readlink '$library/steamapps/compatdata' | grep '$steam' && grep half '$library/steamapps/compatdata-old-1/730/version'"
+    vm 'cat >/tmp/c.sh' <<'END'
+cd "$1" || exit 1
+! ln -s ../drive_c "../c:" || { echo "The drive takes such names after all."; exit 1; }
+mkdir -p 730/pfx/dosdevices && ln -s ../drive_c "730/pfx/dosdevices/c:" && ls -la 730/pfx/dosdevices
+END
+    check "Steam can make the file there that every game for Windows needs" vm "flatpak run --filesystem=/tmp/c.sh:ro --command=bash com.valvesoftware.Steam /tmp/c.sh '$library/steamapps/compatdata'"
+    # Steam and its games may talk to the service that opens drives. The Windows next to us is none of their business.
+    other=$(part Windows PATH)
+    check "Steam cannot open the drive with Windows by itself" vm "flatpak run --command=gdbus com.valvesoftware.Steam call --system --dest org.freedesktop.UDisks2 --object-path /org/freedesktop/UDisks2/block_devices/${other##*/} \
+        --method org.freedesktop.UDisks2.Filesystem.Mount \"{'auth.no_user_interaction': <true>}\" 2>&1 | tee /dev/stderr | grep NotAuthorized"
+    check "And neither does what opens drives with games" vm "systemctl start --no-ask-password myos-game-drive@$(part Windows UUID).service; ! findmnt /run/media/tester/Windows"
+    save game-drives.txt root "cat /var/lib/myos/game-drives; journalctl -b --no-pager | grep -i 'game-drive'; lsblk -o PATH,LABEL,UUID,FSTYPE,MOUNTPOINTS"
+    before=$(vm "cat /proc/sys/kernel/random/boot_id"); root "systemctl reboot" >/dev/null 2>&1
+    check "The PC restarts" wait_for 240 vm "[ \"\$(cat /proc/sys/kernel/random/boot_id)\" != '$before' ] && systemctl --user is-active dms.service"
+    check "The drive with games opens by itself, without the password" wait_for 30 is_open
+    check "The other one stays closed" vm "! findmnt /run/media/tester/Windows"
+    # Windows with "Fast startup" only sleeps, and then nobody may write on its drives.
+    object=/org/freedesktop/UDisks2/block_devices/$(vm "basename '$(part 'My.x20Games' PATH)'")
+    root "busctl call org.freedesktop.UDisks2 $object org.freedesktop.UDisks2.Filesystem Unmount 'a{sv}' 0; busctl call org.freedesktop.UDisks2 $object org.freedesktop.UDisks2.Filesystem Mount 'a{sv}' 2 as-user s tester options s ro" >>"$out/log.txt" 2>&1
+    vm "systemctl --user restart myos-game-drives.service"
+    check "It says so when Windows sleeps on that drive" wait_for 15 vm "find ~/.cache -name notification_history.json -exec cat {} + | grep -o 'Your drive with games is locked'"
+    check "\"Fix a problem\" knows it too, and that this PC has no graphics card for games" vm "/usr/libexec/myos/repair game | tee /dev/stderr | jq -e '.found == [\"novulkan\", \"asleep\"]'"
+    desk "niri msg action spawn -- /usr/libexec/myos/welcome repair"; sleep 5; keys down down down down down ret; sleep 8; photo games-6-reason
 }
 
 test_look() { # "Windows and animations", with only the keyboard, and every way a window can open
@@ -565,12 +612,12 @@ test_everyday() { # what people do without thinking about it, on a PC in Portugu
     check "It is remembered, and copied too" desk "cat ~/.local/state/myos/emoji.json; grep 😍 ~/.local/state/myos/emoji.json && [ \"\$(timeout 5 wl-paste -n)\" = 😍 ]"
     check "The disk in the menu with Wi-Fi is the whole drive, not the locked 14 MB" vm 'place=$(jq -r "[.. | objects | select(.id? == \"diskUsage\")][0].mountPath" ~/.config/dms/settings.json); echo "$place"; [ "$place" != / ] && [ "$(df -BG --output=size "$place" | tail -n 1 | tr -dc 0-9)" -gt 5 ]'
     check "A picture of the screen is saved with the Print key, in the right folder" wait_for 10 vm "cat ~/.config/niri/myos-folders.kdl; ls -d ~/*; ls ~/Imagens/Screenshots/*.png"
-    # The message has a small picture of it and two buttons. The second one opens the drawing tool.
+    # The message has a small picture of it, and a button that opens the drawing tool.
     desk "dms ipc call notifications clearAll" >/dev/null; sleep 2; keys print; sleep 3; keys ret
     check "A message in the language of the desktop says so" wait_for 10 vm "pgrep -af '[n]otify-send.*Captura de ecrã guardada'"
-    sleep 2; photo everyday-1k-screenshot; click 1105 162
+    sleep 2; photo everyday-1k-screenshot; click 1050 173
     drawing() { desk "niri msg --json layers | jq -e 'any(.namespace == \"dms:screenshot-markup\")'"; }
-    check "Its second button opens the drawing tool" wait_for 10 drawing
+    check "Its button opens the drawing tool" wait_for 10 drawing
     sleep 2; click 500 300 560 330 620 380 700 420; sleep 1; photo everyday-1l-drawing; keys ret
     check "The drawn one is saved next to it, and it differs" wait_for 15 desk 'cd ~/Imagens/Screenshots; ls -la; one=$(ls *"(2).png") && python3 -c "import sys; from PIL import Image, ImageChops; a, b = (Image.open(x).convert(\"RGB\") for x in sys.argv[1:]); print(a.size, b.size, ImageChops.difference(a, b).getbbox()); sys.exit(a.size != b.size or not ImageChops.difference(a, b).getbbox())" "${one% (2).png}.png" "$one"'
     check "Nothing of it stays in memory" vm '! ls "/run/user/$(id -u)" | grep -E "ppm"'

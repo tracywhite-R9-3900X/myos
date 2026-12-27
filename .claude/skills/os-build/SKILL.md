@@ -497,3 +497,15 @@ These projects change monthly. Before relying on a detail, read the source in a 
 - A message with a big picture (`--hint=string:image-path:`) needs `--app-icon=` for its small icon, `--icon=` does nothing then.
 - The keyboard is a setting of the system (`localectl`), niri follows it at once unless one was typed into the desktop's Settings.
 - In QML, a property that depends on `step` is still the old one inside `onStepChanged`. Use its own `on...Changed` and `Qt.callLater`.
+
+## Games on drives from Windows
+
+- udisks opens NTFS with `windows_names`, so a file called `c:` is refused, and Proton makes one for every game. The game then
+  ends without a word. `libexec/myos/game-drives` makes `steamapps/compatdata` there a link into the home folder, as Valve describes.
+  It renames what was there, never deletes: Valve's page mentions a report of lost data.
+- Drives inside the PC need a password to open. `myos-game-drive@UUID.service` opens one again after a restart, but only one that
+  someone opened with the password before and that has games on it. Never replace this with a polkit rule for udisks: Steam's
+  sandbox may talk to udisks, and could then read the Windows next to us.
+- `share/myos/vulkan.py` says which Vulkan the card knows. "none" in the test VM, which has only the processor for it.
+- A message with a button needs no `--expire-time`, or a long one: notify-send ends at that time, but the message stays as long as
+  the mouse is on it, and its button then does nothing.

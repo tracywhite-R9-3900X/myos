@@ -901,11 +901,11 @@ Juegos en otras unidades
 Jeux sur d'autres disques
 Spiele auf anderen Laufwerken
 
-Lets Steam and Heroic use the other drives in this PC. Close them first.
-Deixa a Steam e o Heroic usar os outros discos deste PC. Feche-os primeiro.
-Permite que Steam y Heroic usen las otras unidades de este PC. Ciérralos primero.
-Permet à Steam et Heroic d'utiliser les autres disques de ce PC. Fermez-les d'abord.
-Steam und Heroic dürfen die anderen Laufwerke in diesem PC benutzen. Schließen Sie beide vorher.
+Lets Steam and Heroic use the other drives in this PC, also those from Windows. Close them first.
+Deixa a Steam e o Heroic usar os outros discos deste PC, também os do Windows. Feche-os primeiro.
+Permite que Steam y Heroic usen las otras unidades de este PC, también las de Windows. Ciérralos primero.
+Permet à Steam et Heroic d'utiliser les autres disques de ce PC, aussi ceux de Windows. Fermez-les d'abord.
+Steam und Heroic dürfen die anderen Laufwerke in diesem PC benutzen, auch die von Windows. Schließen Sie beide vorher.
 
 Your drive is almost full: %1 GB free.
 O seu disco está quase cheio: %1 GB livres.
@@ -2250,6 +2250,120 @@ Reinicia o PC com a versão anterior. Os seus ficheiros, aplicações e definiç
 Reinicia el PC con la versión anterior. Tus archivos, aplicaciones y ajustes se quedan como están.
 Redémarre le PC avec la version d'avant. Vos fichiers, applications et réglages restent tels quels.
 Startet den PC mit der Version von vorher. Ihre Dateien, Apps und Einstellungen bleiben, wie sie sind.
+
+A game does not start
+Um jogo não abre
+Un juego no se abre
+Un jeu ne démarre pas
+Ein Spiel startet nicht
+
+Look for the reason
+Procurar a causa
+Buscar la causa
+Chercher la cause
+Ursache suchen
+
+Checks the graphics card, its driver and your drives.
+Verifica a placa gráfica, o controlador dela e os seus discos.
+Comprueba la tarjeta gráfica, su controlador y tus discos.
+Vérifie la carte graphique, son pilote et vos disques.
+Prüft die Grafikkarte, ihren Treiber und Ihre Laufwerke.
+
+There is no app for games here yet.
+Ainda não há aqui nenhuma aplicação para jogos.
+Todavía no hay ninguna aplicación para juegos.
+Il n'y a pas encore d'application de jeux ici.
+Hier ist noch keine App für Spiele.
+
+Steam and more, with one click
+A Steam e mais, com um clique
+Steam y más, con un clic
+Steam et d'autres, en un clic
+Steam und mehr, mit einem Klick
+
+Nothing is wrong with this PC. Close everything of Steam and start the game again. Still nothing? In Steam: right-click the game, Properties, Compatibility, and pick Proton Experimental.
+Este PC não tem nenhum problema. Feche tudo da Steam e abra o jogo outra vez. Ainda nada? Na Steam: clique com o botão direito no jogo, Propriedades, Compatibilidade, e escolha Proton Experimental.
+Este PC no tiene ningún problema. Cierra todo lo de Steam y abre el juego otra vez. ¿Sigue igual? En Steam: clic derecho en el juego, Propiedades, Compatibilidad, y elige Proton Experimental.
+Ce PC n'a aucun problème. Fermez tout ce qui vient de Steam et relancez le jeu. Toujours rien ? Dans Steam : clic droit sur le jeu, Propriétés, Compatibilité, puis choisissez Proton Experimental.
+Mit diesem PC ist alles in Ordnung. Schließen Sie alles von Steam und starten Sie das Spiel noch einmal. Immer noch nichts? In Steam: Rechtsklick auf das Spiel, Eigenschaften, Kompatibilität, dann Proton Experimental wählen.
+
+Some online games do not allow Linux. Others wrote down what works:
+Alguns jogos online não permitem Linux. Outras pessoas escreveram o que funciona:
+Algunos juegos en línea no permiten Linux. Otras personas han escrito qué funciona:
+Certains jeux en ligne n'acceptent pas Linux. D'autres ont noté ce qui marche :
+Manche Online-Spiele erlauben kein Linux. Andere haben aufgeschrieben, was geht:
+
+Look it up
+Ver
+Ver
+Voir
+Nachsehen
+
+What takes the room
+O que ocupa o espaço
+Qué ocupa el espacio
+Ce qui prend la place
+Was den Platz braucht
+
+The driver for your NVIDIA card is not running. Get it with an update, then restart.
+O controlador da sua placa NVIDIA não está a funcionar. Obtenha-o com uma atualização e reinicie.
+El controlador de tu tarjeta NVIDIA no está funcionando. Consíguelo con una actualización y reinicia.
+Le pilote de votre carte NVIDIA ne fonctionne pas. Obtenez-le avec une mise à jour, puis redémarrez.
+Der Treiber für Ihre NVIDIA-Karte läuft nicht. Holen Sie ihn mit einem Update und starten Sie dann neu.
+
+Your graphics card does not know Vulkan. Nearly all games made for Windows need it, so they do not start.
+A sua placa gráfica não conhece o Vulkan. Quase todos os jogos feitos para Windows precisam dele, por isso não abrem.
+Tu tarjeta gráfica no conoce Vulkan. Casi todos los juegos hechos para Windows lo necesitan, por eso no se abren.
+Votre carte graphique ne connaît pas Vulkan. Presque tous les jeux faits pour Windows en ont besoin, donc ils ne démarrent pas.
+Ihre Grafikkarte kennt Vulkan nicht. Fast alle Spiele für Windows brauchen es, darum starten sie nicht.
+
+Your graphics card is too old for new games made for Windows. Older games can work.
+A sua placa gráfica é demasiado antiga para jogos novos feitos para Windows. Os mais antigos podem funcionar.
+Tu tarjeta gráfica es demasiado antigua para juegos nuevos hechos para Windows. Los más antiguos pueden funcionar.
+Votre carte graphique est trop ancienne pour les nouveaux jeux faits pour Windows. Les plus anciens peuvent marcher.
+Ihre Grafikkarte ist zu alt für neue Spiele für Windows. Ältere können gehen.
+
+A part of the graphics driver for apps is missing and could not be downloaded. Check your internet, then try again.
+Falta uma parte do controlador gráfico para as aplicações e não foi possível transferi-la. Verifique a internet e tente de novo.
+Falta una parte del controlador gráfico para las aplicaciones y no se pudo descargar. Comprueba internet e inténtalo de nuevo.
+Il manque une partie du pilote graphique pour les applications et elle n'a pas pu être téléchargée. Vérifiez Internet, puis réessayez.
+Ein Teil des Grafiktreibers für Apps fehlt und konnte nicht heruntergeladen werden. Prüfen Sie das Internet und versuchen Sie es noch einmal.
+
+A part of the graphics driver for apps was missing. It is here now: start the game again.
+Faltava uma parte do controlador gráfico para as aplicações. Já cá está: abra o jogo outra vez.
+Faltaba una parte del controlador gráfico para las aplicaciones. Ya está aquí: abre el juego otra vez.
+Il manquait une partie du pilote graphique pour les applications. Elle est là maintenant : relancez le jeu.
+Ein Teil des Grafiktreibers für Apps hat gefehlt. Jetzt ist er da: Starten Sie das Spiel noch einmal.
+
+Your drive is almost full. Games need room to start.
+O seu disco está quase cheio. Os jogos precisam de espaço para abrir.
+Tu disco está casi lleno. Los juegos necesitan espacio para abrirse.
+Votre disque est presque plein. Les jeux ont besoin de place pour démarrer.
+Ihr Laufwerk ist fast voll. Spiele brauchen Platz zum Starten.
+
+Your games are on a drive in the format of USB sticks. Games made for Windows cannot start from there. Move them in Steam: right-click the game, Properties, Installed files.
+Os seus jogos estão num disco com o formato das pens USB. Os jogos feitos para Windows não abrem a partir daí. Mova-os na Steam: clique com o botão direito no jogo, Propriedades, Ficheiros instalados.
+Tus juegos están en un disco con el formato de las memorias USB. Los juegos hechos para Windows no se abren desde ahí. Muévelos en Steam: clic derecho en el juego, Propiedades, Archivos instalados.
+Vos jeux sont sur un disque au format des clés USB. Les jeux faits pour Windows ne démarrent pas de là. Déplacez-les dans Steam : clic droit sur le jeu, Propriétés, Fichiers installés.
+Ihre Spiele sind auf einem Laufwerk im Format von USB-Sticks. Spiele für Windows starten von dort nicht. Verschieben Sie sie in Steam: Rechtsklick auf das Spiel, Eigenschaften, Installierte Dateien.
+
+Your drive with games is locked, because Windows only sleeps on it. Start Windows, hold the Shift key and click on Shut down.
+O seu disco com jogos está bloqueado, porque o Windows só está a dormir nele. Abra o Windows, mantenha a tecla Shift premida e clique em Encerrar.
+Tu disco con juegos está bloqueado, porque Windows solo duerme en él. Abre Windows, mantén pulsada la tecla Mayús y haz clic en Apagar.
+Votre disque de jeux est verrouillé, car Windows ne fait que dormir dessus. Démarrez Windows, maintenez la touche Maj et cliquez sur Arrêter.
+Ihr Laufwerk mit Spielen ist gesperrt, weil Windows darauf nur schläft. Starten Sie Windows, halten Sie die Umschalttaste gedrückt und klicken Sie auf Herunterfahren.
+
+Your drive with games is locked
+O seu disco com jogos está bloqueado
+Tu disco con juegos está bloqueado
+Votre disque de jeux est verrouillé
+Ihr Laufwerk mit Spielen ist gesperrt
+
+Windows only sleeps on it. Start Windows, hold the Shift key and click on Shut down.
+O Windows só está a dormir nele. Abra o Windows, mantenha a tecla Shift premida e clique em Encerrar.
+Windows solo duerme en él. Abre Windows, mantén pulsada la tecla Mayús y haz clic en Apagar.
+Windows ne fait que dormir dessus. Démarrez Windows, maintenez la touche Maj et cliquez sur Arrêter.
+Windows schläft darauf nur. Starten Sie Windows, halten Sie die Umschalttaste gedrückt und klicken Sie auf Herunterfahren.
 
 The bar or the dock looks wrong
 A barra ou a doca está estranha

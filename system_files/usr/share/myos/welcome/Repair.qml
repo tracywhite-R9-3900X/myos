@@ -14,7 +14,8 @@ Rectangle {
     signal use(string output)
     signal closeWindow(string id)
     signal openFile(string file)
-    signal openFresh
+    signal openPage(string page)
+    signal openWeb(string address)
     signal menu(string section)
     signal done
 
@@ -23,6 +24,8 @@ Rectangle {
     Keys.onPressed: event => Keyboard.step(root, root.Window.activeFocusItem, event)
     Keys.onEscapePressed: root.done()
 
+    property string last // what was asked for last. Its answer must not stay below the edge of the window
+    onBusyChanged: if (busy) last = busy
     function said(what) { return results[what] ? results[what].result : "" }
 
     component Body: Text { color: "#c9c4dd"; font.pixelSize: 16 * root.big; wrapMode: Text.WordWrap; lineHeight: 1.2 }
@@ -35,6 +38,7 @@ Rectangle {
         property string answer // what came out of it, instead of the text
         default property alias more: extra.data
         width: parent.width; height: inside.height + 28; radius: 14; color: "#1b1930"
+        onHeightChanged: if (root.last === what) Qt.callLater(() => scroll.show(line))
         Column {
             id: inside
             anchors { left: parent.left; right: parent.right; top: parent.top; margins: 14; leftMargin: 18; rightMargin: 16 }
@@ -122,6 +126,29 @@ Rectangle {
                 Choice { visible: root.said("bluetooth") === "ready"; text: L.t("The devices around you"); button: L.t("Show"); onChosen: root.menu("bluetooth") }
             }
             Problem {
+                id: game
+                readonly property var found: root.said("game") === "found" ? root.results.game.found : []
+                readonly property var words: ({
+                    driver: L.t("The driver for your NVIDIA card is not running. Get it with an update, then restart."),
+                    novulkan: L.t("Your graphics card does not know Vulkan. Nearly all games made for Windows need it, so they do not start."),
+                    oldvulkan: L.t("Your graphics card is too old for new games made for Windows. Older games can work."),
+                    part: L.t("A part of the graphics driver for apps is missing and could not be downloaded. Check your internet, then try again."),
+                    partback: L.t("A part of the graphics driver for apps was missing. It is here now: start the game again."),
+                    full: L.t("Your drive is almost full. Games need room to start."),
+                    sticks: L.t("Your games are on a drive in the format of USB sticks. Games made for Windows cannot start from there. Move them in Steam: right-click the game, Properties, Installed files."),
+                    asleep: L.t("Your drive with games is locked, because Windows only sleeps on it. Start Windows, hold the Shift key and click on Shut down.")
+                })
+                what: "game"; title: L.t("A game does not start"); button: L.t("Look for the reason")
+                text: L.t("Checks the graphics card, its driver and your drives.")
+                answer: root.said("game") === "none" ? L.t("There is no app for games here yet.")
+                    : root.said("game") === "ready" ? L.t("Nothing is wrong with this PC. Close everything of Steam and start the game again. Still nothing? In Steam: right-click the game, Properties, Compatibility, and pick Proton Experimental.")
+                    : found.map(one => words[one] || "").join("\n")
+                Choice { visible: root.said("game") === "none"; text: L.t("Steam and more, with one click"); button: L.t("Games"); onChosen: root.openPage("games") }
+                Choice { visible: game.found.includes("full"); text: L.t("What takes the room"); button: L.t("Make room"); onChosen: root.openPage("room") }
+                Choice { visible: root.said("game") === "ready"; text: L.t("Steam, all games and all Windows programs"); button: L.t("Close all"); onChosen: root.repair("stuck") }
+                Choice { visible: root.said("game") === "ready"; text: L.t("Some online games do not allow Linux. Others wrote down what works:"); button: L.t("Look it up"); onChosen: root.openWeb("https://www.protondb.com/") }
+            }
+            Problem {
                 what: "bars"; title: L.t("The bar or the dock looks wrong")
                 text: L.t("Puts the bar, the dock and their menus back as they came. Colours, wallpaper and your own apps in the dock stay.")
                 answer: ({ done: L.t("They are back."), failed: L.t("That did not work. Nothing was changed.") })[root.said("bars")] || ""
@@ -142,7 +169,7 @@ Rectangle {
                 text: L.t("Writes down what is going on in this PC, without your name or addresses. Nothing is sent. Show it to someone who can help.")
                 answer: root.said("report") === "saved" ? L.t("The report is in your documents. Look through it before you share it.") : root.said("report") === "failed" ? L.t("Could not make the report.") : ""
                 Choice { visible: root.said("report") === "saved"; text: "myos-problem-report.txt"; button: L.t("Open"); onChosen: root.openFile(root.results.report.file) }
-                Choice { text: L.t("When nothing helps: put the system back to new and keep your files."); button: L.t("Fresh start"); onChosen: root.openFresh() }
+                Choice { text: L.t("When nothing helps: put the system back to new and keep your files."); button: L.t("Fresh start"); onChosen: root.openPage("fresh") }
             }
         }
     }

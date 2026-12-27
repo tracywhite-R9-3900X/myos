@@ -16,7 +16,8 @@ Repair {
     onCloseWindow: id => start("windows", [helper, "close", id])
     onOpenFile: file => Quickshell.execDetached(["xdg-open", file])
     onMenu: section => Quickshell.execDetached(["dms", "ipc", "call", "control-center", "openWith", section])
-    onOpenFresh: { Quickshell.execDetached(["/usr/libexec/myos/welcome", "fresh"]); done() }
+    onOpenPage: page => { Quickshell.execDetached(["/usr/libexec/myos/welcome", page]); done() }
+    onOpenWeb: address => Quickshell.execDetached(["xdg-open", address])
     Component.onCompleted: if (Quickshell.env("MYOS_HANGS")) repair("windows") // came here with Ctrl + Alt + Delete
     Process {
         running: true

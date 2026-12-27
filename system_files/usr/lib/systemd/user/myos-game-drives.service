@@ -1,0 +1,12 @@
+[Unit]
+Description=Open the drives with games, and make them work for games made for Windows
+After=graphical-session.target
+# Steam writes its list often.
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/myos/game-drives
+
+[Install]
+WantedBy=graphical-session.target

@@ -1,0 +1,7 @@
+[Unit]
+Description=Open the drive with games (%I)
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/myos/game-drive %I

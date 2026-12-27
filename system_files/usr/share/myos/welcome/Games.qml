@@ -62,7 +62,7 @@ Rectangle {
             Toggle {
                 width: parent.width; big: root.big; on: root.info ? root.info.drives : false
                 title: L.t("Games on other drives")
-                text: L.t("Lets Steam and Heroic use the other drives in this PC. Close them first.")
+                text: L.t("Lets Steam and Heroic use the other drives in this PC, also those from Windows. Close them first.")
                 onToggled: on => root.choose("drives", on)
             }
         }
