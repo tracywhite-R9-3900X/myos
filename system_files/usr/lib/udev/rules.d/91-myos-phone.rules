@@ -1,0 +1,9 @@
+# A phone or camera was plugged in: say so on the desktop, with a button that opens it. Otherwise nothing happens that
+# people can see. Phones only show their files after someone allowed it on the phone, so the message says that too.
+# The two marks come from the lists of known devices of libmtp (69-) and libgphoto2 (40-).
+ACTION=="remove", GOTO="myos_phone_end"
+SUBSYSTEM!="usb", GOTO="myos_phone_end"
+ENV{DEVTYPE}!="usb_device", GOTO="myos_phone_end"
+ENV{ID_MTP_DEVICE}!="1", ENV{ID_GPHOTO2}!="1", GOTO="myos_phone_end"
+TAG+="systemd", ENV{SYSTEMD_USER_WANTS}+="myos-phone@$env{BUSNUM}-$env{DEVNUM}.service"
+LABEL="myos_phone_end"

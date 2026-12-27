@@ -14,9 +14,14 @@ report="$out/report.md"; failures=0; : >"$report"
 
 note() { printf '| %s | %s |\n' "$1" "$2" | tee -a "$report"; }
 check() { # name command...
-    local name=$1 start=$SECONDS; shift
-    echo "=== $name" >>"$out/log.txt"
-    if "$@" >>"$out/log.txt" 2>&1; then note "$name" "✅ pass"; else note "$name" "❌ FAIL"; failures=$((failures + 1)); fi
+    local name=$1 start=$SECONDS before; shift
+    echo "=== $name" >>"$out/log.txt"; before=$(stat -c %s "$out/log.txt")
+    if "$@" >>"$out/log.txt" 2>&1; then note "$name" "✅ pass"
+    else
+        note "$name" "❌ FAIL"; failures=$((failures + 1))
+        # Once more on its own, because only the end of a long log can be read later.
+        { echo "=== $name"; tail -c "+$((before + 1))" "$out/log.txt" | tail -c 4000; } >>"$out/failed.txt"
+    fi
     echo "=== took $((SECONDS - start)) s" >>"$out/log.txt"
 }
 ssh_opts=(-i "$key" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=5 -o LogLevel=ERROR)
@@ -28,7 +33,8 @@ desk() { # run inside the logged-in desktop
 close_all() { desk "niri msg --json windows | jq -r '.[].id' | xargs -r -n1 niri msg action close-window --id"; sleep 1; }
 wait_for() { # seconds command...
     local end=$((SECONDS + $1)); shift
-    until "$@" >/dev/null 2>&1; do ((SECONDS < end)) || return 1; sleep 3; done
+    # The last time with its output, to see why.
+    until "$@" >/dev/null 2>&1; do ((SECONDS < end)) || { "$@"; return; }; sleep 3; done
 }
 photo() { # the VM window sits somewhere on a bigger black screen, so cut the black edges off
     import -display "$screen" -window root "$out/$1.png" 2>>"$out/log.txt" && convert "$out/$1.png" -trim +repage "$out/$1.png" 2>>"$out/log.txt" || true
@@ -153,6 +159,7 @@ test_repair() { # "Fix a problem", with things that are really broken
     wait_for 60 vm true
     root "ip rule add to 10.0.2.3 prohibit"
     check "It notices a router without internet" repairs internet router
+    save router.txt root "nmcli device; ip rule; ip -4 route; journalctl -b -u NetworkManager -n 80 --no-pager -o short-monotonic"
     root "ip rule del to 10.0.2.3 prohibit"
     check "It notices that there is no Bluetooth" repairs bluetooth none
     check "Only these two can be started without a password" vm "! systemctl start --no-ask-password myos-repair@else.service && ! systemctl restart --no-ask-password NetworkManager.service"
@@ -248,10 +255,10 @@ test_old_pc() { # BIOS mode and a 2008-era processor, like a Xeon X3460
 }
 
 windows_started() { [ "$(grep -ac "PRETEND WINDOWS HAS STARTED" "$out/serial.log")" = "$1" ]; }
-menu_on_screen() { # white letters on black, and one line that is light all the way: the chosen one
+menu_on_screen() { # white letters on black, and one line that is light all the way: the chosen one, with dark letters in it
     photo now
     [[ "$(convert "$out/now.png" -colorspace Gray -format '%[fx:int(100*mean)]' info: 2>/dev/null || echo 99)" -lt 12 ]] &&
-        convert "$out/now.png" -colorspace Gray -resize '20x60!' -threshold 45% txt:- 2>/dev/null |
+        convert "$out/now.png" -colorspace Gray -resize '20x60!' -threshold 30% txt:- 2>/dev/null |
         awk -F'[,:]' '/#FFFFFF|gray\(255\)|white/ {n[$2]++} END {for (line in n) if (n[line] >= 18) found = 1; exit !found}'
 }
 pick_windows() { # restart, and choose the last line of the start menu the way a person does: see it, press one key, look, press Enter
@@ -501,6 +508,20 @@ test_everyday() { # what people do without thinking about it, on a PC in Portugu
         monitor "device_del stick-$kind"; sleep 2
         [[ $kind != ntfs ]] || check "Without the stick the message is gone" vm "! systemctl --user list-units --no-legend 'myos-stick@*' | grep running"
     done
+
+    # A phone. The first one only charges, so it shows nothing. Then someone allows it on its screen.
+    mkdir -p "$out/phone"
+    monitor "device_add usb-mtp,id=phone,rootdir=$out/phone,desc=Telefone,bus=usb3.0"
+    check "A message says that a phone is there" wait_for 30 vm "systemctl --user list-units --no-legend 'myos-phone@*' | grep running"
+    sleep 4; photo everyday-1h-phone; click 1114 115; sleep 14; photo everyday-1i-phone-closed
+    check "Its button says when the phone is still closed" vm "pgrep -af '[n]otify-send.*(Tentar|Try)'"
+    mkdir -p "$out/phone/DCIM"; convert -size 200x200 plasma: "$out/phone/DCIM/holiday.jpg"
+    monitor "device_del phone"; sleep 3; monitor "device_add usb-mtp,id=phone2,rootdir=$out/phone,desc=Telefone,bus=usb3.0"
+    wait_for 30 vm "systemctl --user list-units --no-legend 'myos-phone@*' | grep running"; sleep 4; click 1114 115
+    check "Its button shows what is on the phone" wait_for 30 desk "gio mount -li | grep activation_root; niri msg --json windows | tee /dev/stderr | jq -e 'any(.app_id | test(\"unar\"))'"
+    check "Photos can be copied from it" wait_for 20 desk 'r=$(gio mount -li | sed -n "s/.*activation_root=\(mtp.*\)/\1/p" | head -1); d=$(gio list "$r" | head -1); gio copy "$r/$d/DCIM/holiday.jpg" ~/holiday.jpg; stat -c %s ~/holiday.jpg'
+    photo everyday-1j-phone-open; save phone.txt desk "gio mount -li; journalctl --user -b --no-pager -u 'myos-phone@*'; udevadm info /dev/bus/usb/*/* | grep -E 'DEVNAME|MTP|GPHOTO|MODEL='"
+    monitor "device_del phone2"; close_all
 
     keys print; sleep 3; keys ret
     # Emoji with the Windows key and ".", as on Windows. Searched for in Portuguese and without the accents.
@@ -927,9 +948,22 @@ test_apps() { # the web browser and app store that install on first start
 
     # A letter from someone with Word. There is no office app here until somebody wants one.
     vm "cd ~/Documents && mkdir -p word && echo '<x/>' >word/document.xml && python3 -m zipfile -c letter.docx word"
-    double_click Documents/letter.docx; sleep 5; photo no-app-1; click 1114 115
-    check "A Word document leads to an app that opens it" wait_for 60 title_is Bazaar "LibreOffice|Bazaar"
+    desk "niri msg --json windows | jq -r '.[].id' | xargs -r -n1 niri msg action close-window --id"; sleep 2
+    double_click Documents/letter.docx; sleep 5; photo no-app-1
+    check "A Word document does not open as a zip file" vm "pgrep -af '[n]o-app.*letter.docx'"
+    click 1114 115; check "The message leads to an app that opens it" wait_for 60 window_open Bazaar
     sleep 15; photo no-app-2
+    # As soon as there is an office app, it gets the file.
+    vm 'cat >~/office.sh' <<<'echo "$1" >/tmp/office'
+    vm 'mkdir -p ~/.local/share/applications; cd ~/.local/share/applications; cat >office.desktop; update-desktop-database .' <<'END'
+[Desktop Entry]
+Type=Application
+Name=Office
+Exec=sh /var/home/tester/office.sh %f
+MimeType=application/vnd.openxmlformats-officedocument.wordprocessingml.document;
+END
+    double_click Documents/letter.docx
+    check "With an office app, it opens there" wait_for 10 vm "cat /tmp/office; grep letter.docx /tmp/office"
 
     # The question before an app is installed that its maker did not confirm. The same way the store asks it.
     vm "cat > ~/store-says" <<'EOF'

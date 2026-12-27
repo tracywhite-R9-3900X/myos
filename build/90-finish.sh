@@ -12,6 +12,11 @@ systemctl is-enabled run-myos-desktop.mount
 # Something looks for this folder at every start, and reported an error because it cannot make it.
 [[ -e /usr/local/sbin ]] || mkdir /usr/local/sbin
 
+# Which app opens which kind of file. The packages made this list before our own apps came in, so ours were not on it, and
+# a Word file opened as the zip file that it is inside.
+update-desktop-database /usr/share/applications
+grep -q '^application/vnd.openxmlformats-officedocument.wordprocessingml.document=myos-no-app.desktop' /usr/share/applications/mimeinfo.cache
+
 # The installer offers these languages. One that does not exist here falls back to a way of writing without accents.
 locales=$(locale -a)
 for language in ar_EG bn_BD de_DE el_GR en_GB en_US es_ES fa_IR fr_FR he_IL hi_IN it_IT ja_JP ko_KR nl_NL pl_PL pt_BR pt_PT ru_RU \
