@@ -23,11 +23,7 @@ Rectangle {
     Keys.onPressed: event => Keyboard.step(root, root.Window.activeFocusItem, event)
     Keys.onEscapePressed: root.done()
     function line(text) { return text.charAt(0).toUpperCase() + text.slice(1) } // "less than 1 MB" can come first
-    function size(bytes) {
-        if (bytes >= 1e9) return (bytes / 1e9).toLocaleString(Qt.locale(), "f", bytes >= 1e10 ? 0 : 1) + " GB"
-        return bytes >= 1e6 ? Math.round(bytes / 1e6) + " MB" : L.t("less than 1 MB")
-    }
-    function list(names) { return names.map(n => n.name + (n.size ? " (" + size(n.size) + ")" : "")).join(", ") }
+    function list(names) { return names.map(n => n.name + (n.size ? " (" + L.size(n.size) + ")" : "")).join(", ") }
     readonly property var kinds: ({
         bin: { title: L.t("The bin"), button: L.t("Empty it"), again: L.t("Empty it for good"), text: L.t("What you deleted is still here.") },
         downloads: { title: L.t("Downloads"), button: L.t("Open"), text: L.t("Old setup files and archives pile up here.") },
@@ -54,7 +50,7 @@ Rectangle {
                     readonly property real used: root.info ? 1 - root.info.free / root.info.size : 0
                     anchors { left: parent.left; right: parent.right; margins: 18; verticalCenter: parent.verticalCenter }
                     spacing: 10
-                    Head { width: parent.width; text: root.info ? root.line(L.t("%1 free of %2", root.size(root.info.free), root.size(root.info.size))) : L.t("Looking at what fills your drive...") }
+                    Head { width: parent.width; text: root.info ? root.line(L.t("%1 free of %2", L.size(root.info.free), L.size(root.info.size))) : L.t("Looking at what fills your drive...") }
                     Rectangle {
                         width: parent.width; height: 10; radius: 5; color: Shade.of("#3b3852")
                         Rectangle { width: Math.max(10, parent.width * drive.used); visible: root.info !== null; height: 10; radius: 5; color: drive.used > 0.9 ? Shade.of("#ffb4ab") : Shade.of("#bba8ff") }
@@ -79,7 +75,7 @@ Rectangle {
                         Body { width: parent.width; visible: text !== ""; text: root.list(row.modelData.names); maximumLineCount: 2; elide: Text.ElideRight }
                         Body { width: parent.width; text: row.asked ? L.t("Nobody can bring it back then.") : row.kind.text; color: row.asked ? Shade.of("#ffb4ab") : Shade.of("#a7a2bd") }
                     }
-                    Head { id: amount; anchors { right: push.visible ? push.left : parent.right; rightMargin: 18; verticalCenter: parent.verticalCenter } text: root.size(row.modelData.size); wrapMode: Text.NoWrap }
+                    Head { id: amount; anchors { right: push.visible ? push.left : parent.right; rightMargin: 18; verticalCenter: parent.verticalCenter } text: L.size(row.modelData.size); wrapMode: Text.NoWrap }
                     PushButton {
                         id: push
                         visible: row.kind.button !== ""
@@ -104,7 +100,7 @@ Rectangle {
                         anchors { left: parent.left; right: show.left; leftMargin: 18; rightMargin: 14; verticalCenter: parent.verticalCenter }
                         spacing: 3
                         Head { width: parent.width; text: file.modelData.name; font.pixelSize: 17 * root.big; wrapMode: Text.NoWrap; elide: Text.ElideMiddle }
-                        Body { width: parent.width; elide: Text.ElideMiddle; wrapMode: Text.NoWrap; text: [root.size(file.modelData.size), new Date(file.modelData.changed * 1000).toLocaleDateString(Qt.locale(), Locale.ShortFormat), file.modelData.folder === "." ? "" : file.modelData.folder].filter(t => t).join("   ") }
+                        Body { width: parent.width; elide: Text.ElideMiddle; wrapMode: Text.NoWrap; text: [L.size(file.modelData.size), new Date(file.modelData.changed * 1000).toLocaleDateString(Qt.locale(), Locale.ShortFormat), file.modelData.folder === "." ? "" : file.modelData.folder].filter(t => t).join("   ") }
                     }
                     PushButton { id: show; anchors { right: remove.left; rightMargin: 10; verticalCenter: parent.verticalCenter } big: root.big * 0.9; text: L.t("Show"); Accessible.name: text + ": " + file.modelData.name; onClicked: root.show(file.modelData.path) }
                     PushButton { id: remove; anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter } big: root.big * 0.9; text: L.t("To the bin"); Accessible.name: text + ": " + file.modelData.name; opacity: root.busy === "" ? 1 : 0.4; onClicked: if (root.busy === "") root.remove(file.modelData.path) }

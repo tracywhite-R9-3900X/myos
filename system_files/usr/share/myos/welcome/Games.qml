@@ -84,7 +84,7 @@ Rectangle {
                 Line {
                     id: drive
                     required property var modelData
-                    title: L.t("Drive from Windows: %1", (modelData.name || "?") + ", " + modelData.size + " GB")
+                    title: L.t("Drive from Windows: %1", (modelData.name || "?") + ", " + L.size(modelData.size * 1e9))
                     text: root.opening === modelData.device ? L.t("One moment...")
                         : !modelData.open ? L.t("Are your Steam games on it? Open it to see.")
                         : modelData.used ? L.t("Steam uses this drive. It opens by itself from now on.")

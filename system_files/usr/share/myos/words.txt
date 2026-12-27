@@ -866,7 +866,7 @@ Ihre Grafikkarte: %1
 %1. Der Treiber gehört zum System.
 
 Your Steam games, also those made for Windows. Volunteers at Flathub pack it for Linux, not Valve itself.
-Os seus jogos da Steam, também os feitos para Windows. Quem o prepara para Linux são voluntários do Flathub, não a própria Valve.
+Os seus jogos da Steam, também os feitos para Windows. Quem a prepara para Linux são voluntários do Flathub, não a própria Valve.
 Tus juegos de Steam, también los hechos para Windows. Lo preparan para Linux voluntarios de Flathub, no la propia Valve.
 Vos jeux Steam, même ceux faits pour Windows. Ce sont des bénévoles de Flathub qui le préparent pour Linux, pas Valve.
 Ihre Steam-Spiele, auch die für Windows. Freiwillige bei Flathub packen es für Linux, nicht Valve selbst.
@@ -3128,13 +3128,13 @@ Les programmes et tout ce qu'ils ont enregistré.
 Die Programme und alles, was sie gespeichert haben.
 
 Games in Steam
-Jogos no Steam
+Jogos na Steam
 Juegos en Steam
 Jeux dans Steam
 Spiele in Steam
 
 Open Steam
-Abrir o Steam
+Abrir a Steam
 Abrir Steam
 Ouvrir Steam
 Steam öffnen
