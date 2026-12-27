@@ -7,7 +7,8 @@ set -euo pipefail
 # next. So after an installation that worked, our own window says it, with a button to restart.
 if [[ "${1:-}" == run ]]; then
     sudo rm -f /run/myos/installed
-    /usr/bin/liveinst || true
+    # A laptop must not fall asleep halfway, also not with its lid closed: afterwards the stick can be gone.
+    systemd-inhibit --what=sleep:handle-lid-switch --who=Installer --why="Installing" /usr/bin/liveinst || true
     [[ -e /run/myos/installed ]] || exit 0
     exec env MYOS_INSTALLED=1 QS_APP_ID=org.myos.welcome QT_QPA_PLATFORMTHEME=xdgdesktopportal dms qs -p /usr/share/myos/live
 fi

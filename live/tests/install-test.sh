@@ -99,6 +99,7 @@ sleep 4; photo 2-opening
 check "The first window stays and says that the installer is coming" window "org.myos.welcome"
 # The installer calls its window "liveinst".
 check "The button opens the installer" wait_for 150 window "liveinst"
+check "The PC cannot fall asleep while the installer is open, also not with the lid closed" root 'systemd-inhibit --list; busctl get-property org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager BlockInhibited | grep sleep | grep handle-lid-switch'
 check "Then the first window goes away" wait_for 10 bash -c "$(declare -f root live window); key=$key port=$port; ! window org.myos.welcome"
 sleep 15; photo 2-installer
 ssh -i "$key" -p "$port" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR \
