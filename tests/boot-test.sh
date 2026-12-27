@@ -565,13 +565,14 @@ test_windows() { # a Windows program, which also tries to steal a planted secret
     photo from-app-menu; vm "pkill -f '[c]anary.exe'"; sleep 3
     check "It leaves the app menu when it is uninstalled" vm 'cd ~/.local/share/myos/windows/apps/my-installer-*/ && find . -name "*.lnk" -delete && python3 -I /usr/share/myos/windows-menu.py "$PWD"; ! ls ~/.local/share/applications/myos-windows-*'
     # An Xbox controller on a cable, and most others for PCs, which pretend to be one.
-    root "cat > /run/pretend-controller.py; modprobe vhci-hcd; systemd-run --collect --unit=controller python3 -I /run/pretend-controller.py" <tests/pretend-controller.py >>"$out/log.txt" 2>&1
+    vm "cat > ~/pretend-controller.py" <tests/pretend-controller.py
+    root "modprobe vhci-hcd; systemd-run --collect --unit=controller python3 -I /var/home/tester/pretend-controller.py" >>"$out/log.txt" 2>&1
     check "An Xbox controller works when it is plugged in" wait_for 20 vm 'for e in /dev/input/by-id/*Pretend*-event-joystick; do ls -laL "$e"; test -r "$e" && test -w "$e" && exit; done; exit 1'
     check "Steam may use controllers" vm 'getfacl -p /dev/uinput; test -w /dev/uinput'
     vm "cat > ~/Games/canary/controller.exe" <results/controller.exe
     T=200 desk "systemd-run --user --wait --collect --unit=pad -E DISPLAY=\$DISPLAY -E WAYLAND_DISPLAY=\$WAYLAND_DISPLAY myos-run-exe ~/Games/canary/controller.exe controller.txt" >>"$out/log.txt" 2>&1
     check "Windows games see the controller and its buttons" vm "cat ~/Games/canary/controller.txt; grep -qx a=pressed ~/Games/canary/controller.txt"
-    save controller.txt root "journalctl -b -k --no-pager | grep -i -E 'xpad|x-box|vhci' | tail; systemctl status controller --no-pager; grep -B1 -A8 -i x-box /proc/bus/input/devices; journalctl _SYSTEMD_USER_UNIT=pad.service --no-pager -o cat | tail -40"
+    save controller.txt root "journalctl -b -k --no-pager | grep -i -E 'xpad|x-box|vhci' | tail; journalctl -b -u controller --no-pager | tail; grep -B1 -A8 -i x-box /proc/bus/input/devices; journalctl _SYSTEMD_USER_UNIT=pad.service --no-pager -o cat | tail -40"
     # A window is one thing. Drawing like a game goes through Vulkan, and needs a driver for that kind of program.
     for bits in 64 32; do
         scp "${ssh_opts[@]}" -P "$port" "results/draw$bits.exe" tester@127.0.0.1:Games/canary/ >>"$out/log.txt" 2>&1

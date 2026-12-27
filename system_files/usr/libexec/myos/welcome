@@ -2,6 +2,7 @@
 # The welcome window: how windows open, and the full speed of the screen. Shown once, and again when someone asks.
 # welcome                       open it
 # welcome easier                only the page "Easier to see and use"
+# welcome bring                 "Bring my files over"
 # welcome info                  what the window needs to know, as JSON
 # welcome try-screen NAME MODE  switch a screen for a moment. Back by itself, unless it reads "keep"
 set -uo pipefail
@@ -33,7 +34,7 @@ case "${1:-}" in
         QS_APP_ID=org.myos.welcome dms qs -p /usr/share/myos/welcome || exit
         # Only now: after a crash or a restart in the middle, it comes again at the next login.
         touch "$HOME/.local/state/myos/welcomed" ;;
-    easier) MYOS_PAGE=easier QS_APP_ID=org.myos.welcome exec dms qs -p /usr/share/myos/welcome ;;
+    easier | bring) MYOS_PAGE=$1 QS_APP_ID=org.myos.welcome exec dms qs -p /usr/share/myos/welcome ;;
     info)
         name=$(. /etc/os-release && echo "$NAME") style="" apps=true moving=true
         [[ ! -e "$niri_dir/myos-windows.kdl" ]] || style=tiling
