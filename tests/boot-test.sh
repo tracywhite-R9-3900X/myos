@@ -720,24 +720,33 @@ test_auto_update() { # the whole way, as on a PC whose owner does nothing: a bro
     save system.txt root "bootc status; journalctl -u myos-auto-update.service -u greenboot-healthcheck --no-pager | tail -80; systemctl list-timers --no-pager"
 }
 
-test_probe() { # only on this branch: which program meets the read error at the start, and on which file?
-    local i
-    for i in 1 2 3 4 5; do
-        rm -f "$out/disk.qcow2"; qemu-img create -q -f qcow2 -F qcow2 -b "$disk" "$out/disk.qcow2"; cp /usr/share/OVMF/OVMF_VARS_4M.fd "$out/vars.fd"
-        sudo modprobe nbd max_part=8; sudo qemu-nbd -c /dev/nbd0 "$out/disk.qcow2"; sleep 3; mkdir -p "$out/m"
-        sudo mount /dev/nbd0p3 "$out/m"
-        sudo sed -i 's/^options .*/& trace_event=signal:signal_generate,printk:console,sched:sched_process_exec,sched:sched_process_exit trace_buf_size=40M/' "$out"/m/loader/entries/*.conf
-        sudo umount "$out/m"; sudo qemu-nbd -d /dev/nbd0; sleep 2; sudo chmod 666 "$out/disk.qcow2"
-        start_modern_vm; login_ready
-        save "boot$i.txt" root 'cat /proc/cmdline; dmesg | grep -i erofs; T=/sys/kernel/tracing/trace; wc -l $T
-            grep -n "failed to read" $T; n=$(grep -n "failed to read" $T | head -1 | cut -d: -f1); [ -n "$n" ] && sed -n "$((n>150?n-150:1)),$((n+30))p" $T
-            for nid in $(dmesg | grep "erofs.*failed" | grep -o "nid:* [0-9]*" | grep -o "[0-9]*" | sort -u); do
-                mkdir -p /run/e; for c in /sysroot/ostree/deploy/*/deploy/*.0/.ostree.cfs; do mount -t erofs -o ro "$c" /run/e; echo "looking for $nid"; find /run/e -xdev -inum "$nid" -exec ls -lid {} \; ; umount /run/e; done
-            done; journalctl -b -k --no-pager -o short-monotonic | grep -v audit | tail -20; journalctl -b --no-pager -o short-monotonic | grep -A12 -B25 "erofs.*failed" | cut -c1-230'
-        [ -s "$out/boot$i.txt" ] && grep "failed to read" "$out/boot$i.txt" | head -3
-        kill "$qemu"; wait "$qemu"; sleep 2
-    done
+test_probe() { # only on this branch: does the screen stay on during a film?
     start_modern_vm
+    login_ready
+    vm 'f=~/.config/dms/settings.json; ls -la $f; jq ".acMonitorTimeout=15" $f >/tmp/s && cat /tmp/s >$f; jq .acMonitorTimeout $f'
+    check "Desktop starts" log_in
+    check "Apps are there" wait_for 600 vm "test -e /var/lib/myos/first-boot-done"
+    lit() { photo "$1"; local v; v=$(convert "$out/$1.png" -colorspace Gray -format "%[fx:mean]" info:); echo "$1: brightness $v"; awk -v v="$v" 'BEGIN {exit !(v > 0.12)}'; }
+    keys esc; sleep 2; check "Screen is on" lit on
+    sleep 35; check "Without a video it goes off after 15 s" bash -c "! $(declare -f photo lit | sed 's/^/ /'); screen=$screen out=$out; ! lit off"
+    keys esc; sleep 4; check "And on again after a key" lit on-again
+    save who-before.txt root 'journalctl -b --no-pager | grep -i -E "inhibit|dpms|idle" | tail -30'
+    ffmpeg -loglevel error -f lavfi -i color=magenta:s=960x540:r=30 -f lavfi -i sine -t 300 -c:v libx264 -pix_fmt yuv420p -c:a aac "$out/my-video.mp4"
+    vm "mkdir -p ~/Documents; cat > ~/Documents/my-video.mp4" <"$out/my-video.mp4"
+    magenta() { photo "$1" && convert "$out/$1.png" -alpha off -fuzz 15% -fill black +opaque magenta -fill white -opaque magenta -format '%[fx:int(mean*100)]' info: | tee -a "$out/log.txt" | awk '{exit !($1 >= 8)}'; }
+    desk "niri msg action spawn -- xdg-open \"\$HOME/Documents/my-video.mp4\""
+    check "The film plays" wait_for 60 magenta film
+    sleep 50; check "THE SCREEN STAYS ON DURING A FILM" magenta film-later
+    save who-film.txt root 'journalctl -b --no-pager | grep -i -E "inhibit|dpms|idle" | tail -30; flatpak ps; flatpak list --columns=application,version,runtime | grep -i showtime'
+    keys esc; sleep 2; desk "niri msg --json windows | jq -r '.[] | .id' | xargs -n1 niri msg action close-window --id"; sleep 3
+    mkdir -p "$out/web"; mv "$out/my-video.mp4" "$out/web/"; echo '<title>Film</title><body style="margin:0"><video src="my-video.mp4" autoplay muted loop style="width:100%"></video>' >"$out/web/film.html"
+    (cd "$out/web" && exec python3 -m http.server $((8200 + number))) >"$out/web.log" 2>&1 & web=$!
+    desk "niri msg action spawn -- flatpak run org.mozilla.firefox http://10.0.2.2:$((8200 + number))/film.html"
+    wait_for 60 window_open firefox; sleep 12; click 640 387; sleep 5
+    check "The film plays in Firefox" wait_for 60 magenta firefox-film
+    sleep 50; check "THE SCREEN STAYS ON DURING A FILM IN FIREFOX" magenta firefox-later
+    save who-firefox.txt root 'journalctl -b --no-pager | grep -i -E "inhibit|dpms|idle" | tail -30; flatpak ps'
+    kill "$web"; rm -rf "$out/web"
 }
 
 test_looks() { # only on this branch: why does our own window sometimes open at the edge, right after the first login?
