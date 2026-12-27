@@ -3667,6 +3667,18 @@ Guárdala primero como .jpg o .png e inténtalo de nuevo.
 Enregistrez-la d'abord en .jpg ou .png, puis réessayez.
 Speichern Sie es zuerst als .jpg oder .png und versuchen Sie es noch einmal.
 
+A game does not start? "Fix a problem" looks for the reason. Steam games on a drive from Windows: see "Games".
+Um jogo não arranca? "Resolver um problema" procura o motivo. Jogos da Steam num disco do Windows: veja "Jogos".
+¿Un juego no arranca? "Resolver un problema" busca el motivo. Juegos de Steam en una unidad de Windows: mira "Juegos".
+Un jeu ne démarre pas ? "Résoudre un problème" cherche la raison. Jeux Steam sur un disque de Windows : voyez "Jeux".
+Ein Spiel startet nicht? "Ein Problem beheben" sucht den Grund. Steam-Spiele auf einem Laufwerk von Windows: siehe "Spiele".
+
+Another keyboard? Pick it from a list and try it at once: search for "keyboard".
+Outro teclado? Escolha-o numa lista e experimente-o logo: procure "teclado".
+¿Otro teclado? Elígelo de una lista y pruébalo al momento: busca "teclado".
+Un autre clavier ? Choisissez-le dans une liste et essayez-le aussitôt : cherchez "clavier".
+Andere Tastatur? Aus einer Liste auswählen und gleich ausprobieren: Suchen Sie "Tastatur".
+
 Apps have a button that makes their window big. Double-clicking the bar at the top of a window does it too.
 As aplicações têm um botão que aumenta a janela. Dois cliques na barra de cima da janela fazem o mesmo.
 Las aplicaciones tienen un botón que agranda la ventana. Un doble clic en la barra de arriba de la ventana hace lo mismo.
