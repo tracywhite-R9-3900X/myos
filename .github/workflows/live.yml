@@ -1,24 +1,18 @@
 name: The ISO (try it, then install it)
 
-# Started by hand. The ISO goes on a USB stick, with or without Ventoy.
+# Started by hand. One file for every PC, for a USB stick with or without Ventoy.
 on:
   workflow_dispatch:
-    inputs:
-      version:
-        description: Which version
-        type: choice
-        options: [nvidia-lts, nvidia, latest]
 
 permissions:
   contents: read
   packages: read
 
 concurrency:
-  group: live-${{ inputs.version }}
+  group: iso
   cancel-in-progress: true
 
 env:
-  VERSION: ${{ inputs.version }}
   PLAYWRIGHT_VERSION: 1.66.1
   IMAGE_BUILDER: ghcr.io/osbuild/image-builder-cli:latest
   VENTOY_VERSION: 1.1.19
@@ -26,32 +20,43 @@ env:
 
 jobs:
   live:
-    name: ISO, ${{ inputs.version }}
+    name: The ISO
     runs-on: ubuntu-24.04
-    timeout-minutes: 150
+    timeout-minutes: 200
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
 
-      - name: Get the OS image
+      - name: Get all versions of the OS
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/share/swift
           df -h /
-          echo "ISO=$(tr 'A-Z ' 'a-z-' <NAME)-$VERSION" >>"$GITHUB_ENV"
-          echo "PAYLOAD=ghcr.io/${GITHUB_REPOSITORY,,}:$VERSION" >>"$GITHUB_ENV"
-          tests/get-image.sh "$VERSION"
-          sudo podman tag "localhost/myos:$VERSION" "ghcr.io/${GITHUB_REPOSITORY,,}:$VERSION"
+          echo "ISO=$(tr 'A-Z ' 'a-z-' <NAME)" >>"$GITHUB_ENV"
+          echo "REPO=ghcr.io/${GITHUB_REPOSITORY,,}" >>"$GITHUB_ENV"
+          for version in latest nvidia nvidia-lts; do echo "$version: $(tests/get-image.sh "$version")"; done
+
+      # The versions are built in steps, and a step can say "this file is gone" in a way that does not survive
+      # inside an ISO. Fedora's own tool puts what is really there into new layers.
+      - name: Repack them
+        run: |
+          for version in latest nvidia nvidia-lts; do
+            sudo podman run --rm --privileged --security-opt label=disable --network none \
+              -v /var/lib/containers:/var/lib/containers localhost/myos:latest \
+              /usr/libexec/bootc-base-imagectl rechunk "localhost/myos:$version" "$REPO:$version"
+            sudo podman image inspect "localhost/myos:$version" "$REPO:$version" --format '{{len .RootFS.Layers}} layers, {{.Size}} bytes'
+          done
+          df -h /
 
       - name: Make it run from an ISO, with the installer in it
         run: |
-          sudo podman build -f Containerfile.live --build-arg "BASE=localhost/myos:$VERSION" \
-            --build-arg "PAYLOAD=$PAYLOAD" --cap-add sys_admin --security-opt label=disable --device /dev/fuse \
+          sudo podman build -f Containerfile.live --build-arg "REPO=$REPO" --cap-add sys_admin --security-opt label=disable --device /dev/fuse \
             -v /var/lib/containers/storage:/usr/lib/containers/storage:ro -t localhost/myos:live .
           df -h /
 
       - name: Build the ISO
+        id: iso
         run: |
           mkdir -p out
           sudo podman run --rm --privileged --security-opt label=type:unconfined_t \
@@ -89,7 +94,7 @@ jobs:
           exit "$ok"
 
       - name: Install it in three ways and use the installed system
-        if: success() || failure()
+        if: (success() || failure()) && steps.iso.outcome == 'success'
         run: |
           df -h /
           live/tests/install-test.sh modern "$ISO.iso" key & a=$!
@@ -101,7 +106,7 @@ jobs:
       - name: Show the results
         if: always()
         run: |
-          { printf '# ISO, %s\n\n| Check | Result |\n|---|---|\n' "$VERSION"; cat results/*/report.md; } | tee -a "$GITHUB_STEP_SUMMARY"
+          { printf '# The ISO\n\n| Check | Result |\n|---|---|\n'; cat results/*/report.md; } | tee -a "$GITHUB_STEP_SUMMARY"
           find results -type f \( -name '*.txt' -o -name '*.log' \) -size +0 | sort | while read -r f; do
             echo "::group::$f"; tail -c 15000 "$f"; echo; echo "::endgroup::"
           done
@@ -114,4 +119,4 @@ jobs:
           name: ${{ env.ISO }}
           path: ${{ env.ISO }}.iso
           compression-level: 0
-          retention-days: 7
+          retention-days: 14

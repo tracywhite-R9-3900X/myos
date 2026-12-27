@@ -158,6 +158,20 @@ first window (`live/files/usr/share/myos/live/`) offers install, just try, and t
   `live/try-in-vm.sh` is for the older separate files. Remove it, the installer job in `build.yml` and
   `tests/install-test.sh` once the owner uses the merged ISO and it passes its tests.
 
+**Every NVIDIA card (asked by the owner 2026-12-27: "I want EVERYONE to use it"):** the ISO holds all three versions
+and picks by the card's number, with one rule in `which-graphics`. Checked against NVIDIA's own lists for drivers 620,
+580, 470 and 390: right for all 459 cards that a current driver supports. Names do not work: a GT 730 can be one of
+three generations.
+- 1E00 and up: `nvidia`. 1340 to 1DFF: `nvidia-lts`. Below: the open driver (nouveau) in the normal version.
+- Why not NVIDIA's old drivers (470, 390, 340) for older cards: Wayland desktops such as niri need GBM, which NVIDIA
+  has since driver 495. They also get no more security fixes. Do not try to add them.
+- niri only needs OpenGL ES 2, so old cards should draw it. Not tested on any real old card.
+- `nvidia/check-cards.py` stops the build when a new driver drops a generation. Then move that generation to
+  `nvidia-lts` (or its successor) in `which-graphics`, and move installed PCs over before their driver is gone.
+- The try-out loads NVIDIA's real driver too: `live-graphics` links its files into place before any driver loads.
+- Images are repacked for the ISO (`bootc-base-imagectl rechunk`): "file removed" markers break the ISO builder.
+- To do: an installed PC that gets another card must be moved to the right version (`myos graphics` + a message).
+
 **First try by the owner:** the plain live ISO in a virtual machine on A, with `live/try-in-vm.sh`. After
 that the Ventoy stick on B.
 

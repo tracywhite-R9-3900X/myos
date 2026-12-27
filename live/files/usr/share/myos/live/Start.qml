@@ -7,6 +7,7 @@ Item {
     property string keyboard
     property var keyboards: []
     property string problem
+    property string graphics
     property bool picking: false
     signal install
     signal look
@@ -28,6 +29,7 @@ Item {
         }
         Line { font.pixelSize: 15; text: "To install later, search for \"Install\"." }
         PushButton { text: "Keyboard: " + start.keyboard; enabled: start.keyboards.length > 0; onClicked: { start.picking = true; search.text = ""; search.forceActiveFocus() } }
+        Line { font.pixelSize: 15; text: start.graphics; visible: text !== "" }
         Line { font.pixelSize: 15; color: "#ffb4ab"; text: start.problem; visible: text !== "" }
     }
 

@@ -3,11 +3,17 @@
 # installed system. Usage: install-test.sh WAY ISO KEY
 #   modern   on the empty drive of a modern PC       old-pc   the same on an old BIOS PC
 #   windows  next to a (pretend) Windows, in the free space of the same drive
+# Each way pretends to have another NVIDIA card, and must end up with the version for that card.
 # There is always a second drive with files on it, which must not change.
 # Needs KVM, qemu, xvfb, imagemagick, ntfs-3g, node with playwright-core, and Chrome.
 set -uo pipefail
 way=$1 iso=$(realpath "$2") key=$3 how=erase-all
-case "$way" in modern) n=4 ;; old-pc) n=5 ;; windows) n=6 how=use-free-space ;; *) echo "unknown way: $way" >&2; exit 2 ;; esac
+case "$way" in
+    modern) n=4 card="RTX 4090" number=2684 version=nvidia ;;
+    old-pc) n=5 card="GT 710" number=128b version=latest ;;
+    windows) n=6 how=use-free-space card="GTX 1080 Ti" number=1b06 version=nvidia-lts ;;
+    *) echo "unknown way: $way" >&2; exit 2 ;;
+esac
 port=$((2240 + n)) web=$((8240 + n)) screen=:$((100 + n)) out=results/install-$way failures=0
 mkdir -p "$out"; report=$out/report.md; : >"$report"
 
@@ -48,11 +54,17 @@ fi
 secret() { printf 'type=11,value=io.systemd.credential.binary:%s=%s' "$1" "$(base64 -w0)"; }
 login=$(secret ssh.authorized_keys.root <"$key.pub")
 start=$(printf '[Unit]\nWants=sshd.service\n' | secret systemd.unit-dropin.multi-user.target)
+pretend=$(secret systemd.unit-dropin.myos-live-graphics.service <<UNIT
+[Service]
+Environment=PCI_DEVICES=/run/pretend
+ExecStartPre=/bin/sh -c 'mkdir -p /run/pretend/card; cd /run/pretend/card; echo 0x10de >vendor; echo 0x$number >device; echo 0x030000 >class'
+UNIT
+)
 Xvfb "$screen" -screen 0 2080x1300x24 >/dev/null 2>&1 & xvfb=$!
 sleep 2
 # The drive starts first, once there is something on it. Until then the stick does.
 DISPLAY=$screen qemu-system-x86_64 -machine q35,accel=kvm -smp 4 -m 5120 "${machine[@]}" \
-    -smbios "$login" -smbios "$start" -monitor "unix:$out/monitor,server,nowait" \
+    -smbios "$login" -smbios "$start" -smbios "$pretend" -monitor "unix:$out/monitor,server,nowait" \
     -drive file="$out/target.raw",if=none,id=target,format=raw,discard=unmap -device virtio-blk-pci,drive=target,bootindex=1 \
     -drive file="$out/other.raw",if=none,id=other,format=raw -device virtio-blk-pci,drive=other \
     -device qemu-xhci -drive file="$iso",if=none,id=stick,format=raw,snapshot=on \
@@ -66,6 +78,11 @@ trap 'kill $qemu $xvfb $tunnel 2>/dev/null; rm -f "${out:?}/target.raw" "${out:?
 wait_for 420 root "test -d /run/initramfs/live" || { photo stuck; note "Starts" "❌ FAIL"; tail -30 "$out/serial.log"; exit 1; }
 check "Asks whether to try or install" wait_for 120 window "org.myos.welcome"
 sleep 8; photo 1-try-or-install
+check "It picks the driver for a $card" root "grep -qx $version /run/myos/graphics"
+if [[ "$version" != latest ]]; then
+    check "NVIDIA's driver is ready while trying it" root 'modinfo nvidia-drm && ldconfig -p | grep libEGL_nvidia && grep -q "blacklist nouveau" /run/modprobe.d/myos-live-graphics.conf'
+fi
+check "Nothing failed to start while trying it" root 'f=$(systemctl --failed --no-legend --plain); echo "$f"; [ -z "$f" ]'
 root "/usr/libexec/myos/live-keyboard set pt" # what the keyboard button in that window does
 keys ret
 check "The button opens the installer" wait_for 120 window "firefox|installer|anaconda"
@@ -91,7 +108,8 @@ if [[ "$robot" == 0 ]]; then
     check "The PC has our name" root '. /etc/os-release; echo "$(uname -n), expected $DEFAULT_HOSTNAME"; [ "$(uname -n)" = "$DEFAULT_HOSTNAME" ]'
     check "Our desktop settings are in the new home" root "grep -q /usr/share/myos ~tester/.config/niri/config.kdl && test -f ~tester/.config/dms/settings.json"
     check "The person can use sudo" root "id -nG tester | grep -qw wheel"
-    check "Updates will come from our project" root "bootc status --json | jq -e '.spec.image.image | startswith(\"ghcr.io/\")'"
+    check "Installed: the version for a $card, and updates for it from our project" root "bootc status --json | tee /dev/stderr | jq -e '.spec.image.image | startswith(\"ghcr.io/\") and endswith(\":$version\")'"
+    if [[ "$version" != latest ]]; then check "NVIDIA's driver is installed" root 'modinfo -F version nvidia | grep -Fxf /usr/share/myos/nvidia-version'; fi
     check "Protection between programs is on" root '[ "$(getenforce)" = Enforcing ]'
     check "Everything has its right security label" root 'l=$(restorecon -nRv /etc /home /root /var/lib 2>/dev/null | head -20); echo "$l"; [ -z "$l" ]'
     check "Nothing failed to start" root 'f=$(systemctl --failed --no-legend --plain); echo "$f"; [ -z "$f" ]'

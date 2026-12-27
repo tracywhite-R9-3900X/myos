@@ -2,7 +2,21 @@
 # Turns the OS image into one that runs from an ISO. Runs inside the image while it is being built.
 # The method is image-builder's "generic-iso", which Bazzite uses too.
 set -euo pipefail
-[[ "$PAYLOAD" =~ ^ghcr\.io/[a-z0-9./_-]+:[a-z0-9._-]+$ ]] || { echo "The version to install has a strange name: $PAYLOAD" >&2; exit 1; }
+[[ "$REPO" =~ ^ghcr\.io/[a-z0-9./_-]+$ ]] || { echo "A strange place to get updates from: $REPO" >&2; exit 1; }
+versions=(latest nvidia nvidia-lts)
+
+# --- NVIDIA's drivers, for trying it at full speed. First, while this is still exactly the normal version.
+for version in nvidia nvidia-lts; do
+    [[ "$(ls /usr/lib/modules)" == "$(ls "/versions/$version/usr/lib/modules")" ]] ||
+        { echo "$version has another kernel than the normal version. Make new NVIDIA versions first." >&2; exit 1; }
+    python3 /ctx/live/collect-drivers.py "/versions/$version" "/usr/share/myos/live/graphics/$version"
+    [[ -n "$(find "/usr/share/myos/live/graphics/$version/usr/lib/modules" -name 'nvidia-drm.ko*')" ]] ||
+        { echo "The driver of $version did not arrive." >&2; exit 1; }
+done
+# If that driver does not start, the basic one takes over. The same way as in an installed NVIDIA version.
+install -Dm755 /ctx/nvidia/usr/libexec/myos/nvidia-fallback /usr/libexec/myos/nvidia-fallback
+install -Dm644 /ctx/nvidia/usr/lib/systemd/system/myos-nvidia-fallback.service /usr/lib/systemd/system/myos-nvidia-fallback.service
+
 cp -a /ctx/live/files/. /
 mkdir -p "$(realpath -m /root)" "$(realpath -m /home)"
 
@@ -15,10 +29,12 @@ for tool in xorrisofs implantisomd5 mksquashfs grub2-mkimage python3 podman; do
 done
 kernels=(/usr/lib/modules/*/vmlinuz)
 kernel=$(basename "$(dirname "${kernels[0]}")")
+# No NVIDIA driver in the start files: myos-live-graphics picks the right one a moment later.
 DRACUT_NO_XATTR=1 dracut --no-hostonly --kver "$kernel" --reproducible --add dmsquash-live --force \
-    "/usr/lib/modules/$kernel/initramfs.img"
+    --omit-drivers "nouveau nova_core nova_drm" "/usr/lib/modules/$kernel/initramfs.img"
 lsinitrd "/usr/lib/modules/$kernel/initramfs.img" >/tmp/start-files
 grep -q dmsquash-live-root /tmp/start-files || { echo "The start files cannot start from an ISO." >&2; exit 1; }
+if grep -qE '/(nouveau|nova_core)\.ko' /tmp/start-files; then echo "The basic NVIDIA driver would load too early." >&2; exit 1; fi
 
 # A user that is logged in right away. No password, but remote login is off, so only the person at
 # the PC can use it. Everything it does is gone after a restart.
@@ -50,7 +66,7 @@ sed -i '/^VARIANT_ID=/d' /usr/lib/os-release
 echo 'VARIANT_ID=myos' >>/usr/lib/os-release
 cat >>/usr/share/anaconda/interactive-defaults.ks <<KS
 
-bootc --source-imgref=containers-storage:$PAYLOAD --target-imgref=$PAYLOAD
+bootc --source-imgref=containers-storage:$REPO:latest --target-imgref=$REPO:latest
 network --hostname=$DEFAULT_HOSTNAME
 # SELinux is off while running from the ISO, so put its own files right for the installed system.
 %post --erroronfail
@@ -58,7 +74,8 @@ restorecon -R /etc/selinux
 %end
 KS
 # What gets installed is in here too, so installing also works without internet. Its files are the same as the
-# ones this system runs from, and the ISO keeps equal files only once.
+# ones this system runs from, and the ISO keeps equal files only once. live-install picks one of the versions.
+echo "$REPO" >/usr/share/myos/live/repo
 # Stacking layers on a system that is itself a stack only works with fuse-overlayfs.
 cat >/etc/containers/storage.conf <<'CONF'
 [storage]
@@ -68,9 +85,14 @@ graphroot = "/var/lib/containers/storage"
 [storage.options.overlay]
 mount_program = "/usr/bin/fuse-overlayfs"
 CONF
-podman --storage-opt additionalimagestore=/usr/lib/containers/storage \
-    --storage-opt overlay.mount_program=/usr/bin/fuse-overlayfs save --format oci-archive "$PAYLOAD" | podman load
-podman image exists "$PAYLOAD" || { echo "The version to install did not arrive." >&2; exit 1; }
+for version in "${versions[@]}"; do
+    podman --storage-opt additionalimagestore=/usr/lib/containers/storage \
+        --storage-opt overlay.mount_program=/usr/bin/fuse-overlayfs save --format oci-archive "$REPO:$version" | podman load -q
+    podman image exists "$REPO:$version" || { echo "$version did not arrive." >&2; exit 1; }
+done
+# A layer can say "this file is gone" with a special file. The ISO builder cannot copy those. See live.yml.
+gone=$(find /var/lib/containers/storage/overlay -type c | head -n 5)
+[[ -z "$gone" ]] || { printf 'These versions were not repacked:\n%s\n' "$gone" >&2; exit 1; }
 [[ "$(podman info --format '{{.Store.GraphDriverName}}')" == overlay ]] || { echo "Every layer would be a full copy." >&2; exit 1; }
 du -sh /var/lib/containers/storage
 # The installer works in /mnt, which is a link here.
@@ -83,7 +105,7 @@ for unit in myos-auto-update.timer bootloader-update.service bootc-fetch-apply-u
     greenboot-healthcheck.service greenboot-set-rollback-trigger.service; do
     systemctl mask "$unit"
 done
-systemctl enable myos-live-space.service
+systemctl enable myos-live-space.service myos-live-graphics.service myos-nvidia-fallback.service
 systemctl --global enable myos-live-apps.service myos-live-window.service
 
 # image-builder looks for the start menu's files here.
@@ -97,9 +119,7 @@ base = f"/images/pxeboot/vmlinuz root=live:CDLABEL={label} rd.live.image enforci
 # An installed system reads these settings by itself. An ISO has to be told.
 extra = [arg for f in sorted(glob.glob("/usr/lib/bootc/kargs.d/*.toml")) for arg in tomllib.load(open(f, "rb"))["kargs"]]
 menu = [(f"Try or install {name}", " ".join([base, "quiet", *extra]))]
-if glob.glob("/usr/share/myos/nvidia-version"):
-    off = "module_blacklist=nvidia,nvidia_modeset,nvidia_drm,nvidia_uvm"
-    menu.append((f"Try or install {name} with the basic NVIDIA driver (if the first one shows no picture)", f"{base} {off}"))
+menu.append(("The same with the basic NVIDIA driver (if the first one shows no picture)", " ".join([base, *extra, "myos.graphics=basic"])))
 menu.append(("Show start messages (to find problems)", " ".join([base, *extra, "systemd.show_status=1"])))
 with open("/usr/lib/image-builder/bootc/iso.yaml", "w") as out:
     out.write(f'label: "{label}"\ngrub2:\n  timeout: 5\n  entries:\n')

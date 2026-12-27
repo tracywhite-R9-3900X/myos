@@ -1,11 +1,15 @@
 #!/usr/bin/bash
 # Opens the installer. On its own, so closing the window that started it does not stop an installation.
 set -euo pipefail
+answers=/usr/share/anaconda/interactive-defaults.ks
+# The version that fits the graphics card: see which-graphics.
+version=$(cat /run/myos/graphics) repo=$(cat /usr/share/myos/live/repo)
+sudo podman image exists "$repo:$version"
+sudo sed -i "s|^bootc .*|bootc --source-imgref=containers-storage:$repo:$version --target-imgref=$repo:$version|" "$answers"
 # Take over the keyboard that is in use now. Without this line the installer goes by the language only.
 status=$(localectl status)
 part() { sed -n "s/^ *X11 $1: *//p" <<<"$status" | cut -d, -f1; }
 layout=$(part Layout) variant=$(part Variant)
-answers=/usr/share/anaconda/interactive-defaults.ks
 sudo sed -i '/^keyboard /d' "$answers"
 [[ -z "$layout" ]] || echo "keyboard --xlayouts='$layout${variant:+ ($variant)}'" | sudo tee -a "$answers" >/dev/null
 exec systemd-run --user --collect --quiet --unit=myos-install /usr/bin/liveinst "$@"

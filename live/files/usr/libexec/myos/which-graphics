@@ -1,0 +1,18 @@
+#!/usr/bin/bash
+# Which version of the OS fits this PC's graphics card? Prints latest, nvidia or nvidia-lts.
+# NVIDIA numbers its cards in order of age, so the number is enough, also for cards that do not exist yet:
+#   1E00 and up   GTX 16 series, RTX and newer, and the Quadro, Tesla and T cards of that age   nvidia
+#   1340 to 1DFF  GTX 750 to GTX 10 series, GT 1010 and 1030, MX, Quadro M and P, TITAN V        nvidia-lts
+#   below 1340    Older. NVIDIA's drivers for these cannot draw a modern (Wayland) desktop, so    latest
+#                 they use the open driver that is part of Linux.
+# nvidia/check-cards.py compares this with NVIDIA's own lists every time a driver is built in.
+# With several NVIDIA cards, the newest one decides. Everything else (AMD, Intel) is "latest" too.
+set -u
+devices=${1:-/sys/bus/pci/devices} newest=0
+for card in "$devices"/*; do
+    [[ "$(cat "$card/vendor" 2>/dev/null)" == 0x10de && "$(cat "$card/class" 2>/dev/null)" == 0x03* ]] || continue
+    number=$(cat "$card/device" 2>/dev/null)
+    [[ "$number" =~ ^0x[0-9a-fA-F]{4}$ ]] || continue
+    ((number <= newest)) || newest=$((number))
+done
+if ((newest >= 0x1e00)); then echo nvidia; elif ((newest >= 0x1340)); then echo nvidia-lts; else echo latest; fi

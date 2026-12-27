@@ -31,7 +31,7 @@ if [[ -f "$disk" ]] && (($(stat -c %b "$disk") * 512 > 2000000000)); then instal
 [[ -z "$file" ]] || again=yes
 [[ "$again" == no ]] || installed=no
 if [[ -z "$file" && "$installed" == no ]]; then
-    zip=$(newest "nocturne-*.zip") iso=$(newest "nocturne-*.iso")
+    zip=$(newest "nocturne*.zip") iso=$(newest "nocturne*.iso")
     file=$iso
     if [[ -n "$zip" && (-z "$iso" || "$zip" -nt "$iso") ]]; then file=$zip; fi
 fi

@@ -1,14 +1,23 @@
-# The one download: starts from a USB stick (also with Ventoy), can be tried without touching the PC's own
-# drives, and has the installer in it. Works on top of the normal image or an NVIDIA one.
-# Needs: --cap-add sys_admin, and the PC's own images at /usr/lib/containers/storage (see live.yml).
+# The one download, for every PC: starts from a USB stick (also with Ventoy), can be tried without touching the
+# PC's own drives, and installs. It holds all versions of the OS and picks the one that fits the graphics card.
+# Equal files are stored once, so three versions take little more room than one.
+# Needs: --cap-add sys_admin, /dev/fuse, and the PC's own images at /usr/lib/containers/storage (see live.yml).
 ARG BASE=localhost/myos:latest
+ARG NVIDIA=localhost/myos:nvidia
+ARG NVIDIA_LTS=localhost/myos:nvidia-lts
+
+FROM ${NVIDIA} AS nvidia
+FROM ${NVIDIA_LTS} AS nvidia-lts
 
 FROM scratch AS ctx
 COPY live /live
+COPY nvidia/files /nvidia
 
 FROM ${BASE}
-# The name of the version that gets installed. Updates come from there later.
-ARG PAYLOAD
+# Where the versions come from, without the part after the colon. Updates come from there later.
+ARG REPO
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=bind,from=nvidia,source=/,target=/versions/nvidia \
+    --mount=type=bind,from=nvidia-lts,source=/,target=/versions/nvidia-lts \
     --mount=type=tmpfs,target=/tmp \
-    PAYLOAD="${PAYLOAD}" /ctx/live/install.sh
+    REPO="${REPO}" /ctx/live/install.sh

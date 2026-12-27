@@ -23,6 +23,21 @@ ShellRoot {
         }
     }
     Process {
+        running: true
+        command: ["/usr/libexec/myos/live-graphics", "info"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const pc = JSON.parse(text)
+                    if (pc.card === "") return
+                    start.graphics = pc.works ? pc.card + ": NVIDIA's own driver is running, and gets installed too."
+                        : pc.version !== "latest" ? pc.card + ": the basic driver is running for now. NVIDIA's own driver gets installed."
+                        : pc.card + ": uses the open driver. Good for everyday things, too slow for newer games."
+                } catch (e) { console.warn("Unknown which graphics card this is:", e) }
+            }
+        }
+    }
+    Process {
         id: change
         onExited: code => { start.problem = code === 0 ? "" : "That keyboard did not work. Nothing was changed."; list.running = true }
     }

@@ -1,0 +1,34 @@
+#!/usr/bin/bash
+# While running from the ISO: use the right driver for this PC's graphics card.
+#   start   very early, before any graphics driver loads. Puts NVIDIA's driver in place when the card needs it.
+#   info    what the first window shows
+set -uo pipefail
+chosen=/run/myos/graphics drivers=/usr/share/myos/live/graphics
+
+case "${1:-}" in
+start)
+    version=$(/usr/libexec/myos/which-graphics "${PCI_DEVICES:-/sys/bus/pci/devices}")
+    # A line in the start menu asks for the basic driver, for when the first one shows no picture.
+    if grep -qw myos.graphics=basic /proc/cmdline; then version=latest; fi
+    mkdir -p /run/myos /run/modprobe.d
+    if [[ "$version" != latest && -d "$drivers/$version" ]]; then
+        # The files are on the stick already. Links to them cost no memory.
+        for part in usr etc; do
+            from=$drivers/$version/$part
+            [[ -d "$from" ]] || continue
+            cp -asf "$from/." "/$part/"
+            (cd "$from" && find . -type l -print0 | xargs -0r cp -Pf --parents -t "/$part/")
+        done
+        ldconfig
+        printf 'blacklist nouveau\nblacklist nova_core\nblacklist nova_drm\noptions nvidia-drm modeset=1\n' \
+            >/run/modprobe.d/myos-live-graphics.conf
+    fi
+    echo "$version" >"$chosen"
+    ;;
+info)
+    card=$(lspci -d 10de::03xx 2>/dev/null | head -n 1 | sed -E 's/^[^:]*:[^:]*: //; s/ \(rev [0-9a-f]+\)$//; s/.*\[(.*)\].*/\1/')
+    jq -cn --arg card "$card" --arg version "$(cat "$chosen" 2>/dev/null || echo latest)" \
+        --argjson works "$([[ -r /sys/module/nvidia/version ]] && echo true || echo false)" '$ARGS.named'
+    ;;
+*) echo "Usage: live-graphics start | info" >&2; exit 2 ;;
+esac

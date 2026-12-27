@@ -1,0 +1,13 @@
+[Unit]
+Description=Use the right driver for this PC's graphics card
+DefaultDependencies=no
+# Before anything can load a graphics driver.
+Before=systemd-udevd.service systemd-udev-trigger.service systemd-modules-load.service sysinit.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/myos/live-graphics start
+
+[Install]
+WantedBy=sysinit.target
