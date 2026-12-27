@@ -84,13 +84,15 @@ jobs:
           tar xzf ventoy.tar.gz -C ventoy-b --strip-components=2
           ssh-keygen -q -t ed25519 -N '' -f key
 
-      - name: Start it from a USB stick in three ways
+      - name: Start it from a USB stick in three ways, and once on a PC that is too old
         run: |
           iso="$ISO.iso"
           VENTOY=$PWD/ventoy-a tests/live-test.sh ventoy-modern "$iso" key & a=$!
           VENTOY=$PWD/ventoy-b tests/live-test.sh ventoy-old-pc "$iso" key & b=$!
           ok=0; wait "$a" || ok=1; wait "$b" || ok=1
-          tests/live-test.sh stick-modern "$iso" key || ok=1
+          tests/live-test.sh stick-modern "$iso" key & a=$!
+          live/tests/no-3d-test.sh "$iso" key & b=$!
+          wait "$a" || ok=1; wait "$b" || ok=1
           exit "$ok"
 
       - name: Install it in three ways and use the installed system

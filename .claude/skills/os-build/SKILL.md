@@ -184,7 +184,13 @@ three generations.
 - Languages of our own texts at the public release: 5 or more (offered: English and Portuguese, English only). Told: a
   wrong warning is dangerous and nobody here can check most of them. So: put all our texts in one place first, let the
   owner check Portuguese (Portugal), and have a native speaker check each other language before the release.
-- The owner has an old NVIDIA card that uses the open driver. The first real test for that group, from a USB stick.
+- The owner has a GT 610. Every GT 610 is a Fermi chip (GF108 0DE7/0F03, GF119 104A), despite the 600 in its name: open
+  driver, no Vulkan, so no newer Windows games. It lies loose and the owner would rather not swap it in. So that group
+  stays untested. Do not ask for a swap again unless they offer.
+- PCs that cannot run our desktop (no working 3D): a clear message on the USB stick before anything is installed. No
+  second, simpler desktop.
+- First proof is the virtual machine only. The owner does not want to start the stick on the real PCs for now. So the
+  NVIDIA drivers on a real card stay unproven: keep saying so.
 
 **First try by the owner:** the plain live ISO in a virtual machine on A, with `live/try-in-vm.sh`. After
 that the Ventoy stick on B.
