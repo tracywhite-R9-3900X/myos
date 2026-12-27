@@ -123,9 +123,16 @@ opens_window() { # command... : opens a window, which is then closed again
     for id in $(comm -13 <(echo "$before") <(window_ids)); do desk "niri msg action close-window --id $id"; done; sleep 1
     return $result
 }
+takes_picture() { # command... : this one is not a window. It darkens the screen, and the space bar saves the picture
+    local before; before=$(vm "ls -t ~/.local/state/myos/screenshots/ | head -n 1")
+    desk "niri msg action spawn -- $*"; sleep 4; keys spc
+    if wait_for 10 vm "new=\$(ls -t ~/.local/state/myos/screenshots/ | head -n 1); [ -n \"\$new\" ] && [ \"\$new\" != '$before' ]"; then echo "a picture is taken: $*"; return 0; fi
+    echo "NOTHING HAPPENS: $*"; keys esc; return 1
+}
 every_entry_opens() {
     local entry result=0
     for entry in $(vm 'grep -L -i -E "^(NoDisplay|Hidden)=true" /usr/share/applications/*.desktop'); do
+        if [[ "$entry" == */org.myos.screenshot.desktop ]]; then takes_picture gio launch "$entry" || result=1; continue; fi
         opens_window gio launch "$entry" || result=1
     done
     return $result
