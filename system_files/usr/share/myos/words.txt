@@ -1958,10 +1958,10 @@ Chercher là-bas
 Dort suchen
 
 No app here opens this yet
-Ainda não há aqui aplicação para isto
-Aún no hay aquí una aplicación para esto
-Aucune application ici n'ouvre ça
-Noch keine App hier öffnet das
+Falta uma aplicação para isto
+Falta una aplicación para esto
+Aucune application n'ouvre ça
+Noch keine App öffnet das
 
 %1 in the app store opens %2.
 %1, na loja, abre %2.
@@ -3126,3 +3126,147 @@ Os ficheiros de VPN (.ovpn) abrem com um duplo clique.
 Los archivos de VPN (.ovpn) se abren con un doble clic.
 Les fichiers VPN (.ovpn) s'ouvrent avec un double-clic.
 VPN-Dateien (.ovpn) öffnen sich mit einem Doppelklick.
+
+Password and time zone
+Palavra-passe e fuso horário
+Contraseña y zona horaria
+Mot de passe et fuseau horaire
+Passwort und Zeitzone
+
+Change the password you log in with, or the city for the clock
+Mude a palavra-passe com que entra, ou a cidade do relógio
+Cambia la contraseña con la que entras, o la ciudad del reloj
+Changez le mot de passe de connexion, ou la ville de l'horloge
+Das Passwort zum Anmelden ändern, oder die Stadt für die Uhr
+
+Change your password
+Mudar a palavra-passe
+Cambiar la contraseña
+Changer le mot de passe
+Passwort ändern
+
+The one for logging in, unlocking the screen and changing the system.
+A que usa para entrar, desbloquear o ecrã e mudar o sistema.
+La que usas para entrar, desbloquear la pantalla y cambiar el sistema.
+Celui pour ouvrir la session, déverrouiller l'écran et modifier le système.
+Das zum Anmelden, Entsperren und Ändern des Systems.
+
+Time zone
+Fuso horário
+Zona horaria
+Fuseau horaire
+Zeitzone
+
+%1. It is %2 there.
+%1. São %2 lá.
+%1. Allí son las %2.
+%1. Il y est %2.
+%1. Dort ist es %2.
+
+At least 8 characters. A few words in a row are easy to remember and hard to guess.
+Pelo menos 8 caracteres. Algumas palavras seguidas são fáceis de lembrar e difíceis de adivinhar.
+Al menos 8 caracteres. Unas cuantas palabras seguidas son fáciles de recordar y difíciles de adivinar.
+Au moins 8 caractères. Quelques mots à la suite sont faciles à retenir et difficiles à deviner.
+Mindestens 8 Zeichen. Ein paar Wörter hintereinander sind leicht zu merken und schwer zu erraten.
+
+One moment...
+Um momento...
+Un momento...
+Un instant...
+Einen Moment...
+
+The one you have now
+A que tem agora
+La que tienes ahora
+Celui que vous avez maintenant
+Das jetzige
+
+The new one
+A nova
+La nueva
+Le nouveau
+Das neue
+
+The new one again
+A nova outra vez
+La nueva otra vez
+Le nouveau encore une fois
+Das neue noch einmal
+
+Show what I type
+Mostrar o que escrevo
+Mostrar lo que escribo
+Afficher ce que je tape
+Zeigen, was ich tippe
+
+Your password is changed
+A sua palavra-passe foi mudada
+Tu contraseña ha cambiado
+Votre mot de passe est changé
+Ihr Passwort ist geändert
+
+Use the new one from now on.
+Use a nova a partir de agora.
+Usa la nueva a partir de ahora.
+Utilisez le nouveau dès maintenant.
+Ab jetzt gilt das neue.
+
+Which big city is near you?
+Que cidade grande fica perto de si?
+¿Qué ciudad grande tienes cerca?
+Quelle grande ville est près de chez vous ?
+Welche große Stadt ist in Ihrer Nähe?
+
+Search a city or country
+Procurar uma cidade ou um país
+Buscar una ciudad o un país
+Chercher une ville ou un pays
+Stadt oder Land suchen
+
+Not found. Try a bigger city, or the country.
+Não encontrado. Tente uma cidade maior, ou o país.
+No se ha encontrado. Prueba con una ciudad más grande, o con el país.
+Introuvable. Essayez une ville plus grande, ou le pays.
+Nicht gefunden. Versuchen Sie eine größere Stadt oder das Land.
+
+Change it
+Mudar
+Cambiar
+Changer
+Ändern
+
+The two new ones are not the same. Type them again.
+As duas novas não são iguais. Escreva-as outra vez.
+Las dos nuevas no son iguales. Escríbelas otra vez.
+Les deux nouveaux ne sont pas identiques. Tapez-les encore une fois.
+Die beiden neuen sind nicht gleich. Tippen Sie sie noch einmal.
+
+That is not the password you have now.
+Essa não é a palavra-passe que tem agora.
+Esa no es la contraseña que tienes ahora.
+Ce n'est pas votre mot de passe actuel.
+Das ist nicht Ihr jetziges Passwort.
+
+The new one is too easy to guess. Make it longer, or use a few words that do not belong together.
+A nova é demasiado fácil de adivinhar. Faça-a mais comprida, ou use algumas palavras que não tenham ligação.
+La nueva es demasiado fácil de adivinar. Hazla más larga, o usa varias palabras que no tengan relación.
+Le nouveau est trop facile à deviner. Allongez-le, ou utilisez quelques mots sans rapport.
+Das neue ist zu leicht zu erraten. Machen Sie es länger, oder nehmen Sie ein paar Wörter, die nicht zusammengehören.
+
+The new one is too much like the old one.
+A nova é demasiado parecida com a antiga.
+La nueva se parece demasiado a la antigua.
+Le nouveau ressemble trop à l'ancien.
+Das neue ist dem alten zu ähnlich.
+
+Change your password or the time zone: search for "password".
+Mudar a palavra-passe ou o fuso horário: procure "palavra-passe".
+Cambiar la contraseña o la zona horaria: busca "contraseña".
+Changer le mot de passe ou le fuseau horaire : cherchez « mot de passe ».
+Passwort oder Zeitzone ändern: Suchen Sie nach "Passwort".
+
+password;login;account;clock;time;date;timezone;hour;city;
+palavra-passe;senha;conta;entrar;relógio;hora;data;fuso;cidade;
+contraseña;clave;cuenta;entrar;reloj;hora;fecha;zona;ciudad;
+mot de passe;compte;connexion;horloge;heure;date;fuseau;ville;
+passwort;kennwort;anmelden;konto;uhr;zeit;datum;zeitzone;stadt;

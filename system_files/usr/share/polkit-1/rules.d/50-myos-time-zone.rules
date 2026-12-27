@@ -1,0 +1,7 @@
+// "Password and time zone": another time zone needs no password, for the owner who sits at the PC. Setting the clock still does.
+polkit.addRule(function (action, subject) {
+    if (action.id == "org.freedesktop.timedate1.set-timezone" &&
+        subject.active && subject.local && subject.isInGroup("wheel")) {
+        return polkit.Result.YES;
+    }
+});
