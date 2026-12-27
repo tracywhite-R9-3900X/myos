@@ -560,7 +560,7 @@ test_everyday() { # what people do without thinking about it, on a PC in Portugu
     # The message has a small picture of it and two buttons. The second one opens the drawing tool.
     desk "dms ipc call notifications clearAll" >/dev/null; sleep 2; keys print; sleep 3; keys ret
     check "A message in the language of the desktop says so" wait_for 10 vm "pgrep -af '[n]otify-send.*Captura de ecrã guardada'"
-    sleep 2; photo everyday-1k-screenshot; click 1120 174
+    sleep 2; photo everyday-1k-screenshot; click 1105 162
     drawing() { desk "niri msg --json layers | jq -e 'any(.namespace == \"dms:screenshot-markup\")'"; }
     check "Its second button opens the drawing tool" wait_for 10 drawing
     sleep 2; click 500 300 560 330 620 380 700 420; sleep 1; photo everyday-1l-drawing; keys ret

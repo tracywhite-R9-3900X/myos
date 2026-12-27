@@ -3032,10 +3032,10 @@ Vous pouvez aussi la coller tout de suite.
 Sie können es auch gleich einfügen.
 
 Draw on it
-Desenhar nela
-Dibujar en ella
-Dessiner dessus
-Hineinzeichnen
+Desenhar
+Dibujar
+Dessiner
+Zeichnen
 
 Windows key + F1 shows all shortcuts, with the names that are on your keys.
 Tecla Windows + F1 mostra todos os atalhos, com os nomes que estão nas teclas.

@@ -20,7 +20,7 @@ case "${1:-}" in
         systemd-run --user --quiet --collect --no-block "$0" tell "$(readlink -f "$folder")/${file##*/}" ;;
     tell)
         choice=$(timeout --signal=INT 60 /usr/libexec/myos/tell "Screenshot" "Screenshot saved" "You can also paste it right away." \
-            --icon="$2" --transient --action="open=$(/usr/libexec/myos/words "Open")" --action="draw=$(/usr/libexec/myos/words "Draw on it")")
+            --icon=org.myos.screenshot --hint="string:image-path:$2" --transient --action="open=$(/usr/libexec/myos/words "Open")" --action="draw=$(/usr/libexec/myos/words "Draw on it")")
         case "$choice" in
             open) exec xdg-open "$2" ;;
             draw) exec "$0" draw "$2" ;;
