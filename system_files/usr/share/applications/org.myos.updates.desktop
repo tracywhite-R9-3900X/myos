@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=Updates
-Comment=Look for new versions of the system and the apps, or switch that off
+Comment=Look for new versions of the system and the apps, and see what changed
 Exec=/usr/libexec/myos/welcome updates
 Icon=org.myos.updates
 Categories=System;Settings;

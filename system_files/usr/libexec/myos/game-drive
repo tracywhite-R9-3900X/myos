@@ -6,6 +6,8 @@
 set -euo pipefail
 [[ "$1" =~ ^[0-9A-Za-z-]+$ ]]
 known=/var/lib/myos/game-drives # lines of: UUID USER
+# A copied drive has the same number as the first one. Then nobody can say which of the two is meant.
+[[ $(lsblk -rno UUID | grep -cxF "$1" || true) -le 1 ]] || { echo "Two drives in this PC have the same number, so this one is not opened by itself."; exit 0; }
 device=$(readlink -e "/dev/disk/by-uuid/$1") || { echo "This drive is not here."; exit 0; }
 
 open=$(findmnt -n -o TARGET --source "$device" | grep -m 1 '^/run/media/[^/]*/' || true)

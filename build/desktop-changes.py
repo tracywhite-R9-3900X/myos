@@ -227,6 +227,26 @@ POWER = {
 }
 for old, new in POWER.items():
     change(f"words for {old[:8]}", "Services/AppSearchService.qml", old, new)
+# Someone who types the whole word means that, and not an app that has the word somewhere in its description.
+change("a whole word about power comes first", "Services/AppSearchService.qml", """                        keywords: a.keywords,
+                        isBuiltInLauncher: true,
+                        builtInPluginId: pluginId
+                    }));
+        }
+
+        if (pluginId === "dms_clipboard_search") {""", """                        keywords: a.keywords,
+                        wholeWord: a.name.toLowerCase() === q || a.keywords.includes(q),
+                        isBuiltInLauncher: true,
+                        builtInPluginId: pluginId
+                    }));
+        }
+
+        if (pluginId === "dms_clipboard_search") {""")
+change("and among the apps, where the first place is", "Modals/DLauncherV2/Controller.qml", """                item._preScored = 900 - j;
+""", """                item._preScored = blItems[j].wholeWord ? 9000 : 900 - j;
+                if (blItems[j].wholeWord)
+                    item.section = "apps";
+""")
 # From the app menu these happened at once: a few letters and Enter, and everything that was open is gone. Now it opens the
 # power menu with that button chosen, and there it has to be held, as everywhere else. Two lines were only for experts.
 change("asking before the PC goes off", "Services/AppSearchService.qml", """            return true;

@@ -205,6 +205,7 @@ test_repair() { # "Fix a problem", with things that are really broken
     # A program with much memory crashes, like a big game.
     vm "python3 -c 'import os; much = os.urandom(1000000) * 1600; os.abort()'" >>"$out/log.txt" 2>&1
     check "The crash of a big program does not fill the drive" wait_for 60 root "coredumpctl info --no-pager -1 python3 | tee /dev/stderr | grep -i 'truncated' && ls -la /var/lib/systemd/coredump"
+    root "coredumpctl list --no-pager --no-legend -q -1 python3 | awk '{print \$5}'" >"$out/crashed-on-purpose"
 }
 test_easier() { # the page "Easier to see and use", with only the keyboard
     sound=wav,path=$out/sound.wav # writes down what a person would hear
@@ -405,7 +406,7 @@ test_games() { # Steam with one click, what happens while a game runs, and the d
     truncate -s 7G "$out/drive.img"
     printf 'label: gpt\nsize=6500M, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7\ntype=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7\n' | sfdisk -q "$out/drive.img"
     loop=$(sudo losetup -Pf --show "$out/drive.img")
-    { sudo mkfs.ntfs -Q -q -L "My Games" "${loop}p1"; sudo mkfs.ntfs -Q -q -L Windows "${loop}p2"; } >>"$out/log.txt" 2>&1; sudo losetup -d "$loop"
+    { sudo mkfs.ntfs -Q -q -L "My Games" "${loop}p1"; sleep 2; sudo mkfs.ntfs -Q -q -L Windows "${loop}p2"; } >>"$out/log.txt" 2>&1; sudo losetup -d "$loop"
     start_modern_vm -drive "file=$out/drive.img,if=virtio,format=raw"
     login_ready; no_background_downloads
     check "Desktop starts for the games test" log_in
@@ -712,7 +713,7 @@ ip link add share0 type veth peer name guest0; ip netns add guest; ip link set g
 nmcli device set share0 managed yes; nmcli connection show share >/dev/null 2>&1 || nmcli connection add type ethernet ifname share0 con-name share ipv4.method shared ipv6.method ignore
 nmcli connection up share || exit 1
 ip -n guest link set guest0 up; ip -n guest address add 10.42.0.50/24 dev guest0; ip -n guest route add default via 10.42.0.1
-pgrep -a dnsmasq; ip netns exec guest curl -sS -m 20 -o /dev/null -w '%{http_code}\n' https://flathub.org/ | tee /dev/stderr | grep -x 200
+pgrep -a dnsmasq; ip netns exec guest curl -sSL -m 20 -o /dev/null -w '%{http_code}\n' https://flathub.org/ | tee /dev/stderr | grep -x 200
 END
     check "Another device gets the internet from this PC" wait_for 60 root "bash /tmp/share.sh"
     root "nmcli connection delete share; ip netns delete guest; rm -r /etc/netns/guest; journalctl -b --no-pager -u NetworkManager | grep -i -E 'dnsmasq|share' | tail -15" >>"$out/log.txt" 2>&1
@@ -1305,7 +1306,7 @@ END
     close_all; vm "mkdir -p ~/call; cat >~/call/index.html" <tests/call.html
     vm "systemd-run --user --unit=call --working-directory=/var/home/tester/call python3 -m http.server 8124" >>"$out/log.txt" 2>&1
     desk "systemd-run --user --collect -E DISPLAY=\$DISPLAY -E WAYLAND_DISPLAY=\$WAYLAND_DISPLAY flatpak run --env=LC_ALL=en_US.UTF-8 org.mozilla.firefox http://localhost:8124/" >>"$out/log.txt" 2>&1
-    wait_for 60 title_is firefox "call: waiting"; sleep 6; keys esc; sleep 1; photo call-1
+    wait_for 60 title_is firefox "call: waiting"; desk "niri msg action set-column-width 100%"; sleep 6; keys esc; sleep 1; photo call-1
     click 250 230; sleep 6; photo call-2-firefox-asks; click 684 251; sleep 6; photo call-3-which-screen; click 930 190
     check "Sharing the screen in a video call shows the screen, and not a black picture" wait_for 30 title_is firefox "call: screen [0-9]+x[0-9]+ ([5-9]|[0-9][0-9]+) colours"
     photo call-4-shared; click 650 230; sleep 5; photo call-5-microphone; click 740 251
@@ -1609,6 +1610,7 @@ test_nvidia() { # no NVIDIA card in here, so this proves everything except the p
 
 "test_${area//-/_}"
 save crashes.txt root "coredumpctl list --no-pager; for p in \$(coredumpctl list --no-pager --no-legend -q | awk '{print \$5}' | sort -u | head -5); do coredumpctl info --no-pager \$p | cut -c1-200 | head -60; done; journalctl -b --no-pager -o short-precise | grep -B40 'dumped core' | cut -c1-220 | tail -90"
-check "No program crashed" root "[ -z \"\$(coredumpctl list --no-pager --no-legend -q 2>/dev/null)\" ]"
+on_purpose=$(cat "$out/crashed-on-purpose" 2>/dev/null || true)
+check "No program crashed" root "coredumpctl list --no-pager --no-legend -q 2>/dev/null | awk '\$5 != \"${on_purpose:-none}\"' | (! grep .)"
 [[ "$area" == old-pc ]] || save warnings.log root "journalctl -b -p warning --no-pager | tail -150"
 exit $((failures > 0))
