@@ -529,6 +529,14 @@ test_look() { # "Windows and animations", with only the keyboard, and every way 
     vm "sed -i /myos-look/d ~/.config/niri/config.kdl"; desk "/usr/libexec/myos/look set glow off; /usr/libexec/myos/look set glow off"
     check "It also works with older settings" vm 'grep -c "^include.*myos-look" ~/.config/niri/config.kdl | grep -x 1 && niri validate -c ~/.config/niri/config.kdl'
     desk "/usr/libexec/myos/look reset"
+
+    # A mistake in one of the files. Without help, niri would use none of them after the next login.
+    vm "echo 'layout { gaps 33; }' >~/.config/niri/user.kdl; echo 'binds { Mod+T {' >~/.config/niri/dms/binds.kdl; ! niri validate"
+    root "rm -f /run/greetd.run; systemctl restart greetd"
+    check "The desktop starts with a mistake in the window settings" wait_for 90 vm "ls ~/.config/niri/dms/binds.kdl.mistake && systemctl --user is-active dms.service && niri validate"
+    check "Only that file is set aside" vm "grep 'gaps 33' ~/.config/niri/user.kdl && [ \$(find ~/.config/niri -name '*.mistake' | wc -l) = 1 ]"
+    check "A message says so" wait_for 30 vm "grep -rhoE --include=notification_history.json 'not used any more: binds.kdl.mistake' ~/.cache"
+    sleep 2; photo look-8-mistake
 }
 
 test_everyday() { # what people do without thinking about it, on a PC in Portuguese
