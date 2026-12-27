@@ -1019,17 +1019,29 @@ test_auto_update() { # the whole way, as on a PC whose owner does nothing: a bro
     save system.txt root "bootc status; journalctl -u myos-auto-update.service -u greenboot-healthcheck --no-pager | tail -80; systemctl list-timers --no-pager"
 }
 
-test_probe() { # only on this branch: a real press on "Install" in the app store
+test_probe() { # only on this branch: sleep and wake up
     start_modern_vm
-    login_ready
+    login_ready; no_background_downloads
     check "Desktop starts" log_in
-    wait_for 900 vm "test -e /var/lib/myos/first-boot-done"
-    save lists.txt vm 'ls -la /var/lib/flatpak/appstream /var/lib/flatpak/appstream/*/*/active/ 2>&1'
-    check "The list comes when it is missing" vm 'time python3 -I /usr/share/myos/store-check.py org.mozilla.firefox | tee /dev/stderr | grep "\"confirmed\": true"; ls -la /var/lib/flatpak/appstream'
-    desk "niri msg action spawn -- gio open appstream://com.valvesoftware.Steam"; sleep 25
-    desk "niri msg action maximize-column"; sleep 3; photo steam-1
-    for i in 1 2 3 4 5 6 7 8; do keys tab; sleep 1; photo "steam-tab$i"; done
-    save bazaar.log vm "journalctl --user -b --no-pager | grep -i -E 'bazaar|hook|store-ask' | tail -60"
+    sleep 10
+    save sleep.txt root 'cat /sys/power/state /sys/power/mem_sleep; systemctl list-units --type=sleep --all; systemd-analyze cat-config systemd/sleep.conf | tail -20; systemctl can-sleep; loginctl list-sessions'
+    for kind in s2idle deep; do
+        root "grep -q $kind /sys/power/mem_sleep && echo $kind >/sys/power/mem_sleep"; vm "cat /sys/power/mem_sleep"
+        desk "pw-play --volume 0 /usr/share/sounds/alsa/Front_Center.wav" >>"$out/log.txt" 2>&1
+        desk "niri msg action spawn -- systemctl suspend"; sleep 15; photo "$kind-1-asleep"
+        monitor "info status" | tee -a "$out/log.txt"
+        check "It sleeps ($kind)" bash -c "! timeout 6 bash -c 'echo >/dev/tcp/127.0.0.1/$port; head -c 3 </dev/tcp/127.0.0.1/$port' | grep -q SSH"
+        keys shift; sleep 1; monitor system_wakeup
+        check "It wakes up ($kind)" wait_for 40 vm true
+        sleep 3; photo "$kind-2-awake"
+        check "It is locked then ($kind)" desk 'dms ipc call lock isLocked | tee /dev/stderr | grep -i true'
+        check "The network is back ($kind)" wait_for 30 vm "getent ahosts example.com"
+        check "Sound works ($kind)" desk "timeout 20 pw-play --volume 0 /usr/share/sounds/alsa/Front_Center.wav; wpctl status | sed -n 1,30p"
+        keys t e s t e r ret; sleep 4; photo "$kind-3-open"
+        check "The password opens it again ($kind)" desk '! dms ipc call lock isLocked | tee /dev/stderr | grep -i true'
+        check "Nothing failed ($kind)" root '[ -z "$(systemctl --failed --no-legend --plain | tee /dev/stderr)" ]'
+        save "$kind.txt" root 'journalctl -b --no-pager | grep -i -E "suspend|resume|PM:|sleep|lock" | tail -60'
+    done
 }
 
 test_looks() { # only on this branch: how does it look?
