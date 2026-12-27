@@ -5,5 +5,5 @@ hidden=(--hidden)
 if rm "$XDG_RUNTIME_DIR/myos-show-keyboard" 2>/dev/null; then hidden=(); fi
 # Above everything, so it can also type into the menu and into full screen apps.
 exec wvkbd-deskintl --auto "${hidden[@]}" --wayland-layer overlay -L 300 -H 300 -R 8 --fn "sans 15" \
-    --bg 141218 --fg 2b2831 --fg-sp 211f26 --press d0bcff --press-sp d0bcff \
-    --text ffffff --text-sp cac4d0 --text-press 381e72 --text-press-sp 381e72
+    --bg 0f0e1c --fg 25223f --fg-sp 1b1930 --press bba8ff --press-sp bba8ff \
+    --text ffffff --text-sp c9c4dd --text-press 21124d --text-press-sp 21124d

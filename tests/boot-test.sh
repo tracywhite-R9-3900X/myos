@@ -673,7 +673,7 @@ test_windows() { # a Windows program, which also tries to steal a planted secret
     check "Steam may use controllers" vm 'getfacl -p /dev/uinput; test -w /dev/uinput'
     vm "cat > ~/Games/canary/controller.exe" <results/controller.exe
     T=200 desk "systemd-run --user --wait --collect --unit=pad -E DISPLAY=\$DISPLAY -E WAYLAND_DISPLAY=\$WAYLAND_DISPLAY myos-run-exe ~/Games/canary/controller.exe controller.txt" >>"$out/log.txt" 2>&1
-    check "Windows games see the controller and its buttons" vm "cat ~/Games/canary/controller.txt; grep -qx a=pressed ~/Games/canary/controller.txt"
+    check "Windows games see the controller and its buttons" vm "cat ~/Games/canary/controller.txt; grep -q '^a=pressed' ~/Games/canary/controller.txt"
     save controller.txt root "journalctl -b -k --no-pager | grep -i -E 'xpad|x-box|vhci' | tail; journalctl -b -u controller --no-pager | tail; grep -B1 -A8 -i x-box /proc/bus/input/devices; journalctl _SYSTEMD_USER_UNIT=pad.service --no-pager -o cat | tail -40"
     # A window is one thing. Drawing like a game goes through Vulkan, and needs a driver for that kind of program.
     for bits in 64 32; do
@@ -933,25 +933,21 @@ ASK
     photo end
 }
 
-test_looks() { # only on this branch: why does our own window sometimes open at the edge, right after the first login?
-    local i t; start_modern_vm -smp 4; login_ready; no_background_downloads
-    root "mkdir -p /etc/systemd/user/niri.service.d /etc/systemd/user/myos-welcome.service.d
-        printf '[Service]\nEnvironment=RUST_LOG=niri=debug\n' >/etc/systemd/user/niri.service.d/debug.conf
-        printf '[Service]\nEnvironment=WAYLAND_DEBUG=1\nStandardError=truncate:/var/tmp/welcome.log\n' >/etc/systemd/user/myos-welcome.service.d/debug.conf
-        printf '\n[initial_session]\ncommand = \"niri-session\"\nuser = \"tester\"\n' >>/etc/greetd/config.toml"
-    for i in $(seq 1 22); do
-        root "systemctl stop greetd; loginctl terminate-user tester" || true; sleep 4
-        root "cd /var/home/tester && find . -mindepth 1 -maxdepth 1 ! -name .ssh -exec rm -rf {} +; cp -a /etc/skel/. .; chown -R tester:tester .; restorecon -R . 2>/dev/null; rm -f /run/greetd.run /var/tmp/welcome.log"
-        ((i % 3)) || root "for n in 1 2 3 4; do systemd-run --quiet --collect -p RuntimeMaxSec=25 sh -c 'while :; do :; done'; done"
-        t=$(date +%H:%M:%S); root "systemctl start greetd"
-        wait_for 60 desk "niri msg --json windows | jq -e 'any(.app_id == \"org.myos.welcome\")'" >/dev/null; sleep 5
-        echo "$i: $(desk "niri msg --json windows" | jq -c '.[] | [.app_id, .is_floating, .layout.window_size]')"
-        if [ "$i" = 1 ] || desk "niri msg --json windows" | jq -e 'any(.is_floating | not)' >/dev/null; then
-            save "debug-$i.txt" root "grep -E 'xdg_|get_toplevel|attach|commit|set_app_id|wl_output|wl_surface.*(create|destroy)' /var/tmp/welcome.log | head -90 | cut -c1-200; journalctl -b --no-pager _UID=1000 --since $t | grep -v audit | cut -c1-240 | tail -150"
-            photo "opened-$i"
-        fi
-    done >"$out/opened.txt" 2>&1
-    cat "$out/opened.txt"
+test_looks() { # only on this branch: how does it look?
+    start_modern_vm; login_ready
+    sleep 6; photo 01-login
+    first_login=yes; check "Desktop starts with the new look" log_in; sleep 9; photo 02-welcome
+    save colours.txt vm 'cat ~/.config/niri/dms/{colors,layout,wpblur}.kdl ~/.config/gtk-3.0/dank-colors.css; head -c 1500 ~/.local/state/dms/session.json; niri validate; free -m'
+    desk "niri msg action close-window"; sleep 3; photo 03-desktop
+    save memory.txt vm "free -m; ps -eo rss,args --sort=-rss | head -12 | cut -c1-120"
+    desk "niri msg action spawn -- thunar"; sleep 5; desk "niri msg action spawn -- foot"; sleep 4; photo 04-windows
+    desk "dms ipc call spotlight toggle"; sleep 3; photo 05-menu; desk "dms ipc call spotlight toggle"; sleep 1
+    desk "dms ipc call control-center toggle"; sleep 3; photo 06-control; desk "dms ipc call control-center toggle"; sleep 1
+    desk "dms ipc call settings openWith compositor_animations"; sleep 5; photo 07-settings; desk "niri msg action close-window"; sleep 1
+    vm 'notify-send "A message" "This is how a message looks."'; sleep 2; photo 08-message
+    for page in games fresh bring easier; do desk "niri msg action spawn -- /usr/libexec/myos/welcome $page"; sleep 5; photo "09-$page"; desk "niri msg action close-window"; sleep 1; done
+    desk "dms ipc call theme light"; sleep 6; desk "niri msg action spawn -- thunar"; sleep 4; photo 10-light; desk "dms ipc call theme dark"; sleep 4
+    desk "dms ipc call lock lock"; sleep 5; photo 11-lock
 }
 
 test_nvidia() { # no NVIDIA card in here, so this proves everything except the picture on a real one

@@ -24,7 +24,7 @@ Rectangle {
     signal showFiles
     signal done
 
-    color: "#141218"
+    color: "#0f0e1c"
     focus: true
     onStepChanged: root.forceActiveFocus()
     // No frame around anything until someone uses the keyboard.
@@ -41,15 +41,15 @@ Rectangle {
     function amount(n, one, many) { return n.toLocaleString(Qt.locale("en_US"), "f", 0) + " " + (n === 1 ? one : many) }
 
     component Title: Text { color: "#ffffff"; font.pixelSize: 30 * root.big; font.weight: Font.DemiBold; width: parent.width; wrapMode: Text.WordWrap }
-    component Body: Text { color: "#cac4d0"; font.pixelSize: 17 * root.big; width: parent.width; wrapMode: Text.WordWrap; lineHeight: 1.2 }
+    component Body: Text { color: "#c9c4dd"; font.pixelSize: 17 * root.big; width: parent.width; wrapMode: Text.WordWrap; lineHeight: 1.2 }
     component Choice: Rectangle {
         id: choice
         property string title
         property string text
         signal clicked
         width: parent.width; height: words.height + 26; radius: 14
-        color: area.containsMouse || activeFocus ? "#2b2831" : "#211f26"
-        border.width: activeFocus ? 3 : 1; border.color: activeFocus ? "#ffffff" : "#49454f"
+        color: area.containsMouse || activeFocus ? "#25223f" : "#1b1930"
+        border.width: activeFocus ? 3 : 1; border.color: activeFocus ? "#ffffff" : "#3b3852"
         activeFocusOnTab: visible && enabled
         opacity: enabled ? 1 : 0.5
         Accessible.role: Accessible.Button
@@ -65,7 +65,7 @@ Rectangle {
             anchors { left: parent.left; right: parent.right; margins: 18; verticalCenter: parent.verticalCenter }
             spacing: 3
             Text { text: choice.title; color: "#ffffff"; font.pixelSize: 18 * root.big; font.weight: Font.DemiBold; width: parent.width; elide: Text.ElideRight; textFormat: Text.PlainText }
-            Text { text: choice.text; color: "#cac4d0"; font.pixelSize: 15 * root.big; width: parent.width; wrapMode: Text.WordWrap; visible: text !== ""; textFormat: Text.PlainText }
+            Text { text: choice.text; color: "#c9c4dd"; font.pixelSize: 15 * root.big; width: parent.width; wrapMode: Text.WordWrap; visible: text !== ""; textFormat: Text.PlainText }
         }
     }
 
@@ -160,10 +160,10 @@ Rectangle {
         visible: root.step === "copying"; spacing: 18
         Title { text: root.progress.state === "copying" ? "Copying " + (root.progress.folder || "") : root.progress.state === "bookmarks" ? "Bringing your bookmarks" : "Getting ready" }
         Rectangle {
-            width: parent.width; height: 14; radius: 7; color: "#2b2831"
+            width: parent.width; height: 14; radius: 7; color: "#25223f"
             Accessible.role: Accessible.ProgressBar
             Accessible.name: "How far it is"
-            Rectangle { height: parent.height; radius: 7; color: "#d0bcff"; width: root.progress.total > 0 ? Math.max(14, parent.width * Math.min(1, root.progress.size / root.progress.total)) : 14; Behavior on width { NumberAnimation { duration: 400 } } }
+            Rectangle { height: parent.height; radius: 7; color: "#bba8ff"; width: root.progress.total > 0 ? Math.max(14, parent.width * Math.min(1, root.progress.size / root.progress.total)) : 14; Behavior on width { NumberAnimation { duration: 400 } } }
         }
         Body { text: root.progress.total > 0 ? root.size(root.progress.size) + " of " + root.size(root.progress.total) : "Looking at the files..." }
         Body { text: "You can close this window and use the PC. A message tells you when it is done." }

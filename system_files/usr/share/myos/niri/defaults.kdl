@@ -22,6 +22,21 @@ layout {
         proportion 0.66667
         proportion 1.0
     }
+    // Off here would mean off everywhere. The colour of the window in front is in the rule below.
+    shadow {
+        on
+        softness 34
+        spread 3
+        offset x=0 y=6
+    }
+}
+
+// A soft glow around the window you are in.
+window-rule {
+    match is-active=true
+    shadow {
+        color "#7a5cff5c"
+    }
 }
 
 // Window title bars stay on, so every app can be closed and moved with the mouse alone.

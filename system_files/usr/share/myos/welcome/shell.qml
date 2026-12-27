@@ -61,7 +61,7 @@ ShellRoot {
         readonly property string only: ["bring", "fresh", "games"].find(page => page === Quickshell.env("MYOS_PAGE")) || ""
         implicitWidth: 960; implicitHeight: 640
         minimumSize: Qt.size(800, 560)
-        color: "#141218"
+        color: "#0f0e1c"
         onClosed: Qt.quit() // not "visible": that also changes when the window moves to another screen
         Loader {
             anchors.fill: parent

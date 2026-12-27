@@ -26,7 +26,7 @@ Rectangle {
     signal setEasier(string what, string value)
     signal bringFiles
 
-    color: "#141218"
+    color: "#0f0e1c"
     focus: true
     function next() { page = order[Math.min(order.indexOf(page) + 1, order.length - 1)] }
     // No frame around anything until someone uses the keyboard: it would look like a choice we made for them.
@@ -41,7 +41,7 @@ Rectangle {
     onScreensChanged: if (page === 1) root.forceActiveFocus()
 
     component Title: Text { color: "#ffffff"; font.pixelSize: 30 * root.big; font.weight: Font.DemiBold; width: parent.width; wrapMode: Text.WordWrap }
-    component Body: Text { color: "#cac4d0"; font.pixelSize: 17 * root.big; width: parent.width; wrapMode: Text.WordWrap; lineHeight: 1.2 }
+    component Body: Text { color: "#c9c4dd"; font.pixelSize: 17 * root.big; width: parent.width; wrapMode: Text.WordWrap; lineHeight: 1.2 }
 
     // 1. How windows behave
     Item {
@@ -125,8 +125,8 @@ Rectangle {
             Row {
                 required property var modelData
                 spacing: 20; width: parent.width
-                Text { text: parent.modelData[0]; color: "#d0bcff"; font.pixelSize: 17 * root.big; font.weight: Font.DemiBold; width: 180; wrapMode: Text.WordWrap }
-                Text { text: parent.modelData[1]; color: "#e6e0e9"; font.pixelSize: 17 * root.big; width: parent.width - 200; wrapMode: Text.WordWrap }
+                Text { text: parent.modelData[0]; color: "#bba8ff"; font.pixelSize: 17 * root.big; font.weight: Font.DemiBold; width: 180; wrapMode: Text.WordWrap }
+                Text { text: parent.modelData[1]; color: "#e7e3f5"; font.pixelSize: 17 * root.big; width: parent.width - 200; wrapMode: Text.WordWrap }
             }
         }
         Body { text: "Want to see this again? Search for \"Welcome\"."; font.pixelSize: 15 * root.big }
@@ -189,6 +189,6 @@ Rectangle {
     Row {
         anchors { left: parent.left; bottom: parent.bottom; leftMargin: 40; bottomMargin: 50 }
         spacing: 8; visible: root.page !== 3
-        Repeater { model: root.order; Rectangle { required property int modelData; width: modelData === root.page ? 22 : 8; height: 8; radius: 4; color: modelData === root.page ? "#d0bcff" : "#49454f" } }
+        Repeater { model: root.order; Rectangle { required property int modelData; width: modelData === root.page ? 22 : 8; height: 8; radius: 4; color: modelData === root.page ? "#bba8ff" : "#3b3852" } }
     }
 }

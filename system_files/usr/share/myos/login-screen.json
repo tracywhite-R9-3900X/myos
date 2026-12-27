@@ -1,1 +1,5 @@
-{ "lockScreenShowWeather": false }
+{
+  "lockScreenShowWeather": false,
+  "currentThemeName": "custom",
+  "customThemeFile": "/usr/share/myos/look/dark-night.json"
+}

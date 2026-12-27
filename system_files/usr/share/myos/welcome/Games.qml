@@ -11,7 +11,7 @@ Rectangle {
     signal choose(string what, bool on)
     signal done
 
-    color: "#141218"
+    color: "#0f0e1c"
     focus: true
     Keys.onPressed: event => {
         if (![Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down, Qt.Key_Return, Qt.Key_Enter, Qt.Key_Tab].includes(event.key) || !root.activeFocus) return
@@ -21,14 +21,14 @@ Rectangle {
     }
     Keys.onEscapePressed: root.done()
 
-    component Body: Text { color: "#cac4d0"; font.pixelSize: 17 * root.big; width: parent.width; wrapMode: Text.WordWrap; lineHeight: 1.2 }
+    component Body: Text { color: "#c9c4dd"; font.pixelSize: 17 * root.big; width: parent.width; wrapMode: Text.WordWrap; lineHeight: 1.2 }
     component App: Rectangle {
         id: line
         property string app
         property string title
         property string text
         readonly property string is: root.info ? root.info[app] : ""
-        width: parent.width; height: Math.max(words.height, button.height) + 28; radius: 14; color: "#211f26"
+        width: parent.width; height: Math.max(words.height, button.height) + 28; radius: 14; color: "#1b1930"
         Column {
             id: words
             anchors { left: parent.left; right: button.left; leftMargin: 18; rightMargin: 18; verticalCenter: parent.verticalCenter }

@@ -1,5 +1,8 @@
 {
   "configVersion": 52,
+  "currentThemeName": "custom",
+  "currentThemeCategory": "custom",
+  "customThemeFile": "/usr/share/myos/look/dark-night.json",
   "barConfigs": [
     {
       "id": "default",
