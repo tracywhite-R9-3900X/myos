@@ -827,15 +827,41 @@ test_auto_update() { # the whole way, as on a PC whose owner does nothing: a bro
     save system.txt root "bootc status; journalctl -u myos-auto-update.service -u greenboot-healthcheck --no-pager | tail -80; systemctl list-timers --no-pager"
 }
 
-test_probe() {
+test_probe() { # files on a phone and in a shared folder, opened in apps: why not?
     start_modern_vm
     login_ready
-    check "Desktop starts for the probe" log_in
-    sleep 60
-    save etc.txt root "ostree admin config-diff; echo; echo '== etc/myos, greetd'; ls -laZ /etc/greetd /etc/skel/.config; ls -la /etc/NetworkManager/system-connections /etc/cups /etc/systemd/system; ls -Zd /usr/etc/passwd /usr/etc/hosts /etc/hosts /usr/etc/ssh/sshd_config /etc/ssh/sshd_config; ls -la /var/lib /var/lib/myos; rpm -qf /usr/bin/pkexec; ls -l /usr/bin/pkexec; findmnt; df -h"
-    save home.txt vm 'find ~ -path ~/.var/app/\*/\* -prune -o -path ~/.cache/\*/\* -prune -o -printf "%y %s %P -> %l\n" | sort -k3 | head -300; ls /usr/share/polkit-1/actions | head -80'
-    root "echo test >/etc/sysctl.d/99-x.conf; sed -i s/x/y/ /etc/nsswitch.conf; rm /etc/hosts" >>"$out/log.txt" 2>&1
-    save etc2.txt root "ostree admin config-diff"
+    check "Desktop starts" log_in
+    check "The basic apps install" wait_for 600 vm "test -e /var/lib/myos/first-boot-done"
+    titles() { desk "niri msg --json windows | jq -r '.[] | [.app_id, .title] | @tsv'"; }
+    mkdir -p "$out/phone/Pictures"; convert -size 640x400 gradient:red-blue "$out/phone/Pictures/beach.jpg"; echo "a day at the sea" >"$out/phone/Pictures/holiday.txt"
+    share=smb://10.0.2.2:4455/photos
+    cp "$out"/phone/Pictures/* shared/photos/
+    cat >"$out/ask.sh" <<'ASK'
+set -a; . <(systemctl --user show-environment | grep -E '^[A-Z_]+=[^$]*$'); set +a
+share=smb://10.0.2.2:4455/photos
+gio mount -a $share
+f=/run/user/1000/gvfs/smb-share:port=4455,server=10.0.2.2,share=photos/beach.jpg
+echo "## fuse"; ls -la "$f"; head -c 4 "$f" | od -c | head -1; gio info $share/beach.jpg | grep -E "content-type|local path"
+echo "## default"; gio mime image/jpeg | head -5; env | grep -E "XDG|DBUS"
+cp "$f" ~/local.jpg
+run() { echo "## $*"; timeout 12 "$@" 2>&1 | tail -15; echo "rc ${PIPESTATUS[0]}"; sleep 3; niri msg --json windows | jq -c '.[] | [.app_id, .title]'; niri msg --json windows | jq -r '.[].id' | while read -r w; do niri msg action close-window --id "$w"; done; pkill loupe; pkill -f org.gnome.TextEditor; sleep 1; }
+run gio open ~/local.jpg
+run gio open $share/beach.jpg
+run gio open "$f"
+run gio open $share/holiday.txt
+run flatpak run --file-forwarding org.gnome.Loupe @@u "file://$f" @@
+run flatpak run --file-forwarding org.gnome.Loupe @@u "$share/beach.jpg" @@
+run flatpak run org.gnome.Loupe "$share/beach.jpg"
+echo "## open file on the bus"; run gapplication launch org.gnome.Loupe "$f"
+run gdbus call --session --dest org.freedesktop.portal.Documents --object-path /org/freedesktop/portal/documents --method org.freedesktop.portal.Documents.GetMountPoint
+flatpak info -m org.gnome.Loupe | head -20
+grep -i -E "Exec|DBus|Mime" /var/lib/flatpak/exports/share/applications/org.gnome.Loupe.desktop
+journalctl --user -b --no-pager -o cat | grep -v "port\|scope" | tail -60
+journalctl -b --no-pager | grep -i "avc" | tail
+ASK
+    vm "cat > ask.sh" <"$out/ask.sh"
+    T=300 vm "bash ask.sh" >"$out/answers.txt" 2>&1
+    photo end
 }
 
 test_looks() { # only on this branch: why does our own window sometimes open at the edge, right after the first login?

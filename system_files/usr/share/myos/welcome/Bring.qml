@@ -82,7 +82,7 @@ Rectangle {
         }
         Item { width: 1; height: 2 }
         Flickable {
-            width: parent.width; height: Math.min(contentHeight, root.height - 290 * root.big); contentHeight: list.height; clip: contentHeight > height; interactive: contentHeight > height
+            width: parent.width; height: Math.min(contentHeight, root.height - 100 - 170 * root.big); contentHeight: list.height; clip: contentHeight > height; interactive: contentHeight > height
             Column {
                 id: list
                 width: parent.width; spacing: 10
@@ -111,34 +111,46 @@ Rectangle {
     }
 
     // 2. What to bring
-    Column {
-        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 40 }
-        visible: root.step === "what"; spacing: 12
-        Title { text: "What should come over?" }
-        Body {
-            text: root.counting && root.things.length === 0 ? "Counting. This can take a minute on an older drive..."
-                : root.things.length === 0 ? "There are no files in the usual folders there."
-                : "They go into the folders with the same name here. Programs do not come along: they need to be installed again."
+    Flickable {
+        id: scroll
+        anchors { left: parent.left; right: parent.right; top: parent.top; bottom: notice.visible ? notice.top : buttons.top; margins: 40; bottomMargin: 10 }
+        visible: root.step === "what"
+        contentHeight: what.height; clip: contentHeight > height; interactive: contentHeight > height
+        function show(line) { // with the keyboard, the line one is on stays in sight
+            const top = line.mapToItem(what, 0, 0).y
+            if (top < contentY) contentY = Math.max(0, top - 20)
+            else if (top + line.height > contentY + height) contentY = Math.min(contentHeight - height, top + line.height + 20 - height)
         }
-        Grid {
-            width: parent.width; columns: 2; columnSpacing: 12; rowSpacing: 4; topPadding: 6
-            Repeater {
-                model: root.things
-                Toggle {
-                    required property var modelData
-                    width: (parent.width - 12) / 2; big: root.big
-                    title: modelData.what
-                    text: modelData.what === "Bookmarks" ? modelData.files + ", from " + modelData.from.filter((n, i, all) => all.indexOf(n) === i).join(" and ")
-                        : root.amount(modelData.files, "file", "files") + ", " + root.size(modelData.size)
-                    on: !root.off[modelData.what]
-                    onToggled: on => { const now = Object.assign({}, root.off); now[modelData.what] = !on; root.off = now }
+        Column {
+            id: what
+            width: parent.width; spacing: 12
+            Title { text: "What should come over?" }
+            Body {
+                text: root.counting && root.things.length === 0 ? "Counting. This can take a minute on an older drive..."
+                    : root.things.length === 0 ? "There are no files in the usual folders there."
+                    : "They go into the folders with the same name here. Programs do not come along: they need to be installed again."
+            }
+            Grid {
+                width: parent.width; columns: 2; columnSpacing: 12; rowSpacing: 4; topPadding: 6
+                Repeater {
+                    model: root.things
+                    Toggle {
+                        required property var modelData
+                        width: (parent.width - 12) / 2; big: root.big
+                        title: modelData.what
+                        text: modelData.what === "Bookmarks" ? modelData.files + ", from " + modelData.from.filter((n, i, all) => all.indexOf(n) === i).join(" and ")
+                            : root.amount(modelData.files, "file", "files") + ", " + root.size(modelData.size)
+                        on: !root.off[modelData.what]
+                        onActiveFocusChanged: if (activeFocus) scroll.show(this)
+                        onToggled: on => { const now = Object.assign({}, root.off); now[modelData.what] = !on; root.off = now }
+                    }
                 }
             }
-        }
-        Body {
-            readonly property int online: { const one = root.things.find(t => t.what === "OneDrive"); return one ? one.unreadable : 0 }
-            visible: online > 0; font.pixelSize: 15 * root.big
-            text: root.amount(online, "file is", "files are") + " only in OneDrive and not on that drive. You can get " + (online === 1 ? "it" : "them") + " at onedrive.com."
+            Body {
+                readonly property int online: { const one = root.things.find(t => t.what === "OneDrive"); return one ? one.unreadable : 0 }
+                visible: online > 0; font.pixelSize: 15 * root.big
+                text: root.amount(online, "file is", "files are") + " only in OneDrive and not on that drive. You can get " + (online === 1 ? "it" : "them") + " at onedrive.com."
+            }
         }
     }
 
@@ -179,11 +191,13 @@ Rectangle {
     }
 
     Text {
-        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 40; rightMargin: 40; bottomMargin: 92 }
+        id: notice
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 40; rightMargin: 40; bottomMargin: 46 + 46 * root.big }
         text: root.problem || (root.step === "what" && !root.counting && root.needed > root.room ? "That does not fit: there is room for " + root.size(Math.max(0, root.room)) + " here. Switch something off." : "")
         visible: text !== ""; color: "#ffb4ab"; font.pixelSize: 16 * root.big; wrapMode: Text.WordWrap
     }
     Row {
+        id: buttons
         anchors { right: parent.right; bottom: parent.bottom; margins: 32 }
         spacing: 14
         PushButton { big: root.big; text: "Look again"; visible: root.step === "drives"; enabled: !root.busy; onClicked: root.look() }
