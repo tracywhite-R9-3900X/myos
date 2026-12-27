@@ -1,0 +1,24 @@
+#!/usr/bin/bash
+# Opens a drive inside this PC, as root and without a password. Only for a drive that someone opened with the password
+# before and that has games on it. That is written down here, where only root can write. Not a rule for all drives: Steam and
+# its games may talk to the service that opens drives, and could then read the Windows next to us.
+# game-drive UUID        (started by game-drives, through myos-game-drive@.service)
+set -euo pipefail
+[[ "$1" =~ ^[0-9A-Za-z-]+$ ]]
+known=/var/lib/myos/game-drives # lines of: UUID USER
+device=$(readlink -e "/dev/disk/by-uuid/$1") || { echo "This drive is not here."; exit 0; }
+
+open=$(findmnt -n -o TARGET --source "$device" | grep -m 1 '^/run/media/[^/]*/' || true)
+if [[ -n "$open" ]]; then
+    user=$(cut -d/ -f4 <<<"$open")
+    if ! grep -qsxF "$1 $user" "$known"; then
+        mkdir -p "${known%/*}"; echo "$1 $user" >>"$known"
+        echo "From now on this drive opens by itself."
+    fi
+    exit 0
+fi
+user=$(sed -n "s/^$1 //p" "$known" 2>/dev/null | tail -n 1 || true)
+[[ -n "$user" ]] || { echo "Nobody has opened this drive with the password yet."; exit 0; }
+id "$user" >/dev/null
+name=${device##*/}
+busctl --system --timeout=60 call org.freedesktop.UDisks2 "/org/freedesktop/UDisks2/block_devices/${name//-/_2d}" org.freedesktop.UDisks2.Filesystem Mount 'a{sv}' 1 as-user s "$user"

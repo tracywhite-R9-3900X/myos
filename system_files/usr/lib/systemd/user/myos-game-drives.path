@@ -1,0 +1,10 @@
+[Unit]
+Description=Notice that Steam got another place for games
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Path]
+PathChanged=%h/.var/app/com.valvesoftware.Steam/.local/share/Steam/config/libraryfolders.vdf
+
+[Install]
+WantedBy=graphical-session.target

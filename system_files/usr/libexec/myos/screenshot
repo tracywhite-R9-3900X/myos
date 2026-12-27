@@ -19,8 +19,10 @@ case "${1:-}" in
         # Apart, because this one has to end: only then is the folder watched again.
         systemd-run --user --quiet --collect --no-block "$0" tell "$(readlink -f "$folder")/${file##*/}" ;;
     tell)
+        # Without a time of its own: this ends at that time, but the message stays for as long as the mouse is on it. Its buttons
+        # would do nothing then.
         choice=$(timeout --signal=INT 60 /usr/libexec/myos/tell "Screenshot" "Screenshot saved" "Click here to open it. It can also be pasted right away." \
-            --app-icon=org.myos.screenshot --hint="string:image-path:$2" --transient --expire-time=8000 --action=$'default=\u00a0' --action="draw=$(/usr/libexec/myos/words "Draw on it")")
+            --app-icon=org.myos.screenshot --hint="string:image-path:$2" --transient --action=$'default=\u00a0' --action="draw=$(/usr/libexec/myos/words "Draw on it")")
         case "$choice" in
             default) exec xdg-open "$2" ;; # a click on the message itself. An action without a name gets no button
             draw) exec "$0" draw "$2" ;;

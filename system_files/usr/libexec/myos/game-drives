@@ -1,0 +1,59 @@
+#!/usr/bin/bash
+# Games on another drive in this PC, often the one that Windows keeps its games on. Runs at login and when Steam's list of
+# places for games changes (myos-game-drives.service and .path). Two things made such games fail:
+# - The drive was closed again after every restart. Only opening it once with the password is needed now, see "game-drive".
+# - For every game made for Windows, Proton makes a folder with a file called "c:". A drive from Windows refuses that name,
+#   and the game ends without a word. So that folder, "compatdata", becomes a link to the one in the home folder. Valve
+#   describes this as the way to do it: github.com/ValveSoftware/Proton/wiki/Using-a-NTFS-disk-with-Linux-and-Windows
+# Nothing on the drive is ever deleted.
+# game-drives            do both
+# game-drives trouble    prints what is wrong with the drives with games: asleep, sticks or nothing
+set -uo pipefail
+steam=$HOME/.var/app/com.valvesoftware.Steam/.local/share/Steam
+heroic=$HOME/.var/app/com.heroicgameslauncher.hgl/config/heroic
+
+steam_places() { sed -nE 's/^[[:space:]]*"path"[[:space:]]+"(.*)"[[:space:]]*$/\1/p' "$steam/config/libraryfolders.vdf" 2>/dev/null; }
+# Heroic keeps what Windows needs in the home folder anyway. Its drives only have to be open.
+heroic_places() { cat "$heroic/legendaryConfig/legendary/installed.json" "$heroic/gog_store/installed.json" 2>/dev/null | grep -oE '"install_path": *"[^"]*"' | sed -E 's/^"install_path": *"(.*)"$/\1/'; }
+# /run/media/me/Games/SteamLibrary: the drive is the first four parts.
+drives() { { steam_places; heroic_places; } | grep -E "^/run/media/[^/]+/[^/]+" | cut -d/ -f1-5 | sort -u; }
+about() { findmnt -n -o "$1" --mountpoint "$2" 2>/dev/null | head -n 1; }
+writable() { [[ ",$(about OPTIONS "$1")," == *,rw,* ]]; }
+
+if [[ "${1:-}" == trouble ]]; then
+    while IFS= read -r drive; do
+        [[ -n "$(about TARGET "$drive")" ]] || continue
+        case "$(about FSTYPE "$drive")" in
+            exfat | vfat) echo sticks ;; # the kind that USB sticks have. It knows no links at all
+            *) writable "$drive" || echo asleep ;;
+        esac
+    done < <(drives) | sort -u
+    exit 0
+fi
+
+while IFS= read -r drive; do
+    name=${drive##*/}
+    uuid=$(about UUID "$drive")
+    # Closed: the folder had the name of the drive, or its number when it has no name.
+    [[ -n "$uuid" ]] || uuid=$(lsblk --json --output UUID,LABEL | jq -r --arg name "$name" 'first(.blockdevices[] | select(.uuid != null and (.label == $name or .uuid == $name)) | .uuid) // empty')
+    [[ -n "$uuid" ]] || continue
+    # Without a question: one that asks for the password at every login is no help.
+    systemctl start --no-ask-password "$(systemd-escape --template=myos-game-drive@.service "$uuid")"
+    if [[ -n "$(about TARGET "$drive")" ]] && ! writable "$drive"; then
+        /usr/libexec/myos/tell Games "Your drive with games is locked" "Windows only sleeps on it. Start Windows, hold the Shift key and click on Shut down." --icon=org.myos.games --expire-time=30000
+    fi
+done < <(drives)
+
+while IFS= read -r place; do
+    drive=$(cut -d/ -f1-5 <<<"$place")
+    case "$(about FSTYPE "$drive")" in ntfs* | fuseblk) ;; *) continue ;; esac
+    if [[ ! -d "$place/steamapps" || -L "$place/steamapps/compatdata" ]] || ! writable "$drive"; then continue; fi
+    mkdir -p "$steam/steamapps/compatdata" || continue
+    # What is there is from a game that failed, or from another Linux.
+    if [[ -e "$place/steamapps/compatdata" ]]; then
+        n=1; while [[ -e "$place/steamapps/compatdata-old-$n" ]]; do n=$((n + 1)); done
+        mv -T "$place/steamapps/compatdata" "$place/steamapps/compatdata-old-$n" || continue
+    fi
+    ln -s "$steam/steamapps/compatdata" "$place/steamapps/compatdata" && echo "Games for Windows on $place can start now."
+done < <(steam_places | grep '^/run/media/')
+exit 0

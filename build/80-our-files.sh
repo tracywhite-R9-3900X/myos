@@ -48,7 +48,7 @@ for texts in "$shell/translations/poexports" "$shell/DCommon/translations/poexpo
     python3 -I /ctx/build/portuguese.py "$texts"
 done
 # Pages and words that do not fit here
-python3 -I /ctx/build/desktop-changes.py "$shell" /ctx/build/settings-updates.qml
+python3 -I /ctx/build/desktop-changes.py "$shell" /ctx/build
 # Only there when the file could be opened. Otherwise the desktop does what it always did, and still starts.
 echo "DMS_SHELL_DIR=/run/myos/desktop" >"$shell/myos.env"
 chmod -R u=rwX,go=rX "$shell"; find "$shell" -exec touch -h {} +
@@ -93,13 +93,13 @@ rm /usr/lib64/thunarx-3/thunar-wallpaper-plugin.so
 # The cities of "Password, time zone and keyboard"
 python3 -I /ctx/build/places.py /usr/share/myos/places.json
 python3 -I /ctx/build/file-menu.py /usr/share/myos/words.txt /etc/xdg/Thunar/uca.xml
-# Our lines in the app menu, in the other languages. The desktop reads them in this form.
+# Our lines in the app menu and in Settings, in the other languages. The desktop reads them in this form.
 more=/etc/xdg/quickshell/dms-plugins/myosLook
 mkdir -p "$more/translations"
 for language in pt es fr de; do
     LANG=$language MYOS_WORDS_FILE=/usr/share/myos/words.txt /usr/libexec/myos/words list |
-        jq --rawfile menu "$more/Look.qml" --rawfile page /ctx/build/settings-updates.qml 'with_entries(select(.key as $text | $menu + $page | contains("trFor(\"myosLook\", \"\($text)\")")) | .value = {(.key): .value})' >"$more/translations/$language.json"
-    jq -e 'length == 6' "$more/translations/$language.json"
+        jq --rawfile menu "$more/Look.qml" --rawfile page <(cat /ctx/build/settings-*.qml) 'with_entries(select(.key as $text | $menu + $page | contains("trFor(\"myosLook\", \"\($text)\")")) | .value = {(.key): .value})' >"$more/translations/$language.json"
+    jq -e 'length == 8' "$more/translations/$language.json"
 done
 
 # The terminal: letters of a normal size, some room around them, and the colours of the desktop, which writes them into

@@ -166,7 +166,7 @@ if __name__ == "__main__":
         # For the login screen too. The desktop notices it by itself, unless one was typed into its own Settings.
         if subprocess.run(["localectl", "set-x11-keymap", "us," + layout if two else layout, "", "," + kind if two else kind, ""], timeout=120, check=False).returncode:
             sys.exit(1)
-        for setting in ("keyboardLayouts", "keyboardVariants"):
+        for setting in ("keyboardLayouts", "keyboardVariants", "keyboardOptions", "keyboardModel", "keyboardKeymapFile"):
             typed = subprocess.run(["dms", "ipc", "call", "settings", "get", setting], capture_output=True, text=True, timeout=20, check=False)
             if typed.returncode == 0 and typed.stdout.strip() not in ("", '""'):
                 subprocess.run(["dms", "ipc", "call", "settings", "set", setting, ""], timeout=20, check=False, stdout=subprocess.DEVNULL)

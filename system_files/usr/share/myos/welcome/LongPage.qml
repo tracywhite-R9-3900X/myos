@@ -14,10 +14,13 @@ Flickable {
     onNowChanged: {
         let line = now
         while (line && line.parent !== column && (!grid || line.parent !== grid)) line = line.parent // ends with nothing for a button outside
+        show(line)
+    }
+    function show(line) {
         if (!line || !more) return
         const top = line.mapToItem(contentItem, 0, 0).y, end = top + line.height
         if (top < contentY) contentY = end < height ? 0 : top - 20 // the heading above it comes back too
-        else if (end > contentY + height) contentY = Math.min(contentHeight - height, end + 20 - height)
+        else if (end > contentY + height) contentY = Math.max(0, Math.min(contentHeight - height, end + 20 - height, top - 20)) // its beginning counts most
     }
     // For pages with only text in it: the arrow keys up and down
     function step(down) { if (more) contentY = Math.max(0, Math.min(contentHeight - height, contentY + (down ? 80 : -80))) }

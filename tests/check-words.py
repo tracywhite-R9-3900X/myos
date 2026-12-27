@@ -22,7 +22,7 @@ for block in blocks[1:]:
 
 used = {"Documents", "Pictures", "Music", "Videos", "Desktop", "Downloads", "Bookmarks"}  # names of folders, from bring-files.py
 quoted = r'"((?:[^"\\]|\\.)*)"'
-for file in ROOT.rglob("*"):
+for file in [*ROOT.rglob("*"), *(ROOT.parent / "build").glob("*.qml")]:
     if file.is_symlink() or not file.is_file() or file.suffix in (".jpg", ".svg", ".txt"):
         continue
     text = file.read_text(encoding="utf-8", errors="replace")

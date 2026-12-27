@@ -7,6 +7,8 @@ enable myos-drive-notice.timer
 enable myos-welcome.service
 enable myos-keep-copied.service
 enable myos-game-mode.path
+enable myos-game-drives.service
+enable myos-game-drives.path
 enable myos-new-apps.path
 enable myos-screenshot.path
 enable myos-wallpaper.path
