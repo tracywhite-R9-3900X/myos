@@ -1,0 +1,7 @@
+# Keeps the video player from freezing, see sitecustomize.py. For that it sees the files of the system in /usr,
+# which are the same on every PC, and can change none of them. Nothing of the person's.
+[Context]
+filesystems=host-os:ro;
+
+[Environment]
+PYTHONPATH=/run/host/usr/share/myos/video-player

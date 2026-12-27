@@ -1,4 +1,8 @@
 # Lets the app store read /etc/bazaar, and with that all of /etc that people can read anyway.
+# It also sees the files of the system in /usr, the same on every PC: one of them keeps it from freezing (build/app-store-lock.c).
 # No new power: it can already start programs outside its box, because it could not install apps without that.
 [Context]
-filesystems=host-etc:ro;
+filesystems=host-etc:ro;host-os:ro;
+
+[Environment]
+LD_PRELOAD=/run/host/usr/lib64/myos/app-store-lock.so

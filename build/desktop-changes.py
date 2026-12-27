@@ -431,6 +431,27 @@ change("\"sound settings\" means \"sound\"", "Services/SettingsSearchService.qml
         if (_translatedCache.length === 0)
 """)
 
+# The app menu had a tab "Plugins", for what small additions to the desktop find. Those are in "All" too, and nobody knows that word.
+change("no tab \"Plugins\"", "Modals/DLauncherV2/LauncherContent.qml", """                    mode: "files"
+                },
+                {
+                    label: I18n.tr("Plugins"),
+                    mode: "plugins"
+                }
+""", """                    mode: "files"
+                }
+""")
+change("not on top either", "Modals/DLauncherV2/Components/LauncherSearchField.qml", """            "mode": "files"
+        },
+        {
+            "label": I18n.tr("Plugins"),
+            "mode": "plugins"
+        }
+""", """            "mode": "files"
+        }
+""")
+change("nor with the keyboard", "Modals/DLauncherV2/Controller.qml", """var modes = ["all", "apps", "files", "plugins"];""", """var modes = ["all", "apps", "files"];""")
+
 # The part that checks passwords runs apart from everything else and knows no language, so its question is always in English.
 change("\"Password\" in the window that asks for it", "Modals/PolkitAuthContent.qml",
        """(root.currentFlow?.inputPrompt ?? "").replace(/[\\s:]+$/, "")""",

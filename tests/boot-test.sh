@@ -1428,6 +1428,19 @@ EOF
     check "Then the app is gone" wait_for 40 vm "! flatpak info org.gnome.Calculator"
     photo uninstall-6-gone
 
+    # Both froze now and then while they started, the video player with every eighth video. See build/app-store-lock.c and
+    # video-player/sitecustomize.py. If the cure no longer fits a newer version, the last two say so.
+    opens_ten_times() { # app id, how it is opened
+        local n; for n in $(seq 10); do
+            close_all; wait_for 20 vm "! flatpak ps --columns=application | grep -x $1" >/dev/null 2>&1; desk "niri msg action spawn-sh -- '$2'"
+            wait_for 25 window_open "${1##*.}" >/dev/null 2>&1 || { echo "Not the time number $n"; photo "frozen-${1##*.}"; vm "flatpak kill $1"; return 1; }
+        done; }
+    check "The video player opens a video ten times in a row" opens_ten_times org.gnome.Showtime "gio open /var/home/tester/Documents/my-video.mp4"
+    check "The app store opens ten times in a row" opens_ten_times io.github.kolunmi.Bazaar "gtk-launch io.github.kolunmi.Bazaar"
+    check "The cure for the app store is in" root "grep app-store-lock.so /proc/\$(pgrep -x bazaar | head -1)/maps"
+    check "The cure for the video player fits" vm "flatpak run --command=python3 org.gnome.Showtime -c 'import sys; sys.path.insert(1, \"/app/share/showtime\"); import gi; gi.require_version(\"Gtk\", \"4.0\"); import showtime.play; from gi.repository import GstPlay; print(GstPlay.Play.get_volume)' 2>&1 | tee /dev/stderr | grep remember_volume"
+    close_all
+
     # An update that brings one more app.
     check "An app from a later update gets installed too" root 'if flatpak info org.gnome.Calculator; then flatpak uninstall -y --noninteractive org.gnome.Calculator; fi; l=/usr/share/flatpak/preinstall.d/myos.preinstall
         { cat $l; printf "\n[Flatpak Preinstall org.gnome.Snapshot]\nBranch=stable\nIsRuntime=false\n"; } >/var/tmp/list; chcon --reference=$l /var/tmp/list; mount --bind /var/tmp/list $l
@@ -1647,59 +1660,17 @@ test_probe() { # only on this branch: what hangs when an app does not open again
 export XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus
 gdb=$(command -v gdb || command -v gdb.minimal)
 for p in $(pgrep -x bazaar; pgrep -x showtime); do echo "=== $p"; grep -E "lib(pango|fontconfig|glib|gtk-4|harfbuzz)[^/]*$" /proc/$p/maps | awk '{print $NF}' | sort -u
- timeout 100 $gdb -nx -batch -iex "set auto-load safe-path /" -iex "set debuginfod enabled off" -ex "set sysroot /proc/$p/root" -ex "attach $p" -ex "info threads" -ex "thread apply all -s bt 40" -ex "thread 1" -ex "info registers" -ex "x/16gx \$rdi-64" -ex "x/8i \$pc-12" -ex "frame 2" -ex "x/90i \$pc-260" -ex "info registers" -ex "frame 3" -ex "x/90i \$pc-260" -ex "info registers" -ex "frame 4" -ex "x/60i \$pc-160" -ex "info registers" 2>&1 | grep -v -E "^warning|^Missing|debuginfo" ; done
+ timeout 100 $gdb -nx -batch -iex "set auto-load safe-path /" -iex "set debuginfod enabled off" -ex "set sysroot /proc/$p/root" -ex "attach $p" -ex "info threads" -ex "thread apply all -s bt 40" -ex "thread 1" -ex "info registers" -ex "frame 2" -ex "x/90i \$pc-260" -ex "info registers" -ex "frame 3" -ex "x/90i \$pc-260" -ex "info registers" -ex "frame 4" -ex "x/60i \$pc-160" -ex "info registers" 2>&1 | grep -v -E "^warning|^Missing|debuginfo" ; done
 END
     root "ls /var/lib/flatpak/runtime/; for r in /var/lib/flatpak/runtime/org.gnome.Platform/x86_64/*; do echo \$r; ls -l \$r/active/files/lib/x86_64-linux-gnu/ | grep -E 'fontconfig|libpangoft2|libglib-2|libgtk-4'; strings -a \$r/active/files/lib/x86_64-linux-gnu/libfontconfig.so.1 | grep -E '^2\.1[0-9]' ; done" 2>&1 | tee -a "$out/again.txt"
     vm "flatpak info io.github.kolunmi.Bazaar | grep -E 'Runtime|Version'; flatpak info org.gnome.Showtime | grep -E 'Runtime|Version'; flatpak run --command=sh org.gnome.Showtime -c 'fc-cache --version; ls -la /run/host/fonts-cache | head -5; ls -la ~/.var/app/org.gnome.Showtime/cache/fontconfig | head; fc-list | wc -l'" 2>&1 | tee -a "$out/again.txt"
-    cat >"$out/wake.c" <<'END'
-// wake.c : two threads hand work to each other, like the text library does. Is every wake-up delivered?
-#define _GNU_SOURCE
-#include <errno.h>
-#include <linux/futex.h>
-#include <pthread.h>
-#include <stdatomic.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/syscall.h>
-#include <sys/wait.h>
-#include <time.h>
-#include <unistd.h>
-static atomic_uint jobs, done;
-static long fut(atomic_uint *a, int op, unsigned v, struct timespec *t) { return syscall(SYS_futex, a, op | FUTEX_PRIVATE_FLAG, v, t, NULL, 0); }
-static int lost(atomic_uint *a, unsigned old, const char *who, int n) {
-    struct timespec t = {3, 0};
-    while (atomic_load(a) == old)
-        if (fut(a, FUTEX_WAIT, old, &t) == -1 && errno == ETIMEDOUT) {
-            if (atomic_load(a) != old) { printf("LOST wake-up of %s in round %d\n", who, n); fflush(stdout); return 1; }
-            printf("%s waits for more than 3 s in round %d, nothing happened\n", who, n); fflush(stdout); }
-    return 0; }
-static void *worker(void *x) { unsigned seen = 0; int n = 0; (void)x;
-    for (;;) { lost(&jobs, seen, "the helper", n); seen++; if (seen == 0xffffffff) break; for (volatile int i = 0; i < 2000 + (n * 7919) % 40000; i++); atomic_fetch_add(&done, 1); fut(&done, FUTEX_WAKE, 1, NULL); n++; if (n >= 400) return NULL; }
-    return NULL; }
-static void *idle(void *x) { usleep((long)x); return NULL; }
-int main(int c, char **v) { int kids = c > 1 ? atoi(v[1]) : 8, times = c > 2 ? atoi(v[2]) : 200, bad = 0, all = 0;
-    for (int t = 0; t < times; t++) { for (int k = 0; k < kids; k++) if (!fork()) { int l = 0; pthread_t w; srand(t * 1000 + k); pthread_create(&w, NULL, worker, NULL);
-            for (int n = 0; n < 400; n++) { if (rand() % 12 == 0) { pthread_t i; if (!pthread_create(&i, NULL, idle, (void *)(long)(rand() % 60000))) pthread_detach(i); }
-                atomic_fetch_add(&jobs, 1); fut(&jobs, FUTEX_WAKE, 1, NULL); l |= lost(&done, n, "the main part", n); }
-            _exit(l); }
-        for (int k = 0; k < kids; k++) { int s; wait(&s); all++; bad += WIFEXITED(s) && WEXITSTATUS(s); } }
-    printf("%d programs with 800 wake-ups each, %d lost one\n", all, bad); return bad != 0; }
-END
-    gcc -O2 -static -pthread "$out/wake.c" -o "$out/wake"; vm "cat >~/wake; chmod +x ~/wake" <"$out/wake"
-    { root "uname -r; nproc; grep FUTEX /usr/lib/modules/\$(uname -r)/config"; for _ in 1 2 3; do vm "timeout 100 ~/wake 8 300"; done; } 2>&1 | tee -a "$out/again.txt"
     again() { # app id, pattern for the window, seconds it stays open, how to open it
         local n opened gone t0 tag
         for n in $(seq 1 "$5"); do
             t0=$SECONDS; tag="$6-$n"
             desk "niri msg action spawn-sh -- '$4'"
             if wait_for 25 window_open "$2" >/dev/null 2>&1; then opened=$((SECONDS - t0)); else
-                opened=NEVER
-                if [[ $((n % 2)) == 0 ]]; then
-                    root "for p in \$(pgrep -x bazaar; pgrep -x showtime); do kill -STOP \$p; sleep 1; kill -CONT \$p; echo paused \$p; done" >>"$out/again.txt" 2>&1
-                    if wait_for 10 window_open "$2" >/dev/null 2>&1; then echo "$tag: a pause of one second brought it back" | tee -a "$out/again.txt"; else echo "$tag: a pause does not help" | tee -a "$out/again.txt"; fi
-                fi
-                root "bash /var/home/tester/look.sh" >"$out/stuck-$tag.txt" 2>&1
-                if wait_for 10 window_open "$2" >/dev/null 2>&1; then echo "$tag: the debugger brought it back" | tee -a "$out/again.txt"; fi
+                opened=NEVER; root "bash /var/home/tester/look.sh" >"$out/stuck-$tag.txt" 2>&1
                 vm "flatpak kill $1"; sleep 2; fi
             sleep "$3"; close_all; t0=$SECONDS
             for _ in $(seq 24); do vm "! flatpak ps --columns=application | grep -x $1" >/dev/null && break; sleep 0.5; done
@@ -1707,11 +1678,14 @@ END
             if [[ $gone -ge 10 ]]; then root "bash /var/home/tester/look.sh" >"$out/stays-$tag.txt" 2>&1; vm "flatpak kill $1"; sleep 2; fi
         done
     }
-    d=/var/home/tester/Documents
-    again io.github.kolunmi.Bazaar Bazaar 1 "gtk-launch io.github.kolunmi.Bazaar" 24 bazaar-plain
-    again org.gnome.Showtime Showtime 1 "gio open $d/my-video.mp4" 24 showtime-file
-    again org.gnome.TextEditor TextEditor 1 "gtk-launch org.gnome.TextEditor" 24 text-plain
-    check "Everything opens again" bash -c "cat $out/again.txt; ! grep NEVER $out/again.txt"
+    d=/var/home/tester/Documents; b=io.github.kolunmi.Bazaar
+    root "ls -lZ /usr/lib64/myos /var/lib/flatpak/overrides; cat /var/lib/flatpak/overrides/*" 2>&1 | tee -a "$out/again.txt"
+    again org.gnome.Showtime Showtime 1 "gio open $d/my-video.mp4" 40 showtime-cured
+    again $b Bazaar 1 "taskset -c 0 flatpak run --unset-env=LD_PRELOAD $b" 25 bazaar-one-core-as-made
+    again $b Bazaar 1 "taskset -c 0 flatpak run $b" 25 bazaar-one-core-cured
+    again $b Bazaar 1 "gtk-launch $b" 25 bazaar-cured
+    save journal.txt vm "journalctl --user -b --no-pager | grep -i -E 'preload|sitecustom|does not fit|showtime|bazaar' | tail -60"
+    check "The cured ones open every time" bash -c "cat $out/again.txt; ! grep 'cured.*NEVER' $out/again.txt"
 }
 
 test_looks() { # only on this branch: how does it look?
