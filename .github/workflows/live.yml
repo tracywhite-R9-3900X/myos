@@ -9,7 +9,7 @@ permissions:
   packages: read
 
 concurrency:
-  group: iso
+  group: iso-probe
   cancel-in-progress: true
 
 env:
@@ -125,12 +125,3 @@ jobs:
           find results -type f -name '*.png' -size +0 | sort | while read -r f; do
             echo "::group::picture $f"; convert "$f" -resize 1000x -quality 55 jpg:- | base64 -w 4000; echo "::endgroup::"
           done
-
-      # An ISO that failed is kept for a few days too, under another name: to test it again without an hour of building.
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: (success() || failure()) && steps.iso.outcome == 'success'
-        with:
-          name: ${{ env.ISO }}${{ job.status != 'success' && '-FAILED-not-for-people' || '' }}
-          path: ${{ env.ISO }}.iso
-          compression-level: 0
-          retention-days: ${{ job.status == 'success' && 14 || 3 }}
