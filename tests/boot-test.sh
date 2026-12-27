@@ -1662,47 +1662,28 @@ END
     save full.txt root "df -h /var; systemctl --failed --no-pager; journalctl -b -p warning --no-pager | grep -v 'not named after' | tail -50"
 }
 
-test_probe() { # only on this branch: what hangs when an app does not open again
+test_probe() { # only on this branch: how much memory does the desktop take with other settings of its memory cleaners
     start_modern_vm
-    login_ready; check "The apps are there" wait_for 900 vm "test -e /var/lib/myos/first-boot-done && flatpak info org.mozilla.firefox && flatpak info io.github.kolunmi.Bazaar"; no_background_downloads; check "Desktop starts" log_in; sleep 10
-    title_is() { desk "niri msg --json windows | jq -e 'any((.app_id // \"\" | test(\"$1\")) and (.title // \"\" | test(\"$2\")))'"; }
-    ffmpeg -loglevel error -f lavfi -i color=magenta:s=960x540:r=30 -f lavfi -i sine -t 150 -c:v libx264 -pix_fmt yuv420p -c:a aac "$out/my-video.mp4"
-    vm "mkdir -p ~/Documents; cat > ~/Documents/my-video.mp4" <"$out/my-video.mp4"
-    root "bootc usr-overlay; dnf5 -y --setopt=install_weak_deps=False install gdb-minimal 2>&1 | tail -2" 2>&1 | tee -a "$out/again.txt"
-    vm 'cat >~/look.sh' <<'END'
-export XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus
-gdb=$(command -v gdb || command -v gdb.minimal)
-for p in $(pgrep -x "bazaar|showtime|loupe|gjs|org.gnome.Decib.*|gnome-text-edi|gnome-calculato|firefox"; pgrep -f "[/]app/.*ecibels"); do echo "=== $p"; grep -E "lib(pango|fontconfig|glib|gtk-4|harfbuzz)[^/]*$" /proc/$p/maps | awk '{print $NF}' | sort -u
- timeout 100 $gdb -nx -batch -iex "set auto-load safe-path /" -iex "set debuginfod enabled off" -ex "set sysroot /proc/$p/root" -ex "attach $p" -ex "info threads" -ex "thread apply all -s bt 40" -ex "thread 1" -ex "info registers" -ex "frame 2" -ex "x/90i \$pc-260" -ex "info registers" -ex "frame 3" -ex "x/90i \$pc-260" -ex "info registers" -ex "frame 4" -ex "x/60i \$pc-160" -ex "info registers" 2>&1 | grep -v -E "^warning|^Missing|debuginfo" ; done
-END
-    root "ls /var/lib/flatpak/runtime/; for r in /var/lib/flatpak/runtime/org.gnome.Platform/x86_64/*; do echo \$r; ls -l \$r/active/files/lib/x86_64-linux-gnu/ | grep -E 'fontconfig|libpangoft2|libglib-2|libgtk-4'; strings -a \$r/active/files/lib/x86_64-linux-gnu/libfontconfig.so.1 | grep -E '^2\.1[0-9]' ; done" 2>&1 | tee -a "$out/again.txt"
-    vm "flatpak info io.github.kolunmi.Bazaar | grep -E 'Runtime|Version'; flatpak info org.gnome.Showtime | grep -E 'Runtime|Version'; flatpak run --command=sh org.gnome.Showtime -c 'fc-cache --version; ls -la /run/host/fonts-cache | head -5; ls -la ~/.var/app/org.gnome.Showtime/cache/fontconfig | head; fc-list | wc -l'" 2>&1 | tee -a "$out/again.txt"
-    again() { # app id, pattern for the window, seconds it stays open, how to open it
-        local n opened gone t0 tag
-        for n in $(seq 1 "$5"); do
-            t0=$SECONDS; tag="$6-$n"
-            desk "niri msg action spawn-sh -- '$4'"
-            if wait_for 25 window_open "$2" >/dev/null 2>&1; then opened=$((SECONDS - t0)); else
-                opened=NEVER; root "bash /var/home/tester/look.sh" >"$out/stuck-$tag.txt" 2>&1
-                vm "flatpak kill $1"; sleep 2; fi
-            sleep "$3"; close_all; t0=$SECONDS
-            for _ in $(seq 24); do vm "! flatpak ps --columns=application | grep -x $1" >/dev/null && break; sleep 0.5; done
-            gone=$((SECONDS - t0)); echo "$tag: opened $opened s, process gone after $gone s" | tee -a "$out/again.txt"
-            if [[ $gone -ge 10 ]]; then root "bash /var/home/tester/look.sh" >"$out/stays-$tag.txt" 2>&1; vm "flatpak kill $1"; sleep 2; fi
+    login_ready; check "The apps are there" wait_for 900 vm "test -e /var/lib/myos/first-boot-done && flatpak info org.mozilla.firefox && flatpak info io.github.kolunmi.Bazaar"; no_background_downloads
+    check "Desktop starts" log_in; sleep 30
+    measure() { # name, then settings for the desktop
+        local name=$1 n; shift
+        vm "mkdir -p ~/.config/systemd/user/dms.service.d; { echo '[Service]'; for e in $*; do echo Environment=\$e; done; } > ~/.config/systemd/user/dms.service.d/probe.conf; systemctl --user daemon-reload; systemctl --user restart dms.service"
+        sleep 75
+        for n in 1 2 3; do
+            root "sync; echo 3 > /proc/sys/vm/drop_caches; systemd-run --on-active=8 --timer-property=AccuracySec=1s cp /proc/meminfo /run/idle" >/dev/null 2>&1; sleep 14
+            echo "$name: all $(vm "cat /run/idle" | awk '/MemTotal/{t=$2} /MemAvailable/{a=$2} END{print int((t-a)/1024)}') MB, $(root 'for p in $(pgrep -x dms; pgrep -f "[d]ms_qs|[d]ms qs"); do awk -v n=$(tr "\0" " " </proc/$p/cmdline | cut -c1-24 | tr " " _) "/^Pss:/{printf \"%s %d  \", n, \$2/1024}" /proc/$p/smaps_rollup; done')" | tee -a "$out/ram.txt"
         done
     }
-    d=/var/home/tester/Documents; b=io.github.kolunmi.Bazaar
-    root "ls -lZ /usr/lib64/myos /var/lib/flatpak/overrides; cat /var/lib/flatpak/overrides/*" 2>&1 | tee -a "$out/again.txt"
-    vm "cp /usr/share/backgrounds/myos/dark-night.jpg $d/a.jpg; echo hello > $d/a.txt"
-    ffmpeg -loglevel error -f lavfi -i sine -t 60 "$out/a.mp3"; vm "cat > $d/a.mp3" <"$out/a.mp3"
-    vm "cd $d; tar czf a.tar.gz a.txt"
-    again org.gnome.Loupe Loupe 1 "gio open $d/a.jpg" 40 photo
-    again org.gnome.Decibels Decibels 1 "gio open $d/a.mp3" 45 music
-    again org.gnome.Calculator Calculator 1 "gtk-launch org.gnome.Calculator" 15 calculator
-    again org.gnome.TextEditor TextEditor 1 "gio open $d/a.txt" 20 text
-    again none FileRoller 1 "gio open $d/a.tar.gz" 15 archive
-    again org.mozilla.firefox firefox 2 "gtk-launch org.mozilla.firefox" 15 firefox
-    check "Every app opens every time" bash -c "cat $out/again.txt; ! grep 'NEVER' $out/again.txt"
+    measure "as it is"
+    measure "GOGC=50" GOGC=50
+    measure "GOGC=25" GOGC=25
+    measure "GOMEMLIMIT=24MiB" GOMEMLIMIT=24MiB GOGC=50
+    measure "one arena" MALLOC_ARENA_MAX=1
+    measure "both" MALLOC_ARENA_MAX=1 GOGC=50
+    measure "as it is again"
+    root 'cat /proc/meminfo; slabtop -o -s c | head -30; p=$(pgrep -x dms | head -1); cat /proc/$p/smaps_rollup; ps -o pid,time,nlwp,args -C dms; for q in $(pgrep -f "[d]ms qs|[q]uickshell"); do grep -l jemalloc /proc/$q/maps; done' 2>&1 | tee "$out/more.txt"
+    check "The numbers" cat "$out/ram.txt"
 }
 
 test_looks() { # only on this branch: how does it look?

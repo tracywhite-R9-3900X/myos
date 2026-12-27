@@ -32,10 +32,6 @@ Rectangle {
     onStepChanged: root.forceActiveFocus()
     // No frame around anything until someone uses the keyboard.
     Keys.onPressed: event => Keyboard.step(root, root.Window.activeFocusItem, event)
-    function size(bytes) {
-        if (bytes >= 1e9) return (bytes / 1e9).toFixed(1) + " GB"
-        return bytes >= 1e6 ? Math.round(bytes / 1e6) + " MB" : L.t("less than 1 MB")
-    }
     function number(n) { return n.toLocaleString(Qt.locale(), "f", 0) }
     function files(n) { return n === 1 ? L.t("1 file") : L.t("%1 files", number(n)) }
 
@@ -91,7 +87,7 @@ Rectangle {
                         required property var modelData
                         enabled: !root.busy
                         title: (modelData.windows ? "Windows" : L.t("Another Linux")) + (modelData.stick ? ", " + L.t("on a stick or outside drive") : "")
-                        text: (modelData.name && modelData.name !== "Basic data partition" ? "\"" + modelData.name + "\", " : "") + root.size(modelData.size) + (modelData.locked ? ". " + L.t("Locked with BitLocker.") : "")
+                        text: (modelData.name && modelData.name !== "Basic data partition" ? "\"" + modelData.name + "\", " : "") + L.size(modelData.size) + (modelData.locked ? ". " + L.t("Locked with BitLocker.") : "")
                         onClicked: root.open(modelData)
                     }
                 }
@@ -132,7 +128,7 @@ Rectangle {
                         width: (parent.width - 12) / 2; big: root.big
                         title: L.t(modelData.what)
                         text: modelData.what === "Bookmarks" ? root.number(modelData.files) + " (" + modelData.from.filter((n, i, all) => all.indexOf(n) === i).join(", ") + ")"
-                            : root.files(modelData.files) + ", " + root.size(modelData.size)
+                            : root.files(modelData.files) + ", " + L.size(modelData.size)
                         on: !root.off[modelData.what]
                         onToggled: on => { const now = Object.assign({}, root.off); now[modelData.what] = !on; root.off = now }
                     }
@@ -157,7 +153,7 @@ Rectangle {
             Accessible.name: L.t("How far it is")
             Rectangle { height: parent.height; radius: 7; color: Shade.of("#bba8ff"); width: root.progress.total > 0 ? Math.max(14, parent.width * Math.min(1, root.progress.size / root.progress.total)) : 14; Behavior on width { NumberAnimation { duration: 400 } } }
         }
-        Body { text: root.progress.total > 0 ? L.t("%1 of %2", root.size(root.progress.size), root.size(root.progress.total)) : L.t("Looking at the files...") }
+        Body { text: root.progress.total > 0 ? L.t("%1 of %2", L.size(root.progress.size), L.size(root.progress.total)) : L.t("Looking at the files...") }
         Body { text: L.t("You can close this window and use the PC. A message tells you when it is done.") }
     }
     Column {
@@ -185,7 +181,7 @@ Rectangle {
     Text {
         id: notice
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 40; rightMargin: 40; bottomMargin: 46 + 46 * root.big }
-        text: root.problem || (root.step === "what" && !root.counting && root.needed > root.room ? L.t("That does not fit: there is room for %1 here. Switch something off.", root.size(Math.max(0, root.room))) : "")
+        text: root.problem || (root.step === "what" && !root.counting && root.needed > root.room ? L.t("That does not fit: there is room for %1 here. Switch something off.", L.size(Math.max(0, root.room))) : "")
         visible: text !== ""; color: Shade.of("#ffb4ab"); font.pixelSize: 16 * root.big; wrapMode: Text.WordWrap
     }
     Row {

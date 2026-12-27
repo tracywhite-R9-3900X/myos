@@ -61,10 +61,14 @@ fi
 # --- The drive with the system and your files is almost full. Other drives may be as full as you like.
 # In the try-it version that "drive" is memory, so there is nothing to say.
 if [[ "$(findmnt -no FSTYPE -T "$HOME")" =~ ^(overlay|tmpfs)$ ]]; then exit 0; fi
-read -r size free < <(df --output=size,avail -BM "$HOME" | tail -1 | tr -d M)
+read -r size free < <(df --output=size,avail -BMB "$HOME" | tail -1 | tr -d MB)
 # 10 GB is room for an update and some work. Small drives: a tenth.
-low=$((size / 10 < 10240 ? size / 10 : 10240))
-if ((free >= 1024)); then left="$((free / 1024)) GB"; else left="$free MB"; fi
+low=$((size / 10 < 10000 ? size / 10 : 10000))
+# The same way as the window "Make room" writes it (share/myos/welcome/words.js).
+if ((free >= 10000)); then left="$((free / 1000)) GB"; elif ((free >= 1000)); then
+    left="$((free / 1000))$(locale decimal_point)$((free % 1000 / 100)) GB"
+else left="$free MB"; fi
+if [[ "$(/usr/libexec/myos/words "less than 1 MB")" == *Mo ]]; then left=${left/%B/o}; fi # French
 if ((free < low / 4)); then
     if due space-critical 1; then
         tell_room space-critical "Your drive is full" "$(/usr/libexec/myos/words "Only %1 left. Delete something, or apps and updates will fail." "$left")" --urgency=critical

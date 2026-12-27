@@ -24,9 +24,8 @@ Rectangle {
     onStepChanged: { root.forceActiveFocus(); if (step === "sure") no.forceActiveFocus() }
     Keys.onPressed: event => Keyboard.step(root, root.Window.activeFocusItem, event)
     Keys.onEscapePressed: if (step !== "working") root.done()
-    function size(bytes) { return bytes >= 1e12 ? (bytes / 1e12).toFixed(1) + " TB" : bytes >= 1e10 ? Math.round(bytes / 1e9) + " GB" : bytes >= 1e9 ? (bytes / 1e9).toFixed(1) + " GB" : bytes >= 1e6 ? Math.round(bytes / 1e6) + " MB" : L.t("less than 1 MB") }
     function title(d) { return d.names.length ? d.names.join(", ") : d.model || (d.card ? L.t("Memory card") : L.t("USB drive")) }
-    function about(d) { return (d.names.length && d.model ? d.model + ", " : "") + size(d.size) }
+    function about(d) { return (d.names.length && d.model ? d.model + ", " : "") + L.size(d.size) }
 
     component Title: Text { color: Shade.of("#ffffff"); font.pixelSize: 30 * root.big; font.weight: Font.DemiBold; width: parent.width; wrapMode: Text.Wrap; textFormat: Text.PlainText; maximumLineCount: 2; elide: Text.ElideRight }
     component Body: Text { color: Shade.of("#c9c4dd"); font.pixelSize: 17 * root.big; width: parent.width; wrapMode: Text.Wrap; lineHeight: 1.2; textFormat: Text.PlainText }
@@ -92,7 +91,7 @@ Rectangle {
                     Text { text: L.t("What is on it now"); color: Shade.of("#ffffff"); font.pixelSize: 18 * root.big; font.weight: Font.DemiBold }
                     Body {
                         font.pixelSize: 16 * root.big; maximumLineCount: 4; elide: Text.ElideRight
-                        text: !root.what ? L.t("Looking...") : root.what.names.length ? root.what.names.join(", ") + (root.what.more ? " " + L.t("and %1 more", root.what.more) : "") + " (" + root.size(root.what.used) + ")"
+                        text: !root.what ? L.t("Looking...") : root.what.names.length ? root.what.names.join(", ") + (root.what.more ? " " + L.t("and %1 more", root.what.more) : "") + " (" + L.size(root.what.used) + ")"
                             : root.what.locked ? L.t("It is locked with a password, so nobody can see that here.") : root.what.unknown ? L.t("It cannot be read. It is broken, or from another kind of device.") : L.t("Nothing")
                     }
                 }
