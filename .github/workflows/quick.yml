@@ -14,8 +14,16 @@ jobs:
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache /usr/share/swift &
           sudo apt-get update -q
-          sudo apt-get install -qy --no-install-recommends qemu-system-x86 qemu-system-gui qemu-system-modules-opengl qemu-utils ovmf xvfb libgl1-mesa-dri libegl-mesa0 libglx-mesa0 imagemagick ffmpeg exfatprogs ntfs-3g dosfstools >/dev/null
+          sudo apt-get install -qy --no-install-recommends qemu-system-x86 qemu-system-gui qemu-system-modules-opengl qemu-utils ovmf xvfb libgl1-mesa-dri libegl-mesa0 libglx-mesa0 imagemagick ffmpeg exfatprogs ntfs-3g dosfstools cups-ipp-utils samba >/dev/null
           sudo chmod 666 /dev/kvm; wait
+      - name: Start a pretend printer and a pretend Windows PC
+        run: |
+          mkdir -p printed
+          nohup ippeveprinter -k -r off -d "$PWD/printed" -p 8631 -f application/pdf,image/jpeg,image/pwg-raster "Test printer" >printer.log 2>&1 &
+          sleep 5; cat printer.log; curl -sS -o /dev/null -w '%{http_code}\n' http://localhost:8631/
+          mkdir -p shared/photos shared/own; echo "Hello from another PC." >shared/photos/hello.txt
+          nohup tests/pretend-pc.sh shared/photos shared/own >pretend-pc.log 2>&1 &
+          sleep 3; cat pretend-pc.log; (exec 3<>/dev/tcp/127.0.0.1/4455) && echo "The shared folder is there."
       - name: Build
         env: { TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
         run: |

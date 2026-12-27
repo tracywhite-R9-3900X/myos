@@ -187,6 +187,8 @@ test_everyday() { # what people do without thinking about it, on a PC in Portugu
     done
     start_modern_vm -device qemu-xhci,id=usb3 "${sticks[@]}"
     login_ready; no_background_downloads
+    check "The login screen asks nobody for the weather" root "ls -la /var/cache/dms-greeter; jq -e '.lockScreenShowWeather == false' /var/cache/dms-greeter/settings.json; ! journalctl -b --no-pager | grep -i open-meteo"
+    photo everyday-0-login
     # What the installer writes down.
     root "localectl set-locale LANG=pt_PT.UTF-8; localectl set-x11-keymap pt"
     check "Desktop starts for the everyday test" log_in
@@ -305,11 +307,16 @@ test_print() { # and other things around a PC: phones and shared folders. The bu
     desk "niri msg action spawn -- simple-scan"
     check "The scan app opens" wait_for 30 window_open "simple.?scan"
     sleep 3; photo scan
+    # The driver for HP scanners asks the print service for printers and never hangs up. So the service stays on as
+    # long as the scan app is open. A person closes the app when done.
+    save scan-connections.txt root "ss -xp; ss -tnp | grep 631"
+    desk "niri msg action close-window"
+    check "The scan app closes" wait_for 15 vm "! pgrep -x simple-scan"
     root "systemctl stop avahi-daemon.service"; desk "dms ipc call settings close"
     # It is needed until the printer says it is done, which takes longer than the paper coming out.
     check "What was printed is not kept on the PC" wait_for 60 root "lpstat -W completed -o | grep Test_printer; ! ls /var/spool/cups | grep '^d'"
     check "The print service stops again by itself" wait_for 240 vm "! systemctl is-active cups.service"
-    save print.txt root "lpstat -t; systemctl status cups.service cups.socket --no-pager; journalctl -b -u cups -u avahi-daemon --no-pager | tail -60; ls -la /etc/cups; ls /etc/cups/ppd"
+    save print.txt root "ss -xp | grep cups; ss -tnp | grep 631; lpstat -t; systemctl status cups.service cups.socket --no-pager; journalctl -b -u cups -u avahi-daemon --no-pager | tail -60; ls -la /etc/cups; ls /etc/cups/ppd"
 }
 
 test_no_3d() { # a virtual machine without 3D graphics, which the desktop cannot use
