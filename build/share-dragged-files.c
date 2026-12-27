@@ -1,9 +1,9 @@
 // An addition to the file manager, for two things that go wrong when files are dragged to another app.
 //
-// 1. Apps from the app store are sealed: they cannot open a file just because someone drags it
-// onto them. The system can hand over exactly the dragged files, and Firefox and others ask for that. The file manager does not
-// offer it, so a picture dragged onto a web page did nothing. This adds the missing offer to the list of offers. GTK does the
-// rest when a file is really dropped: the app gets those files and nothing else.
+// 1. Apps from the app store are sealed: they cannot open a file just because someone drags it onto them. The system can hand
+// over exactly the dragged files, and Firefox and others ask for that. The file manager does not offer it, so a picture dragged
+// onto a web page did nothing. This adds the missing offer to the list of offers. GTK does the rest when a file is really
+// dropped: the app gets those files and nothing else.
 //
 // 2. Nothing moved when the window of the file manager was not in front. A program that starts to drag has to say which click
 // that belongs to, by its number. GTK 3 takes the number of the last thing it was told. Here that is one too late: after the
