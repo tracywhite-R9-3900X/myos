@@ -17,10 +17,9 @@ jobs:
           podman login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<<"$TOKEN"
           podman pull -q "$image"
           cat > look.sh <<'SH'
-          echo "=== pkexec"; ls -lZ /usr/bin/pkexec /usr/lib/polkit-1/ 2>&1; rpm -qa | grep -i polkit; rpm -qf /usr/bin/pkexec; getcap /usr/bin/pkexec; ls /usr/lib/systemd/system/polkit* /etc/pam.d/polkit* /usr/lib/pam.d/polkit* 2>&1
-          echo "=== quickshell polkit"; f=$(rpm -ql dux-qt-runtime 2>/dev/null | grep -i polkit; ls -d /usr/lib64/qt6/qml/Quickshell/Services/* 2>/dev/null); echo "$f"; strings -a /usr/lib64/libdux-qt-runtime.so* | grep -i -m8 polkit
-          echo "=== coreutils in Portuguese"; ls -la /usr/share/locale/pt/LC_MESSAGES/coreutils.mo /usr/share/locale/pt_PT/LC_MESSAGES 2>&1 | head; ls /usr/share/locale | wc -l; cat /etc/rpm/macros.image-language-conf /usr/lib/rpm/macros.d/*lang* 2>/dev/null | head -5; grep -a -o -i -m3 -E "(Uso|Utiliza[^:]{2,8}): %s" /usr/share/locale/pt/LC_MESSAGES/coreutils.mo | head -3
-          echo "=== wl-clipboard"; rpm -q wl-clipboard; wl-paste --help 2>&1 | grep -i -E "watch|sens"
-          echo "=== sticks"; cat /usr/lib/udev/rules.d/*udisks*.rules | grep -c .; rpm -q udisks2 usbguard util-linux; modinfo -n exfat ntfs3 uas usb_storage sd_mod vfat 2>&1; lsblk --version; grep -rn -i "usb" /usr/lib/modprobe.d /etc/modprobe.d /usr/lib/udev/rules.d/*myos* /usr/lib/sysctl.d/*myos* 2>/dev/null | head
+          echo "=== windows drives"; find /usr/lib/modules -name 'ntfs*' -o -name 'exfat*'; grep -h NTFS /usr/lib/modules/*/config; for m in ntfs ntfs3; do find /usr/lib/modules -name "$m.ko*" | while read -r f; do modinfo "$f" | head -12; modinfo "$f" | grep parm; done; done
+          rpm -qa | grep -i ntfs; ls -la /usr/sbin/mount.ntfs* /usr/bin/ntfsfix 2>&1; cat /etc/udisks2/*.conf* | grep -v '^#' | head; ls /etc/udisks2; grep -rn ntfs /usr/lib/modprobe.d /etc/modprobe.d /usr/lib/udev/rules.d | head
+          f=$(find /usr/lib/modules -name 'ntfs.ko*' | head -1); [ -n "$f" ] && { xz -dc "$f" 2>/dev/null || zstd -dc "$f"; } | grep -a -o -i -E '[ -~]*(hibernat|read-only)[ -~]*' | sort -u | head -20
+          f=$(find /usr/lib/modules -name 'ntfs3.ko*' | head -1); { xz -dc "$f" 2>/dev/null || zstd -dc "$f"; } | grep -a -o -i -E '[ -~]*(hiber|dirty|replay)[ -~]*' | sort -u | head -20
           SH
           podman run --rm --shm-size 256m --tmpfs /tmp:size=900m -v ./look.sh:/look.sh:ro "$image" bash /look.sh
