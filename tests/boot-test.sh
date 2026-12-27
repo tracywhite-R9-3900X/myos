@@ -188,6 +188,7 @@ test_easier() { # the page "Easier to see and use", with only the keyboard
     check "Bigger text: for the desktop and for apps" wait_for 15 desk "gsettings get org.gnome.desktop.interface text-scaling-factor | grep -x 1.5 && dms ipc call settings get fontScale | grep -x 1.5"
     keys tab spc
     check "Clearer contrast" wait_for 15 easier .contrast
+    check "Older apps stay dark then too" vm "grep -x gtk-application-prefer-dark-theme=1 ~/.config/gtk-3.0/settings.ini && grep -q HighContrastInverse /usr/share/themes/HighContrast/gtk-3.0/gtk-dark.css"
     keys tab spc
     check "Less movement: for the desktop and for apps" wait_for 15 desk "dms ipc call settings get reduceMotion | grep -x true && gsettings get org.gnome.desktop.interface enable-animations | grep -x false"
     keys tab spc

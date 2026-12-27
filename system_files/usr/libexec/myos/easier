@@ -43,6 +43,13 @@ case "${1:-} ${2:-}" in
         gsettings set org.gnome.desktop.interface text-scaling-factor "$3" && desktop fontScale "$3" ;;
     "set contrast")
         case "${3:-}" in on) value=true more=0.5 ;; off) value=false more=0 ;; *) exit 2 ;; esac
+        # Older apps only know the light one, unless they are told to prefer the dark one here.
+        older=${XDG_CONFIG_HOME:-$HOME/.config}/gtk-3.0/settings.ini; mkdir -p "${older%/*}"
+        [[ -e "$older" ]] || echo '[Settings]' >"$older"
+        sed -i '/^gtk-application-prefer-dark-theme/d' "$older"
+        if [[ "$value" == true && "$(gsettings get org.gnome.desktop.interface color-scheme)" == *dark* ]]; then
+            sed -i '/^\[Settings\]/a gtk-application-prefer-dark-theme=1' "$older"
+        fi
         gsettings set org.gnome.desktop.a11y.interface high-contrast "$value" && desktop matugenContrast "$more" ;;
     "set calm")
         case "${3:-}" in on) value=true ;; off) value=false ;; *) exit 2 ;; esac

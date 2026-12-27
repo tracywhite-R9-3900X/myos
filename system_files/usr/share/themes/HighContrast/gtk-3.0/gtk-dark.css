@@ -1,0 +1,2 @@
+/* "Clearer contrast" on a dark desktop. Without this file, older apps such as the file manager turn white. */
+@import url("resource:///org/gtk/libgtk/theme/HighContrastInverse/gtk.css");
