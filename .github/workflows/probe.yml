@@ -17,16 +17,16 @@ jobs:
           podman login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<<"$TOKEN"
           podman pull -q "$image"
           cat > look.sh <<'SH'
-          size() { du -sm / --exclude=/proc --exclude=/sys --exclude=/dev --exclude=/tmp --exclude=/var/cache 2>/dev/null | cut -f1; }
-          a=$(size); dnf5 -y install --setopt=install_weak_deps=False glibc-all-langpacks 2>&1 | tail -4; b=$(size); echo "all languages: $((b-a)) MB"; ls -la /usr/lib/locale; locale -a | wc -l
-          xz -1 -k -c /usr/lib/locale/locale-archive | wc -c; zstd -3 -c /usr/lib/locale/locale-archive | wc -c
-          for l in pt_PT en_US de_DE zh_CN; do LANG=$l.UTF-8 bash -c 'echo $LANG $(locale charmap)'; done
-          a=$(size); dnf5 -y install --setopt=install_weak_deps=False libsane-hpaio 2>&1 | grep -A20 Installing | head; b=$(size); echo "HP scanners: $((b-a)) MB"
-          a=$(size); dnf5 -y install --setopt=install_weak_deps=False qt6-qtmultimedia 2>&1 | grep -E '^ [a-z]' | head -30; b=$(size); echo "sounds: $((b-a)) MB"
-          Q=/usr/share/myos/dms-shell; ls $Q $Q/Modules/Lock; grep -rn 'target: "' $Q --include=*.qml | sed 's/.*target: //' | sort -u | xargs
-          echo "=== lock"; cat $Q/Modules/Lock/Pam.qml | head -260
-          echo "=== lock ipc"; grep -n 'IpcHandler' -A40 $Q/Modules/Lock/Lock.qml
-          echo "=== clipboard"; grep -rn -i 'persist' $Q --include=*.qml | grep -i clip | head; ls /etc/pam.d; cat /etc/pam.d/{login,greetd,system-auth,dms*} 2>/dev/null | grep -v '^#'
-          echo "=== services"; grep -n 'logout\|poweroff\|"suspend"' -r $Q/Services/SessionService.qml | head -20; ls $Q/translations* | head -40; cat /usr/lib/systemd/user/dms.service
+          Q=/usr/share/myos/dms-shell
+          echo "=== lock, sleep, battery"; grep -n -i -E 'property (bool|int|real|string|var) [a-zA-Z]*(lock|suspend|sleep|idle|battery|acMonitor|acLock|powerAction|hibern)[a-zA-Z]*:' $Q/Common/SettingsData.qml | cut -c1-150
+          echo "=== who warns when the battery is low"; grep -rn -i -E 'low battery|battery.*(critical|low)' $Q --include=*.qml | grep -v -i translations | cut -c1-220 | head -20
+          echo "=== lid and power button"; grep -v '^#' /usr/lib/systemd/logind.conf | grep .; find /etc/systemd/logind.conf.d /usr/lib/systemd/logind.conf.d -type f 2>/dev/null | xargs -r tail -n +1; cat /etc/UPower/UPower.conf | grep -v '^#' | grep .
+          echo "=== session commands"; grep -n -E 'execDetached|command:|function (logout|poweroff|reboot|suspend|hibernate|lock)' $Q/Services/SessionService.qml | cut -c1-200 | head -60; grep -rn 'target: "\(powermenu\|lock\|session\)"' $Q --include=*.qml
+          echo "=== logs out how"; grep -n -A25 'function _logout\|function logout' $Q/Services/SessionService.qml | head -60
+          echo "=== wifi"; ls $Q/Services | xargs; grep -v '^#' /etc/NetworkManager/NetworkManager.conf | grep .; ls /etc/NetworkManager/conf.d /usr/lib/NetworkManager/conf.d; tail -n +1 /usr/lib/NetworkManager/conf.d/*.conf | grep -v '^#' | grep .
+          echo "=== bluetooth"; grep -v '^#' /etc/bluetooth/main.conf | grep .
+          echo "=== sudo and rules"; ls /etc/polkit-1/rules.d /usr/share/polkit-1/rules.d; cat /etc/sudoers | grep -v '^#' | grep .
+          echo "=== timers"; ls /usr/lib/systemd/system/*.timer /etc/systemd/system/timers.target.wants 2>/dev/null | xargs -n1 basename | sort -u | xargs; systemctl list-unit-files --state=enabled --no-pager --no-legend 2>/dev/null | awk '{print $1}' | xargs
+          echo "=== leftovers of the base"; ls /etc/motd /etc/motd.d /etc/issue* /usr/lib/motd.d 2>/dev/null; cat /etc/issue
           SH
           podman run --rm --shm-size 256m --tmpfs /tmp:size=900m -v ./look.sh:/look.sh:ro "$image" bash /look.sh
