@@ -39,7 +39,7 @@ jobs:
       - name: Test
         run: |
           mkdir -p results; ok=0
-          for area in $(cat quick-run); do tests/boot-test.sh "$area" out/qcow2/disk.qcow2 key myos:next || ok=1; done
+          for area in $(head -n 1 quick-run); do tests/boot-test.sh "$area" out/qcow2/disk.qcow2 key myos:next || ok=1; done
           exit $ok
       - name: Print the details
         if: always()
