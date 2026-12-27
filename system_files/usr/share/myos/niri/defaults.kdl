@@ -119,6 +119,8 @@ binds {
     XF86Launch9 repeat=false hotkey-overlay-title="Find and open anything" { spawn "/usr/libexec/myos/shortcut" "menu"; }
     Mod+XF86Launch9 repeat=false { spawn "/usr/libexec/myos/shortcut" "menu"; }
     Mod+Space { spawn "dms" "ipc" "call" "spotlight" "toggle"; }
+    // Only for people with two keyboards set, such as a Greek one and the American one. The bar shows which one is on.
+    Mod+Shift+Space { switch-layout "next"; }
     Mod+E hotkey-overlay-title="Files" { spawn "thunar"; }
     Mod+I hotkey-overlay-title="Settings" { spawn "dms" "ipc" "call" "settings" "focusOrToggle"; }
     Mod+A hotkey-overlay-title="Wi-Fi, sound and Bluetooth" { spawn "dms" "ipc" "call" "control-center" "toggle"; }

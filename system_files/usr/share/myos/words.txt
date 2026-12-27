@@ -3379,6 +3379,12 @@ Pruébalo aquí. También las teclas que usas en contraseñas y las letras con a
 Essayez-le ici. Aussi les touches de vos mots de passe et les lettres accentuées. Si elles sont fausses, revenez en arrière et choisissez-en un autre.
 Probieren Sie sie hier aus. Auch die Tasten für Ihr Passwort und Buchstaben mit Akzenten. Wenn sie falsch sind, gehen Sie zurück und wählen Sie eine andere.
 
+It has no letters from A to Z, and passwords and addresses need them. So English stays too. You change between the two with a click on the letters at the top right, or with the Windows key, Shift and Space together.
+Não tem as letras de A a Z, que as palavras-passe e os endereços precisam. Por isso o inglês também fica. Muda entre os dois com um clique nas letras no canto superior direito, ou com a tecla Windows, Shift e Espaço ao mesmo tempo.
+No tiene las letras de la A a la Z, que las contraseñas y las direcciones necesitan. Por eso el inglés también se queda. Cambias entre los dos con un clic en las letras de arriba a la derecha, o con la tecla Windows, Mayús y Espacio a la vez.
+Il n'a pas les lettres de A à Z, nécessaires pour les mots de passe et les adresses. L'anglais reste donc aussi. Vous passez de l'un à l'autre d'un clic sur les lettres en haut à droite, ou avec les touches Windows, Maj et Espace ensemble.
+Sie hat keine Buchstaben von A bis Z, und Passwörter und Adressen brauchen sie. Darum bleibt Englisch auch. Sie wechseln zwischen beiden mit einem Klick auf die Buchstaben oben rechts oder mit Windows-Taste, Umschalt und Leertaste zusammen.
+
 It is right
 Está certo
 Está bien
