@@ -61,8 +61,11 @@ ShellRoot {
         id: window // "parent" of what is inside is not the window itself
         title: only === "bring" ? L.t("Bring my files over") : only === "fresh" ? L.t("Fresh start") : only === "games" ? L.t("Games") : only === "look" ? L.t("Windows and animations") : only === "check" ? L.t("Check for malware") : only === "store" ? L.t("Before you install it") : only === "repair" ? L.t("Fix a problem") : only === "updates" ? L.t("Updates") : only === "erase" ? L.t("Erase a USB drive") : only === "room" ? L.t("Make room") : only === "shortcuts" ? L.t("Shortcuts") : only === "account" ? L.t("Password and time zone") : only === "emoji" ? L.t("Emoji") : Quickshell.env("MYOS_PAGE") === "easier" ? L.t("Easier to see and use") : L.t("Welcome")
         readonly property string only: ["bring", "fresh", "games", "look", "check", "store", "repair", "updates", "erase", "room", "shortcuts", "account", "emoji"].find(page => page === Quickshell.env("MYOS_PAGE")) || ""
-        implicitWidth: only === "emoji" ? 500 : 960; implicitHeight: only === "emoji" ? 520 : 640
-        minimumSize: only === "emoji" ? Qt.size(380, 360) : Qt.size(800, 560)
+        // Never bigger than the screen has room for: someone who needs everything very big must still reach the buttons.
+        readonly property real across: Math.min(9999, ...Quickshell.screens.map(screen => screen.width)) - 40
+        readonly property real down: Math.min(9999, ...Quickshell.screens.map(screen => screen.height)) - 80
+        implicitWidth: Math.min(only === "emoji" ? 500 : 960, across); implicitHeight: Math.min(only === "emoji" ? 520 : 640, down)
+        minimumSize: only === "emoji" ? Qt.size(380, 360) : Qt.size(Math.min(800, across), Math.min(560, down))
         color: "#0f0e1c"
         onClosed: Qt.quit() // not "visible": that also changes when the window moves to another screen
         WindowBar { target: window; big: pages.big; onClose: Qt.quit() }
