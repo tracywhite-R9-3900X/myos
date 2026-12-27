@@ -6,6 +6,8 @@ ConditionPathExists=/run/ostree-booted
 
 [Service]
 Type=oneshot
+# A download that hangs must not stop all later updates.
+TimeoutStartSec=6h
 StateDirectory=myos
 ExecStart=/usr/libexec/myos/auto-update
 # Nobody should notice it: everything else on the PC goes first.

@@ -243,8 +243,11 @@ Measured in the try-it version: installing Bazaar needs 2.5 GB in the end and mo
 the sign a key gives without Shift, so `Mod+Slash` can never work on pt, es, de, it or fr. Put shortcuts that
 matter on letters, arrows or F keys. Open: on French, Super + 1 to 4 does not work, because digits need Shift.
 
-**Memory at idle (810 MB in build 8, goal 450 to 600):** the desktop unpacked 54 MB of its own files into memory at
-every login. They now come from the drive (`DMS_SHELL_DIR`). The location service (25 MB) is masked: dms starts it
+**Memory with nothing open (810 MB in build 8; the owner's limit is 750):** the desktop unpacked 54 MB of its own files
+into memory at every login. They now come from the drive (`DMS_SHELL_DIR`), out of one file that is mounted
+(`run-myos-desktop.mount`). As plain files in `/usr` they all have the date 1970, and then its runtime copies every one
+into memory, 17 MB. If the mount fails, the desktop unpacks itself as before. Its cache of prepared files (13 MB) stays:
+without it every login needs 0.8 s more of the processor, and no memory is won. The location service (25 MB) is masked: dms starts it
 at every login and asks where the PC is, which sends Wi-Fi names nearby to a server. Weather is off by default. If
 someone switches on weather or night light by location, dms asks ip-api.com instead. Tell them before they do.
 
@@ -327,6 +330,17 @@ anti-cheat) and current Office or Adobe do not run on any Linux. Never promise t
   nouveau before the login screen. `myos nvidia` explains and enrols the key. Tested with fake
   hardware only. Laptops with two graphics chips are not handled.
 
+## Easily missed (found in December 2026, after 20 builds)
+
+- **No languages.** The base has only `C`. The installer writes `LANG=pt_PT.UTF-8`, nothing knows it, and everything
+  falls back to plain ASCII: "ã" breaks. Hence `glibc-all-langpacks`. A test PC must set a language, as a real one does.
+- **Apps come from Flathub, so the system update does not update them.** `myos-update-apps` does, by itself and apart
+  from the system's own update, so that neither can hold up the other.
+- **The clock in the PC.** Windows keeps local time in it, Linux UTC. `live-install` looks for Windows and then keeps
+  local time too. On the stick `rtcsync` is off: otherwise only trying it already changes the clock.
+- The test area `everyday` does what people do daily: sticks, lock, log out, a wrong password, keys, crashes. Add to it
+  when something ordinary turns out to be broken.
+
 ## Done means tested
 
 Match the check to the change, and report what was not tested.
@@ -336,7 +350,7 @@ Match the check to the change, and report what was not tested.
 3. Boot changes: upgrade, reboot, rollback, reboot.
 4. Rollback changes: a deliberately broken image recovers without help.
 5. Drivers: only real hardware counts. A VM cannot test NVIDIA, so ask the owner.
-6. Idle RAM after 2 minutes at the desktop. Target 450 to 600 MB; publish the real number.
+6. Memory in use with nothing open. The limit is 750 MB; publish the real number.
 
 ## Look things up
 

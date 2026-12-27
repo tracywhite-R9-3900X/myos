@@ -48,7 +48,7 @@ jobs:
         run: |
           sudo apt-get update -q
           sudo apt-get install -qy --no-install-recommends qemu-system-x86 qemu-system-gui \
-            qemu-system-modules-opengl qemu-utils ovmf xvfb libgl1-mesa-dri libegl-mesa0 libglx-mesa0 imagemagick ffmpeg gcc-mingw-w64-x86-64 gcc-mingw-w64-i686 cups-ipp-utils samba
+            qemu-system-modules-opengl qemu-utils ovmf xvfb libgl1-mesa-dri libegl-mesa0 libglx-mesa0 imagemagick ffmpeg gcc-mingw-w64-x86-64 gcc-mingw-w64-i686 cups-ipp-utils samba exfatprogs ntfs-3g dosfstools
           test -e /dev/kvm && sudo chmod 666 /dev/kvm
 
       # Before the long steps, so a problem here shows at once. Not in a container: it needs D-Bus.

@@ -5,12 +5,19 @@ set -euo pipefail
 systemctl set-default graphical.target
 systemctl preset greetd.service bluetooth.service NetworkManager.service \
     power-profiles-daemon.service sshd.service sshd.socket \
-    systemd-oomd.service myos-first-boot.timer myos-auto-update.timer myos-check-picture.service \
+    systemd-oomd.service myos-first-boot.timer myos-auto-update.timer myos-update-apps.timer myos-check-picture.service \
     greenboot-healthcheck.service greenboot-set-rollback-trigger.service
-systemctl preset cups.socket cups.path
+systemctl preset cups.socket cups.path run-myos-desktop.mount
+systemctl is-enabled run-myos-desktop.mount
 # Something looks for this folder at every start, and reported an error because it cannot make it.
 [[ -e /usr/local/sbin ]] || mkdir /usr/local/sbin
 
+# The installer offers these languages. One that does not exist here falls back to a way of writing without accents.
+locales=$(locale -a)
+for language in ar_EG bn_BD de_DE el_GR en_GB en_US es_ES fa_IR fr_FR he_IL hi_IN it_IT ja_JP ko_KR nl_NL pl_PL pt_BR pt_PT ru_RU \
+    sv_SE th_TH tr_TR uk_UA vi_VN zh_CN zh_TW; do
+    grep -qx "$language.utf8" <<<"$locales" || { echo "The language $language is missing." >&2; exit 1; }
+done
 # Text in any of these languages must not show as empty boxes.
 for language in am ar bn de el es fa fr he hi hy ja ka km ko my pt ru ta te th tr uk ur vi zh-cn zh-tw; do
     [[ -n "$(fc-list ":lang=$language" family)" ]] || { echo "No letters for the language $language." >&2; exit 1; }
@@ -23,7 +30,7 @@ ln -s avahi-daemon.service /usr/lib/systemd/system/dbus-org.freedesktop.Avahi.se
 for unit in avahi-daemon.service avahi-daemon.socket; do
     if systemctl cat "$unit" >/dev/null 2>&1; then systemctl preset "$unit"; fi
 done
-systemctl --global preset dms.service pipewire.socket pipewire-pulse.socket wireplumber.service myos-update-notice.service myos-drive-notice.timer myos-welcome.service
+systemctl --global preset dms.service pipewire.socket pipewire-pulse.socket wireplumber.service myos-update-notice.service myos-drive-notice.timer myos-welcome.service myos-keep-copied.service
 
 # "preset" says nothing about a name that is missing from our list in system-preset or user-preset: it stays off.
 for unit in /usr/lib/systemd/{system,user}/myos-*.{service,timer}; do
@@ -49,6 +56,9 @@ if [[ -f "$agent" ]]; then sed -i '/^Hidden=/d; /^\[Desktop Entry\]/a Hidden=tru
 # Fedora counts its PCs: every few days, each one tells a server how old its installation is. The owner has not
 # decided yet whether we ever send anything, so until then we do not.
 systemctl mask rpm-ostree-countme.timer rpm-ostree-countme.service
+
+# Homes that move between PCs, and logins for company networks. Both ran on every PC and nobody here can use them.
+systemctl mask systemd-homed.service systemd-homed-activate.service gssproxy.service
 
 # Nobody should be able to log in over the network unless the owner turns it on.
 for unit in sshd.service sshd.socket; do

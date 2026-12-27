@@ -1,0 +1,10 @@
+[Unit]
+Description=Update the apps a few times a day
+
+[Timer]
+OnBootSec=10min
+OnUnitInactiveSec=6h
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target

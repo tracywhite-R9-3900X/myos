@@ -109,14 +109,22 @@ if [[ ! -e "$box/.ready" ]]; then
     cp -a --reflink=auto -- "$master" "$box"
 fi
 
-# Let the program see its own folder, but never a folder full of your other things.
+# Is this a folder full of your other things? The names differ by language: "Transferências" is the download folder.
+is_shared() {
+    local kind
+    case "$1" in / | /tmp | /var | /var/tmp | /var/home | "$home") return 0 ;; esac
+    for kind in DESKTOP DOWNLOAD DOCUMENTS MUSIC PICTURES VIDEOS PUBLICSHARE TEMPLATES; do
+        [[ "$1" != "$(realpath -m -- "$(xdg-user-dir "$kind")")" ]] || return 0
+    done
+    mountpoint -q -- "$1" # the top of a USB stick or of another drive
+}
+
+# Let the program see its own folder, but never a shared one.
 extra=()
 case "$exe_dir" in
     "$box" | "$box"/*) exe="$home/${exe#"$box"/}" ;;
-    / | /tmp | /var | /var/tmp | /var/home | "$home" | "$home/Downloads" | "$home/Desktop" | "$home/Documents")
-        extra=(--ro-bind "$exe" "$exe") ;;
     "$home"/.*) fail "Move the program out of the hidden folder first." ;;
-    *) extra=(--bind "$exe_dir" "$exe_dir") ;;
+    *) if is_shared "$exe_dir"; then extra=(--ro-bind "$exe" "$exe"); else extra=(--bind "$exe_dir" "$exe_dir"); fi ;;
 esac
 
 in_box "$box" "${extra[@]}" --chdir "$(dirname -- "$exe")" \

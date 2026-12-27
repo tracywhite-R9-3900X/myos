@@ -29,12 +29,19 @@ grep -qE '^[0-9]+ .' /usr/share/myos/whats-new
 
 # The desktop carries its own files inside its program and unpacks them into memory at every login (54 MB).
 # Unpack them once, here, and let it use them from the drive. See dms.service.d/10-myos.conf.
+# They go into one file that is opened like a drive (run-myos-desktop.mount), because every file of the system itself
+# has the date 1970. The desktop does not trust that date and kept a copy of every file in memory, another 17 MB.
 unpacked=$(mktemp -d); chown nobody: "$unpacked"
 setpriv --reuid=nobody --regid=nobody --clear-groups env XDG_RUNTIME_DIR="$unpacked" HOME="$unpacked" timeout 60 dms doctor >/dev/null 2>&1 || true
 shell_files=("$unpacked"/dms-shell/*/shell.qml)
 [[ ${#shell_files[@]} == 1 && -f "${shell_files[0]}" ]] || { echo "The desktop did not unpack its files." >&2; exit 1; }
-cp -R "$(dirname "${shell_files[0]}")" /usr/share/myos/dms-shell
-chown -R root: /usr/share/myos/dms-shell; chmod -R u=rwX,go=rX /usr/share/myos/dms-shell
+shell=$(dirname "${shell_files[0]}")
+# Only there when the file could be opened. Otherwise the desktop does what it always did, and still starts.
+echo "DMS_SHELL_DIR=/run/myos/desktop" >"$shell/myos.env"
+chmod -R u=rwX,go=rX "$shell"; find "$shell" -exec touch -h {} +
+dnf5 -y install --setopt=install_weak_deps=False erofs-utils
+mkfs.erofs --all-root -zlz4hc /usr/share/myos/desktop.erofs "$shell"
+dnf5 -y remove erofs-utils
 rm -rf "$unpacked"
 
 # The print service stops after a minute without work, but only with these settings. No own web pages (Settings has a

@@ -125,6 +125,7 @@ if [[ "$robot" == 0 ]]; then
     sleep 20; photo 4-installed
     if [[ "$way" == old-pc ]]; then check "It really used BIOS mode" root "test ! -d /sys/firmware/efi"
     else check "It really used UEFI mode" root "test -d /sys/firmware/efi"; fi
+    check "The language chosen in the installer exists" root '. /etc/locale.conf; echo "$LANG: $(LANG=$LANG locale charmap 2>&1)"; [ -n "$LANG" ] && locale -a | grep -ix "${LANG/UTF-8/utf8}"'
     check "Keyboard is kept" root "localectl | grep -q 'X11 Layout: pt'"
     if [[ "$way" == windows ]]; then check "Both show the right time: the clock in the PC is kept as Windows keeps it" root "timedatectl; timedatectl show -p LocalRTC | grep -x LocalRTC=yes"
     else check "The clock in the PC is kept in UTC" root "timedatectl; timedatectl show -p LocalRTC | grep -x LocalRTC=no"; fi

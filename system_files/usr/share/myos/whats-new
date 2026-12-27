@@ -1,6 +1,9 @@
 # What people see once, after an update. Newest first, one line per change they can notice.
 # Each line: the next number, a space, then plain words. No < > or &.
 # Only small or invisible changes? Add nothing, and nobody gets a message.
+11 Letters like ã, ç and é work everywhere, and the terminal speaks your language.
+10 What you copied stays when you close the app it came from.
+9 Your apps update by themselves too, Firefox included.
 8 Newer Windows games can draw on AMD and Intel graphics. Before, they could not start.
 7 Phones, cameras and shared folders open in the file manager.
 6 Another NVIDIA card in your PC? The right driver comes with the next update.
