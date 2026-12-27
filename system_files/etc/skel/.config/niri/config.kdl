@@ -18,6 +18,8 @@ include optional=true "dms/wpblur.kdl"
 
 // 3. Tiling or floating windows. Written by: myos windows floating
 include optional=true "myos-windows.kdl"
+// The folder for pictures of the screen, by its name in your language.
+include optional=true "myos-folders.kdl"
 
 // 4. Yours. The OS never touches this file.
 include optional=true "user.kdl"

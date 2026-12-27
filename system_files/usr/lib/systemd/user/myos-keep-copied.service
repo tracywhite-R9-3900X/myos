@@ -1,0 +1,12 @@
+[Unit]
+Description=Keep what was copied when its app closes
+PartOf=graphical-session.target
+After=graphical-session.target dms.service
+
+[Service]
+ExecStart=/usr/bin/wl-paste --watch /usr/libexec/myos/keep-copied
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target

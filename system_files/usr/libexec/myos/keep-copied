@@ -1,0 +1,23 @@
+#!/usr/bin/bash
+# Copied something, closed the app, and there is nothing to paste: here an app only hands out what it copied while it
+# runs. The history still has it, so put it back from there. "wl-paste --watch" calls this at every change.
+set -eu
+note="$XDG_RUNTIME_DIR/myos-copied" # which window it came from, and when
+case "${CLIPBOARD_STATE:-}" in
+    data)
+        window=$(niri msg --json focused-window | jq '.id // empty')
+        echo "$window $(date +%s)" >"$note"
+        cat >/dev/null # take what is offered, or the app reports an error
+        ;;
+    nil)
+        read -r window when <"$note" || exit 0
+        rm -f "$note"
+        # The window is still there? Then the app took it back on purpose, as password managers do after a while.
+        ! niri msg --json windows | jq -e "any(.id == $window)" >/dev/null || exit 0
+        IFS=$'\t' read -r id time < <(dms clipboard history --json | jq -r 'max_by(.timestamp) | [.id, .timestamp] | @tsv')
+        # Not everything is in the history, for example passwords. Something older would be the wrong thing.
+        (($(date -d "$time" +%s) >= when - 3)) || exit 0
+        dms clipboard get "$id" --copy >/dev/null
+        ;;
+    *) rm -f "$note" ;; # a password, or cleared by the person
+esac

@@ -93,5 +93,9 @@
   "lockScreenShowWeather": false,
   "wellbeingEnabled": false,
   "audioVisualizerEnabled": false,
-  "soundsEnabled": false
+  "soundsEnabled": false,
+  "lockBeforeSuspend": true,
+  "batteryNotifyLow": true,
+  "batteryMonitorTimeout": 600,
+  "batterySuspendTimeout": 1800
 }

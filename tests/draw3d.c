@@ -87,7 +87,7 @@ static void result(FILE *out, const char *name, HRESULT hr) {
 }
 
 int main(int count, char **words) {
-    FILE *out = fopen(count > 1 ? words[1] : "draw3d.txt", "w");
+    FILE *out = fopen(count > 1 ? words[1] : "draw3d.txt", "wb");
     if (!out) return 1;
     result(out, "dx11", dx11(out));
     result(out, "dx12", dx12());

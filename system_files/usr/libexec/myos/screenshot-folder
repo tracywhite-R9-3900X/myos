@@ -1,0 +1,13 @@
+#!/usr/bin/bash
+# Pictures of the screen belong in the folder for pictures. Its name differs by language ("Imagens"), and the desktop's
+# settings only take a fixed name. So write down the right one at every login.
+set -eu
+settings="${XDG_CONFIG_HOME:-$HOME/.config}/niri/myos-folders.kdl"
+xdg-user-dirs-update || true # makes the folders at the very first login
+folder=$(xdg-user-dir PICTURES | sed -e 's/%/%%/g' -e 's/[\\"]/\\&/g')
+line="screenshot-path \"$folder/Screenshots/Screenshot from %Y-%m-%d %H-%M-%S.png\""
+[[ "$(cat "$settings" 2>/dev/null)" != "$line" ]] || exit 0
+echo "$line" >"$settings.new"
+niri validate -c "$settings.new"
+mv -f "$settings.new" "$settings"
+niri msg action load-config-file || true

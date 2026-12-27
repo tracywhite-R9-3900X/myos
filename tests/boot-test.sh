@@ -187,7 +187,7 @@ test_everyday() { # what people do without thinking about it, on a PC in Portugu
     check "Desktop starts for the everyday test" log_in
     sleep 15
     check "The chosen language is in use" desk 'v=$(systemctl --user show-environment | grep ^LANG=); echo "$v"; [ "$v" = LANG=pt_PT.UTF-8 ] && [ "$(LANG=pt_PT.UTF-8 locale charmap)" = UTF-8 ]'
-    check "Names with accents work in the terminal" desk 'export LANG=pt_PT.UTF-8; mkdir -p ~/Documents; echo "olá" > ~/Documents/ação.txt; ls ~/Documents | grep -x "ação.txt" && ls --help | grep -i "utilização"'
+    check "Names with accents work in the terminal" desk 'export LANG=pt_PT.UTF-8; mkdir -p ~/Documents; echo "olá" > ~/Documents/ação.txt; ls ~/Documents | grep -x "ação.txt" && ls --help | grep -i -E "^(uso|utilização):"'
     desk "niri msg action spawn -- thunar; niri msg action spawn -- foot -e sh -c 'ls --color ~/Documents; echo ação ç ã é; sleep 60'"; sleep 6; photo everyday-1-language
     close_all() { desk "niri msg --json windows | jq -r '.[].id' | xargs -r -n1 niri msg action close-window --id"; sleep 1; }
     close_all
@@ -199,19 +199,23 @@ test_everyday() { # what people do without thinking about it, on a PC in Portugu
         folder="f=\$(findmnt -rno TARGET \"\$d\"); echo \"folder: \$f\"; [ -d \"\$f\" ]"
         check "A USB stick ($kind) opens" wait_for 40 vm "$stick && { gio mount -d \"\$d\"; $folder; }"
         check "Files can be put on it, and it can be taken out" vm "$stick && $folder && cp ~/Documents/ação.txt \"\$f/\" && gio mount -e \"\$f\" && ! findmnt \"\$d\""
+        save "stick-$kind.txt" root "lsblk -o PATH,FSTYPE,HOTPLUG,RM,SIZE,MOUNTPOINTS; journalctl -b -k --no-pager | tail -25; journalctl -b -u udisks2 --no-pager | tail"
         monitor "device_del stick-$kind"; sleep 2
     done
-    save sticks.txt root "lsblk -f; journalctl -b --no-pager | grep -i -E 'udisks|ntfs|exfat|usb-storage' | tail -40"
 
     keys print; sleep 3; keys ret
-    check "A picture of the screen is saved with the Print key" wait_for 10 vm "ls ~/Pictures/Screenshots/*.png"
+    check "A picture of the screen is saved with the Print key, in the right folder" wait_for 10 vm "cat ~/.config/niri/myos-folders.kdl; ls -d ~/*; ls ~/Imagens/Screenshots/*.png"
     loud="wpctl get-volume @DEFAULT_AUDIO_SINK@"
     desk "wpctl set-mute @DEFAULT_AUDIO_SINK@ 0; wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.5"; keys volumeup; sleep 1; photo everyday-2-louder
     check "The volume keys work" desk "$loud; $loud | grep -x 'Volume: 0.55'"
     keys audiomute; sleep 1
     check "The mute key works" desk "$loud | grep MUTED"; keys audiomute
-    desk "timeout 3 wl-copy --foreground 'copied text'; true"
+    # The app is a terminal here. What it copied belongs to it, and goes away together with its window.
+    copy() { desk "niri msg action spawn -- foot --app-id copier sh -c 'sleep 2; wl-copy --foreground \"\$1\"; sleep 60' - '$1'"; sleep 6; }
+    copy "copied text"; close_all; sleep 2
     check "Copied text is still there after closing the app" desk "wl-paste | grep -x 'copied text'"
+    copy "a password"; vm "pkill -x wl-copy"; sleep 2; close_all
+    check "What an app takes back itself does not return" desk "! wl-paste | grep 'a password'"
     vm "echo gone > ~/Documents/old.txt; gio trash ~/Documents/old.txt" >>"$out/log.txt" 2>&1
     check "A deleted file can be brought back" vm 'gio trash --list | grep old.txt && gio trash --restore "$(gio trash --list | awk "/old.txt/{print \$1}")" && grep gone ~/Documents/old.txt'
 
@@ -219,19 +223,32 @@ test_everyday() { # what people do without thinking about it, on a PC in Portugu
     keys meta_l-l
     check "The screen locks" wait_for 15 desk "$locked true"
     sleep 3; photo everyday-3-locked
+    # The worst moment for a crash: nobody may get in without the password, and the owner must still get in with it.
+    root "pkill -9 -f 'dms qs -p /run/myos/desktop'"; sleep 8; photo everyday-3-locked-crash
+    check "It stays locked when the lock screen crashes" wait_for 30 desk "$locked true"
+    sleep 2
     keys w r o n g ret; sleep 5; photo everyday-4-wrong
     check "A wrong password does not open it" desk "$locked true"
     keys t e s t e r ret
     check "The right password opens it" wait_for 15 desk "$locked false"
     sleep 2; photo everyday-5-unlocked
-    desk "niri msg action spawn -- pkexec touch /root/allowed"; sleep 4; photo everyday-6-password
+    # Everything of sleeping but the hardware: programs are told, frozen for five seconds, and wake up again. The
+    # pretend graphics card of a virtual PC does not survive more. Real sleep still needs a real PC.
+    root "cat /sys/power/pm_test; echo freezer >/sys/power/pm_test && systemctl suspend" >>"$out/log.txt" 2>&1; sleep 14
+    check "After sleeping, the screen asks for the password" root "journalctl -b -k --no-pager | grep 'PM: suspend exit' && sudo -u tester XDG_RUNTIME_DIR=/run/user/1000 dms ipc call lock isLocked | grep -x true"
+    photo everyday-5-slept
+    keys t e s t e r ret
+    check "And opens with it" wait_for 15 desk "$locked false"
+
+    desk "niri msg action spawn -- foot sh -c 'pkexec touch /root/allowed; echo ended with \$?; sleep 60'"; sleep 6; photo everyday-6-password
     keys t e s t e r ret
     check "A program that needs the password asks for it" wait_for 15 root "test -e /root/allowed"
+    save password.txt root "ls -l /usr/bin/pkexec; loginctl list-sessions; loginctl show-user tester -p Display; journalctl -b --no-pager | grep -i -E 'polkit|pkexec' | tail -30"
 
     # Programs crash. That must never leave someone in front of a black screen.
     root "pkill -9 -f 'dms qs -p /run/myos/desktop'"; sleep 2
     check "The bar comes back when it crashes" wait_for 40 desk "systemctl --user is-active dms.service && niri msg --json layers | jq -e 'any(.namespace | test(\"bar\"))'"
-    vm "dms ipc call session logout || niri msg action quit -s" >>"$out/log.txt" 2>&1 || desk "niri msg action quit -s"
+    desk "niri msg action quit -s" # what "Log out" in the menu does
     check "Logging out leads to the login screen" login_ready
     sleep 6; photo everyday-7-logged-out
     keys t e s t e r ret
@@ -284,10 +301,6 @@ test_print() { # and other things around a PC: phones and shared folders. The bu
     # It is needed until the printer says it is done, which takes longer than the paper coming out.
     check "What was printed is not kept on the PC" wait_for 60 root "lpstat -W completed -o | grep Test_printer; ! ls /var/spool/cups | grep '^d'"
     check "The print service stops again by itself" wait_for 240 vm "! systemctl is-active cups.service"
-    # Not a check yet: first find out whether a pretend PC can sleep and wake up at all.
-    root "sleep 2; systemctl suspend" >>"$out/log.txt" 2>&1 & sleep 20; monitor system_wakeup; sleep 12
-    T=15 save sleep.txt root "cat /sys/power/mem_sleep; journalctl -b --no-pager | grep -i -E 'PM: |suspend|resume|hibernat' | tail -40; systemctl is-active NetworkManager"
-    photo after-sleep; T=15 save sleep-desktop.txt desk "niri msg outputs"
     save print.txt root "lpstat -t; systemctl status cups.service cups.socket --no-pager; journalctl -b -u cups -u avahi-daemon --no-pager | tail -60; ls -la /etc/cups; ls /etc/cups/ppd"
 }
 
@@ -369,7 +382,7 @@ test_desktop() {
     check "Status command works" root "myos status"
     check "No update message at the very first login" vm "[ \"\$(cat ~/.local/state/myos/news-seen)\" = \"\$(grep -m1 -oE '^[0-9]+' /usr/share/myos/whats-new)\" ] && ! journalctl --user -u myos-update-notice --no-pager | grep -i fail"
     save system.txt root "bootc status; swapon --show; zramctl; sysctl vm.swappiness vm.page-cluster vm.dirty_ratio vm.max_map_count; head /sys/block/sd*/bdi/{strict_limit,max_bytes}"
-    check "The PC does not report itself to Fedora" vm '! systemctl list-timers --all --no-pager | grep countme && systemctl is-enabled rpm-ostree-countme.timer | grep -x masked'
+    check "The PC does not report itself to Fedora" vm '[ "$(systemctl is-enabled rpm-ostree-countme.timer; systemctl is-active rpm-ostree-countme.timer rpm-ostree-countme.service)" = "$(printf "masked\ninactive\ninactive")" ]'
     check "Memory settings are active" vm '[ "$(sysctl -n vm.swappiness vm.page-cluster vm.dirty_ratio vm.max_map_count | xargs)" = "150 0 10 2147483642" ] && grep -q "\[zstd\]" /sys/block/zram0/comp_algorithm'
     check "Copying to a USB stick cannot fill the memory" vm 'grep -x 1 /sys/block/sda/bdi/strict_limit && [ "$(cat /sys/block/sda/bdi/max_bytes)" -le 17000000 ]'
     # A shorter wait at shutdown must not cut off the service that finishes an update.
@@ -427,6 +440,11 @@ test_windows() { # a Windows program, which also tries to steal a planted secret
     sleep 5; photo windows-app
     vm "cat ~/Games/canary/result.txt" >"$out/canary.txt" 2>/dev/null
     check "It cannot read private files" bash -c "grep -q own_folder=readable $out/canary.txt && grep -q blocked $out/canary.txt && ! grep -q STOLEN $out/canary.txt"
+    # Its own folder, but not when that is the folder with all downloads. That has another name in every language.
+    vm "mkdir -p ~/Transferências; echo 'XDG_DOWNLOAD_DIR=\"\$HOME/Transferências\"' >> ~/.config/user-dirs.dirs; xdg-user-dir DOWNLOAD; cp ~/Games/canary/canary.exe ~/Transferências/" >>"$out/log.txt" 2>&1
+    T=300 desk "systemd-run --user --wait --collect --unit=download -E DISPLAY=\$DISPLAY -E WAYLAND_DISPLAY=\$WAYLAND_DISPLAY myos-run-exe ~/Transferências/canary.exe" >>"$out/log.txt" 2>&1
+    save downloads.txt vm "journalctl --user -u download --no-pager -o cat | tail -40; ls -la ~/Transferências ~/.local/share/myos/windows/apps"
+    check "It gets nothing of the download folder but itself" vm '[ "$(ls -d ~/.local/share/myos/windows/apps/canary-* | wc -l)" = 2 ] && [ "$(ls ~/Transferências)" = canary.exe ]'
     # A window is one thing. Drawing like a game goes through Vulkan, and needs a driver for that kind of program.
     for bits in 64 32; do
         scp "${ssh_opts[@]}" -P "$port" "results/draw$bits.exe" tester@127.0.0.1:Games/canary/ >>"$out/log.txt" 2>&1
@@ -442,6 +460,7 @@ test_windows() { # a Windows program, which also tries to steal a planted secret
 test_apps() { # the web browser and app store that install on first start
     start_modern_vm
     login_ready
+    root "localectl set-locale LANG=pt_PT.UTF-8" # folders and apps have other names then
     check "Desktop starts for the apps test" log_in
     check "Firefox, the app store and the basic apps install by themselves" wait_for 600 vm "test -e /var/lib/myos/first-boot-done"
     check "They come from Flathub, the only app source" vm '[ "$(flatpak remotes --columns=name | xargs)" = flathub ] && [ "$(flatpak info --show-origin org.mozilla.firefox)" = flathub ]'
@@ -455,6 +474,19 @@ test_apps() { # the web browser and app store that install on first start
     convert -size 640x400 gradient:steelblue-orange png:- | vm "cat > ~/Pictures/my-photo.png"
     double_click() { desk "niri msg action spawn -- xdg-open \"\$HOME/$1\""; }
     title_is() { desk "niri msg --json windows | jq -e 'any((.app_id // \"\" | test(\"$1\")) and (.title // \"\" | test(\"$2\")))'"; }
+    # A web page and a file on the build machine.
+    local site="http://10.0.2.2:$((8200 + number))" web
+    mkdir -p "$out/web"; echo '<title>The link works</title><h1>Hello.</h1>' >"$out/web/page.html"; head -c 123456 /dev/urandom >"$out/web/my-download.zip"
+    (cd "$out/web" && exec python3 -m http.server "${site##*:}") >"$out/web.log" 2>&1 & web=$!
+    desk "niri msg action spawn -- xdg-open $site/page.html"
+    check "A link opens in Firefox" wait_for 60 title_is firefox "The link works"
+    keys ctrl-s; sleep 5; photo save-as; keys ret
+    check "Save as works" wait_for 20 vm 'ls "$(xdg-user-dir DOWNLOAD)" | grep "The link works"'
+    desk "niri msg action spawn -- xdg-open $site/my-download.zip"
+    check "A download lands in the download folder" wait_for 40 vm 'f=$(xdg-user-dir DOWNLOAD)/my-download.zip; ls -la "$f"; [ "$(stat -c %s "$f")" = 123456 ]'
+    photo downloaded; kill "$web"
+    save downloads.txt vm 'xdg-user-dir DOWNLOAD; ls -la "$(xdg-user-dir DOWNLOAD)"'
+
     double_click Pictures/my-photo.png
     check "A photo opens with a double-click" wait_for 60 title_is Loupe my-photo
     double_click Documents/my-note.txt
@@ -472,6 +504,7 @@ test_apps() { # the web browser and app store that install on first start
     check "A song opens with a double-click" wait_for 60 window_open Decibels
     sleep 5; photo song
     desk "niri msg --json windows | jq -r '.[] | select(.app_id | test(\"Showtime\")) | .id' | xargs -n1 niri msg action close-window --id"
+    wait_for 20 vm "! flatpak ps --columns=application | grep Showtime" # a player that is just closing would swallow the video
     double_click Documents/my-video.mp4
     magenta() { photo video && convert "$out/video.png" -alpha off -fuzz 15% -fill black +opaque magenta -fill white -opaque magenta -format '%[fx:int(mean*100)]' info: | tee -a "$out/log.txt" | awk '{exit !($1 >= 8)}'; }
     check "An MP4 video really plays" wait_for 60 magenta
