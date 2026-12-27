@@ -6,7 +6,7 @@
 set -uo pipefail
 
 area=$1 disk=$(realpath "$2") key=$3 next_image=$4
-declare -A numbers=([old-pc]=1 [desktop]=2 [windows]=3 [apps]=4 [update]=5 [nvidia]=6 [rollback]=7 [auto-update]=8 [no-3d]=9 [print]=10 [easier]=11 [dual-boot]=15 [bring]=16 [fresh]=17 [games]=18 [look]=19 [everyday]=12)
+declare -A numbers=([old-pc]=1 [desktop]=2 [windows]=3 [apps]=4 [update]=5 [nvidia]=6 [rollback]=7 [auto-update]=8 [no-3d]=9 [print]=10 [easier]=11 [dual-boot]=15 [bring]=16 [fresh]=17 [games]=18 [look]=19 [everyday]=12 [probe]=13 [looks]=14)
 number=${numbers[$area]:?unknown area}
 port=$((2220 + number)) screen=:$((90 + number))
 out=results/$area; mkdir -p "$out"
@@ -945,6 +945,46 @@ test_auto_update() { # the whole way, as on a PC whose owner does nothing: a bro
     T=900 look >>"$out/log.txt" 2>&1
     check "After putting in an NVIDIA card, the version for it is downloaded by itself" root "bootc status --json | tee /dev/stderr | jq -e '.status.staged.image.image.image | endswith(\":nvidia\")'"
     save system.txt root "bootc status; journalctl -u myos-auto-update.service -u greenboot-healthcheck --no-pager | tail -80; systemctl list-timers --no-pager"
+}
+
+test_probe() { # what the start menu really shows, picture by picture
+    tests/pretend-windows.sh drive "$out/windows.img"
+    start_modern_vm -drive "file=$out/windows.img,if=virtio,format=raw"
+    login_ready; no_background_downloads
+    save files.txt root 'ls -la /boot /boot/grub2 /boot/loader/entries /boot/efi/EFI/*; cat /boot/grub2/grub.cfg /boot/efi/EFI/fedora/*.cfg /boot/grub2/custom.cfg; grub2-editenv - list; efibootmgr -v; lsblk -f; journalctl -b -u greenboot-healthcheck -u greenboot-success -u boot-complete.target --no-pager | tail -20'
+    film() { # name, count, key or nothing
+        local i
+        mkdir -p "$out/$1"
+        for ((i = 0; i < $2; i++)); do
+            import -display "$screen" -window root -resize 25% "$out/$1/$(printf %03d $i).jpg"
+            [[ -z "${3:-}" ]] || (python3 -c 'import socket, sys, time
+s = socket.socket(socket.AF_UNIX); s.connect(sys.argv[1]); time.sleep(0.1); s.sendall(b"sendkey " + sys.argv[2].encode() + b"\n"); print(s.recv(4000)[-200:]); time.sleep(0.2); print(s.recv(4000)[-300:])' "$out/monitor" "$3")
+            date +%T.%N; sleep 0.3
+        done >>"$out/film.txt" 2>&1
+        montage "$out/$1"/*.jpg -tile 10x -geometry 300x+2+2 "$out/film-$1.png"; rm -r "${out:?}/$1"
+    }
+    root "systemctl reboot" >/dev/null 2>&1; film no-keys 60
+    wait_for 120 vm true
+    root "systemctl reboot" >/dev/null 2>&1; film keys 60 end
+    photo at-the-end
+    keys ret; sleep 5; photo after-return
+}
+
+test_looks() { # only on this branch: how does it look?
+    start_modern_vm; login_ready
+    sleep 6; photo 01-login
+    first_login=yes; check "Desktop starts with the new look" log_in; sleep 9; photo 02-welcome
+    save colours.txt vm 'cat ~/.config/niri/dms/{colors,layout,wpblur}.kdl ~/.config/gtk-3.0/dank-colors.css; head -c 1500 ~/.local/state/dms/session.json; niri validate; free -m'
+    desk "niri msg action close-window"; sleep 3; photo 03-desktop
+    save memory.txt vm "free -m; ps -eo rss,args --sort=-rss | head -12 | cut -c1-120"
+    desk "niri msg action spawn -- thunar"; sleep 5; desk "niri msg action spawn -- foot"; sleep 4; photo 04-windows
+    desk "dms ipc call spotlight toggle"; sleep 3; photo 05-menu; desk "dms ipc call spotlight toggle"; sleep 1
+    desk "dms ipc call control-center toggle"; sleep 3; photo 06-control; desk "dms ipc call control-center toggle"; sleep 1
+    desk "dms ipc call settings openWith compositor_animations"; sleep 5; photo 07-settings; desk "niri msg action close-window"; sleep 1
+    vm 'notify-send "A message" "This is how a message looks."'; sleep 2; photo 08-message
+    for page in games fresh bring easier; do desk "niri msg action spawn -- /usr/libexec/myos/welcome $page"; sleep 5; photo "09-$page"; desk "niri msg action close-window"; sleep 1; done
+    desk "dms ipc call theme light"; sleep 6; desk "niri msg action spawn -- thunar"; sleep 4; photo 10-light; desk "dms ipc call theme dark"; sleep 4
+    desk "dms ipc call lock lock"; sleep 5; photo 11-lock
 }
 
 test_nvidia() { # no NVIDIA card in here, so this proves everything except the picture on a real one

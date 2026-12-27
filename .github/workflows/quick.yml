@@ -28,6 +28,7 @@ jobs:
         env: { TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
         run: |
           sudo podman build -q --pull=newer -t localhost/myos:latest .
+          sudo build/split.sh localhost/myos:latest | tail -1
           mkdir -p results
           convert -size 48x48 xc:orange -fill navy -draw 'circle 24,24 24,8' results/canary.ico
           x86_64-w64-mingw32-windres -o results/icon.o tests/canary.rc
