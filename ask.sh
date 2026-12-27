@@ -1,2 +1,2 @@
-# thunar menus
-cat /etc/xdg/Thunar/uca.xml | head -40; ls /usr/libexec/thunar-archive-plugin; ls /usr/share/thumbnailers; ls /etc/skel -A; rpm -q thunar tumbler thunar-volman exo xdg-user-dirs; rpm -ql thunar | grep -i -E "sendto|uca" ; fc-list | wc -l; ls /usr/share/thunar/sendto 2>/dev/null; ls /usr/share/Thunar/sendto 2>/dev/null
+# hotspot
+rpm -q dnsmasq iptables-nft nftables firewalld wpa_supplicant hostapd iwd libnma qt6-qtmultimedia sound-theme-freedesktop cups-browsed; which dnsmasq nft iptables; dnf -q repoquery --latest-limit=1 --qf '%{name} %{size} %{installsize}\n' dnsmasq wf-recorder gpu-screen-recorder kooha 2>/dev/null; ls /usr/lib/NetworkManager/dispatcher.d; cat /etc/sysctl.d/* /usr/lib/sysctl.d/* 2>/dev/null | grep -i forward
