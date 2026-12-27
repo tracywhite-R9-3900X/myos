@@ -512,6 +512,7 @@ These projects change monthly. Before relying on a detail, read the source in a 
 
 ## When something of the desktop itself is broken
 
+- systemd starts what `OnFailure=` names at **every** crash, also when `Restart=` is about to start it again. The helper has to look.
 - `dms.service` gives up after five crashes in a minute and starts `myos-desktop-failed.service`: "Fix a problem" opens with only
   what helps then. The desktop is also what asks for passwords, so in that case `foot` runs `pkexec`, which then asks in the terminal.
 - `libexec/myos/window-settings` runs before niri. One mistake in any file with window settings makes niri ignore all of them, so

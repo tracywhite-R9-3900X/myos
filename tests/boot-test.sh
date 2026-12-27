@@ -189,6 +189,11 @@ test_repair() { # "Fix a problem", with things that are really broken
     keys tab ret; sleep 4; photo repair-4
     save repair.txt root "journalctl -b -u 'myos-repair@*' -u NetworkManager --no-pager | tail -80"
 
+    close_all; first=$(vm "systemctl --user show dms.service -P MainPID"); vm "systemctl --user kill --signal=SEGV dms.service"
+    new_bar() { vm "test \$(systemctl --user show dms.service -P MainPID) -gt 0 && test \$(systemctl --user show dms.service -P MainPID) != $first && systemctl --user is-active dms.service"; }
+    check "After one crash the bar comes back by itself" wait_for 30 new_bar
+    sleep 20; photo repair-4b-one-crash
+    check "And then no help opens, because nobody needs it" vm "systemctl --user show myos-desktop-failed.service -P ExecMainStartTimestampMonotonic | tee /dev/stderr | grep -v '^0$' && ! test -e /run/user/\$(id -u)/myos-desktop-failed"
     close_all; vm "mkdir -p ~/.config/systemd/user/dms.service.d; printf '[Service]\nExecStart=\nExecStart=/usr/bin/false\n' >~/.config/systemd/user/dms.service.d/broken.conf; systemctl --user daemon-reload; systemctl --user restart --no-block dms.service"
     check "When the bar crashes again and again, help opens by itself" wait_for 60 window_open "org.myos.welcome"
     sleep 5; photo repair-5-no-bar
