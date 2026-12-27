@@ -1662,28 +1662,52 @@ END
     save full.txt root "df -h /var; systemctl --failed --no-pager; journalctl -b -p warning --no-pager | grep -v 'not named after' | tail -50"
 }
 
-test_probe() { # only on this branch: how much memory does the desktop take with other settings of its memory cleaners
+test_probe() { # only on this branch: what fills the memory of the biggest programs, and which settings make them smaller
     start_modern_vm
     login_ready; check "The apps are there" wait_for 900 vm "test -e /var/lib/myos/first-boot-done && flatpak info org.mozilla.firefox && flatpak info io.github.kolunmi.Bazaar"; no_background_downloads
-    check "Desktop starts" log_in; sleep 30
-    measure() { # name, then settings for the desktop
-        local name=$1 n; shift
-        vm "mkdir -p ~/.config/systemd/user/dms.service.d; { echo '[Service]'; for e in $*; do echo Environment=\$e; done; } > ~/.config/systemd/user/dms.service.d/probe.conf; systemctl --user daemon-reload; systemctl --user restart dms.service"
-        sleep 75
-        for n in 1 2 3; do
-            root "sync; echo 3 > /proc/sys/vm/drop_caches; systemd-run --on-active=8 --timer-property=AccuracySec=1s cp /proc/meminfo /run/idle" >/dev/null 2>&1; sleep 14
-            echo "$name: all $(vm "cat /run/idle" | awk '/MemTotal/{t=$2} /MemAvailable/{a=$2} END{print int((t-a)/1024)}') MB, $(root 'for p in $(pgrep -x dms; pgrep -f "[d]ms_qs|[d]ms qs"); do awk -v n=$(tr "\0" " " </proc/$p/cmdline | cut -c1-24 | tr " " _) "/^Pss:/{printf \"%s %d  \", n, \$2/1024}" /proc/$p/smaps_rollup; done')" | tee -a "$out/ram.txt"
-        done
+    check "Desktop starts" log_in; sleep 60
+    cat >"$out/parts.py" <<'P'
+import glob, re, sys
+for want in sys.argv[1:]:
+    for f in glob.glob("/proc/[0-9]*/cmdline"):
+        line = open(f, "rb").read().replace(b"\0", b" ").decode(errors="replace")
+        if not re.search(want, line) or "parts.py" in line: continue
+        sums, name = {}, ""
+        try: rows = open(f.replace("cmdline", "smaps")).read().splitlines()
+        except OSError: continue
+        for r in rows:
+            m = re.match(r"[0-9a-f]+-[0-9a-f]+ (\S+) \S+ \S+ \S+ *(.*)", r)
+            if m: name = m[2] or "[no name]"; continue
+            k, v = r.split(":", 1)
+            if k in ("Pss", "Private_Dirty", "Private_Clean"): sums.setdefault(name, {}).setdefault(k, 0); sums[name][k] += int(v.split()[0])
+        total = {k: sum(s.get(k, 0) for s in sums.values()) // 1024 for k in ("Pss", "Private_Dirty", "Private_Clean")}
+        print("==", line[:70], total)
+        for n, s in sorted(sums.items(), key=lambda x: -x[1].get("Private_Dirty", 0))[:12]: print("   dirty %6d clean %6d  %s" % (s.get("Private_Dirty", 0), s.get("Private_Clean", 0), n[-90:]))
+P
+    scp "${ssh_opts[@]}" -P "$port" "$out/parts.py" tester@127.0.0.1:/tmp/parts.py >/dev/null 2>&1
+    save parts.txt root "python3 /tmp/parts.py '[d]ms qs' '^[n]iri --session' '[d]ms run' '[p]ortal-gnome' '[p]ortal-gtk' '[p]ortal ' '[w]ireplumber' '[N]etworkManager' '[u]disksd' '[x]wayland-satellite'"
+    save system.txt root "cat /proc/sys/vm/min_free_kbytes /sys/kernel/mm/transparent_hugepage/enabled; cat /proc/meminfo; grep -E 'Node|min|low|high|managed|protection' /proc/zoneinfo; df -h | grep tmpfs; du -xsh /run/* /tmp /dev/shm 2>/dev/null | sort -h | tail; lsmod | sort -k2 -rn | head -25"
+    small() { # name, service, what to look for, settings
+        local name=$1 service=$2 what=$3 n; shift 3
+        vm "mkdir -p ~/.config/systemd/user/$service.d; { echo '[Service]'; for e in $*; do echo Environment=\$e; done; } > ~/.config/systemd/user/$service.d/probe.conf; systemctl --user daemon-reload; systemctl --user restart $service"
+        sleep "${wait_time:-15}"
+        root "echo 3 > /proc/sys/vm/drop_caches; systemd-run --on-active=6 --timer-property=AccuracySec=1s cp /proc/meminfo /run/idle" >/dev/null 2>&1; sleep 11
+        echo "$service $name: all $(vm "cat /run/idle" | awk '/MemTotal/{t=$2} /MemAvailable/{a=$2} END{print int((t-a)/1024)}') MB, $(root "python3 /tmp/parts.py '$what'" | grep '^==')" | tee -a "$out/small.txt"
     }
-    measure "as it is"
-    measure "GOGC=50" GOGC=50
-    measure "GOGC=25" GOGC=25
-    measure "GOMEMLIMIT=24MiB" GOMEMLIMIT=24MiB GOGC=50
-    measure "one arena" MALLOC_ARENA_MAX=1
-    measure "both" MALLOC_ARENA_MAX=1 GOGC=50
-    measure "as it is again"
-    root 'cat /proc/meminfo; slabtop -o -s c | head -30; p=$(pgrep -x dms | head -1); cat /proc/$p/smaps_rollup; ps -o pid,time,nlwp,args -C dms; for q in $(pgrep -f "[d]ms qs|[q]uickshell"); do grep -l jemalloc /proc/$q/maps; done' 2>&1 | tee "$out/more.txt"
-    check "The numbers" cat "$out/ram.txt"
+    for round in 1 2; do
+        small "as it is ($round)" xdg-desktop-portal-gnome.service "[p]ortal-gnome"
+        small "no dmabuf ($round)" xdg-desktop-portal-gnome.service "[p]ortal-gnome" GDK_DISABLE=dmabuf
+        small "no 3D ($round)" xdg-desktop-portal-gnome.service "[p]ortal-gnome" GDK_DISABLE=gl,vulkan,dmabuf GSK_RENDERER=cairo
+        small "no 3D, one arena ($round)" xdg-desktop-portal-gnome.service "[p]ortal-gnome" GDK_DISABLE=gl,vulkan,dmabuf GSK_RENDERER=cairo MALLOC_ARENA_MAX=1
+        small "as it is ($round)" xdg-desktop-portal-gtk.service "[p]ortal-gtk"
+        small "no 3D, one arena ($round)" xdg-desktop-portal-gtk.service "[p]ortal-gtk" GDK_GL=disable MALLOC_ARENA_MAX=1
+    done
+    wait_time=60
+    small "as it is" dms.service "[d]ms qs"
+    small "gives back sooner" dms.service "[d]ms qs" MALLOC_TRIM_THRESHOLD_=65536 MALLOC_TOP_PAD_=65536
+    small "gives back sooner, small pieces" dms.service "[d]ms qs" MALLOC_TRIM_THRESHOLD_=65536 MALLOC_TOP_PAD_=65536 MALLOC_MMAP_THRESHOLD_=65536 MALLOC_ARENA_MAX=2
+    small "as it is again" dms.service "[d]ms qs"
+    check "The numbers" cat "$out/small.txt"
 }
 
 test_looks() { # only on this branch: how does it look?

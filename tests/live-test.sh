@@ -68,6 +68,7 @@ fi
 note "Starts" "✅ pass"
 check "Logs in and shows the desktop by itself" wait_for 90 user is-active niri.service
 check "Bar and menus start" wait_for 60 user is-active dms.service
+check "Nothing on the screen looks like a fault while it starts" root '! journalctl -b -o short-monotonic --no-pager | grep -E "initqueue.*(FATAL|rror)"'
 check "Nothing failed to start" root 'f=$(systemctl --failed --no-legend --plain); echo "$f"; [ -z "$f" ]'
 check "Has room for new files" root '[ "$(df --output=avail -BM /run | tail -1 | tr -dc 0-9)" -gt 3000 ]'
 check "Knows where to get apps" root 'flatpak remotes --system --columns=name | tee /dev/stderr | grep -qx flathub'
