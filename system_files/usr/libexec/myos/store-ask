@@ -1,0 +1,24 @@
+#!/usr/bin/bash
+# The app store asks this before it installs an app (/etc/bazaar/bazaar.yaml). An app that its maker confirmed goes
+# straight on. For the others a window says who may have packed it and what it can reach, and the person decides.
+# store-ask STAGE KIND APP    The answers are those that Bazaar knows: "pass" goes on, "ok" and then "deny" stops it.
+set -uo pipefail
+stage=${1:-} kind=${2:-} app=${3:-}
+case "$stage" in
+    setup) ;;
+    teardown) echo deny; exit ;; # only comes after "ok"
+    *) echo ok; exit ;;
+esac
+if [[ "$kind" != install || ! "$app" =~ ^[A-Za-z0-9._-]+$ ]]; then echo pass; exit; fi
+about=$(timeout 30 python3 -I /usr/share/myos/store-check.py "$app") || { echo pass; exit; }
+if [[ "$(jq -r .confirmed <<<"$about")" == true ]]; then echo pass; exit; fi
+# A second press on "Install" while the window is open: the window is the answer.
+exec 9>"$XDG_RUNTIME_DIR/myos-store.lock"
+flock -n 9 || { echo ok; exit; }
+answer=$(mktemp -d "$XDG_RUNTIME_DIR/myos-store.XXXXXX") || { echo pass; exit; }
+trap 'rm -rf -- "$answer"' EXIT
+if ! MYOS_APP=$about MYOS_ANSWER=$answer/install /usr/libexec/myos/welcome store >&2 9>&-; then
+    echo "The window did not open, so nobody was asked about $app." >&2
+    echo pass
+elif [[ -e "$answer/install" ]]; then echo pass
+else echo ok; fi

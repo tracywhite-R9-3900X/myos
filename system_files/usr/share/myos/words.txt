@@ -1794,3 +1794,201 @@ Para escrever comandos nesta pasta
 Para escribir órdenes en esta carpeta
 Pour taper des commandes dans ce dossier
 Zum Eingeben von Befehlen in diesem Ordner
+
+Before you install it
+Antes de instalar
+Antes de instalarla
+Avant de l'installer
+Vor dem Installieren
+
+%1 is not confirmed by its maker
+%1 não foi confirmada por quem a faz
+%1 no está confirmada por quien la hace
+%1 n'est pas confirmée par ses créateurs
+%1 ist nicht vom Hersteller bestätigt
+
+%1 is not from the usual place
+%1 não vem do sítio habitual
+%1 no viene del sitio habitual
+%1 ne vient pas de l'endroit habituel
+%1 kommt nicht von der üblichen Stelle
+
+It comes from Flathub, like your other apps. But the people who make it did not confirm it, so someone else may have packed it. That is common, also for well-known apps.
+Vem do Flathub, como as suas outras aplicações. Mas quem a faz não a confirmou, por isso pode ter sido outra pessoa a prepará-la. É comum, mesmo em aplicações conhecidas.
+Viene de Flathub, como tus otras aplicaciones. Pero quienes la hacen no la han confirmado, así que puede haberla preparado otra persona. Es habitual, también en aplicaciones conocidas.
+Elle vient de Flathub, comme vos autres applications. Mais ses créateurs ne l'ont pas confirmée : quelqu'un d'autre a pu la préparer. C'est courant, même pour des applications connues.
+Sie kommt von Flathub, wie Ihre anderen Apps. Aber der Hersteller hat sie nicht bestätigt, vielleicht hat sie jemand anderes verpackt. Das ist häufig, auch bei bekannten Apps.
+
+It was not found on Flathub, where your other apps come from. Only go on when you trust the place that you got it from.
+Não foi encontrada no Flathub, de onde vêm as suas outras aplicações. Continue só se confiar no sítio de onde a tirou.
+No se ha encontrado en Flathub, de donde vienen tus otras aplicaciones. Sigue solo si confías en el sitio del que la has sacado.
+Elle n'a pas été trouvée sur Flathub, d'où viennent vos autres applications. Continuez seulement si vous faites confiance à l'endroit d'où elle vient.
+Sie wurde auf Flathub, woher Ihre anderen Apps kommen, nicht gefunden. Machen Sie nur weiter, wenn Sie der Quelle vertrauen.
+
+What it can reach:
+A que tem acesso:
+A qué tiene acceso:
+À quoi elle a accès :
+Worauf sie zugreifen kann:
+
+That could not be found out.
+Não foi possível saber.
+No se ha podido saber.
+Impossible de le savoir.
+Das ließ sich nicht herausfinden.
+
+Only its own files
+Só aos seus próprios ficheiros
+Solo a sus propios archivos
+Seulement ses propres fichiers
+Nur auf ihre eigenen Dateien
+
+Everything that you can reach yourself. No part is closed off.
+A tudo a que você tem acesso. Nada lhe está fechado.
+A todo a lo que tú tienes acceso. No hay nada cerrado para ella.
+Tout ce à quoi vous avez accès. Rien ne lui est fermé.
+Auf alles, was Sie selbst erreichen. Nichts ist für sie gesperrt.
+
+All your files. It can also change and delete them.
+A todos os seus ficheiros. Também os pode alterar e apagar.
+A todos tus archivos. También puede cambiarlos y borrarlos.
+Tous vos fichiers. Elle peut aussi les modifier et les supprimer.
+Auf alle Ihre Dateien. Sie kann sie auch ändern und löschen.
+
+All your files, but it cannot change them
+A todos os seus ficheiros, mas não os pode alterar
+A todos tus archivos, pero no puede cambiarlos
+Tous vos fichiers, mais elle ne peut pas les modifier
+Auf alle Ihre Dateien, aber sie kann sie nicht ändern
+
+These folders: %1
+A estas pastas: %1
+A estas carpetas: %1
+Ces dossiers : %1
+Auf diese Ordner: %1
+
+The camera, controllers and other things that are plugged in
+À câmara, aos comandos e a outras coisas ligadas
+A la cámara, los mandos y otras cosas conectadas
+La caméra, les manettes et les autres appareils branchés
+Auf Kamera, Controller und andere angeschlossene Geräte
+
+Other drives and USB sticks
+A outros discos e pens USB
+A otros discos y memorias USB
+Les autres disques et clés USB
+Auf andere Laufwerke und USB-Sticks
+
+The microphone
+Ao microfone
+Al micrófono
+Le micro
+Auf das Mikrofon
+
+The internet
+À internet
+A internet
+Internet
+Auf das Internet
+
+Do not install
+Não instalar
+No instalar
+Ne pas installer
+Nicht installieren
+
+The app store says when an app is not confirmed by its maker, and what it can reach, before it installs it.
+A loja diz quando uma aplicação não foi confirmada por quem a faz, e a que tem acesso, antes de a instalar.
+La tienda dice cuándo una aplicación no está confirmada por quien la hace, y a qué tiene acceso, antes de instalarla.
+Avant d'installer une application, le magasin dit si ses créateurs ne l'ont pas confirmée et à quoi elle a accès.
+Vor dem Installieren sagt der App Store, wenn eine App nicht vom Hersteller bestätigt ist und worauf sie zugreifen kann.
+
+%1 is plugged in
+%1 está ligado
+%1 está conectado
+%1 est branché
+%1 ist angeschlossen
+
+USB drive
+Disco USB
+Disco USB
+Disque USB
+USB-Laufwerk
+
+Memory card
+Cartão de memória
+Tarjeta de memoria
+Carte mémoire
+Speicherkarte
+
+Before you pull it out, press the arrow next to its name in the file manager.
+Antes de o retirar, carregue na seta ao lado do nome dele no gestor de ficheiros.
+Antes de sacarlo, pulsa la flecha junto a su nombre en el gestor de archivos.
+Avant de le retirer, cliquez sur la flèche à côté de son nom dans le gestionnaire de fichiers.
+Vor dem Abziehen auf den Pfeil neben dem Namen im Dateimanager klicken.
+
+It could not be opened
+Não foi possível abrir
+No se ha podido abrir
+Impossible de l'ouvrir
+Es konnte nicht geöffnet werden
+
+It is broken, or it was set up for another kind of device.
+Está avariado, ou foi preparado para outro tipo de aparelho.
+Está dañado, o se preparó para otro tipo de aparato.
+Il est abîmé, ou il a été préparé pour un autre type d'appareil.
+Es ist beschädigt oder wurde für eine andere Art von Gerät eingerichtet.
+
+A message with a button to open it comes when you plug in a USB stick or a memory card.
+Quando liga uma pen USB ou um cartão de memória, aparece uma mensagem com um botão para abrir.
+Al conectar una memoria USB o una tarjeta, sale un mensaje con un botón para abrirla.
+Quand vous branchez une clé USB ou une carte mémoire, un message propose de l'ouvrir.
+Beim Anschließen eines USB-Sticks oder einer Speicherkarte kommt eine Meldung mit einem Knopf zum Öffnen.
+
+This is for another system
+Isto é para outro sistema
+Esto es para otro sistema
+C'est pour un autre système
+Das ist für ein anderes System
+
+%1 does not open here. Apps come from the app store.
+%1 não abre aqui. As aplicações vêm da loja.
+%1 no se abre aquí. Las aplicaciones vienen de la tienda.
+%1 ne s'ouvre pas ici. Les applications viennent du magasin.
+%1 lässt sich hier nicht öffnen. Apps kommen aus dem App Store.
+
+Look there
+Procurar lá
+Buscar allí
+Chercher là-bas
+Dort suchen
+
+No app here opens this yet
+Ainda não há aqui aplicação para isto
+Aún no hay aquí una aplicación para esto
+Aucune application ici n'ouvre ça
+Noch keine App hier öffnet das
+
+%1 in the app store opens %2.
+%1, na loja, abre %2.
+%1, en la tienda, abre %2.
+%1, dans le magasin, ouvre %2.
+%1 aus dem App Store öffnet %2.
+
+Look in the app store
+Procurar na loja
+Buscar en la tienda
+Chercher dans le magasin
+Im App Store suchen
+
+For files that no app here opens yet
+Para ficheiros que nenhuma aplicação abre aqui
+Para archivos que aquí no abre ninguna aplicación
+Pour les fichiers qu'aucune application n'ouvre ici
+Für Dateien, die hier noch keine App öffnet
+
+When no app opens a file, a message says which app in the store does.
+Quando nenhuma aplicação abre um ficheiro, uma mensagem diz qual da loja o abre.
+Cuando ninguna aplicación abre un archivo, un mensaje dice cuál de la tienda lo abre.
+Quand aucune application n'ouvre un fichier, un message dit laquelle du magasin le fait.
+Wenn keine App eine Datei öffnet, sagt eine Meldung, welche aus dem Store es kann.

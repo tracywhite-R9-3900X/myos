@@ -19,6 +19,8 @@ Flickable {
         if (top < contentY) contentY = end < height ? 0 : top - 20 // the heading above it comes back too
         else if (end > contentY + height) contentY = Math.min(contentHeight - height, end + 20 - height)
     }
+    // For pages with only text in it: the arrow keys up and down
+    function step(down) { if (more) contentY = Math.max(0, Math.min(contentHeight - height, contentY + (down ? 80 : -80))) }
     property bool atEnd: false // show the end when something new appears there
     function follow() { if (atEnd && contentHeight > height) contentY = contentHeight - height }
     onContentHeightChanged: Qt.callLater(follow)

@@ -438,12 +438,19 @@ test_everyday() { # what people do without thinking about it, on a PC in Portugu
         # The way the file manager does it: no password, and it lands where every app finds it.
         stick="d=\$(lsblk -rno PATH,FSTYPE,RM | awk '\$2 == \"$fs\" && \$3 == 1 {print \$1}'); echo \"drive: \$d\"; [ -b \"\$d\" ]"
         folder="f=\$(findmnt -rno TARGET \"\$d\"); echo \"folder: \$f\"; [ -d \"\$f\" ]"
+        if [[ $kind == ntfs ]]; then
+            check "A message says that a USB stick is there" wait_for 30 vm "systemctl --user list-units --no-legend 'myos-stick@*' | grep running"
+            sleep 4; photo everyday-1e-stick; click 1114 115
+            check "Pressing it opens the stick" wait_for 20 desk "niri msg --json windows | jq -e 'any(.title // \"\" | test(\"from-windows\"))'"
+            photo everyday-1f-stick-open; close_all
+        fi
         check "A USB stick ($kind) opens" wait_for 40 vm "$stick && { gio mount -d \"\$d\"; $folder; }"
         if [[ $kind == asleep ]]; then
             check "Nothing gets written to a Windows that only sleeps" vm "$stick && $folder && ls \"\$f/hiberfil.sys\" && ! touch \"\$f/new\" && gio mount -e \"\$f\""
         else check "Files can be put on it, and it can be taken out ($kind)" vm "$stick && $folder && cp ~/Documents/ação.txt \"\$f/\" && gio mount -e \"\$f\" && ! findmnt \"\$d\""; fi
         save "stick-$kind.txt" root "lsblk -o PATH,FSTYPE,RM,SIZE,MOUNTPOINTS; findmnt -t fuseblk,exfat,vfat,ntfs3,ntfs; journalctl -b -k --no-pager | grep -v audit | tail -15; journalctl -b -u udisks2 --no-pager | tail"
         monitor "device_del stick-$kind"; sleep 2
+        [[ $kind != ntfs ]] || check "Without the stick the message is gone" vm "! systemctl --user list-units --no-legend 'myos-stick@*' | grep running"
     done
 
     keys print; sleep 3; keys ret
@@ -832,6 +839,34 @@ test_apps() { # the web browser and app store that install on first start
     desk "niri msg --json windows | jq -r '.[] | select(.app_id | test(\"Showtime\")) | .id' | xargs -n1 niri msg action close-window --id"
     check "Without a film it goes off" wait_for 60 is_off
     screen_off_after 0; keys esc; sleep 3
+
+    # What people do who come from another system: download an app from a website and open it.
+    printf '!<arch>\ndebian-binary   1410122664  0     0     100644  4         `\n2.0\n' | vm "cat > ~/Documents/vlc-3.0.20_amd64.deb"
+    double_click Documents/vlc-3.0.20_amd64.deb; sleep 5; photo other-system-1
+    check "An app for another system says so, and does not open as a zip file" vm "pgrep -af '[n]o-app'"
+    click 1114 115
+    check "Its button looks for the app in the app store" wait_for 60 window_open Bazaar
+    sleep 20; photo other-system-2
+
+    # A letter from someone with Word. There is no office app here until somebody wants one.
+    vm "cd ~/Documents && mkdir -p word && echo '<x/>' >word/document.xml && python3 -m zipfile -c letter.docx word"
+    double_click Documents/letter.docx; sleep 5; photo no-app-1; click 1114 115
+    check "A Word document leads to an app that opens it" wait_for 60 title_is Bazaar "LibreOffice|Bazaar"
+    sleep 15; photo no-app-2
+
+    # The question before an app is installed that its maker did not confirm. The same way the store asks it.
+    vm "cat > ~/store-says" <<'EOF'
+exec flatpak run --env=BAZAAR_HOOK_STAGE="$1" --env=BAZAAR_TS_TYPE=install --env=BAZAAR_TS_APPID="$2" --command=sh io.github.kolunmi.Bazaar -c "$(sed -n 's/^ *shell: //p' /etc/bazaar/bazaar.yaml)"
+EOF
+    check "An app that its maker confirmed installs without a question" desk "sh ~/store-says setup org.mozilla.firefox | tee /dev/stderr | grep -x pass"
+    desk "niri msg action spawn -- sh -c 'sh ~/store-says setup com.valvesoftware.Steam >~/answer'"
+    check "Before Steam is installed, a window says that its maker did not confirm it" wait_for 40 window_open "org.myos.welcome"
+    sleep 4; photo ask-first; keys ret
+    check "A no stops it" wait_for 10 desk "grep -x ok ~/answer && sh ~/store-says teardown com.valvesoftware.Steam | grep -x deny"
+    desk "niri msg action spawn -- sh -c 'sh ~/store-says setup com.valvesoftware.Steam >~/answer'"
+    wait_for 40 window_open "org.myos.welcome"; sleep 4; keys left ret
+    check "A yes installs it" wait_for 10 vm "grep -x pass ~/answer"
+    save ask-first.log vm "journalctl --user -b --no-pager | grep -i -E 'store|bazaar' | tail -30; flatpak info --show-permissions io.github.kolunmi.Bazaar"
 
     # An app that is behind, as after some weeks. Its owner does nothing.
     behind='a=org.gnome.Calculator; new=$(flatpak remote-info --show-commit flathub $a); now=$(flatpak info --show-commit $a); echo "newest $new, here $now"'

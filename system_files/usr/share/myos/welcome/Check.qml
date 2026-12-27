@@ -25,6 +25,8 @@ Rectangle {
     focus: true
     Keys.onPressed: event => Keyboard.step(root, root.Window.activeFocusItem, event)
     Keys.onEscapePressed: root.done()
+    Keys.onUpPressed: scroll.step(false)
+    Keys.onDownPressed: scroll.step(true)
     Component.onCompleted: Qt.callLater(() => close.forceActiveFocus()) // the harmless button
 
     component Body: Text { color: "#c9c4dd"; font.pixelSize: 18 * root.big; width: parent.width; wrapMode: Text.Wrap; lineHeight: 1.25; textFormat: Text.PlainText }
