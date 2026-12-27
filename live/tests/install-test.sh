@@ -93,6 +93,8 @@ if [[ "$version" != latest ]]; then
 fi
 check "Nothing failed to start while trying it" root 'f=$(systemctl --failed --no-legend --plain); echo "$f"; [ -z "$f" ]'
 check "Trying it does not change the clock in the PC" root 'systemctl is-active chronyd && ! grep -r ^rtcsync /etc/chrony.conf /etc/chrony.d /run/chrony-dhcp 2>/dev/null'
+root "/usr/libexec/myos/live-keyboard set gr"
+check "With a keyboard without Latin letters, the English one stays too" root "localectl | grep 'X11 Layout: us,gr' && /usr/libexec/myos/live-keyboard list | grep -o '\"now\": \"Greek\", \"two\": true'"
 root "/usr/libexec/myos/live-keyboard set pt" # what the keyboard button in that window does
 keys ret
 sleep 4; photo 2-opening
