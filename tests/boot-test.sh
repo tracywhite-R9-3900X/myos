@@ -1087,6 +1087,15 @@ EOF
     desk "niri msg action spawn -- sh -c 'sh ~/store-says setup com.valvesoftware.Steam >~/answer'"
     wait_for 40 window_open "org.myos.welcome"; sleep 4; keys left ret
     check "A yes installs it" wait_for 10 vm "grep -x pass ~/answer"
+    # The same with a real press on "Install" in the store. Its button is the fourth place for the Tab key.
+    close_all; desk "niri msg action spawn -- gio open appstream://com.valvesoftware.Steam"; wait_for 60 window_open Bazaar; sleep 20
+    desk "niri msg action maximize-column"; sleep 3; for _ in 1 2 3 4; do keys tab; sleep 1; done; photo store-steam; keys ret
+    check "A real press on Install in the store asks too" wait_for 60 window_open "org.myos.welcome"
+    sleep 4; photo store-asks; keys ret; sleep 8; photo store-refused
+    check "After a no, nothing was installed" vm "! flatpak info com.valvesoftware.Steam 2>/dev/null"
+    # A new PC does not have the list yet that says who confirmed what.
+    root "rm -rf /var/lib/flatpak/appstream/flathub"; desk "niri msg action spawn-sh -- 'python3 -I /usr/share/myos/store-check.py org.mozilla.firefox >~/list 2>&1'"
+    check "The store's list comes when it is missing" wait_for 90 vm "cat ~/list; grep '\"confirmed\": true' ~/list"
     save ask-first.log vm "journalctl --user -b --no-pager | grep -i -E 'store|bazaar' | tail -30; flatpak info --show-permissions io.github.kolunmi.Bazaar"
 
     # An app that is behind, as after some weeks. Its owner does nothing.
@@ -1261,29 +1270,40 @@ test_auto_update() { # the whole way, as on a PC whose owner does nothing: a bro
     save system.txt root "bootc status; journalctl -u myos-auto-update.service -u greenboot-healthcheck --no-pager | tail -80; systemctl list-timers --no-pager"
 }
 
-test_probe() { # only on this branch: sleep and wake up
+test_probe() { # only on this branch: a video call in Firefox, screen sharing and microphone
     start_modern_vm
-    login_ready; no_background_downloads
+    login_ready
     check "Desktop starts" log_in
-    sleep 10
-    save sleep.txt root 'cat /sys/power/state /sys/power/mem_sleep; systemctl list-units --type=sleep --all; systemd-analyze cat-config systemd/sleep.conf | tail -20; systemctl can-sleep; loginctl list-sessions'
-    for kind in s2idle deep; do
-        root "grep -q $kind /sys/power/mem_sleep && echo $kind >/sys/power/mem_sleep"; vm "cat /sys/power/mem_sleep"
-        desk "pw-play --volume 0 /usr/share/sounds/alsa/Front_Center.wav" >>"$out/log.txt" 2>&1
-        desk "niri msg action spawn -- systemctl suspend"; sleep 15; photo "$kind-1-asleep"
-        monitor "info status" | tee -a "$out/log.txt"
-        check "It sleeps ($kind)" bash -c "! timeout 6 bash -c 'echo >/dev/tcp/127.0.0.1/$port; head -c 3 </dev/tcp/127.0.0.1/$port' | grep -q SSH"
-        keys shift; sleep 1; monitor system_wakeup
-        check "It wakes up ($kind)" wait_for 40 vm true
-        sleep 3; photo "$kind-2-awake"
-        check "It is locked then ($kind)" desk 'dms ipc call lock isLocked | tee /dev/stderr | grep -i true'
-        check "The network is back ($kind)" wait_for 30 vm "getent ahosts example.com"
-        check "Sound works ($kind)" desk "timeout 20 pw-play --volume 0 /usr/share/sounds/alsa/Front_Center.wav; wpctl status | sed -n 1,30p"
-        keys t e s t e r ret; sleep 4; photo "$kind-3-open"
-        check "The password opens it again ($kind)" desk '! dms ipc call lock isLocked | tee /dev/stderr | grep -i true'
-        check "Nothing failed ($kind)" root '[ -z "$(systemctl --failed --no-legend --plain | tee /dev/stderr)" ]'
-        save "$kind.txt" root 'journalctl -b --no-pager | grep -i -E "suspend|resume|PM:|sleep|lock" | tail -60'
-    done
+    wait_for 900 vm "test -e /var/lib/myos/first-boot-done"
+    vm "mkdir -p ~/call; cat > ~/call/index.html" <<'HTML'
+<!doctype html><title>call: waiting</title><body style="background:#fff;font:30px sans-serif">
+<button id=s autofocus style="position:absolute;left:100px;top:100px;width:300px;height:100px">share</button>
+<button id=m style="position:absolute;left:500px;top:100px;width:300px;height:100px">microphone</button>
+<video id=v autoplay muted style="position:absolute;left:100px;top:260px;width:600px"></video><p id=p></p>
+<script>
+const say = t => { document.title = "call: " + t; p.textContent = t; };
+s.onclick = async () => { try {
+  const st = await navigator.mediaDevices.getDisplayMedia({video: true}); v.srcObject = st; await v.play();
+  setTimeout(() => { const c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight; const x = c.getContext("2d"); x.drawImage(v, 0, 0);
+    const d = x.getImageData(0, 0, c.width, c.height).data; let n = 0, seen = new Set(); for (let i = 0; i < d.length; i += 4000) seen.add(d[i] + "," + d[i+1] + "," + d[i+2]);
+    say(`screen ${v.videoWidth}x${v.videoHeight} ${seen.size} colours`); }, 4000);
+  say("sharing"); } catch (e) { say("screen error " + e.name + " " + e.message); } };
+m.onclick = async () => { try { const st = await navigator.mediaDevices.getUserMedia({audio: true}); const a = new AudioContext(), n = a.createAnalyser(); a.createMediaStreamSource(st).connect(n);
+  say("microphone " + st.getAudioTracks()[0].label + " " + a.sampleRate); } catch (e) { say("microphone error " + e.name + " " + e.message); } };
+</script>
+HTML
+    vm "systemd-run --user --unit=web --working-directory=/var/home/tester/call python3 -m http.server 8123" >>"$out/log.txt" 2>&1
+    desk "niri msg action spawn -- xdg-open http://localhost:8123/"; wait_for 60 window_open firefox; sleep 12; photo call-0
+    click 640 387; sleep 4; keys esc; sleep 1; desk "niri msg action maximize-column"; sleep 3; photo call-1
+    titles() { desk "niri msg --json windows | jq -r '.[].title'"; }
+    # The button is at 250,150 of the page; the page starts below Firefox's own lines.
+    click 250 230; sleep 6; photo call-2-ask; titles >>"$out/log.txt"
+    keys ret; sleep 4; photo call-3; titles >>"$out/log.txt"
+    keys tab ret; sleep 4; photo call-4; titles >>"$out/log.txt"
+    keys tab tab ret; sleep 8; photo call-5; titles >>"$out/log.txt"
+    save call.log vm "journalctl --user -b --no-pager | grep -i -E 'portal|pipewire|firefox|screencast' | tail -60; pw-cli ls Node | grep -E 'node.name|media.class' | tail -30"
+    click 650 230; sleep 5; photo call-6-mic; titles >>"$out/log.txt"
+    keys tab; sleep 1; photo call-7-mic; keys ret; sleep 5; photo call-8-mic; titles | tee -a "$out/log.txt"
 }
 
 test_looks() { # only on this branch: how does it look?
