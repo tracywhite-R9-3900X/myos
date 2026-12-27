@@ -91,7 +91,7 @@ python3 -I /ctx/build/file-menu.py /usr/share/myos/words.txt /etc/xdg/Thunar/uca
 # The terminal: letters of a normal size, some room around them, and the colours of the desktop, which writes them into
 # that file at every login. Its title bar would have the colour of the text: white, on a dark desktop.
 conf=/etc/xdg/foot/foot.ini
-sed -i '1i font=monospace:size=11\npad=10x8\ninclude=~/.config/foot/dank-colors.ini\n' "$conf"
+sed -i '1i title=Terminal\nfont=monospace:size=11\npad=10x8\ninclude=~/.config/foot/dank-colors.ini\n' "$conf"
 printf '\n[scrollback]\nlines=10000\n\n[csd]\ncolor=ff1b1930\nbutton-color=ffe7e3f5\n' >>"$conf"
 HOME=/etc/skel foot --check-config --config="$conf"
 
