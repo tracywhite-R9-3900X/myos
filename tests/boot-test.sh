@@ -301,6 +301,8 @@ test_print() { # and other things around a PC: phones and shared folders. The bu
     check "The pictures on it can be copied" vm "$phone && { gio mount \"\$p\"; gio copy \"\$p/Phone/Pictures/holiday.txt\" ~/from-phone.txt && grep 'a day at the sea' ~/from-phone.txt; }"
     check "A shared folder of a Windows PC can be opened" vm "gio mount -a smb://10.0.2.2:4455/photos; gio cat smb://10.0.2.2:4455/photos/hello.txt | grep 'Hello from another PC'"
     desk "niri msg action spawn -- thunar"; sleep 8; photo phone
+    # Settings floated above everything, so what opened next was hidden behind it.
+    check "A window that opens is not hidden behind Settings" desk 'niri msg --json windows | jq -c ".[] | [.app_id, .title, .is_floating]" && niri msg --json windows | jq -e "length > 1 and all(.is_floating | not)"'
     save phone.txt vm "gio mount -li; journalctl --user -b --no-pager | grep -i -E 'mtp|gvfs' | tail -20"
     desk "niri msg action close-window"; monitor "device_del phone"
 
@@ -389,6 +391,13 @@ test_desktop() {
     desk "niri msg action spawn -- foot; niri msg action spawn -- thunar"; sleep 8; photo 5-apps
     check "Terminal opens" window_open foot
     check "File manager opens" window_open thunar
+    # The empty part of its window, on the right half of the screen: 0 is black, 1 is white.
+    bright() { photo "$1"; local v; v=$(convert "$out/$1.png" -crop 300x250+900+500 -colorspace Gray -format "%[fx:mean]" info:); echo "$1: $v"; awk -v v="$v" "BEGIN {exit !(v $2)}"; }
+    check "File manager is dark, like the rest" bright 5-apps "< 0.35"
+    desk "dms ipc call theme light" >>"$out/log.txt" 2>&1
+    check "It follows a change to light" wait_for 30 bright 5b-apps-light "> 0.6"
+    desk "dms ipc call theme dark" >>"$out/log.txt" 2>&1
+    check "And back to dark" wait_for 30 bright 5c-apps-dark "< 0.35"
     check "Switch to floating windows" desk "myos windows floating && niri validate"
     desk "niri msg action spawn -- foot --app-id floaty"
     check "New windows really float" wait_for 20 desk "niri msg --json windows | jq -e 'any(.app_id == \"floaty\" and .is_floating)'"

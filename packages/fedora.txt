@@ -9,6 +9,7 @@ foot                          # terminal
 /usr/bin/thunar               # file manager
 file-roller                   # opens and makes zip files. From Fedora: the app store one needs 1 GB of extra parts
 thunar-archive-plugin         # "Extract here" in the file manager
+adw-gtk3-theme                # dark (and light) look for older apps, like the file manager. The desktop asks for it by name
 tumbler                       # thumbnails in the file manager
 gvfs                          # trash and USB sticks in the file manager
 gvfs-mtp                      # Android phones in the file manager
