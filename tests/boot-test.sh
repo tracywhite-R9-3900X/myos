@@ -569,6 +569,21 @@ test_everyday() { # what people do without thinking about it, on a PC in Portugu
     check "The drawn one is saved next to it, and it differs" wait_for 15 desk 'cd ~/Imagens/Screenshots; ls -la; one=$(ls *"(2).png") && python3 -c "import sys; from PIL import Image, ImageChops; a, b = (Image.open(x).convert(\"RGB\") for x in sys.argv[1:]); print(a.size, b.size, ImageChops.difference(a, b).getbbox()); sys.exit(a.size != b.size or not ImageChops.difference(a, b).getbbox())" "${one% (2).png}.png" "$one"'
     check "Nothing of it stays in memory" vm '! ls "/run/user/$(id -u)" | grep -E "ppm"'
 
+    # A picture from the web as wallpaper. Two kinds: the desktop knows .webp itself, .avif has to be made into another one.
+    behind() { photo everyday-1l-wallpaper && convert "$out/everyday-1l-wallpaper.png" -alpha off -crop 1280x500+0+100 -fuzz 12% -fill black +opaque "$1" -fill white -opaque "$1" -format '%[fx:int(mean*100)]' info: | tee -a "$out/log.txt" | awk '{exit !($1 >= 90)}'; }
+    ffmpeg -y -loglevel error -f lavfi -i color=magenta:s=1600x900 -frames:v 1 "$out/férias.webp"
+    ffmpeg -y -loglevel error -f lavfi -i color=lime:s=1600x900 -frames:v 1 -c:v libaom-av1 -still-picture 1 "$out/praia.avif"
+    tar -c -C "$out" férias.webp praia.avif | vm "tar -x -C ~/Imagens"; close_all
+    check "The file manager has one wallpaper entry, and it is ours" vm "grep -c 'myos/wallpaper %f' /etc/xdg/Thunar/uca.xml | grep -x 1 && ! ls /usr/lib64/thunarx-3 | grep wallpaper"
+    desk "dms ipc call notifications clearAll" >/dev/null; desk "niri msg action spawn-sh -- '/usr/libexec/myos/wallpaper ~/Imagens/férias.webp'"
+    check "A .webp picture becomes the wallpaper" wait_for 20 behind magenta
+    desk "niri msg action spawn-sh -- '/usr/libexec/myos/wallpaper ~/Imagens/praia.avif'"
+    check "So does an .avif picture" wait_for 30 behind lime
+    vm "rm ~/Imagens/férias.webp ~/Imagens/praia.avif"; sleep 4
+    check "It stays when the picture is deleted, and the copy from before is gone" vm "ls ~/.local/share/backgrounds; [ \$(ls ~/.local/share/backgrounds | wc -l) = 1 ] && grep -F \"\$(ls ~/.local/share/backgrounds)\" ~/.local/state/dms/session.json"
+    vm "cp /usr/share/backgrounds/myos/dark-night.jpg ~/.config/background"
+    check "An app can set it too" wait_for 20 desk "f=\$(dms ipc call wallpaper get); echo \$f; cmp \"\$f\" /usr/share/backgrounds/myos/dark-night.jpg"
+
     # A VPN file, as work or a VPN company sends it. The other end of it runs in the same virtual PC.
     vpn_files "$out/vpn" 10.0.2.15 >>"$out/log.txt" 2>&1
     tar -c -C "$out/vpn" . | vm "mkdir -p ~/vpn; tar -x -C ~/vpn; echo nonsense > ~/vpn/broken.ovpn"
@@ -1306,40 +1321,23 @@ test_auto_update() { # the whole way, as on a PC whose owner does nothing: a bro
     save system.txt root "bootc status; journalctl -u myos-auto-update.service -u greenboot-healthcheck --no-pager | tail -80; systemctl list-timers --no-pager"
 }
 
-test_probe() { # only on this branch: a video call in Firefox, screen sharing and microphone
+test_probe() { # only on this branch: the photo app sets a wallpaper, iPhone photos, small previews
     start_modern_vm
     login_ready
     check "Desktop starts" log_in
     wait_for 900 vm "test -e /var/lib/myos/first-boot-done"
-    vm "mkdir -p ~/call; cat > ~/call/index.html" <<'HTML'
-<!doctype html><title>call: waiting</title><body style="background:#fff;font:30px sans-serif">
-<button id=s autofocus style="position:absolute;left:100px;top:100px;width:300px;height:100px">share</button>
-<button id=m style="position:absolute;left:500px;top:100px;width:300px;height:100px">microphone</button>
-<video id=v autoplay muted style="position:absolute;left:100px;top:260px;width:600px"></video><p id=p></p>
-<script>
-const say = t => { document.title = "call: " + t; p.textContent = t; };
-s.onclick = async () => { try {
-  const st = await navigator.mediaDevices.getDisplayMedia({video: true}); v.srcObject = st; await v.play();
-  setTimeout(() => { const c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight; const x = c.getContext("2d"); x.drawImage(v, 0, 0);
-    const d = x.getImageData(0, 0, c.width, c.height).data; let n = 0, seen = new Set(); for (let i = 0; i < d.length; i += 4000) seen.add(d[i] + "," + d[i+1] + "," + d[i+2]);
-    say(`screen ${v.videoWidth}x${v.videoHeight} ${seen.size} colours`); }, 4000);
-  say("sharing"); } catch (e) { say("screen error " + e.name + " " + e.message); } };
-m.onclick = async () => { try { const st = await navigator.mediaDevices.getUserMedia({audio: true}); const a = new AudioContext(), n = a.createAnalyser(); a.createMediaStreamSource(st).connect(n);
-  say("microphone " + st.getAudioTracks()[0].label + " " + a.sampleRate); } catch (e) { say("microphone error " + e.name + " " + e.message); } };
-</script>
-HTML
-    vm "systemd-run --user --unit=web --working-directory=/var/home/tester/call python3 -m http.server 8123" >>"$out/log.txt" 2>&1
-    desk "niri msg action spawn -- xdg-open http://localhost:8123/"; wait_for 60 window_open firefox; sleep 12; photo call-0
-    click 640 364; sleep 4; photo call-0b; keys esc; sleep 1; photo call-1
-    titles() { desk "niri msg --json windows | jq -r '.[].title'"; }
-    # The button is at 250,150 of the page; the page starts below Firefox's own lines.
-    click 250 230; sleep 6; photo call-2-ask; titles >>"$out/log.txt"
-    keys ret; sleep 4; photo call-3; titles >>"$out/log.txt"
-    keys tab ret; sleep 4; photo call-4; titles >>"$out/log.txt"
-    keys tab tab ret; sleep 8; photo call-5; titles >>"$out/log.txt"
-    save call.log vm "journalctl --user -b --no-pager | grep -i -E 'portal|pipewire|firefox|screencast' | tail -60; pw-cli ls Node | grep -E 'node.name|media.class' | tail -30"
-    click 650 230; sleep 5; photo call-6-mic; titles >>"$out/log.txt"
-    keys tab; sleep 1; photo call-7-mic; keys ret; sleep 5; photo call-8-mic; titles | tee -a "$out/log.txt"
+    vm "mkdir -p ~/Pictures; cd ~/Pictures; for f in example.heic example.avif; do curl -fsSL -O https://raw.githubusercontent.com/strukturag/libheif/master/examples/\$f; done; curl -fsSL -o web.webp https://www.gstatic.com/webp/gallery/1.webp; ls -la" >>"$out/log.txt" 2>&1
+    convert -size 1600x900 gradient:magenta-orange png:- | vm "cat > ~/Pictures/my-photo.png"; convert -size 1600x900 gradient:lime-blue jpg:- | vm "cat > ~/Pictures/phone.jpg"
+    desk "niri msg action spawn -- thunar /var/home/tester/Pictures"; sleep 12; photo wall-0-small
+    desk "niri msg action spawn-sh -- 'gio open ~/Pictures/example.heic'"; sleep 12; photo wall-1-heic
+    close_all; desk "niri msg action spawn-sh -- 'gio open ~/Pictures/example.avif'"; sleep 8; photo wall-2-avif
+    close_all; desk "niri msg action spawn-sh -- 'gio open ~/Pictures/my-photo.png'"; sleep 10; keys ctrl-f8; sleep 6; photo wall-3-ask
+    keys ret; sleep 6; photo wall-4; desk "niri msg --json windows | jq -r '.[] | [.app_id, .title] | @tsv'" >>"$out/log.txt"
+    keys tab; sleep 1; photo wall-5; keys ret; sleep 6; close_all; photo wall-6
+    vm "ls -la ~/.config/background ~/.local/share/backgrounds; systemctl --user status myos-wallpaper.path myos-wallpaper.service --no-pager" >>"$out/log.txt" 2>&1
+    # The right-click menu of a picture
+    desk "niri msg action spawn -- thunar /var/home/tester/Pictures"; sleep 8; keys m y; sleep 1; keys menu; sleep 2; photo wall-7-menu; keys esc esc
+    save wall.log vm "journalctl --user -b --no-pager | grep -i -E 'glycin|tumbler|wallpaper|background|portal' | tail -60; ls -R ~/.cache/thumbnails | head -20"
 }
 
 test_looks() { # only on this branch: how does it look?

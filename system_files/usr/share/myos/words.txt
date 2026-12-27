@@ -3300,3 +3300,39 @@ O menu de aplicações faz contas e procura na loja ou na Internet o que não es
 El menú de aplicaciones hace cuentas y busca en la tienda o en Internet lo que no está en este PC.
 Le menu des applications calcule, et cherche dans le magasin ou sur Internet ce qui n'est pas sur ce PC.
 Das App-Menü rechnet und sucht im App Store oder im Internet, was nicht auf diesem PC ist.
+
+Wallpaper
+Imagem de fundo
+Fondo de pantalla
+Fond d'écran
+Hintergrundbild
+
+Set as wallpaper
+Usar como imagem de fundo
+Usar como fondo de pantalla
+Utiliser comme fond d'écran
+Als Hintergrundbild verwenden
+
+Shows this picture behind your windows
+Mostra esta imagem por trás das janelas
+Muestra esta imagen detrás de las ventanas
+Affiche cette image derrière les fenêtres
+Zeigt dieses Bild hinter den Fenstern
+
+This picture does not work
+Esta imagem não funciona
+Esta imagen no funciona
+Cette image ne fonctionne pas
+Dieses Bild funktioniert nicht
+
+Save it as .jpg or .png first, and try again.
+Guarde-a primeiro como .jpg ou .png e tente de novo.
+Guárdala primero como .jpg o .png e inténtalo de nuevo.
+Enregistrez-la d'abord en .jpg ou .png, puis réessayez.
+Speichern Sie es zuerst als .jpg oder .png und versuchen Sie es noch einmal.
+
+A picture becomes your wallpaper with a right click, or from the photo app.
+Uma imagem passa a ser o fundo com o botão direito do rato, ou na aplicação de fotografias.
+Una imagen se convierte en el fondo con un clic derecho, o desde la aplicación de fotos.
+Une image devient le fond d'écran avec un clic droit, ou depuis l'application de photos.
+Ein Bild wird mit einem Rechtsklick zum Hintergrund, oder in der Foto-App.

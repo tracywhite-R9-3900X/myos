@@ -8,6 +8,7 @@ ENTRIES = (
     ("org.myos.terminal", "Open a terminal here", "For typing commands in this folder", "foot --working-directory=%f", ("directories",)),
     ("org.myos.check", "Check for malware", "Compares it with a list of known malware, on this PC", "/usr/libexec/myos/welcome check %F",
      ("directories", "other-files", "text-files")),
+    ("org.myos.look", "Set as wallpaper", "Shows this picture behind your windows", "/usr/libexec/myos/wallpaper %f", ("image-files",)),
 )
 with open(sys.argv[1], encoding="utf-8") as file:
     blocks = [block.strip("\n").split("\n") for block in file.read().split("\n\n")]

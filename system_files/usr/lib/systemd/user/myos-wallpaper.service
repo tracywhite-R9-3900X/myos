@@ -1,0 +1,8 @@
+[Unit]
+Description=Show the wallpaper that an app set
+PartOf=graphical-session.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/myos/wallpaper app
