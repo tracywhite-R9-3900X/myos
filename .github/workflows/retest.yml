@@ -16,7 +16,7 @@ jobs:
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/share/swift
           sudo apt-get update -q
           sudo apt-get install -qy --no-install-recommends qemu-system-x86 qemu-system-gui qemu-system-modules-opengl qemu-utils ovmf xvfb \
-            libgl1-mesa-dri libegl-mesa0 libglx-mesa0 imagemagick socat gdisk ntfs-3g dosfstools >/dev/null
+            libgl1-mesa-dri libegl-mesa0 libglx-mesa0 imagemagick socat gdisk ntfs-3g dosfstools grub-efi-amd64-bin grub-common >/dev/null
           npm install --no-save --ignore-scripts "playwright-core@$PLAYWRIGHT_VERSION"
           sudo chmod 666 /dev/kvm; ssh-keygen -q -t ed25519 -N '' -f key
       - name: Get the ISO

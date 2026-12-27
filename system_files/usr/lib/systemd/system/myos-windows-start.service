@@ -1,0 +1,13 @@
+[Unit]
+Description=Look for Windows on this PC, for the start menu
+RequiresMountsFor=/boot
+
+[Service]
+Type=oneshot
+# What it opens to look inside stays out of everyone's sight.
+PrivateMounts=yes
+TimeoutStartSec=60
+ExecStart=/usr/libexec/myos/windows-start look
+
+[Install]
+WantedBy=multi-user.target

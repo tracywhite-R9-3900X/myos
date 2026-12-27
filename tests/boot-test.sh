@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Boots the finished OS in a virtual machine and checks one area of it, like a user would.
 # Usage: boot-test.sh AREA DISK.qcow2 SSH_KEY NEXT_VERSION_IMAGE
-# Areas: old-pc desktop everyday windows apps update rollback auto-update no-3d print easier, and nvidia (for the NVIDIA version only). Each gets a fresh copy of the disk.
+# Areas: old-pc desktop everyday windows apps update rollback auto-update no-3d print easier dual-boot, and nvidia (for the NVIDIA version only). Each gets a fresh copy of the disk.
 # Needs: KVM, qemu, xvfb, imagemagick. Writes report.md, logs and pictures to ./results/AREA.
 set -uo pipefail
 
 area=$1 disk=$(realpath "$2") key=$3 next_image=$4
-declare -A numbers=([old-pc]=1 [desktop]=2 [windows]=3 [apps]=4 [update]=5 [nvidia]=6 [rollback]=7 [auto-update]=8 [no-3d]=9 [print]=10 [easier]=11 [everyday]=12 [probe]=13 [looks]=14)
+declare -A numbers=([old-pc]=1 [desktop]=2 [windows]=3 [apps]=4 [update]=5 [nvidia]=6 [rollback]=7 [auto-update]=8 [no-3d]=9 [print]=10 [easier]=11 [dual-boot]=15 [everyday]=12 [probe]=13 [looks]=14)
 number=${numbers[$area]:?unknown area}
 port=$((2220 + number)) screen=:$((90 + number))
 out=results/$area; mkdir -p "$out"
@@ -180,7 +180,8 @@ print(max(map(abs, array.array("h", d[:len(d) // 2 * 2])), default=0))' "$out/so
 }
 
 test_old_pc() { # BIOS mode and a 2008-era processor, like a Xeon X3460
-    start_vm -cpu Nehalem
+    tests/pretend-windows.sh old-drive "$out/windows.img"
+    start_vm -cpu Nehalem -drive "file=$out/windows.img,if=ide,format=raw"
     check "Starts on an old PC (BIOS mode)" wait_for 240 vm "test ! -d /sys/firmware/efi"
     check "Login screen works on an old PC" login_ready
     no_background_downloads
@@ -189,6 +190,45 @@ test_old_pc() { # BIOS mode and a 2008-era processor, like a Xeon X3460
     keys t e s t e r ret
     check "Typing the password opens the desktop on an old PC" wait_for 90 vm "systemctl --user is-active niri.service && systemctl --user is-active dms.service"
     sleep 15; photo old-pc
+    check "Windows is in the start menu of an old PC" root 'journalctl -b -u myos-windows-start --no-pager; cat /boot/grub2/custom.cfg; grep -q "chainloader +1" /boot/grub2/custom.cfg'
+    pick_windows
+    check "Windows starts from there" wait_for 60 windows_started 1
+    power_cut; wait_for 240 vm true
+    root "systemctl start --no-block myos-restart-to-windows" >>"$out/log.txt" 2>&1
+    check "Restart to Windows works on an old PC" wait_for 120 windows_started 2
+    power_cut
+    check "The time after that, our own system starts again on an old PC" wait_for 240 vm true
+}
+
+windows_started() { [ "$(grep -ac "PRETEND WINDOWS HAS STARTED" "$out/serial.log")" = "$1" ]; }
+pick_windows() { # restart, and choose the last line of the start menu. Any key stops its countdown.
+    root "systemctl reboot" >/dev/null 2>&1
+    wait_for 60 bash -c "! timeout 5 ssh ${ssh_opts[*]} -p $port tester@127.0.0.1 true" || return 1
+    for ((i = 0; i < 12; i++)); do keys end; done
+    photo start-menu; keys ret
+}
+
+test_dual_boot() { # Windows on another drive of the same PC
+    tests/pretend-windows.sh drive "$out/windows.img"
+    start_modern_vm -drive "file=$out/windows.img,if=virtio,format=raw"
+    login_ready; no_background_downloads
+    check "Windows is in the start menu" root 'journalctl -b -u myos-windows-start --no-pager; cat /run/myos/windows /boot/grub2/custom.cfg; grep -q /EFI/Microsoft/Boot/bootmgfw.efi /boot/grub2/custom.cfg'
+    check "Looking for it did not change that drive" root 'cat /sys/block/$(lsblk -no PKNAME "$(cat /run/myos/windows)")/stat | tee /dev/stderr | awk "{exit \$5 != 0}"'
+    check "Desktop starts next to Windows" log_in
+    check "The app menu can restart to Windows" vm 'cat ~/.local/share/applications/myos-restart-to-windows.desktop'
+    desk "niri msg action spawn -- /usr/libexec/myos/windows-start ask"; sleep 5; photo ask
+    check "It asks first" bash -c "! grep -aq 'PRETEND WINDOWS' $out/serial.log"
+    click 1055 176
+    check "Then Windows starts" wait_for 90 windows_started 1
+    power_cut
+    check "The time after that, our own system starts again" wait_for 240 vm true
+    pick_windows
+    check "Windows also starts from the start menu" wait_for 60 windows_started 2
+    power_cut
+    check "Without a choice, our own system starts" wait_for 240 vm true
+    # Someone removes that drive, or Windows.
+    root 'mkdir -p /mnt/w; mount "$(cat /run/myos/windows)" /mnt/w; rm -r /mnt/w/EFI/Microsoft; umount /mnt/w; systemctl restart myos-windows-start' >>"$out/log.txt" 2>&1
+    check "Without Windows, it leaves the start menu" root '! ls /boot/grub2/custom.cfg && ! ls /run/myos/windows'
 }
 
 test_everyday() { # what people do without thinking about it, on a PC in Portuguese

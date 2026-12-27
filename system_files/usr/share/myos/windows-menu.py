@@ -173,7 +173,7 @@ def main():
         entry = apps / f"myos-windows-{key}.desktop"
         entry.with_suffix(".new").write_text(
             f"[Desktop Entry]\nType=Application\nName={name}\nComment=Windows app\nIcon={picture}\n"
-            f"Exec=/usr/bin/myos-run-exe {menu}/{key}.lnk\nTerminal=false\n")
+            f"Exec=/usr/bin/myos-run-exe {menu}/{key}.lnk\nTerminal=false\n", encoding="utf-8")
         entry.with_suffix(".new").rename(entry)
         new.append(name)
     # The program first, its uninstaller last.

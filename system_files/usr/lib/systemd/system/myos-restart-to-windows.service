@@ -1,0 +1,7 @@
+[Unit]
+Description=Restart and start Windows once
+
+[Service]
+Type=oneshot
+PrivateMounts=yes
+ExecStart=/usr/libexec/myos/windows-start restart
