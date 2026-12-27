@@ -1,1 +1,1 @@
-ls /usr/lib64/thunarx-3/; rpm -q thunar; rpm -qf /usr/lib64/thunarx-3/*; echo "XDG: $(grep -rh XDG_CURRENT_DESKTOP /usr/lib/systemd/user /usr/bin/niri-session /usr/share/wayland-sessions 2>/dev/null | head -5)"
+rpm -q xfconf; ls -la /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/ 2>/dev/null; rpm -ql xfconf | grep -E "service|xfconfd"; ls /etc/xdg/Thunar; cat /etc/xdg/Thunar/accels.scm 2>/dev/null | head -5
