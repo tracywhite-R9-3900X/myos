@@ -549,6 +549,8 @@ test_look() { # "Windows and animations", with only the keyboard, and every way 
 
     # A mistake in one of the files. Without help, niri would use none of them after the next login.
     vm "echo 'layout { gaps 33; }' >~/.config/niri/user.kdl; echo 'binds { Mod+T {' >~/.config/niri/dms/binds.kdl; ! niri validate"
+    # Log out, as people do. With the old one still running, a second desktop ends at once.
+    desk "niri msg action quit --skip-confirmation" >>"$out/log.txt" 2>&1; wait_for 30 vm "! systemctl --user is-active niri.service"; sleep 3
     root "rm -f /run/greetd.run; systemctl restart greetd"
     check "The desktop starts with a mistake in the window settings" wait_for 90 vm "ls ~/.config/niri/dms/binds.kdl.mistake && systemctl --user is-active dms.service && niri validate"
     check "Only that file is set aside" vm "grep 'gaps 33' ~/.config/niri/user.kdl && [ \$(find ~/.config/niri -name '*.mistake' | wc -l) = 1 ]"
