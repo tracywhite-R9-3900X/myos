@@ -1,6 +1,7 @@
-which update-desktop-database; rpm -q desktop-file-utils shared-mime-info
-grep -E "wordprocessingml.document|epub|zip=|x-ms-shortcut|calendar" /usr/share/applications/mimeinfo.cache
-grep -c . /usr/share/applications/mimeinfo.cache; ls -la --time-style=full-iso /usr/share/applications/mimeinfo.cache
-cp -r /usr/share/applications /tmp/a; update-desktop-database /tmp/a; diff /usr/share/applications/mimeinfo.cache /tmp/a/mimeinfo.cache
-grep -l "MimeType" /usr/share/applications/*.desktop
-ls /usr/share/mime/packages; true
+for f in serif sans-serif monospace "Times New Roman" Georgia Garamond Arial Helvetica Verdana Tahoma "Trebuchet MS" "Courier New" Consolas Calibri Cambria "Comic Sans MS" Impact "Segoe UI" system-ui cursive fantasy; do printf '%-18s ' "$f"; fc-match "$f"; done
+fc-list | grep -i -E "nimbus|serif|roman" | cut -c1-120 | head -30
+rpm -qa | grep -i -E "font|urw" | sort | tr '\n' ' '; echo
+rpm -q --whatrequires urw-base35-fonts urw-base35-fonts-common 2>/dev/null | head
+dnf5 -y install --assumeno --setopt=install_weak_deps=False default-fonts-core-serif 2>&1 | grep -E "^ |Total|size" | head -12
+dnf5 -y install --assumeno --setopt=install_weak_deps=False google-noto-serif-vf-fonts 2>&1 | grep -E "^ |Total|size" | head -12
+ls /usr/share/fonts | tr '\n' ' '
