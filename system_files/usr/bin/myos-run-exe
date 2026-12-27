@@ -2,8 +2,8 @@
 # Opens a Windows program (.exe or .msi) in its own box.
 #
 # Wine is not a sandbox: normally a Windows program can read your whole home folder. So each
-# program gets a private, empty home of its own. It can see its own folder, the screen, sound and
-# the internet. It cannot see your files, saved logins or SSH keys.
+# program gets a private, empty home of its own. It can see its own folder, the folder "Windows files",
+# the screen, sound and the internet. It cannot see your other files, saved logins or SSH keys.
 set -euo pipefail
 
 title="Windows app"
@@ -122,10 +122,29 @@ if [[ ! -e "$box/.ready" ]]; then
     exec {this}>&- {setup}>&-
 fi
 
+# One folder that you and every Windows program can see. What a program saves in its "Documents" is there, instead of deep
+# inside its box.
+shared="$home/Windows files"
+if [[ ! -e "$shared" && ! -L "$shared" ]] && mkdir -- "$shared"; then
+    marks=${XDG_CONFIG_HOME:-$home/.config}/gtk-3.0/bookmarks # the left side of the file manager
+    mkdir -p -- "${marks%/*}"
+    jq -rn --arg path "$shared" '"file://" + ($path | split("/") | map(@uri) | join("/"))' >>"$marks" || true
+fi
+[[ -d "$shared" && ! -L "$shared" ]] || shared=""
+if [[ -n "$shared" ]]; then
+    for place in Documents Downloads Pictures Music Videos; do
+        inside="$box/prefix/drive_c/users/steamuser/$place"
+        [[ ! -L "$inside" ]] || continue
+        # A program that saved something there before this folder existed keeps what it has.
+        [[ -z "$(find "$inside" -type f -print -quit 2>/dev/null)" ]] || continue
+        rm -rf -- "$inside"; mkdir -p -- "${inside%/*}"; ln -s -- "$shared" "$inside"
+    done
+fi
+
 # Is this a folder full of your other things? The names differ by language: "Transferências" is the download folder.
 is_shared() {
     local kind
-    case "$1" in / | /tmp | /var | /var/tmp | /var/home | "$home") return 0 ;; esac
+    case "$1" in / | /tmp | /var | /var/tmp | /var/home | "$home" | "$shared") return 0 ;; esac
     for kind in DESKTOP DOWNLOAD DOCUMENTS MUSIC PICTURES VIDEOS PUBLICSHARE TEMPLATES; do
         [[ "$1" != "$(realpath -m -- "$(xdg-user-dir "$kind")")" ]] || return 0
     done
@@ -139,6 +158,8 @@ case "$exe_dir" in
     "$home"/.*) fail "Move the program out of the hidden folder first." ;;
     *) if is_shared "$exe_dir"; then extra=(--ro-bind "$exe" "$exe"); else extra=(--bind "$exe_dir" "$exe_dir"); fi ;;
 esac
+
+[[ -z "$shared" ]] || extra+=(--bind "$shared" "$shared")
 
 # Installers put shortcuts in Windows' start menu, inside the box, where nobody would find them. So they also go in the
 # app menu. Not only at the end: many installers finish by opening their program, and that can stay open for hours.

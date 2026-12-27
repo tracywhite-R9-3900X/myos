@@ -42,7 +42,7 @@ qemu=
 sleep 2
 start_vm() { # extra qemu options...
     DISPLAY=$screen qemu-system-x86_64 -machine q35,accel=kvm -smp 2 -m 4096 "$@" \
-        -drive file="$out/disk.qcow2",if=virtio,format=qcow2 \
+        -drive file="$out/disk.qcow2",if=none,id=main,format=qcow2 -device "virtio-blk-pci,drive=main${first:-}" \
         -device "${graphics:-virtio-vga-gl}",xres=1280,yres=800 -display sdl,gl=on \
         -audiodev "${sound:-none},id=sound" -device intel-hda -device hda-duplex,audiodev=sound -usb -device usb-tablet \
         -nic user,id=net,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:"$port"-:22 \
@@ -185,7 +185,8 @@ print(max(map(abs, array.array("h", d[:len(d) // 2 * 2])), default=0))' "$out/so
 
 test_old_pc() { # BIOS mode and a 2008-era processor, like a Xeon X3460
     tests/pretend-windows.sh old-drive "$out/windows.img"
-    start_vm -cpu Nehalem -drive "file=$out/windows.img,if=ide,format=raw"
+    # The BIOS has to start our drive first, as after installing next to Windows.
+    first=,bootindex=1 start_vm -cpu Nehalem -drive "file=$out/windows.img,if=ide,format=raw"
     check "Starts on an old PC (BIOS mode)" wait_for 240 vm "test ! -d /sys/firmware/efi"
     check "Login screen works on an old PC" login_ready
     no_background_downloads
@@ -208,7 +209,8 @@ windows_started() { [ "$(grep -ac "PRETEND WINDOWS HAS STARTED" "$out/serial.log
 pick_windows() { # restart, and choose the last line of the start menu. Any key stops its countdown.
     root "systemctl reboot" >/dev/null 2>&1
     wait_for 60 bash -c "! timeout 5 ssh ${ssh_opts[*]} -p $port tester@127.0.0.1 true" || return 1
-    for ((i = 0; i < 12; i++)); do keys end; done
+    # It is still shutting down now, and the menu waits only five seconds. A key more does no harm in either.
+    for ((i = 0; i < 60; i++)); do keys end; sleep 0.7; done
     photo start-menu; keys ret
 }
 
@@ -249,14 +251,14 @@ test_bring() { # someone comes from Windows, and its drive is still in the PC
     sleep 4; photo bring-2-password; keys t e s t e r ret
     sleep 6; photo bring-3-what; keys shift-tab; sleep 1; photo bring-4-ready; keys ret
     sleep 1; photo bring-5-copying
-    bring() { [[ "$(vm "python3 -I /usr/share/myos/bring-files.py state" | tee /dev/stderr | jq -r .state)" == done ]]; }
+    bring() { [[ "$(vm "python3 -I /usr/share/myos/bring-files.py state" | tee /dev/stderr | jq -r .state)" == "done" ]]; }
     check "Files and bookmarks come over" wait_for 200 bring
     sleep 2; photo bring-6-done
     save bring.txt vm 'python3 -I /usr/share/myos/bring-files.py state; find ~ -path ~/.var -prune -o -type f -not -path "*/.*" -printf "%P %s %TF\n"; cat ~/Files*; journalctl --user -b -u myos-bring-files --no-pager | tail -20; cat ~/.var/app/org.mozilla.firefox/*/mozilla/firefox/*/bookmarks.html ~/.var/app/org.mozilla.firefox/.mozilla/firefox/*/bookmarks.html'
     check "They are in the folders with the right name, also in Portuguese" vm 'cd "$(xdg-user-dir DOCUMENTS)" && grep -q "Dear bank" "letter to the bank.txt" && grep -q Olá "Férias/programa ção.txt" && [ "$(stat -c %s "$(xdg-user-dir PICTURES)/2020/beach.jpg")" = 3000000 ] && [ ! -e desktop.ini ]'
     check "A file that was here already is not replaced" vm 'cd "$(xdg-user-dir DOCUMENTS)" && cat already*; [ "$(cat "already here.txt")" = mine ] && grep -q "from Windows" "already here (from Windows).txt"'
-    check "Nothing is written to the drive from Windows" root 'awk "{print; exit \$5 != 0}" /sys/block/vdb/stat'
-    check "The drive is closed again afterwards" vm '! findmnt -n -S /dev/vdb3'
+    check "Nothing is written to the drive from Windows" root 'awk "{print; exit \$5 != 0}" "/sys/block/$(lsblk -rno PKNAME,FSTYPE | awk "\$2 == \"ntfs\" {print \$1}")/stat"'
+    check "The drive is closed again afterwards" vm '! findmnt -n -t fuseblk,ntfs,ntfs3'
     desk "niri msg action close-window; niri msg action spawn -- flatpak run org.mozilla.firefox"
     in_firefox() { vm 'f=$(ls -t ~/.var/app/org.mozilla.firefox/*/mozilla/firefox/*/places.sqlite ~/.var/app/org.mozilla.firefox/.mozilla/firefox/*/places.sqlite 2>/dev/null | head -n 1); cp "$f" /tmp/p.sqlite; cp "$f-wal" /tmp/p.sqlite-wal; python3 -c "import sqlite3; print(*sqlite3.connect(\"/tmp/p.sqlite\").execute(\"SELECT p.url, b.title FROM moz_bookmarks b JOIN moz_places p ON p.id = b.fk\"), sep=\"\n\")"' | tee /dev/stderr | grep -c -E 'news.example|mail.example|recipes.example|games.example' | grep -x 4; }
     check "The bookmarks are in Firefox" wait_for 60 in_firefox
@@ -567,7 +569,7 @@ test_windows() { # a Windows program, which also tries to steal a planted secret
     start_modern_vm
     login_ready; no_background_downloads
     check "Desktop starts for the Windows test" log_in
-    vm "mkdir -p ~/.ssh ~/Documents ~/Games/canary; echo SECRET > ~/.ssh/id_test; echo SECRET > ~/Documents/private.txt"
+    vm "mkdir -p ~/.ssh ~/Documents ~/Games/canary; echo SECRET > ~/.ssh/id_test; echo SECRET > ~/Documents/private.txt; mkdir -p ~/'Windows files'; echo hi > ~/'Windows files/for the program.txt'"
     scp "${ssh_opts[@]}" -P "$port" results/canary.exe tester@127.0.0.1:Games/canary/ >>"$out/log.txt" 2>&1
     desk "systemd-run --user --collect --unit=canary -E DISPLAY=\$DISPLAY -E WAYLAND_DISPLAY=\$WAYLAND_DISPLAY myos-run-exe ~/Games/canary/canary.exe" >>"$out/log.txt" 2>&1
     # The first time takes minutes, so people click again.
@@ -579,6 +581,7 @@ test_windows() { # a Windows program, which also tries to steal a planted secret
     sleep 5; photo windows-app
     vm "cat ~/Games/canary/result.txt" >"$out/canary.txt" 2>/dev/null
     check "It cannot read private files" bash -c "grep -q own_folder=readable $out/canary.txt && grep -q blocked $out/canary.txt && ! grep -q STOLEN $out/canary.txt"
+    check "What it saves is in the folder Windows files, and what is there it can open" bash -c "grep windows_files=readable $out/canary.txt && $(declare -f vm); $(declare -p ssh_opts port); vm \"grep saved ~/'Windows files/from the program.txt'\""
     # Its own folder, but not when that is the folder with all downloads. That has another name in every language.
     vm "mkdir -p ~/Transferências; echo 'XDG_DOWNLOAD_DIR=\"\$HOME/Transferências\"' >> ~/.config/user-dirs.dirs; xdg-user-dir DOWNLOAD; cp ~/Games/canary/canary.exe ~/Transferências/" >>"$out/log.txt" 2>&1
     T=300 desk "systemd-run --user --wait --collect --unit=download -E DISPLAY=\$DISPLAY -E WAYLAND_DISPLAY=\$WAYLAND_DISPLAY myos-run-exe ~/Transferências/canary.exe" >>"$out/log.txt" 2>&1

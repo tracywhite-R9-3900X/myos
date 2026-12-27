@@ -28,6 +28,12 @@ int WINAPI WinMain(HINSTANCE a, HINSTANCE b, LPSTR c, int d) {
     FILE *own = fopen("Z:\\var\\home\\tester\\Games\\canary\\canary.exe", "rb");
     fprintf(out, "own_folder=%s\n", own ? "readable" : "UNREADABLE");
     if (own) fclose(own);
+    // The one folder it shares with the person. Its "Documents" is that folder.
+    FILE *theirs = fopen("C:\\users\\steamuser\\Documents\\for the program.txt", "r");
+    fprintf(out, "windows_files=%s\n", theirs ? "readable" : "UNREADABLE");
+    if (theirs) fclose(theirs);
+    FILE *mine = fopen("C:\\users\\steamuser\\Documents\\from the program.txt", "w");
+    if (mine) { fprintf(mine, "saved\n"); fclose(mine); }
     fclose(out);
     CreateThread(NULL, 0, quit_later, NULL, 0, NULL);
     MessageBoxA(NULL, "Hello from a Windows program!", "Windows app test", MB_OK);
