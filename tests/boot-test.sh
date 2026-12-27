@@ -725,17 +725,23 @@ test_probe() { # only on this branch: which program meets the read error at the 
     start_modern_vm
 }
 
-test_looks() { # only on this branch: which setting gives our own windows a dark title bar?
+test_looks() { # only on this branch: why does our own window sometimes open at the edge?
     start_modern_vm; login_ready; no_background_downloads
     check "Desktop starts" log_in
-    sleep 15; local way
-    for way in none QT_QPA_PLATFORMTHEME=gtk3 QT_QPA_PLATFORMTHEME=xdgdesktopportal QT_WAYLAND_DISABLE_WINDOWDECORATION=1; do
-        desk "niri msg action spawn -- env ${way/none/A=b} QS_APP_ID=org.myos.welcome dms qs -p /usr/share/myos/welcome"; sleep 8; photo "welcome-${way##*=}"
-        save "memory-${way##*=}.txt" root 'ps -eo rss,args | grep "[w]elcome"'
-        for id in $(window_ids); do desk "niri msg action close-window --id $id"; done; sleep 2
-    done
-    desk "dms ipc call launcher toggle || dms ipc call spotlight toggle"; sleep 4; photo menu
-    save env.txt vm "systemctl --user show-environment; gsettings get org.gnome.desktop.interface gtk-theme; ls -la ~/.local/share/themes ~/.config/gtk-3.0"
+    sleep 15; local i kind id
+    vm "cp -r /usr/share/myos/welcome ~/late; sed -i 's/^    FloatingWindow {/    FloatingWindow {\n        id: only\n        visible: false\n        Component.onCompleted: Qt.callLater(() => only.visible = true)/' ~/late/shell.qml; grep -A5 'FloatingWindow {' ~/late/shell.qml"
+    for kind in /usr/share/myos/welcome /var/home/tester/late; do
+        for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+            ((i % 2)) && root "for n in 1 2 3 4; do systemd-run --quiet --collect -p RuntimeMaxSec=7 sh -c 'while :; do :; done'; done"
+            desk "niri msg action spawn -- sh -c 'WAYLAND_DEBUG=1 QS_APP_ID=org.myos.welcome dms qs -p $kind >/tmp/debug.log 2>&1'"; sleep 7
+            echo "$kind $i: $(desk "niri msg --json windows" | jq -c '.[] | [.app_id, .is_floating, .layout.window_size]')"
+            if desk "niri msg --json windows" | jq -e 'any(.is_floating | not)' >/dev/null || [ $i = 1 ]; then
+                save "debug-${kind##*/}-$i.txt" vm "grep -E 'xdg_|get_toplevel|attach|commit|set_app_id|wl_surface.*(create|destroy)' /tmp/debug.log | head -90"
+            fi
+            for id in $(window_ids); do desk "niri msg action close-window --id $id"; done; sleep 2
+        done
+    done >"$out/opened.txt" 2>&1
+    cat "$out/opened.txt"
 }
 
 test_nvidia() { # no NVIDIA card in here, so this proves everything except the picture on a real one
