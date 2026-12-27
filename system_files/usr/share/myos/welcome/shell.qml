@@ -3,6 +3,7 @@ import QtQuick
 import "words.js" as L
 import Quickshell
 import Quickshell.Io
+import "shades.js" as Shade
 
 ShellRoot {
     id: shell
@@ -66,7 +67,7 @@ ShellRoot {
         readonly property real down: Math.min(9999, ...Quickshell.screens.map(screen => screen.height)) - 80
         implicitWidth: Math.min(only === "emoji" ? 500 : 960, across); implicitHeight: Math.min(only === "emoji" ? 520 : 640, down)
         minimumSize: only === "emoji" ? Qt.size(380, 360) : Qt.size(Math.min(800, across), Math.min(560, down))
-        color: "#0f0e1c"
+        color: Shade.of("#0f0e1c")
         onClosed: Qt.quit() // not "visible": that also changes when the window moves to another screen
         WindowBar { target: window; big: pages.big; onClose: Qt.quit() }
         Loader {

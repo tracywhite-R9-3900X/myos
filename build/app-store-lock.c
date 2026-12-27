@@ -2,11 +2,11 @@
 //
 // Bazaar 0.10.2 (src/bz-content-provider.c, input_files_changed) holds a lock while it says what happens after a
 // small job. When that job is done already, "what happens after" runs at once, in the same place, and wants the same
-// lock. So the store waits for itself, forever: no window at all, or a window that no longer reacts. Seen in 1 of 24
+// lock. So the store waits for itself, forever: no window at all, or a window that no longer reacts. Seen in 2 of 48
 // starts. This file is loaded into the store alone. When the store asks for a lock that the very same thread holds
 // already, waiting could never end, so it may go on. Every other lock works as before.
 //
-// Remove this file once their code no longer holds the lock there. The test "Store starts" shows whether it is needed.
+// Remove this file once their code no longer holds the lock there.
 #define _GNU_SOURCE
 #include <dlfcn.h>
 #include <errno.h>

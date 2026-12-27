@@ -1,5 +1,6 @@
 // A line with a slider. "moved" while it moves, "picked" when it stands still.
 import QtQuick
+import "shades.js" as Shade
 
 Rectangle {
     id: line
@@ -23,8 +24,8 @@ Rectangle {
     Timer { id: later; interval: 250; onTriggered: if (mouse.pressed) restart(); else line.picked(line.value) }
 
     height: Math.max(words.height + 18, 44); radius: 12
-    color: mouse.containsMouse || mouse.pressed || activeFocus ? "#25223f" : "transparent"
-    border.width: activeFocus ? 3 : 0; border.color: "#ffffff"
+    color: mouse.containsMouse || mouse.pressed || activeFocus ? Shade.of("#25223f") : "transparent"
+    border.width: activeFocus ? 3 : 0; border.color: Shade.of("#ffffff")
     activeFocusOnTab: true
     Accessible.role: Accessible.Slider
     Accessible.name: title + ", " + shown
@@ -43,17 +44,17 @@ Rectangle {
         id: words
         anchors { left: parent.left; right: track.left; leftMargin: 14; rightMargin: 20; verticalCenter: parent.verticalCenter }
         spacing: 2
-        Text { text: line.title; color: "#ffffff"; font.pixelSize: 17 * line.big; font.weight: Font.DemiBold; width: parent.width; wrapMode: Text.WordWrap }
-        Text { visible: text !== ""; text: line.text; color: "#c9c4dd"; font.pixelSize: 15 * line.big; width: parent.width; wrapMode: Text.WordWrap }
+        Text { text: line.title; color: Shade.of("#ffffff"); font.pixelSize: 17 * line.big; font.weight: Font.DemiBold; width: parent.width; wrapMode: Text.WordWrap }
+        Text { visible: text !== ""; text: line.text; color: Shade.of("#c9c4dd"); font.pixelSize: 15 * line.big; width: parent.width; wrapMode: Text.WordWrap }
     }
     Item {
         id: track
         anchors { right: number.left; rightMargin: 14; verticalCenter: parent.verticalCenter }
         width: Math.max(150, line.width * 0.36); height: 44
         readonly property real at: line.to > line.from ? (line.value - line.from) / (line.to - line.from) : 0
-        Rectangle { anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter } height: 6; radius: 3; color: "#3b3852" }
-        Rectangle { anchors { left: parent.left; verticalCenter: parent.verticalCenter } width: knob.x + knob.width / 2; height: 6; radius: 3; color: "#bba8ff" }
-        Rectangle { id: knob; x: track.at * (track.width - width); anchors.verticalCenter: parent.verticalCenter; width: 22; height: 22; radius: 11; color: mouse.pressed ? "#ffffff" : "#d2c4ff" }
+        Rectangle { anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter } height: 6; radius: 3; color: Shade.of("#3b3852") }
+        Rectangle { anchors { left: parent.left; verticalCenter: parent.verticalCenter } width: knob.x + knob.width / 2; height: 6; radius: 3; color: Shade.of("#bba8ff") }
+        Rectangle { id: knob; x: track.at * (track.width - width); anchors.verticalCenter: parent.verticalCenter; width: 22; height: 22; radius: 11; color: mouse.pressed ? Shade.of("#ffffff") : Shade.of("#d2c4ff") }
         MouseArea {
             id: mouse
             anchors { fill: parent; leftMargin: -8; rightMargin: -8 }
@@ -67,6 +68,6 @@ Rectangle {
         id: number
         anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
         width: 64 * line.big; horizontalAlignment: Text.AlignRight
-        text: line.shown; color: "#e7e3f5"; font.pixelSize: 16 * line.big
+        text: line.shown; color: Shade.of("#e7e3f5"); font.pixelSize: 16 * line.big
     }
 }

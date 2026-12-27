@@ -2,7 +2,7 @@
 #
 # When a video player starts, the bar asks it for its volume, among other things. Showtime 50.1.1 then asks the part
 # that is just building the picture. That part waits for the window, and the window waits for the answer: both wait
-# forever, and no window ever appears. Seen in 3 of 24 videos opened from the file manager.
+# forever, and no window ever appears. Seen in 8 of 48 videos opened from the file manager.
 # Here the volume comes from the last message about it instead. Showtime does the same since its version after 50.1.1.
 #
 # Python reads a file of this name by itself, through PYTHONPATH in the file "access" next to it. If anything in here

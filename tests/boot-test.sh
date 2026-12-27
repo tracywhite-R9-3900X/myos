@@ -129,10 +129,16 @@ takes_picture() { # command... : this one is not a window. It darkens the screen
     if wait_for 10 vm "new=\$(ls -t ~/.local/state/myos/screenshots/ | head -n 1); [ -n \"\$new\" ] && [ \"\$new\" != '$before' ]"; then echo "a picture is taken: $*"; return 0; fi
     echo "NOTHING HAPPENS: $*"; keys esc; return 1
 }
+opens_quick_menu() { # command... : the menu with Wi-Fi, sound and Bluetooth. It is part of the bar, not a window
+    desk "niri msg action spawn -- $*"
+    if wait_for 10 desk "dms ipc call control-center status | tee /dev/stderr | grep -x visible"; then echo "the quick menu opens: $*"; else echo "NOTHING HAPPENS: $*"; return 1; fi
+    sleep 1; desk "dms ipc call control-center hide"; sleep 1
+}
 every_entry_opens() {
     local entry result=0
     for entry in $(vm 'grep -L -i -E "^(NoDisplay|Hidden)=true" /usr/share/applications/*.desktop'); do
         if [[ "$entry" == */org.myos.screenshot.desktop ]]; then takes_picture gio launch "$entry" || result=1; continue; fi
+        if [[ "$entry" == */org.myos.bluetooth.desktop ]]; then opens_quick_menu gio launch "$entry" || result=1; continue; fi
         opens_window gio launch "$entry" || result=1
     done
     return $result
@@ -1046,6 +1052,9 @@ test_desktop() {
     check "The house in its side bar can be seen" bright 5-apps "> 0.7" 22x20+660+212 maxima
     desk "dms ipc call theme light" >>"$out/log.txt" 2>&1
     check "It follows a change to light" wait_for 30 bright 5b-apps-light "> 0.6"
+    desk "niri msg action spawn -- /usr/libexec/myos/welcome fresh"
+    check "Our own windows are light then too" wait_for 30 bright 5b-ours-light "> 0.85" 200x60+500+560
+    desk "niri msg --json windows | jq '.[] | select(.app_id == \"org.myos.welcome\").id' | xargs -r -n 1 niri msg action close-window --id"
     desk "dms ipc call theme dark" >>"$out/log.txt" 2>&1
     check "And back to dark" wait_for 30 bright 5c-apps-dark "< 0.35"
     click 1227 64
@@ -1428,7 +1437,7 @@ EOF
     check "Then the app is gone" wait_for 40 vm "! flatpak info org.gnome.Calculator"
     photo uninstall-6-gone
 
-    # Both froze now and then while they started, the video player with every eighth video. See build/app-store-lock.c and
+    # Both froze now and then while they started, the video player with every sixth video. See build/app-store-lock.c and
     # video-player/sitecustomize.py. If the cure no longer fits a newer version, the last two say so.
     opens_ten_times() { # app id, how it is opened
         local n; for n in $(seq 10); do
@@ -1625,7 +1634,11 @@ for n in 1 2 3; do dd if=/dev/zero of=~/big$n bs=1M status=none; sync; done
 # Many small files as well. They fill the part where the names of files are kept.
 mkdir -p ~/small; end=$((SECONDS + 60)) i=0
 while ((SECONDS < end)) && head -c 1500 /dev/urandom >~/small/$i; do i=$((i + 1)); done
-for n in 1 2 3; do cat /dev/zero >~/rest$n; sync; done
+# The drive hands out its last pieces one after the other, and the system frees a few MB in between. So until nothing is left.
+for n in $(seq 30); do
+    cat /dev/zero >~/rest$n; sync; sleep 1
+    (($(df --output=avail -BK ~ | tail -1 | tr -d ' K') >= 1024)) || break
+done
 df -h ~
 END
     save full-fill.txt vm 'bash ~/fill.sh 2>&1'

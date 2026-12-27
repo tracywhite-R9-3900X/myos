@@ -2,6 +2,7 @@
 import QtQuick
 import "words.js" as L
 import "keys.js" as Keyboard
+import "shades.js" as Shade
 
 Rectangle {
     id: root
@@ -17,24 +18,24 @@ Rectangle {
     onInfoChanged: Qt.callLater(() => { const now = root.Window.activeFocusItem; if (!now || !now.visible) root.forceActiveFocus() })
     signal done
 
-    color: "#0f0e1c"
+    color: Shade.of("#0f0e1c")
     focus: true
     Keys.onPressed: event => Keyboard.step(root, root.Window.activeFocusItem, event)
     Keys.onEscapePressed: root.done()
 
-    component Body: Text { color: "#c9c4dd"; font.pixelSize: 17 * root.big; width: parent.width; wrapMode: Text.WordWrap; lineHeight: 1.2 }
+    component Body: Text { color: Shade.of("#c9c4dd"); font.pixelSize: 17 * root.big; width: parent.width; wrapMode: Text.WordWrap; lineHeight: 1.2 }
     component Line: Rectangle {
         id: line
         property string title
         property string text
         property alias button: button
         signal clicked
-        width: parent.width; height: Math.max(words.height, button.height) + 28; radius: 14; color: "#1b1930"
+        width: parent.width; height: Math.max(words.height, button.height) + 28; radius: 14; color: Shade.of("#1b1930")
         Column {
             id: words
             anchors { left: parent.left; right: button.visible ? button.left : parent.right; leftMargin: 18; rightMargin: 18; verticalCenter: parent.verticalCenter }
             spacing: 4
-            Text { text: line.title; color: "#ffffff"; font.pixelSize: 18 * root.big; font.weight: Font.DemiBold; width: parent.width; wrapMode: Text.WordWrap }
+            Text { text: line.title; color: Shade.of("#ffffff"); font.pixelSize: 18 * root.big; font.weight: Font.DemiBold; width: parent.width; wrapMode: Text.WordWrap }
             Body { text: line.text; font.pixelSize: 16 * root.big }
         }
         PushButton {
@@ -61,7 +62,7 @@ Rectangle {
         anchors { left: parent.left; right: parent.right; top: parent.top; bottom: buttons.top; margins: 40; rightMargin: 26; bottomMargin: 16 }
         Column {
             width: scroll.room; spacing: 14
-            Text { text: L.t("Games"); color: "#ffffff"; font.pixelSize: 30 * root.big; font.weight: Font.DemiBold }
+            Text { text: L.t("Games"); color: Shade.of("#ffffff"); font.pixelSize: 30 * root.big; font.weight: Font.DemiBold }
             Body { visible: text !== ""; text: root.info && root.info.graphics ? L.t("Your graphics card: %1", root.info.graphics) : "" }
             App { app: "steam"; title: "Steam"; about: L.t("Your Steam games, also those made for Windows. Volunteers at Flathub pack it for Linux, not Valve itself.") }
             App { app: "heroic"; title: L.t("Epic, GOG and Amazon games"); about: L.t("With the app Heroic, packed by its own makers. Plays the games you own there.") }
@@ -99,7 +100,7 @@ Rectangle {
     Text {
         anchors { left: parent.left; right: buttons.left; verticalCenter: buttons.verticalCenter; leftMargin: 40; rightMargin: 20 }
         text: root.problem || (root.info && root.info.room < 5 && (root.info.steam === "no" || root.info.heroic === "no") ? L.t("Your drive is almost full: %1 GB free.", root.info.room) : "")
-        visible: text !== ""; color: "#ffb4ab"; font.pixelSize: 16 * root.big; wrapMode: Text.WordWrap
+        visible: text !== ""; color: Shade.of("#ffb4ab"); font.pixelSize: 16 * root.big; wrapMode: Text.WordWrap
     }
     Row {
         id: buttons

@@ -2,6 +2,7 @@
 import QtQuick
 import "words.js" as L
 import "keys.js" as Keyboard
+import "shades.js" as Shade
 
 Rectangle {
     id: root
@@ -15,7 +16,7 @@ Rectangle {
         WheelScrollDown: L.t("Mouse wheel"), WheelScrollUp: L.t("Mouse wheel") })
     function name(key) { return names[key] || key.replace(/^XF86/, "") }
 
-    color: "#0f0e1c"
+    color: Shade.of("#0f0e1c")
     focus: true
     Keys.onPressed: event => { if (event.key === Qt.Key_Down || event.key === Qt.Key_Up) { scroll.step(event.key === Qt.Key_Down); event.accepted = true } else Keyboard.step(root, root.Window.activeFocusItem, event) }
     Keys.onEscapePressed: root.done()
@@ -26,7 +27,7 @@ Rectangle {
         property real widest: 130 * root.big // so all texts start at the same place
         visible: what !== null && what !== undefined
         spacing: 7
-        Text { text: group.what ? root.headings[group.what.title] || group.what.title : ""; color: "#bba8ff"; font.pixelSize: 17 * root.big; font.weight: Font.DemiBold; bottomPadding: 3 }
+        Text { text: group.what ? root.headings[group.what.title] || group.what.title : ""; color: Shade.of("#bba8ff"); font.pixelSize: 17 * root.big; font.weight: Font.DemiBold; bottomPadding: 3 }
         Repeater {
             model: group.what ? group.what.keys : []
             Item {
@@ -42,15 +43,15 @@ Rectangle {
                         model: line.modelData.keys
                         Rectangle {
                             required property string modelData
-                            width: Math.max(height, cap.implicitWidth + 16); height: 27 * root.big; radius: 7; color: "#25223f"; border.width: 1; border.color: "#57527a"
-                            Text { id: cap; anchors.centerIn: parent; text: root.name(parent.modelData); color: "#ffffff"; font.pixelSize: 13.5 * root.big; font.weight: Font.Medium }
+                            width: Math.max(height, cap.implicitWidth + 16); height: 27 * root.big; radius: 7; color: Shade.of("#25223f"); border.width: 1; border.color: Shade.of("#57527a")
+                            Text { id: cap; anchors.centerIn: parent; text: root.name(parent.modelData); color: Shade.of("#ffffff"); font.pixelSize: 13.5 * root.big; font.weight: Font.Medium }
                         }
                     }
                 }
                 Text {
                     id: says
                     anchors { left: parent.left; leftMargin: group.widest + 14; right: parent.right; verticalCenter: parent.verticalCenter }
-                    text: L.t(line.modelData.title); color: "#dcd7ec"; font.pixelSize: 15 * root.big; wrapMode: Text.WordWrap; textFormat: Text.PlainText
+                    text: L.t(line.modelData.title); color: Shade.of("#dcd7ec"); font.pixelSize: 15 * root.big; wrapMode: Text.WordWrap; textFormat: Text.PlainText
                 }
             }
         }
@@ -63,8 +64,8 @@ Rectangle {
             width: scroll.room; spacing: 18
             Column {
                 width: parent.width; spacing: 6
-                Text { text: L.t("Shortcuts"); color: "#ffffff"; font.pixelSize: 30 * root.big; font.weight: Font.DemiBold }
-                Text { text: L.t("Handy, but never needed: everything also works with the mouse."); color: "#c9c4dd"; font.pixelSize: 16 * root.big; width: parent.width; wrapMode: Text.WordWrap }
+                Text { text: L.t("Shortcuts"); color: Shade.of("#ffffff"); font.pixelSize: 30 * root.big; font.weight: Font.DemiBold }
+                Text { text: L.t("Handy, but never needed: everything also works with the mouse."); color: Shade.of("#c9c4dd"); font.pixelSize: 16 * root.big; width: parent.width; wrapMode: Text.WordWrap }
             }
             Flow {
                 id: both

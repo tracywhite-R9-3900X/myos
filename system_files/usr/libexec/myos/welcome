@@ -21,6 +21,8 @@ set -uo pipefail
 niri_dir=${XDG_CONFIG_HOME:-$HOME/.config}/niri
 MYOS_WORDS=$(/usr/libexec/myos/words list) # the texts of the pages in the language of the desktop
 export MYOS_WORDS
+# Light when the desktop is light (share/myos/welcome/shades.js). Without an answer: dark, like a new PC.
+if [[ "$(gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null)" == *@(default|light)* ]]; then export MYOS_LIGHT=1; fi
 export QT_QPA_PLATFORMTHEME=xdgdesktopportal
 export QT_WAYLAND_DISABLE_WINDOWDECORATION=1 # the windows draw their own (WindowBar.qml), in their own colour
 
