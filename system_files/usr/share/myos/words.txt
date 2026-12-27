@@ -2089,11 +2089,11 @@ Sin sonido, sin internet, Bluetooth, un programa que no responde o una actualiza
 Pas de son, pas d'internet, Bluetooth, un programme bloqué ou une mauvaise mise à jour
 Kein Ton, kein Internet, Bluetooth, ein Programm, das hängt, oder ein schlechtes Update
 
-help;bug;error;support;report;repair;frozen;freeze;hang;crash;sound;audio;internet;wifi;bluetooth;rollback;
-ajuda;erro;problema;reparar;relatório;bloqueado;som;áudio;internet;wifi;bluetooth;voltar atrás;
-ayuda;error;problema;reparar;informe;bloqueado;colgado;sonido;audio;internet;wifi;bluetooth;volver atrás;
-aide;erreur;problème;réparer;rapport;bloqué;figé;son;audio;internet;wifi;bluetooth;revenir;
-hilfe;fehler;problem;reparieren;bericht;hängt;absturz;ton;audio;internet;wlan;bluetooth;zurück;
+help;bug;error;support;report;repair;frozen;freeze;hang;crash;rollback;
+ajuda;erro;problema;reparar;relatório;bloqueado;voltar atrás;
+ayuda;error;problema;reparar;informe;bloqueado;colgado;volver atrás;
+aide;erreur;problème;réparer;rapport;bloqué;figé;revenir;
+hilfe;fehler;problem;reparieren;bericht;hängt;absturz;zurück;
 
 Repair
 Reparar
@@ -3750,3 +3750,21 @@ technische daten;hardware;eigenschaften;system;info;version;prozessor;grafikkart
 %1 (sin ventana)
 %1 (sans fenêtre)
 %1 (ohne Fenster)
+
+Bluetooth
+Bluetooth
+Bluetooth
+Bluetooth
+Bluetooth
+
+Connect headphones, controllers, keyboards and phones without a cable
+Ligar auscultadores, comandos, teclados e telemóveis sem cabo
+Conectar auriculares, mandos, teclados y móviles sin cable
+Connecter un casque, une manette, un clavier ou un téléphone sans câble
+Kopfhörer, Controller, Tastaturen und Handys ohne Kabel verbinden
+
+pair;pairing;earbuds;airpods;headset;
+emparelhar;auriculares sem fios;sem fios;
+emparejar;auriculares inalámbricos;inalámbrico;
+jumeler;appairer;écouteurs sans fil;sans fil;
+koppeln;ohrhörer;kabellos;funk;

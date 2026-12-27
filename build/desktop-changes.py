@@ -403,6 +403,20 @@ change("those words come first", "Services/SettingsSearchService.qml", """      
                 labelScore = Math.max(labelScore, 9900);
             if (querySquash)
                 labelScore = Math.max(labelScore, _labelScore(entry.labelSquash""")
+# The app menu shows apps first, also those that only have that word in their description. So the page people asked for with one
+# of those words goes up among them. An app with that word in its name (3000 and 1000 for being an app) stays above it.
+change("the word says which page", "Services/AppSearchService.qml", """                categories: ["Settings"],
+                keywords: r.keywords || [],
+""", """                categories: ["Settings"],
+                keywords: r.keywords || [],
+                wholeWord: (r.words || []).includes(String(query).toLowerCase().trim()),
+""")
+change("that page comes first in the app menu", "Modals/DLauncherV2/Controller.qml", """            settingsItems[i]._preScored = 890 - i;
+""", """            const first = i === 0 && settingsItems[i].wholeWord;
+            settingsItems[i]._preScored = first ? 3900 : 890 - i;
+            if (first)
+                settingsItems[i].section = "apps";
+""")
 change("\"sound settings\" means \"sound\"", "Services/SettingsSearchService.qml", """        if (!queryLower)
             return [];
         if (_translatedCache.length === 0)

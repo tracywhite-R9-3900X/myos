@@ -4,6 +4,7 @@
 # shortcut desktop    an empty desktop, and back again
 # shortcut screens    the settings for the screens
 # shortcut picture    a picture of the screen, started from the app menu, which has to be gone first
+# shortcut bluetooth  the menu with Wi-Fi, sound and Bluetooth, open at Bluetooth
 # shortcut about      which parts are in this PC: a page of the system monitor
 # shortcut web | mail | sums              special keys of some keyboards: the browser, the mail app, a calculator
 # shortcut keyboard-light up|down|toggle  the light under the keys, on laptops that leave it to the system
@@ -19,6 +20,7 @@ case "${1:-}" in
         if [[ "$here" == "$last" ]]; then niri msg action focus-workspace-previous; else niri msg action focus-workspace "$last"; fi ;;
     picture) sleep 0.6; niri msg action screenshot ;;
     screens) dms settings openWith display_config ;;
+    bluetooth) dms control-center openWith bluetooth ;;
     about) dms processlist openWith system || dms processlist open ;;
     web)
         if [[ ! -e /var/lib/flatpak/exports/share/applications/org.mozilla.firefox.desktop && ! -e /var/lib/myos/first-boot-done ]]; then exec /usr/libexec/myos/waiting-apps Firefox; fi

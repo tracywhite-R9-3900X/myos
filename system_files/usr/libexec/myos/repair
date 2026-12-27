@@ -130,7 +130,7 @@ windows() {
     while IFS=$'\t' read -r app name; do
         [[ -n "$app" ]] && ! grep -qxF "$app" <<<"$shown" || continue
         # Windows of older programs do not say which app they belong to. Their short name is a part of its long one.
-        ! jq -e --arg app "${app,,}" 'any(.[].app_id // "" | ascii_downcase; . != "" and . as $short | $app | contains($short))' <<<"$open" >/dev/null || continue
+        ! jq -e --arg app "${app,,}" 'any(.[].app_id // "" | ascii_downcase; . != "" and (. as $short | $app | contains($short)))' <<<"$open" >/dev/null || continue
         hidden+=("app:$app" "$(/usr/libexec/myos/words "%1 (without a window)" "${name:-$app}")")
     done < <(limit 10 flatpak list --app --columns=application,name | grep -F -f <(limit 10 flatpak ps --columns=application | sort -u | grep .) || true)
     jq -c '{windows: ([sort_by(.id)[] | select(.app_id != "org.myos.welcome")

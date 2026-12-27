@@ -72,11 +72,15 @@ WORDS = [
     (r"(\w*)(eletr|econ|cron|an|aut|harm|at|fen)ô(\w+)", r"\1\2ó\3"), (r"(\w*)(g|t|ef|acad|oxig|ox|cong)ên(?!ci)(\w+)", r"\1\2én\3"),
     (r"fato", "facto"), (r"equipe", "equipa"), (r"login", "início de sessão"), (r"display", "ecrã"), (r"displays", "ecrãs"),
     (r"planejad(\w+)", r"planead\1"), (r"segure", "mantenha premido"), (r"touchpad", "touchpad"),
+    (r"última inicialização há", "aberto pela última vez há"), (r"inicializar", "abrir"), (r"economia de energia", "poupança de energia"), (r"economiza", "poupa"),
+    (r"provedor", "fornecedor"), (r"provedores", "fornecedores"), (r"alça", "pega"), (r"por padrão", "por predefinição"), (r"e carregando", "e a carregar"),
+    (r"já curtido", "já votou"), (r"remover curtida", "retirar voto"),
 ]
 # What the rules cannot know: which word is meant further on in the sentence.
 SENTENCES = [
     (r"(janela em tiles ou em ecrã inteiro arrastad)o", r"\1a"), (r"(de outro ecrã) a move para", r"\1 move-a para"), (r"(o ecrã de início de sessão) a acompanha", r"\1 acompanha-o"),
     (r"(ecrã de início de sessão, partilhad)a com", r"\1o com"), (r"(ecrã de bloqueio que) ela suporta", r"\1 suporta"), (r"organizá-la separadamente", "organizá-lo separadamente"),
+    (r"\barranque automática", "arranque automático"), (r"deixe vazio por predefinição", "deixe vazio para usar a predefinição"),
 ]
 KEEP = {"quando", "comando", "segundo", "fundo", "mundo", "estando", "sendo", "tendo", "havendo"}
 
@@ -96,6 +100,8 @@ def for_portugal(text):
     text = other_gender(text, "tela", "ecrã", TO_HIS, (r"a(s?)\b", r"o\1"))
     text = re.sub(r"\b(ecrãs? )chei(os?)\b", r"\1inteir\2", text, flags=re.I)
     text = other_gender(text, "lixeira", "lixo", TO_HIS, (r"a(s?)\b", r"o\1"))
+    text = other_gender(text, "reinicialização", "reinício", TO_HIS, (r"a(s?)\b", r"o\1"))
+    text = other_gender(text, "inicialização", "arranque", TO_HIS, (r"a(s?)\b", r"o\1"))
     # "Carregando..." is "A carregar...", and "está usando" is "está a usar"
     ending = {"a": "ar", "e": "er", "i": "ir", "o": "or"}
 
@@ -106,7 +112,7 @@ def for_portugal(text):
     text = re.sub(r"(^|[.!:-] |\b(?:est\w+|continu\w+|fic\w+|já|ainda|não|nada|, tentando) )(\w+)([aeio])ndo\b", doing, text)
     # Nobody says "você" there, and "seu" has an article before it.
     text = re.sub(r"\bpara você (?=\w+r\b)", "para ", text)
-    text = re.sub(r"\bpara você\b", "para si", text)
+    text = re.sub(r"\b(para) você\b", r"\1 si", text, flags=re.I)
     text = re.sub(r"\bVocê (\w)", lambda m: m[1].upper(), text)
     text = re.sub(r"\bvocê ", "", text)
     article = {"seu": "o", "sua": "a", "seus": "os", "suas": "as"}

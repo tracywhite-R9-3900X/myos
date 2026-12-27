@@ -6,11 +6,20 @@ An installer writes shortcuts (.lnk files) for Windows' start menu and desktop. 
 would find them. Everything in a box was made by a program that we do not trust. So this only reads, never follows a
 link out of the box, and never puts a name from in there in a command.
 """
-import fcntl, hashlib, mmap, os, re, struct, sys, unicodedata
+import fcntl, hashlib, mmap, os, re, struct, subprocess, sys, unicodedata
 from pathlib import Path
 
 PROGRAMS = {".exe", ".msi", ".bat", ".cmd", ".com"}
 BIGGEST = 2_000_000  # for a shortcut or an icon
+
+
+def words(*parts):
+    """Our texts in the language of the desktop."""
+    try:
+        said = subprocess.run(["/usr/libexec/myos/words", *parts], capture_output=True, text=True, timeout=30, check=False).stdout.strip()
+    except OSError:
+        said = ""
+    return said or parts[0]
 
 
 def inside(folder, windows_path):
@@ -141,7 +150,7 @@ def main():
                 file.unlink(missing_ok=True)
 
     known = {link.readlink().stem for link in menu.glob("*.lnk") if link.readlink().is_relative_to(box)}
-    new = []
+    new, kind_of_app = [], words("Windows App")
     for file in shortcuts(box):
         key = f"{box.name}-{hashlib.sha256(bytes(file.relative_to(box))).hexdigest()[:8]}"
         # The same program is often in the start menu and on the desktop.
@@ -172,13 +181,13 @@ def main():
         (menu / f"{key}.lnk").symlink_to(file)
         entry = apps / f"myos-windows-{key}.desktop"
         entry.with_suffix(".new").write_text(
-            f"[Desktop Entry]\nType=Application\nName={name}\nComment=Windows app\nIcon={picture}\n"
+            f"[Desktop Entry]\nType=Application\nName={name}\nComment={kind_of_app}\nIcon={picture}\n"
             f"Exec=/usr/bin/myos-run-exe {menu}/{key}.lnk\nTerminal=false\n", encoding="utf-8")
         entry.with_suffix(".new").rename(entry)
         new.append(name)
     # The program first, its uninstaller last.
     new.sort(key=lambda name: bool(re.search("uninst|desinst|deinst|désinst|remov", name, re.I)))
-    print(", ".join(new[:3]) + (" and more" if len(new) > 3 else "") if new else "")
+    print(", ".join(new[:3]) + (" " + words("and %1 more", str(len(new) - 3)) if len(new) > 3 else ""))
 
 
 main()

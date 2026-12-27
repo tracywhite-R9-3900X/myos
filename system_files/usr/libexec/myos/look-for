@@ -1,6 +1,7 @@
 #!/usr/bin/bash
 # The lines "Look for it in the app store" and "Search the web" of the app menu, and the answer to a sum there.
 # look-for app|web|copy WHAT
+# look-for page ID            the page of this app in the app store, for the messages of no-app
 set -u
 what=${2:?}
 apps=/var/lib/flatpak/exports/share/applications
@@ -8,9 +9,13 @@ missing() { [[ ! -e $apps/$1.desktop && ! -e /var/lib/myos/first-boot-done ]]; }
 address() { jq -rn --arg what "$what" '$what | @uri'; }
 case "$1" in
     copy) exec wl-copy -- "$what" ;;
-    app)
+    app | page)
         if missing io.github.kolunmi.Bazaar; then exec /usr/libexec/myos/waiting-apps Bazaar; fi
-        [[ -e $apps/io.github.kolunmi.Bazaar.desktop ]] || exec xdg-open "https://flathub.org/apps/search?q=$(address)"
+        if [[ ! -e $apps/io.github.kolunmi.Bazaar.desktop ]]; then
+            if [[ "$1" == page ]]; then exec xdg-open "https://flathub.org/apps/$(address)"; fi
+            exec xdg-open "https://flathub.org/apps/search?q=$(address)"
+        fi
+        if [[ "$1" == page ]]; then exec flatpak run io.github.kolunmi.Bazaar "appstream://$what"; fi
         exec flatpak run io.github.kolunmi.Bazaar --search-for "$what" ;;
     web)
         # Firefox asks the search engine that is chosen there. Another browser cannot be told to.

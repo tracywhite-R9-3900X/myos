@@ -1325,7 +1325,9 @@ END
     vm "systemd-run --user --unit=call --working-directory=/var/home/tester/call python3 -m http.server 8124" >>"$out/log.txt" 2>&1
     desk "systemd-run --user --collect -E DISPLAY=\$DISPLAY -E WAYLAND_DISPLAY=\$WAYLAND_DISPLAY flatpak run --env=LC_ALL=en_US.UTF-8 org.mozilla.firefox http://localhost:8124/" >>"$out/log.txt" 2>&1
     wait_for 60 title_is firefox "call: waiting"; desk "niri msg action set-column-width 100%"; sleep 6; keys esc; sleep 1; photo call-1
-    click 250 230; sleep 6; photo call-2-firefox-asks; click 684 251; sleep 6; photo call-3-which-screen; click 930 190
+    # The first click on a page that just opened sometimes only wakes it up.
+    for _ in 1 2 3; do click 250 230; wait_for 3 title_is firefox "call: (asking|screen)" && break; done
+    sleep 5; photo call-2-firefox-asks; click 684 251; sleep 6; photo call-3-which-screen; click 930 190
     check "Sharing the screen in a video call shows the screen, and not a black picture" wait_for 30 title_is firefox "call: screen [0-9]+x[0-9]+ ([5-9]|[0-9][0-9]+) colours"
     photo call-4-shared; click 650 230; sleep 5; photo call-5-microphone; click 740 251
     check "The call hears the microphone" wait_for 20 title_is firefox "call: microphone (?!error)"
@@ -1354,6 +1356,14 @@ END
     close_all; vm "ls ~/.local/state/myos/screenshots/ | wc -l >~/pictures-before"; typed "snipping" snipping
     sleep 4; photo snipping-tool; keys ret
     check "\"Snipping\" takes a picture of the screen" wait_for 30 vm 'test "$(ls ~/.local/state/myos/screenshots/ | wc -l)" -gt "$(cat ~/pictures-before)"'
+    # These are also words in the description of "Fix a problem". The page they are about comes before that.
+    close_all; typed "volume" volume
+    check "\"Volume\" opens Settings, and nothing that only looks like it" wait_for 30 title_is dev.duxlabs.shell "Definições|Configurações|Settings"
+    close_all; typed "wifi" wifi
+    check "So does \"wifi\"" wait_for 30 title_is dev.duxlabs.shell "Definições|Configurações|Settings"
+    close_all; typed "bluetooth" bluetooth
+    check "\"Bluetooth\" opens the menu where devices are connected" wait_for 20 desk "dms ipc call control-center status | grep -x visible"
+    sleep 2; photo bluetooth; desk "dms ipc call control-center hide"; sleep 2
     typed "desligar" shut-down
     check "\"Desligar\" does not switch the PC off by itself, but opens the power menu" wait_for 20 desk "niri msg layers | grep dms:power-menu"
     sleep 2; photo shut-down-asks; keys esc; sleep 2; close_all

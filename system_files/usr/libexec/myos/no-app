@@ -15,7 +15,7 @@ short=${name:0:24}
 # --- Someone clicked on a mail address, or pressed the key for mail.
 if [[ "$file" == mail ]]; then
     ask "No mail app here yet" "Thunderbird in the app store is one. Your mail in the browser works too." "Look there" || exit 0
-    exec flatpak run io.github.kolunmi.Bazaar appstream://org.mozilla.thunderbird
+    exec /usr/libexec/myos/look-for page org.mozilla.thunderbird
 fi
 
 # --- A link that Windows saved as a file. Only addresses for the browser, mail and games: "file:" and others can do harm.
@@ -40,7 +40,7 @@ case "$kind" in *debian* | *-deb | *rpm | *redhat* | *appimage | *diskimage | *a
         app+="${app:+ }$part"
     done
     ask "This is for another system" "$(words "%1 does not open here. Apps come from the app store." "$short")" "Look there" || exit 0
-    exec flatpak run io.github.kolunmi.Bazaar --search-for "${app:-${name%.*}}" ;;
+    exec /usr/libexec/myos/look-for app "${app:-${name%.*}}" ;;
 esac
 
 # --- Another file. The names are from Flathub, and their makers confirmed all of them (looked up on 2026-12-27).
@@ -53,4 +53,4 @@ case "$kind" in
     *) app=org.libreoffice.LibreOffice title=LibreOffice ;;
 esac
 ask "No app here opens this yet" "$(words "%1 in the app store opens %2." "$title" "$short")" "Look there" || exit 0
-exec flatpak run io.github.kolunmi.Bazaar "appstream://$app"
+exec /usr/libexec/myos/look-for page "$app"
