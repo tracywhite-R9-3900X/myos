@@ -21,8 +21,11 @@ case "$(gio info -a standard::content-type -- "$file" 2>/dev/null | sed -n 's/^ 
     image/jpeg | image/png | image/webp) cp --no-preserve=mode -- "$file" "$new" ;;
     *) # The desktop does not know the other kinds, such as .avif
         new+=.png
+        # The security rules let this program write in few places. This is one of them.
+        made=$(mktemp -u "${XDG_CACHE_HOME:-$HOME/.cache}/myos-wallpaper-XXXXXXXX.png")
         timeout 60 glycin-thumbnailer --input "$(python3 -I -c 'import pathlib, sys; print(pathlib.Path(sys.argv[1]).absolute().as_uri())' "$file")" \
-            --output "$new" --size 3840 ;;
+            --output "$made" --size 3840 && cp --no-preserve=mode -- "$made" "$new"
+        rm -f "$made" ;;
 esac
 if [[ ! -s "$new" ]]; then
     rm -f "$new"

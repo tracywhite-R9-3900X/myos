@@ -588,14 +588,15 @@ test_everyday() { # what people do without thinking about it, on a PC in Portugu
     vm "rm ~/Imagens/férias.webp ~/Imagens/praia.avif"; sleep 4
     check "It stays when the picture is deleted" desk "ls -la ~/.local/share/backgrounds; f=\$(dms ipc call wallpaper get); echo \"\$f\"; [ -s \"\$f\" ] && ! pgrep -af '[m]yos/wallpaper'"
     # The corners. People throw the mouse into them.
+    check "Nothing is open yet" desk "niri msg --json layers | jq -c '[.[].namespace]'; niri msg --json layers | jq -e 'any(.namespace | test(\"popout|context-menu\")) | not'"
     click 0 0; sleep 2; photo everyday-1l-corner-menu
-    check "The top left corner opens the menu" desk "niri msg --json layers | jq -r '.[].namespace' | grep -x -E 'dms:(app-launcher|launcher|spotlight)' && niri msg --json overview-state | jq -e '.is_open | not'"
-    keys esc; sleep 1; click 0 799; sleep 2; photo everyday-1l-corner-windows
+    check "The top left corner opens the menu" desk "niri msg --json layers | jq -e 'any(.namespace == \"dms:popout\")' && niri msg --json overview-state | jq -e '.is_open | not'"
+    keys esc; sleep 1; click 0 800; sleep 2; photo everyday-1l-corner-windows # 799 ends up a hundredth of a pixel above the corner
     check "The bottom left corner shows all windows" desk "niri msg --json overview-state | jq -e .is_open"
     keys esc; sleep 1
     # A right click on the desktop shows the ones from before, to go back.
     button=right click 640 300; sleep 3; photo everyday-1l-right-click
-    check "A right click on the desktop opens a menu" desk "niri msg --json layers | jq -e 'any(.namespace == \"dms:desktop-context-menu\")'"
+    check "A right click on the desktop opens a menu" desk "niri msg --json layers | jq -e 'any(.namespace == \"dms:context-menu\")'"
     keys esc; sleep 1
     vm "cp /usr/share/backgrounds/myos/dark-night.jpg ~/.config/background"
     check "An app can set it too" wait_for 20 desk "f=\$(dms ipc call wallpaper get); echo \$f; cmp \"\$f\" /usr/share/backgrounds/myos/dark-night.jpg"
@@ -1101,7 +1102,24 @@ test_apps() { # the web browser and app store that install on first start
     check "Save as works" wait_for 20 vm 'ls "$(xdg-user-dir DOWNLOAD)" | grep "The link works"'
     desk "niri msg action spawn -- xdg-open $site/my-download.zip"
     check "A download lands in the download folder" wait_for 40 vm 'f=$(xdg-user-dir DOWNLOAD)/my-download.zip; ls -la "$f"; [ "$(stat -c %s "$f")" = 123456 ]'
-    photo downloaded; kill "$web"
+    photo downloaded
+    # Dragging a picture from the file manager onto a web page. Firefox is sealed: it can only read what it is really given.
+    convert -size 640x400 xc:magenta png:- | vm "mkdir -p ~/Pictures/drag; cat > ~/Pictures/drag/holiday.png"
+    cat >"$out/web/drop.html" <<'HTML'
+<title>Drop it here</title><body style="margin:0;height:100vh;background:navy"><script>
+addEventListener("dragover", e => e.preventDefault());
+addEventListener("drop", async e => { e.preventDefault(); const f = e.dataTransfer.files[0];
+    try { document.title = f.name + " has " + (await f.arrayBuffer()).byteLength + " bytes"; } catch (error) { document.title = "Not readable: " + error; } });
+</script>
+HTML
+    close_all; desk "niri msg action spawn -- thunar $(vm 'echo ~/Pictures/drag')"; wait_for 20 title_is "[Tt]hunar" drag
+    desk "niri msg action set-column-width 50%; niri msg action spawn -- xdg-open $site/drop.html"
+    wait_for 60 title_is firefox "Drop it here"; desk "niri msg action set-column-width 50%"; sleep 4; photo drag-1-before
+    # Its small picture in the file manager is the only thing with that colour.
+    read -r x y < <(convert "$out/drag-1-before.png" -alpha off -fuzz 15% -fill black +opaque magenta -trim -format '%[fx:int(page.x+w/2)] %[fx:int(page.y+h/2)]\n' info:); echo "It is at $x $y" >>"$out/log.txt"
+    click "$x" "$y" $((x + 8)) $((y + 8)) $((x + 30)) $((y + 30)) 600 400 800 450 900 480 905 485 910 490 915 495 920 500
+    check "A picture dragged from the file manager onto a web page arrives" wait_for 10 title_is firefox "holiday.png has $(vm 'stat -c %s ~/Pictures/drag/holiday.png') bytes"
+    photo drag-2-after; kill "$web"
     save downloads.txt vm 'xdg-user-dir DOWNLOAD; ls -la "$(xdg-user-dir DOWNLOAD)"'
 
     double_click Pictures/my-photo.png
