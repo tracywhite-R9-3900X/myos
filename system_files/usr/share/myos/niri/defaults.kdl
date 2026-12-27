@@ -41,6 +41,14 @@ window-rule {
 
 // Window title bars stay on, so every app can be closed and moved with the mouse alone.
 
+// The mouse in this corner shows all windows, also while it carries something. Not at the top left, where niri has it:
+// people throw the mouse there to press the menu button.
+gestures {
+    hot-corners {
+        bottom-left
+    }
+}
+
 hotkey-overlay {
     skip-at-startup
     // Or it lists what has no shortcut, in English.
@@ -131,6 +139,8 @@ binds {
     Mod+X hotkey-overlay-title="Power menu" { spawn "dms" "ipc" "call" "powermenu" "toggle"; }
 
     //# Windows and desktops
+    // niri has this one built in. The line is only for the page.
+    //+ Alt+Tab hotkey-overlay-title="Switch between windows" {
     Mod+Tab repeat=false hotkey-overlay-title="See all windows" { toggle-overview; }
     Alt+F4 repeat=false hotkey-overlay-title="Close window" { close-window; }
     Mod+Q repeat=false { close-window; }
