@@ -84,6 +84,8 @@ for entry in foot-server footclient panel-preferences thunar-settings; do
 done
 # The right-click menu of the file manager. Its own "Open Terminal Here" asked a program that only comes with another desktop.
 test -e /etc/xdg/Thunar/uca.xml # or it reads them from another place now
+# The cities of "Password and time zone"
+python3 -I /ctx/build/places.py /usr/share/myos/places.json
 python3 -I /ctx/build/file-menu.py /usr/share/myos/words.txt /etc/xdg/Thunar/uca.xml
 
 # The terminal: letters of a normal size, some room around them, and the colours of the desktop, which writes them into

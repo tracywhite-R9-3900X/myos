@@ -1,0 +1,32 @@
+// Does what people choose in Account.qml, with /usr/share/myos/my-account.py.
+import QtQuick
+import "words.js" as L
+import Quickshell.Io
+
+Account {
+    id: view
+    readonly property var helper: ["/usr/bin/python3", "-I", "/usr/share/myos/my-account.py"]
+    readonly property var reasons: ({ wrong: L.t("That is not the password you have now."), weak: L.t("The new one is too easy to guess. Make it longer, or use a few words that do not belong together."),
+        same: L.t("The new one is too much like the old one.") })
+    // Through a pipe: what is in a command line, every program on the PC can read.
+    onChange: (old, fresh) => { step = "working"; changing.secret = JSON.stringify([old, fresh]) + "\n"; changing.running = true }
+    onChoose: zone => { setting.command = [...helper, "zone", zone]; setting.running = true }
+    Process {
+        id: listing
+        running: true
+        command: [...view.helper, "zones"]
+        stdout: StdioCollector { onStreamFinished: { try { const said = JSON.parse(text); view.zones = said.zones; view.zone = said.zone } catch (e) { console.warn("Unknown which time zones there are:", e) } } }
+    }
+    Process {
+        id: changing
+        property string secret
+        command: [...view.helper, "password"]
+        stdinEnabled: true
+        onStarted: { write(secret); secret = "" }
+        stdout: StdioCollector { onStreamFinished: { const end = text.trim(); if (end === "done") view.step = "done"; else { view.step = "password"; view.problem = view.reasons[end] || L.t("That did not work. Nothing was changed.") } } }
+    }
+    Process {
+        id: setting
+        onExited: code => { if (code === 0) { view.step = "start"; listing.running = true } else { view.problem = ""; view.problem = L.t("That did not work. Nothing was changed.") } }
+    }
+}

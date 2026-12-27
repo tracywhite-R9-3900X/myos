@@ -21,7 +21,16 @@ case "${1:-}" in
             [[ "$(timeout 5 nmcli -g GENERAL.STATE device show "${card##*/}" 2>/dev/null)" == 100* ]] || again "$card/device"
         done
         sleep 1
-        systemctl restart NetworkManager.service ;;
+        # Really from the start. NetworkManager leaves the address on the card when it stops. When it finds one, it takes the
+        # connection for someone else's, shows "connected (externally)" and never renews the address: hours later it is gone.
+        systemctl stop NetworkManager.service
+        for card in /sys/class/net/*/device; do
+            [[ -e "$card" ]] || continue
+            card=${card%/device}; card=${card##*/}
+            ip addr flush dev "$card"; ip link set "$card" down
+        done
+        rm -f /run/NetworkManager/devices/*
+        systemctl start NetworkManager.service ;;
     bluetooth)
         rfkill unblock bluetooth || true
         for card in /sys/class/bluetooth/hci*; do

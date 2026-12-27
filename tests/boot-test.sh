@@ -170,6 +170,8 @@ test_repair() { # "Fix a problem", with things that are really broken
     check "The test can be heard there" heard "$before"
     check "It notices that the internet works" repairs internet works
     check "Internet that was switched off comes back, without a password" repairs internet back "nmcli networking off; sleep 2"
+    # Not "connected (externally)": then nobody renews the address, and the internet stops hours later.
+    check "The connection is a normal one after that" vm "LC_ALL=C nmcli -t -f TYPE,STATE device | tee /dev/stderr | grep -x ethernet:connected"
     check "It notices a cable that is not in" repairs internet nohardware "sleep 8" "set_link net off" 80 "set_link net on"
     wait_for 60 vm true
     root "ip rule add to 10.0.2.3 prohibit"
@@ -329,7 +331,7 @@ test_bring() { # someone comes from Windows, and its drive is still in the PC
     check "They are in the folders with the right name, also in Portuguese" vm 'cd "$(xdg-user-dir DOCUMENTS)" && grep -q "Dear bank" "letter to the bank.txt" && grep -q Olá "Férias/programa ção.txt" && [ "$(stat -c %s "$(xdg-user-dir PICTURES)/2020/beach.jpg")" = 3000000 ] && [ ! -e desktop.ini ]'
     check "A file that was here already is not replaced" vm 'cd "$(xdg-user-dir DOCUMENTS)" && cat already*; [ "$(cat "already here.txt")" = mine ] && grep -q "from Windows" "already here (from Windows).txt"'
     check "Nothing is written to the drive from Windows" root 'awk "{print; exit \$5 != 0}" "/sys/block/$(lsblk -rno PKNAME,FSTYPE | awk "\$2 == \"ntfs\" {print \$1}")/stat"'
-    check "The drive is closed again afterwards" vm 'journalctl -b --no-pager | grep -i -E "ntfs|udisks" | tail -n 20; ! findmnt -t fuseblk,ntfs,ntfs3'
+    check "The drive is closed again afterwards" vm 'journalctl -b --no-pager | grep -i -E "ntfs|udisks" | tail -n 20; ! findmnt -t fuseblk,ntfs,ntfs3 | grep .'
     desk "niri msg action close-window; niri msg action spawn -- flatpak run org.mozilla.firefox"
     in_firefox() { vm 'f=$(ls -t ~/.var/app/org.mozilla.firefox/*/mozilla/firefox/*/places.sqlite ~/.var/app/org.mozilla.firefox/.mozilla/firefox/*/places.sqlite 2>/dev/null | head -n 1); cp "$f" /tmp/p.sqlite; cp "$f-wal" /tmp/p.sqlite-wal; python3 -c "import sqlite3; print(*sqlite3.connect(\"/tmp/p.sqlite\").execute(\"SELECT p.url, b.title FROM moz_bookmarks b JOIN moz_places p ON p.id = b.fk\"), sep=\"\n\")"' | tee /dev/stderr | grep -c -E 'news.example|mail.example|recipes.example|games.example' | grep -x 4; }
     check "The bookmarks are in Firefox" wait_for 60 in_firefox
@@ -387,14 +389,14 @@ test_games() { # Steam with one click, and what happens while a game runs
     sleep 8; photo games-3-ready
     save games.txt vm '/usr/libexec/myos/games info; journalctl --user -b --no-pager -u "myos-get-*" -u "myos-game-mode*" | tail -40'
     check "The window knows that it is there" vm '/usr/libexec/myos/games info | tee /dev/stderr | jq -e ".steam == \"yes\" and .mode"'
-    # Asked inside the app, not read from a list: is the folder with the other drives there?
+    # Asked inside the app, not read from a list: is a file on another drive there? The folder itself always is, then empty.
     vm 'cat >/tmp/drives.sh' <<'END'
-other() { flatpak run --command=ls com.valvesoftware.Steam -d /run/media 2>/dev/null; }
+other() { flatpak run --command=ls com.valvesoftware.Steam /run/media/a-game 2>/dev/null; }
 says() { /usr/libexec/myos/games info | jq -e ".drives == $1"; }
 set -x
 other && says true && /usr/libexec/myos/games drives off && ! other && says false && /usr/libexec/myos/games drives on && other && says true
 END
-    root "mkdir -p /run/media" >/dev/null 2>&1
+    root "mkdir -p /run/media/a-game" >/dev/null 2>&1
     check "The switch for other drives says what is true for Steam, and works" vm 'bash /tmp/drives.sh'
     desk "niri msg action close-window"
     dms() { desk "dms ipc call $*"; }
@@ -533,12 +535,12 @@ test_everyday() { # what people do without thinking about it, on a PC in Portugu
 
     # A phone. The first one only charges, so it shows nothing. Then someone allows it on its screen.
     mkdir -p "$out/phone"
-    monitor "device_add usb-mtp,id=phone,rootdir=$out/phone,desc=Telefone,bus=usb3.0"
+    monitor "device_add usb-mtp,id=phone,rootdir=$(realpath "$out/phone"),desc=Telefone,bus=usb3.0"
     check "A message says that a phone is there" wait_for 30 vm "systemctl --user list-units --no-legend 'myos-phone@*' | grep running"
     sleep 4; photo everyday-1h-phone; click 1114 115; sleep 14; photo everyday-1i-phone-closed
     check "Its button says when the phone is still closed" vm "pgrep -af '[n]otify-send.*(Tentar|Try)'"
     mkdir -p "$out/phone/DCIM"; convert -size 200x200 plasma: "$out/phone/DCIM/holiday.jpg"
-    monitor "device_del phone"; sleep 3; monitor "device_add usb-mtp,id=phone2,rootdir=$out/phone,desc=Telefone,bus=usb3.0"
+    monitor "device_del phone"; sleep 3; monitor "device_add usb-mtp,id=phone2,rootdir=$(realpath "$out/phone"),desc=Telefone,bus=usb3.0"
     wait_for 30 vm "systemctl --user list-units --no-legend 'myos-phone@*' | grep running"; sleep 4; click 1114 115
     check "Its button shows what is on the phone" wait_for 30 desk "gio mount -li | grep activation_root; niri msg --json windows | tee /dev/stderr | jq -e 'any(.app_id | test(\"unar\"))'"
     check "Photos can be copied from it" wait_for 20 desk 'r=$(gio mount -li | sed -n "s/.*activation_root=\(mtp.*\)/\1/p" | head -1); d=$(gio list "$r" | head -1); gio copy "$r/$d/DCIM/holiday.jpg" ~/holiday.jpg; stat -c %s ~/holiday.jpg'
@@ -632,6 +634,24 @@ test_everyday() { # what people do without thinking about it, on a PC in Portugu
     keys t e s t e r ret
     check "A program that needs the password asks for it" wait_for 15 root "test -e /root/allowed"
     save password.txt root 'loginctl list-sessions; loginctl show-user tester -p Display; loginctl show-session "$(loginctl show-user tester -P Display)" -p Id -p Type -p Class -p State; journalctl -b --no-pager | grep -i -E "polkit|pkexec" | tail -30'
+    # "Password and time zone", with only the keyboard. "toquio" must find "Tóquio".
+    close_all; before=$(vm "readlink /etc/localtime")
+    desk "niri msg action spawn -- /usr/libexec/myos/welcome account"; sleep 6; photo everyday-8a-account
+    keys down down ret; sleep 2; keys t o q u i o; sleep 2; photo everyday-8b-time-zone; keys ret
+    check "Another time zone, without a password" wait_for 15 vm "readlink /etc/localtime | grep Asia/Tokyo"
+    sleep 4; photo everyday-8c-time-in-tokyo
+    root "ln -sfn $before /etc/localtime; systemctl try-restart systemd-timedated"
+    keys up ret; sleep 1; keys w r o n g ret c a s a spc a z u l spc p e q u e n a ret c a s a spc a z u l spc p e q u e n a ret; sleep 6; photo everyday-8d-wrong-password
+    check "With the wrong password it stays as it was" vm "echo tester | sudo -k -S -p '' true"
+    keys t e s t e r ret; sleep 1; keys ret; sleep 1; keys ret; sleep 8; photo everyday-8e-password-changed
+    new() { vm "echo 'casa azul pequena' | sudo -k -S -p '' $*"; }
+    check "The password can be changed" wait_for 15 new true
+    check "The old one opens nothing any more" vm "! echo tester | sudo -k -S -p '' true"
+    desk "niri msg action quit -s"; login_ready; sleep 6
+    keys c a s a spc a z u l spc p e q u e n a ret
+    check "The new one opens the login screen" wait_for 60 vm "systemctl --user is-active niri.service && systemctl --user is-active dms.service"
+    check "And the saved passwords of apps" wait_for 20 vm "busctl --user get-property org.freedesktop.secrets /org/freedesktop/secrets/collection/login org.freedesktop.Secret.Collection Locked | grep -x 'b false'"
+    new "bash -c 'echo tester:tester | chpasswd'" >>"$out/log.txt" 2>&1; sleep 5
     root "pkill -9 -u tester -x niri"
     check "When the whole desktop crashes, the login screen comes back" wait_for 60 login_ready
     sleep 5; photo everyday-9-crashed
@@ -1061,7 +1081,7 @@ test_apps() { # the web browser and app store that install on first start
     desk "niri msg --json windows | jq -r '.[].id' | xargs -r -n1 niri msg action close-window --id"; sleep 2
     double_click Documents/letter.docx; sleep 5; photo no-app-1
     check "A Word document does not open as a zip file" vm "pgrep -af '[n]o-app.*letter.docx'"
-    click 1114 115; check "The message leads to an app that opens it" wait_for 60 window_open Bazaar
+    click 1054 159; check "The message leads to an app that opens it" wait_for 60 window_open Bazaar
     sleep 15; photo no-app-2
     # As soon as there is an office app, it gets the file.
     vm 'cat >~/office.sh' <<<'echo "$1" >/tmp/office'
