@@ -496,6 +496,9 @@ test_windows() { # a Windows program, which also tries to steal a planted secret
     vm "mkdir -p ~/.ssh ~/Documents ~/Games/canary; echo SECRET > ~/.ssh/id_test; echo SECRET > ~/Documents/private.txt"
     scp "${ssh_opts[@]}" -P "$port" results/canary.exe tester@127.0.0.1:Games/canary/ >>"$out/log.txt" 2>&1
     desk "systemd-run --user --collect --unit=canary -E DISPLAY=\$DISPLAY -E WAYLAND_DISPLAY=\$WAYLAND_DISPLAY myos-run-exe ~/Games/canary/canary.exe" >>"$out/log.txt" 2>&1
+    # The first time takes minutes, so people click again.
+    sleep 6
+    check "Clicking again while it gets ready gives an answer, and does no harm" desk "systemd-run --user --wait --pipe --collect -E DISPLAY=\$DISPLAY -E WAYLAND_DISPLAY=\$WAYLAND_DISPLAY myos-run-exe ~/Games/canary/canary.exe 2>&1 | grep 'no need to click again'"
     # Wait until it worked, or until it gave up.
     wait_for 900 vm "grep -qs ran=yes ~/Games/canary/result.txt || ! systemctl --user is-active -q canary"
     check "A Windows program runs" vm "grep -q ran=yes ~/Games/canary/result.txt"
@@ -507,6 +510,10 @@ test_windows() { # a Windows program, which also tries to steal a planted secret
     T=300 desk "systemd-run --user --wait --collect --unit=download -E DISPLAY=\$DISPLAY -E WAYLAND_DISPLAY=\$WAYLAND_DISPLAY myos-run-exe ~/Transferências/canary.exe" >>"$out/log.txt" 2>&1
     save downloads.txt vm "journalctl --user -u download --no-pager -o cat | tail -40; ls -la ~/Transferências ~/.local/share/myos/windows/apps"
     check "It gets nothing of the download folder but itself" vm '[ "$(ls -d ~/.local/share/myos/windows/apps/canary-* | wc -l)" = 2 ] && [ "$(ls ~/Transferências)" = canary.exe ]'
+    # The other kind of installer that Windows has. Also with a space in its name.
+    vm "mkdir -p ~/'My installers'"; vm "cat > ~/'My installers/my installer.msi'" <results/installer.msi
+    T=300 desk "systemd-run --user --wait --collect --unit=msi -E DISPLAY=\$DISPLAY -E WAYLAND_DISPLAY=\$WAYLAND_DISPLAY myos-run-exe \"\$HOME/My installers/my installer.msi\"" >>"$out/log.txt" 2>&1
+    check "An .msi installer installs its program" vm 'journalctl --user -u msi --no-pager -o cat | tail -20; ls -la ~/.local/share/myos/windows/apps/my-installer-*/prefix/drive_c/"Program Files (x86)"/Canary/canary.exe'
     # A window is one thing. Drawing like a game goes through Vulkan, and needs a driver for that kind of program.
     for bits in 64 32; do
         scp "${ssh_opts[@]}" -P "$port" "results/draw$bits.exe" tester@127.0.0.1:Games/canary/ >>"$out/log.txt" 2>&1
