@@ -507,6 +507,9 @@ test_everyday() { # what people do without thinking about it, on a PC in Portugu
             sleep 4; photo everyday-1e-stick; click 1114 115
             check "Pressing it opens the stick" wait_for 20 desk "niri msg --json windows | jq -e 'any(.title // \"\" | test(\"from-windows\"))'"
             photo everyday-1f-stick-open; close_all
+            # Opening, closing and changing a drive makes the system announce it again.
+            root "udevadm trigger --settle -c change --subsystem-match=block" >>"$out/log.txt" 2>&1; sleep 3
+            check "The message comes only once" vm "journalctl --user -b --no-pager -o cat -u 'myos-stick@*' | grep -c Started; ! systemctl --user list-units --no-legend 'myos-stick@*' | grep running && ! pgrep -af '[n]otify-send.*from-windows'"
         fi
         check "A USB stick ($kind) opens" wait_for 40 vm "$stick && { gio mount -d \"\$d\"; $folder; }"
         if [[ $kind == asleep ]]; then
@@ -694,7 +697,7 @@ test_erase() { # "Erase a USB drive": it does what it says, and never to a drive
     sleep 2; photo erase-4
     check "It is empty, and files can be put on it" vm "f=\$(findmnt -no TARGET ${dev% *}1); ls -A \"\$f\"; [ -z \"\$(ls -A \"\$f\")\" ] && echo new >\"\$f/new.txt\""
     close_all
-    check "No second message about it" vm "! journalctl --user -b --no-pager -u 'myos-stick@*' --since -60s | grep Started; ! pgrep -af '[n]otify-send.*USB'"
+    check "No second message about it" vm "! systemctl --user list-units --no-legend 'myos-stick@*' | grep running && ! pgrep -af '[n]otify-send.*USB'"
     check "The other kind, for old TVs and cars" says "erase $dev old Música" '.end == "done" and .name == "MUSICA"'
     check "It is what those can read" vm "lsblk -no FSTYPE,FSVER,LABEL,PARTTYPE ${dev% *}1 | tee /dev/stderr | grep -E '^vfat +FAT(16|32) +MUSICA +0xc'"
     monitor "device_del full"; sleep 3

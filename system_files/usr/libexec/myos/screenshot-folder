@@ -1,5 +1,5 @@
 #!/usr/bin/bash
-# Four things of the desktop that differ between PCs and languages, written down at every login.
+# Five things of the desktop that differ between PCs and languages, written down at every login.
 # Pictures of the screen belong in the folder for pictures. Its name differs by language ("Imagens"), and the desktop's
 # settings only take a fixed name.
 set -eu
@@ -26,6 +26,8 @@ fi
 
 xdg-user-dirs-update || true # makes the folders at the very first login
 folder=$(xdg-user-dir PICTURES | sed -e 's/%/%%/g' -e 's/[\\"]/\\&/g')
+# What is plugged in already needs no message that it was plugged in.
+cat /sys/class/block/*/diskseq >>"$XDG_RUNTIME_DIR/myos-sticks" 2>/dev/null || true
 # Watched by myos-screenshot.path, which shows a message for every new picture.
 pictures=$(xdg-user-dir PICTURES)/Screenshots link=${XDG_STATE_HOME:-$HOME/.local/state}/myos/screenshots
 mkdir -p "$pictures" "${link%/*}"

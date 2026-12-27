@@ -2,9 +2,12 @@
 # A USB stick, USB drive or memory card was plugged in: a message says so, with a button that opens it.
 # stick NAME, for example "stick sdb1". Started by udev through myos-stick@.service.
 set -u
-# "Erase a USB drive" is making it new, and says itself when it is ready.
-[[ ! -e "$XDG_RUNTIME_DIR/myos-erasing" ]] || exit 0
 device=/dev/${1:?}
+# One message for every time it is plugged in. The system starts this again whenever the stick is opened, closed or erased.
+# The number is new each time something is plugged in. "Erase a USB drive" and the login write it down without a name.
+number=$(cat "/sys/class/block/$1/diskseq" 2>/dev/null || cat "/sys/class/block/$1/../diskseq") said=$XDG_RUNTIME_DIR/myos-sticks
+if grep -qsxF -e "$number" -e "$number $1" "$said"; then exit 0; fi
+echo "$number $1" >>"$said"
 label=$(lsblk -dno LABEL "$device") kind=$(lsblk -dno FSTYPE "$device")
 [[ -n "$label" ]] || label=$(/usr/libexec/myos/words "$([[ "$1" == mmcblk* ]] && echo "Memory card" || echo "USB drive")")
 title=$(/usr/libexec/myos/words "%1 is plugged in" "${label:0:16}")
