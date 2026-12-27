@@ -1672,7 +1672,7 @@ test_probe() { # only on this branch: what hangs when an app does not open again
     vm 'cat >~/look.sh' <<'END'
 export XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus
 gdb=$(command -v gdb || command -v gdb.minimal)
-for p in $(pgrep -x bazaar; pgrep -x showtime); do echo "=== $p"; grep -E "lib(pango|fontconfig|glib|gtk-4|harfbuzz)[^/]*$" /proc/$p/maps | awk '{print $NF}' | sort -u
+for p in $(pgrep -x "bazaar|showtime|loupe|gjs|org.gnome.Decib.*|gnome-text-edi|gnome-calculato|firefox"; pgrep -f "[/]app/.*ecibels"); do echo "=== $p"; grep -E "lib(pango|fontconfig|glib|gtk-4|harfbuzz)[^/]*$" /proc/$p/maps | awk '{print $NF}' | sort -u
  timeout 100 $gdb -nx -batch -iex "set auto-load safe-path /" -iex "set debuginfod enabled off" -ex "set sysroot /proc/$p/root" -ex "attach $p" -ex "info threads" -ex "thread apply all -s bt 40" -ex "thread 1" -ex "info registers" -ex "frame 2" -ex "x/90i \$pc-260" -ex "info registers" -ex "frame 3" -ex "x/90i \$pc-260" -ex "info registers" -ex "frame 4" -ex "x/60i \$pc-160" -ex "info registers" 2>&1 | grep -v -E "^warning|^Missing|debuginfo" ; done
 END
     root "ls /var/lib/flatpak/runtime/; for r in /var/lib/flatpak/runtime/org.gnome.Platform/x86_64/*; do echo \$r; ls -l \$r/active/files/lib/x86_64-linux-gnu/ | grep -E 'fontconfig|libpangoft2|libglib-2|libgtk-4'; strings -a \$r/active/files/lib/x86_64-linux-gnu/libfontconfig.so.1 | grep -E '^2\.1[0-9]' ; done" 2>&1 | tee -a "$out/again.txt"
@@ -1693,11 +1693,16 @@ END
     }
     d=/var/home/tester/Documents; b=io.github.kolunmi.Bazaar
     root "ls -lZ /usr/lib64/myos /var/lib/flatpak/overrides; cat /var/lib/flatpak/overrides/*" 2>&1 | tee -a "$out/again.txt"
-    again org.gnome.Showtime Showtime 1 "gio open $d/my-video.mp4" 60 showtime-cured
-    save journal.txt vm "journalctl --user -b --no-pager | grep -i -E 'preload|sitecustom|does not fit|showtime|Traceback|ModuleNot' | tail -60"
-    again $b Bazaar 1 "gtk-launch $b" 40 bazaar-cured
-    save journal.txt vm "journalctl --user -b --no-pager | grep -i -E 'preload|sitecustom|does not fit|showtime|bazaar' | tail -60"
-    check "The cured ones open every time" bash -c "cat $out/again.txt; ! grep 'cured.*NEVER' $out/again.txt"
+    vm "cp /usr/share/backgrounds/myos/dark-night.jpg $d/a.jpg; echo hello > $d/a.txt"
+    ffmpeg -loglevel error -f lavfi -i sine -t 60 "$out/a.mp3"; vm "cat > $d/a.mp3" <"$out/a.mp3"
+    vm "cd $d; tar czf a.tar.gz a.txt"
+    again org.gnome.Loupe Loupe 1 "gio open $d/a.jpg" 40 photo
+    again org.gnome.Decibels Decibels 1 "gio open $d/a.mp3" 45 music
+    again org.gnome.Calculator Calculator 1 "gtk-launch org.gnome.Calculator" 15 calculator
+    again org.gnome.TextEditor TextEditor 1 "gio open $d/a.txt" 20 text
+    again none FileRoller 1 "gio open $d/a.tar.gz" 15 archive
+    again org.mozilla.firefox firefox 2 "gtk-launch org.mozilla.firefox" 15 firefox
+    check "Every app opens every time" bash -c "cat $out/again.txt; ! grep 'NEVER' $out/again.txt"
 }
 
 test_looks() { # only on this branch: how does it look?
