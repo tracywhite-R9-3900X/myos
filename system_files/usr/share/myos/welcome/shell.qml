@@ -78,6 +78,7 @@ ShellRoot {
             onUndoScreen: trying.write("back\n")
             onSkipScreen: { pages.screens = pages.screens.slice(1); if (pages.screens.length === 0) pages.next() }
             onDone: Qt.quit()
+            onBringFiles: { Quickshell.execDetached(["/usr/libexec/myos/welcome", "bring"]); Qt.quit() }
             onlyEasier: Quickshell.env("MYOS_PAGE") === "easier"
             page: onlyEasier ? 3 : 0
             onSetEasier: (what, value) => { if (!easierSet.running) { easierSet.command = ["/usr/libexec/myos/easier", "set", what, value]; easierSet.running = true } }

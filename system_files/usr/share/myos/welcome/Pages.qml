@@ -24,6 +24,7 @@ Rectangle {
     signal skipScreen
     signal done
     signal setEasier(string what, string value)
+    signal bringFiles
 
     color: "#141218"
     focus: true
@@ -175,6 +176,7 @@ Rectangle {
         anchors { right: parent.right; bottom: parent.bottom; margins: 32 }
         spacing: 14
         PushButton { big: root.big; text: "Easier to see and use"; visible: root.page === 0; onClicked: root.page = 3 }
+        PushButton { big: root.big; text: "Bring my files over"; visible: root.page === 2; onClicked: root.bringFiles() }
         PushButton {
             id: onward
             big: root.big

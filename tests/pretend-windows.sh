@@ -22,6 +22,10 @@ case "$kind" in
         program "$work/bootmgfw.efi"; mkdir "$work/disk"
         sudo mount "${loop}p1" "$work/disk"
         sudo install -D "$work/bootmgfw.efi" "$work/disk/EFI/Microsoft/Boot/bootmgfw.efi"
+        sudo umount "$work/disk"
+        sudo ntfs-3g "${loop}p3" "$work/disk"
+        sudo python3 -I "$(dirname "$0")/pretend-person.py" "$work/disk/Users/Maria"
+        sudo mkdir -p "$work/disk/Users/Public/Documents"
         sudo umount "$work/disk"; sudo losetup -d "$loop"
         ;;
     old-drive)

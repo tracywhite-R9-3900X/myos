@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Boots the finished OS in a virtual machine and checks one area of it, like a user would.
 # Usage: boot-test.sh AREA DISK.qcow2 SSH_KEY NEXT_VERSION_IMAGE
-# Areas: old-pc desktop everyday windows apps update rollback auto-update no-3d print easier dual-boot, and nvidia (for the NVIDIA version only). Each gets a fresh copy of the disk.
+# Areas: old-pc desktop everyday windows apps update rollback auto-update no-3d print easier dual-boot bring, and nvidia (for the NVIDIA version only). Each gets a fresh copy of the disk.
 # Needs: KVM, qemu, xvfb, imagemagick. Writes report.md, logs and pictures to ./results/AREA.
 set -uo pipefail
 
 area=$1 disk=$(realpath "$2") key=$3 next_image=$4
-declare -A numbers=([old-pc]=1 [desktop]=2 [windows]=3 [apps]=4 [update]=5 [nvidia]=6 [rollback]=7 [auto-update]=8 [no-3d]=9 [print]=10 [easier]=11 [dual-boot]=15 [everyday]=12 [probe]=13 [looks]=14)
+declare -A numbers=([old-pc]=1 [desktop]=2 [windows]=3 [apps]=4 [update]=5 [nvidia]=6 [rollback]=7 [auto-update]=8 [no-3d]=9 [print]=10 [easier]=11 [dual-boot]=15 [bring]=16 [everyday]=12 [probe]=13 [looks]=14)
 number=${numbers[$area]:?unknown area}
 port=$((2220 + number)) screen=:$((90 + number))
 out=results/$area; mkdir -p "$out"
@@ -233,6 +233,36 @@ test_dual_boot() { # Windows on another drive of the same PC
     # Someone removes that drive, or Windows.
     root 'mkdir -p /mnt/w; mount "$(cat /run/myos/windows)" /mnt/w; rm -r /mnt/w/EFI/Microsoft; umount /mnt/w; systemctl restart myos-windows-start' >>"$out/log.txt" 2>&1
     check "Without Windows, it leaves the start menu" root '! ls /boot/grub2/custom.cfg && ! ls /run/myos/windows'
+}
+
+test_bring() { # someone comes from Windows, and its drive is still in the PC
+    tests/pretend-windows.sh drive "$out/windows.img"
+    start_modern_vm -drive "file=$out/windows.img,if=virtio,format=raw"
+    login_ready
+    root "localectl set-locale LANG=pt_PT.UTF-8" # folders have other names then
+    check "Desktop starts next to a drive from Windows" log_in
+    check "Firefox is there for the bookmarks" wait_for 600 vm "test -e /var/lib/myos/first-boot-done"
+    vm 'mkdir -p "$(xdg-user-dir DOCUMENTS)"; echo mine >"$(xdg-user-dir DOCUMENTS)/already here.txt"'
+    desk "niri msg action spawn -- gtk-launch org.myos.bring"
+    check "The window for bringing files over opens" wait_for 20 window_open "org.myos.welcome"
+    sleep 5; photo bring-1-drives; keys down ret
+    sleep 4; photo bring-2-password; keys t e s t e r ret
+    sleep 6; photo bring-3-what; keys shift-tab; sleep 1; photo bring-4-ready; keys ret
+    sleep 1; photo bring-5-copying
+    bring() { [[ "$(vm "python3 -I /usr/share/myos/bring-files.py state" | tee /dev/stderr | jq -r .state)" == done ]]; }
+    check "Files and bookmarks come over" wait_for 200 bring
+    sleep 2; photo bring-6-done
+    save bring.txt vm 'python3 -I /usr/share/myos/bring-files.py state; find ~ -path ~/.var -prune -o -type f -not -path "*/.*" -printf "%P %s %TF\n"; cat ~/Files*; journalctl --user -b -u myos-bring-files --no-pager | tail -20; cat ~/.var/app/org.mozilla.firefox/*/mozilla/firefox/*/bookmarks.html ~/.var/app/org.mozilla.firefox/.mozilla/firefox/*/bookmarks.html'
+    check "They are in the folders with the right name, also in Portuguese" vm 'cd "$(xdg-user-dir DOCUMENTS)" && grep -q "Dear bank" "letter to the bank.txt" && grep -q Olá "Férias/programa ção.txt" && [ "$(stat -c %s "$(xdg-user-dir PICTURES)/2020/beach.jpg")" = 3000000 ] && [ ! -e desktop.ini ]'
+    check "A file that was here already is not replaced" vm 'cd "$(xdg-user-dir DOCUMENTS)" && cat already*; [ "$(cat "already here.txt")" = mine ] && grep -q "from Windows" "already here (from Windows).txt"'
+    check "Nothing is written to the drive from Windows" root 'awk "{print; exit \$5 != 0}" /sys/block/vdb/stat'
+    check "The drive is closed again afterwards" vm '! findmnt -n -S /dev/vdb3'
+    desk "niri msg action close-window; niri msg action spawn -- flatpak run org.mozilla.firefox"
+    in_firefox() { vm 'f=$(ls -t ~/.var/app/org.mozilla.firefox/*/mozilla/firefox/*/places.sqlite ~/.var/app/org.mozilla.firefox/.mozilla/firefox/*/places.sqlite 2>/dev/null | head -n 1); cp "$f" /tmp/p.sqlite; cp "$f-wal" /tmp/p.sqlite-wal; python3 -c "import sqlite3; print(*sqlite3.connect(\"/tmp/p.sqlite\").execute(\"SELECT p.url, b.title FROM moz_bookmarks b JOIN moz_places p ON p.id = b.fk\"), sep=\"\n\")"' | tee /dev/stderr | grep -c -E 'news.example|mail.example|recipes.example|games.example' | grep -x 4; }
+    check "The bookmarks are in Firefox" wait_for 60 in_firefox
+    sleep 5; photo bring-7-firefox
+    desk "flatpak kill org.mozilla.firefox"; sleep 3; desk "niri msg action spawn -- flatpak run org.mozilla.firefox"; sleep 20
+    check "They stay there, and come only once" in_firefox
 }
 
 test_everyday() { # what people do without thinking about it, on a PC in Portuguese
