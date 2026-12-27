@@ -17,23 +17,15 @@ jobs:
           podman login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<<"$TOKEN"
           podman pull -q "$image"
           cat > look.sh <<'SH'
-          dnf5 -y install --setopt=install_weak_deps=False sway dbus-daemon >/tmp/inst.log 2>&1 || tail -5 /tmp/inst.log
-          useradd -m maker 2>/dev/null; d=/usr/share/myos/dms-shell; find $d -exec touch -h -d @0 {} +; cp /usr/bin/sway /usr/local/bin/sway-copy
-          cat >/tmp/in.sh <<'IN'
-          export XDG_RUNTIME_DIR=/tmp/mrt HOME=/home/maker LANG=C.UTF-8 WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 QT_QUICK_BACKEND=software QT_QPA_PLATFORM=wayland DMS_SHELL_DIR=$(cat /tmp/where)
-          mkdir -p -m 700 $XDG_RUNTIME_DIR; echo 'output HEADLESS-1 resolution 1280x800' >/tmp/sway.conf; sway-copy -c /tmp/sway.conf >/tmp/sway.log 2>&1 & sleep 2
-          export WAYLAND_DISPLAY=$(basename "$(ls $XDG_RUNTIME_DIR/wayland-? | head -1)") SWAYSOCK=$(ls $XDG_RUNTIME_DIR/sway-ipc.* | head -1)
-          start=$(date +%s%N); timeout 22 dms run >/tmp/dms.log 2>&1 &
-          until swaymsg -t get_outputs -r 2>/dev/null | jq -e '.[0].rect.height != .[0].current_mode.height or true' >/dev/null && grep -q -i -E 'bar|dock|Theme worker: Theme gen|Loaded' /tmp/dms.log; do sleep 0.05; done
-          sleep 16; p=$(pgrep -f 'dms qs -p'); grep -E '^(Pss|Pss_Anon|Pss_Shmem|Pss_File):' /proc/$p/smaps_rollup | tr -s ' ' | tr '\n' ' '; echo "| folder $(du -sm $XDG_RUNTIME_DIR/quickshell/vfs 2>/dev/null | cut -f1) MB | processor time $(awk '{print ($14+$15)/100}' /proc/$p/stat) s"
-          kill %1 %2 2>/dev/null; wait 2>/dev/null
-          IN
-          chmod 755 /tmp/*.sh; try() { rm -rf /tmp/mrt; setpriv --reuid=maker --regid=maker --clear-groups env -u XDG_RUNTIME_DIR dbus-run-session bash /tmp/in.sh "$1" 2>&1 | grep Pss; }
-          echo "=== who needs these?"; for u in systemd-homed gssproxy systemd-userdbd; do echo "--- $u"; systemctl is-enabled $u.service; rpm -qf /usr/lib/systemd/system/$u.service; find /usr/lib/systemd /etc/systemd -name "*$u*" -path '*wants*'; done; dnf5 -q repoquery --installed --whatrequires gssproxy; grep -rn systemd_home /etc/pam.d /etc/authselect 2>/dev/null | head; authselect current
-          command -v mkfs.erofs mksquashfs; rpm -q erofs-utils squashfs-tools
-          echo "=== memory"; echo $d >/tmp/where; echo "date 1970:"; try; try
-          cp -R $d /tmp/dated; chmod -R u=rwX,go=rX /tmp/dated; find /tmp/dated -exec touch -h -d 2026-01-01 {} +; echo /tmp/dated >/tmp/where; echo "a real date:"; try; try; try
-          find /tmp/mrt/quickshell/vfs/*/qs -type f | wc -l; find /tmp/mrt/quickshell/vfs/*/qs -type l | wc -l; du -sh /tmp/dated
-          dnf5 -y install erofs-utils >/dev/null 2>&1; mkfs.erofs -zlz4hc /tmp/d.erofs /tmp/dated 2>&1 | tail -3; ls -la /tmp/d.erofs; mkdir /tmp/m; mount -t erofs -o ro /tmp/d.erofs /tmp/m && stat -c '%y %n' /tmp/m/shell.qml
+          K=$(ls /usr/lib/modules)
+          echo "=== helpers"; rpm -q wireless-regdb iw rtkit microcode_ctl amd-ucode-firmware glibc-all-langpacks glibc-langpack-en glibc-langpack-pt chrony udisks2 udisks2-btrfs ntfs-3g ntfsprogs ntfs-3g-system-compression exfatprogs dosfstools cryptsetup fuse3 fuse polkit libcanberra smartmontools steam-devices thermald irqbalance ModemManager NetworkManager-openvpn NetworkManager-wwan plocate wget unzip p7zip p7zip-plugins 7zip unrar bluez-obexd glib-networking ca-certificates xdg-dbus-proxy fuse-overlayfs p11-kit-server gstreamer1-plugins-good gstreamer1-plugin-openh264 librsvg2 gdk-pixbuf2-modules-extra webp-pixbuf-loader libheif ffmpegthumbnailer kernel-modules-extra kernel-modules 2>&1 | sort
+          echo "=== what recommended packages are left out"
+          for q in $(rpm -qa --qf '%{NAME}\n' | sort -u); do rpm -q --recommends $q 2>/dev/null | sed "s/^/$q -> /"; done | grep -v -E '\(.* (if|unless) ' | while read -r who _ what rest; do rpm -q --whatprovides "$what" >/dev/null 2>&1 || echo "$who -> $what $rest"; done | sort -u >/tmp/rec; wc -l </tmp/rec; cat /tmp/rec
+          echo "=== clock"; grep -v '^#' /etc/chrony.conf | grep .; ls /etc/chrony.d 2>&1; cat /etc/adjtime 2>&1; grep -rl '^LOCAL' /usr/lib/systemd/ntp-units.d 2>/dev/null
+          echo "=== languages"; locale -a | head -20; locale -a | wc -l; cat /etc/locale.conf; LANG=pt_PT.UTF-8 bash -c 'locale charmap' 2>&1; ls /usr/share/locale | wc -l; ls -d /usr/share/locale/pt*/LC_MESSAGES 2>/dev/null; ls /usr/share/locale/pt/LC_MESSAGES | head -40 | xargs
+          echo "=== drives"; find /usr/lib/modules -name 'ntfs*' -o -name 'exfat*' -o -name 'hfsplus*' -o -name 'udf*' -o -name 'apfs*' | sed 's/.*kernel//'; ls /usr/sbin/mount.* /usr/bin/ntfs* /usr/sbin/mkfs.* 2>/dev/null | xargs; cat /usr/lib/modprobe.d/*ntfs* /etc/modprobe.d/*ntfs* 2>/dev/null; cat /etc/udisks2/*.conf* | grep -v '^#' | head -20
+          echo "=== processor fixes"; ls /usr/lib/firmware/intel-ucode /usr/lib/firmware/amd-ucode 2>/dev/null | wc -l; lsinitrd /usr/lib/modules/$K/initramfs.img 2>/dev/null | grep -i -E 'ucode|microcode|early' | head
+          echo "=== wifi rules"; ls -la /usr/lib/firmware/regulatory* /etc/sysconfig/regdomain /usr/lib/udev/rules.d/*regulatory* 2>&1 | head
+          echo "=== sound"; grep -rn rtkit /usr/share/pipewire/*.conf | head -4; rpm -q --requires pipewire | grep -i -E 'rtkit|wire'
           SH
           podman run --rm --shm-size 256m --tmpfs /tmp:size=900m -v ./look.sh:/look.sh:ro "$image" bash /look.sh
