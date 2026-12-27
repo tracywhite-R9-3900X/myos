@@ -8,3 +8,4 @@ out/
 test-disk.toml
 digests.txt
 image-size.txt
+__pycache__/

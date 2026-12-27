@@ -505,6 +505,12 @@ These projects change monthly. Before relying on a detail, read the source in a 
   A change that no longer fits only gives a warning in the build. Look for "no longer fits" after every new desktop version.
 - Pages of Settings can be looked at one by one: `dms ipc call settings openWith PAGE`. 71 were, on 2026-12-27.
 - Names of layers: the app menu and other things that open from the bar are `dms:popout`, a right-click menu is `dms:context-menu`.
+- **Apps that freeze at the start** (2026-12-27, found with a debugger in the VM): two faults of the makers, not ours. Bazaar 0.10.2 waits
+  for a lock that it holds itself (1 of 24 starts): `build/app-store-lock.c`, loaded into the store alone through its override
+  `app-store-access`. Showtime 50.1.1 waits for its own picture part when our bar asks for the volume (3 of 24 videos):
+  `system_files/usr/share/myos/video-player/`, fixed by its makers after 50.1.1. The apps test opens each ten times and says when a cure
+  no longer fits: then look whether the new version still needs it, and take it out. Not reported to Bazaar yet, needs the owner's yes.
+  How to look into a frozen app: `bootc usr-overlay`, install `gdb-minimal`, `set sysroot /proc/PID/root`, `thread apply all bt`.
 - `build/share-dragged-files.c` is a small addition to the file manager, so that files can be dragged onto sealed apps (Firefox).
   It also repairs a fault of GTK 3: when the window that is dragged from was not in front, GTK names the wrong click (it takes the
   number of the last event, `gdkdnd-wayland.c`) and niri refuses the drag. Every GTK 3 app has it, sealed ones cannot be helped.

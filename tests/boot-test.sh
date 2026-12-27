@@ -1428,6 +1428,19 @@ EOF
     check "Then the app is gone" wait_for 40 vm "! flatpak info org.gnome.Calculator"
     photo uninstall-6-gone
 
+    # Both froze now and then while they started, the video player with every eighth video. See build/app-store-lock.c and
+    # video-player/sitecustomize.py. If the cure no longer fits a newer version, the last two say so.
+    opens_ten_times() { # app id, how it is opened
+        local n; for n in $(seq 10); do
+            close_all; wait_for 20 vm "! flatpak ps --columns=application | grep -x $1" >/dev/null 2>&1; desk "niri msg action spawn-sh -- '$2'"
+            wait_for 25 window_open "${1##*.}" >/dev/null 2>&1 || { echo "Not the time number $n"; photo "frozen-${1##*.}"; vm "flatpak kill $1"; return 1; }
+        done; }
+    check "The video player opens a video ten times in a row" opens_ten_times org.gnome.Showtime "gio open /var/home/tester/Documents/my-video.mp4"
+    check "The app store opens ten times in a row" opens_ten_times io.github.kolunmi.Bazaar "gtk-launch io.github.kolunmi.Bazaar"
+    check "The cure for the app store is in" root "grep app-store-lock.so /proc/\$(pgrep -x bazaar | head -1)/maps"
+    check "The cure for the video player fits" vm "flatpak run --command=python3 org.gnome.Showtime -c 'import sys; sys.path.insert(1, \"/app/share/showtime\"); import gi; gi.require_version(\"Gtk\", \"4.0\"); import showtime.play; from gi.repository import GstPlay; print(GstPlay.Play.get_volume)' 2>&1 | tee /dev/stderr | grep remember_volume"
+    close_all
+
     # An update that brings one more app.
     check "An app from a later update gets installed too" root 'if flatpak info org.gnome.Calculator; then flatpak uninstall -y --noninteractive org.gnome.Calculator; fi; l=/usr/share/flatpak/preinstall.d/myos.preinstall
         { cat $l; printf "\n[Flatpak Preinstall org.gnome.Snapshot]\nBranch=stable\nIsRuntime=false\n"; } >/var/tmp/list; chcon --reference=$l /var/tmp/list; mount --bind /var/tmp/list $l

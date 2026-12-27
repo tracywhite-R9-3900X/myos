@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Makes the three programs that we compile ourselves, in a separate step that is thrown away afterwards.
+# Makes the four programs that we compile ourselves, in a separate step that is thrown away afterwards.
 #
 # 1. The keyboard on the screen, from its source.
 # Why not from Fedora: it has none that works with niri (tried: stevia needs Phosh, cosmic-osk needs COSMIC).
@@ -41,3 +41,7 @@ dnf5 -y install --setopt=install_weak_deps=False gtk3-devel Thunar-devel
 gcc -O2 -Wall -Wextra -Werror -fstack-protector-strong -D_FORTIFY_SOURCE=3 -shared -fPIC -Wl,-z,relro,-z,now $(pkg-config --cflags thunarx-3 gtk+-3.0 gtk+-wayland-3.0 wayland-client) \
     /share-dragged-files.c -o /tmp/share-dragged-files.so $(pkg-config --libs thunarx-3 gtk+-3.0 wayland-client)
 install -Ds -m 755 /tmp/share-dragged-files.so /out/usr/lib64/thunarx-3/share-dragged-files.so
+
+# 4. Keeps the app store from freezing. Our own, see the top of app-store-lock.c.
+gcc -O2 -Wall -Wextra -Werror -fstack-protector-strong -D_FORTIFY_SOURCE=3 -shared -fPIC -Wl,-z,relro,-z,now /app-store-lock.c -o /tmp/app-store-lock.so
+install -Ds -m 755 /tmp/app-store-lock.so /out/usr/lib64/myos/app-store-lock.so
