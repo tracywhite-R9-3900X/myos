@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Bluetooth
+Comment=Connect headphones, controllers, keyboards and phones without a cable
+Exec=/usr/libexec/myos/shortcut bluetooth
+Icon=org.myos.bluetooth
+Categories=Settings;HardwareSettings;
+Keywords=pair;pairing;earbuds;airpods;headset;

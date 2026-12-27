@@ -5,7 +5,7 @@
 <video id=v autoplay muted style="position:absolute;left:100px;top:260px;width:600px"></video><p id=p></p>
 <script>
 const say = t => { document.title = "call: " + t; p.textContent = t; };
-s.onclick = async () => { try {
+s.onclick = async () => { say("asking"); try {
   const st = await navigator.mediaDevices.getDisplayMedia({video: true}); v.srcObject = st; await v.play(); say("sharing");
   // A black picture has one colour. That is what people get where sharing is broken.
   setTimeout(() => { const c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight; const x = c.getContext("2d"); x.drawImage(v, 0, 0);
