@@ -196,6 +196,10 @@ test_repair() { # "Fix a problem", with things that are really broken
     check "Its first button starts the bar again" wait_for 60 vm "systemctl --user is-active dms.service"
     sleep 10; photo repair-6-bar-again
     save no-bar.txt vm "journalctl --user -b -u dms -u myos-desktop-failed --no-pager | tail -60"
+
+    # A program with much memory crashes, like a big game.
+    vm "python3 -c 'import os; much = os.urandom(1000000) * 1600; os.abort()'" >>"$out/log.txt" 2>&1
+    check "The crash of a big program does not fill the drive" wait_for 60 root "coredumpctl info --no-pager -1 python3 | tee /dev/stderr | grep -i 'truncated' && ls -la /var/lib/systemd/coredump"
 }
 test_easier() { # the page "Easier to see and use", with only the keyboard
     sound=wav,path=$out/sound.wav # writes down what a person would hear
