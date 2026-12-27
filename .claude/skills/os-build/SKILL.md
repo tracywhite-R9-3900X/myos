@@ -537,3 +537,7 @@ These projects change monthly. Before relying on a detail, read the source in a 
 
 - Pasting a copied file into a sealed app: Firefox takes only the plain path (`text/uri-list`) and may not open it. Dragging works,
   because Firefox asks the portal there. A picture that is copied itself, not as a file, can be pasted.
+- **Test of a video call:** `tests/call.html` shares the screen with itself and measures the colour and the microphone. Firefox remembers
+  the width of its window from earlier checks, so set it to 100% before clicking at fixed places.
+- **Two NTFS drives made in the same second get the same number (UUID)**, in tests and with cloned drives.
+- **`coredumpctl` in a test:** a crash made on purpose is written to `$out/crashed-on-purpose`, so that "No program crashed" skips only that one.

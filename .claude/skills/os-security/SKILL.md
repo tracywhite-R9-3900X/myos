@@ -60,6 +60,9 @@ box stays the real protection: a file that passes still gets no access to the us
 - **Flatpak with `home` or `host` access:** can read nearly everything. Block `~/.ssh`,
   `~/.gnupg` and browser profiles by default, and test that the block works.
 - **X11:** apps can watch each other's input. Prefer Wayland.
+- **Drives inside the PC:** Steam's Flatpak may talk to UDisks2, the service that opens drives. A rule that opens all drives without a
+  password would let every game read the Windows next to us. Only a drive with games that the owner opened with the password once is
+  opened again (`game-drive`), and never when two drives have the same number.
 
 ## We are the supply chain
 
