@@ -2,6 +2,11 @@
 # Says in plain words when a drive is about to fail, made mistakes, or has no space left.
 # It only reads. udisks, which already runs for USB sticks, asks the drives how they feel every ten minutes.
 set -u
+if [[ "${1:-}" == message ]]; then
+    choice=$(timeout --signal=INT 900 /usr/libexec/myos/tell "Drives" "$2" "$3" --icon=drive-harddisk --action=room="$(/usr/libexec/myos/words "Make room")" "${@:4}")
+    if [[ "$choice" == room ]]; then exec niri msg action spawn -- /usr/libexec/myos/welcome room; fi
+    exit 0
+fi
 state="${XDG_STATE_HOME:-$HOME/.local/state}/myos/drives"
 mkdir -p "$state"
 now=$(date +%s)
@@ -13,6 +18,12 @@ due() { # name, days
 }
 tell() { # name, title, text, options
     /usr/libexec/myos/tell "Drives" "$2" "$3" --icon=drive-harddisk "${@:4}" && echo "$now" >"$state/$1"
+}
+
+# About room on the drive, with a button that helps. That one waits for an answer, so it must not hold up the rest.
+tell_room() { # name, title, text, options
+    echo "$now" >"$state/$1"
+    systemd-run --user --quiet --collect --unit="myos-room-notice" -- "$0" message "${@:2}"
 }
 
 # --- A drive says itself that it is failing.
@@ -56,12 +67,12 @@ low=$((size / 10 < 10240 ? size / 10 : 10240))
 if ((free >= 1024)); then left="$((free / 1024)) GB"; else left="$free MB"; fi
 if ((free < low / 4)); then
     if due space-critical 1; then
-        tell space-critical "Your drive is full" "$(/usr/libexec/myos/words "Only %1 left. Delete something, or apps and updates will fail." "$left")" --urgency=critical
+        tell_room space-critical "Your drive is full" "$(/usr/libexec/myos/words "Only %1 left. Delete something, or apps and updates will fail." "$left")" --urgency=critical
         echo "$now" >"$state/space-low"
     fi
 elif ((free < low)); then
     if due space-low 7; then
-        tell space-low "Your drive is almost full" "$(/usr/libexec/myos/words "Only %1 left. Delete files or apps you no longer need." "$left")"
+        tell_room space-low "Your drive is almost full" "$(/usr/libexec/myos/words "Only %1 left. Delete files or apps you no longer need." "$left")"
     fi
 elif ((free > low * 5 / 4)); then
     # Space again: the next time counts as new.

@@ -59,8 +59,8 @@ ShellRoot {
 
     FloatingWindow {
         id: window // "parent" of what is inside is not the window itself
-        title: only === "bring" ? L.t("Bring my files over") : only === "fresh" ? L.t("Fresh start") : only === "games" ? L.t("Games") : only === "look" ? L.t("Windows and animations") : only === "check" ? L.t("Check for malware") : only === "store" ? L.t("Before you install it") : only === "repair" ? L.t("Fix a problem") : only === "updates" ? L.t("Updates") : only === "erase" ? L.t("Erase a USB drive") : only === "emoji" ? L.t("Emoji") : Quickshell.env("MYOS_PAGE") === "easier" ? L.t("Easier to see and use") : L.t("Welcome")
-        readonly property string only: ["bring", "fresh", "games", "look", "check", "store", "repair", "updates", "erase", "emoji"].find(page => page === Quickshell.env("MYOS_PAGE")) || ""
+        title: only === "bring" ? L.t("Bring my files over") : only === "fresh" ? L.t("Fresh start") : only === "games" ? L.t("Games") : only === "look" ? L.t("Windows and animations") : only === "check" ? L.t("Check for malware") : only === "store" ? L.t("Before you install it") : only === "repair" ? L.t("Fix a problem") : only === "updates" ? L.t("Updates") : only === "erase" ? L.t("Erase a USB drive") : only === "room" ? L.t("Make room") : only === "emoji" ? L.t("Emoji") : Quickshell.env("MYOS_PAGE") === "easier" ? L.t("Easier to see and use") : L.t("Welcome")
+        readonly property string only: ["bring", "fresh", "games", "look", "check", "store", "repair", "updates", "erase", "room", "emoji"].find(page => page === Quickshell.env("MYOS_PAGE")) || ""
         implicitWidth: only === "emoji" ? 500 : 960; implicitHeight: only === "emoji" ? 520 : 640
         minimumSize: only === "emoji" ? Qt.size(380, 360) : Qt.size(800, 560)
         color: "#0f0e1c"
@@ -110,6 +110,11 @@ ShellRoot {
             anchors.fill: parent
             active: window.only === "erase"; focus: active
             sourceComponent: EraseShell { big: pages.big; onDone: Qt.quit() }
+        }
+        Loader {
+            anchors.fill: parent
+            active: window.only === "room"; focus: active
+            sourceComponent: RoomShell { big: pages.big; onDone: Qt.quit() }
         }
         Loader {
             anchors.fill: parent

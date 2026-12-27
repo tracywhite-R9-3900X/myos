@@ -9,7 +9,7 @@ if [[ -n "${1:-}" ]]; then
     title="%1 is being installed" text="Ready in a few minutes. It then opens from here."
     if grep -qw rd.live.image /proc/cmdline && (($(awk '/^MemTotal/ { print $2 }' /proc/meminfo) < 11000000)); then
         title="%1 is not here yet" text="Too little memory for it here. It comes by itself once installed."
-    elif [[ "$(timeout 10 nmcli networking connectivity check)" =~ ^(none|limited|portal)$ ]]; then
+    elif [[ "$(LC_ALL=C timeout 10 nmcli networking connectivity check)" =~ ^(none|limited|portal)$ ]]; then
         title="%1 needs the internet" text="Connect at the top right. Then it is installed by itself."
     fi
     exec /usr/libexec/myos/tell "Apps" "$(words "$title" "$1")" "$text" --icon=org.myos.waiting
