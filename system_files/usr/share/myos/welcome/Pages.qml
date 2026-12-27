@@ -165,6 +165,7 @@ Rectangle {
                         required property var modelData
                         big: root.big
                         text: modelData[0]; strong: root.easier.text === modelData[1]
+                        Accessible.role: Accessible.RadioButton; Accessible.name: L.t("Text size") + ": " + text; Accessible.checkable: true; Accessible.checked: strong
                         onClicked: root.setEasier("text", modelData[1])
                     }
                 }

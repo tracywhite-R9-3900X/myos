@@ -80,6 +80,8 @@ WORDS = [
 SENTENCES = [
     (r"(janela em tiles ou em ecrã inteiro arrastad)o", r"\1a"), (r"(de outro ecrã) a move para", r"\1 move-a para"), (r"(o ecrã de início de sessão) a acompanha", r"\1 acompanha-o"),
     (r"(ecrã de início de sessão, partilhad)a com", r"\1o com"), (r"(ecrã de bloqueio que) ela suporta", r"\1 suporta"), (r"organizá-la separadamente", "organizá-lo separadamente"),
+    (r"\bRecurso experimental", "Funcionalidade experimental"), (r"(Nenhum\w* (?:leitor|reprodutor|aplicação)) eliminad", r"\1 excluíd"), (r"\breprodutor\b", "leitor"),
+    (r"param de funcionar", "deixam de funcionar"), (r"\bhistórico área de transferência", "histórico da área de transferência"),
     (r"\barranque automática", "arranque automático"), (r"deixe vazio por predefinição", "deixe vazio para usar a predefinição"),
 ]
 KEEP = {"quando", "comando", "segundo", "fundo", "mundo", "estando", "sendo", "tendo", "havendo"}
@@ -131,9 +133,13 @@ def for_portugal(text):
     return re.sub(r"(\b[\w-]+ |^|[(\"] ?|[.!?:;,] |<br ?/>)\b(seus?|suas?)\b", owned, text, flags=re.I)
 
 
+# By its English text. The label next to one setting, under the heading "Definições".
+ONE_BY_ONE = {"Setting": "Definição"}
+
+
 def convert(value):
     if isinstance(value, dict):
-        return {k: convert(v) for k, v in value.items()}
+        return {k: ONE_BY_ONE[k] if k in ONE_BY_ONE and isinstance(v, str) else convert(v) for k, v in value.items()}
     if not isinstance(value, str):
         return value
     new = for_portugal(value)
