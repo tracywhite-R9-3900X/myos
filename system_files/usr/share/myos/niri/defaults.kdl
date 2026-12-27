@@ -83,6 +83,13 @@ window-rule {
     default-column-width { fixed 960; }
     default-window-height { fixed 640; }
 }
+// Asks for the password when the desktop itself does not run: see libexec/myos/desktop-failed.
+window-rule {
+    match app-id=r#"^org\.myos\.failed$"#
+    open-floating true
+    default-column-width { fixed 760; }
+    default-window-height { fixed 260; }
+}
 // Shows how windows open, next to the page where one chooses it. The keyboard stays on that page.
 window-rule {
     // Small, so people still see where they are writing.

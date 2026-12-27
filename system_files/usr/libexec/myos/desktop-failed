@@ -1,0 +1,15 @@
+#!/usr/bin/bash
+# The bar, the dock and the menus crashed again and again, and the system stopped trying. Opens "Fix a problem", which shows
+# only what helps then. Once in a session: later, Ctrl + Alt + Delete opens it.
+set -u
+shown=$XDG_RUNTIME_DIR/myos-desktop-failed
+[[ ! -e "$shown" ]] || exit 0
+: >"$shown"
+started=$SECONDS
+if /usr/libexec/myos/welcome repair || ((SECONDS - started > 5)); then exit 0; fi
+# Our windows are made with the same parts as the desktop. If those are what is broken, a terminal still works.
+words() { /usr/libexec/myos/words "$1"; }
+export question line=/usr/libexec/myos/go-back
+question=$(words "The bar and the menus do not start."; words "Restarts the PC with the version from before. Your files, apps and settings stay as they are."; words "Press Enter to do that, or close this window.")
+# shellcheck disable=SC2016 # for the bash inside
+exec foot --app-id=org.myos.failed bash -c 'printf "%s\n" "$question"; read -r && pkexec "$line"'

@@ -1,11 +1,14 @@
 // Does what people choose in Fresh.qml, with /usr/libexec/myos/fresh-start. It asks for the password.
 import QtQuick
 import "words.js" as L
+import Quickshell
 import Quickshell.Io
 
 Fresh {
     id: view
-    onStart: apps => { problem = ""; busy = true; asking.command = ["pkexec", "/usr/libexec/myos/fresh-start", "ask", apps ? "apps" : "settings"]; asking.running = true }
+    // The desktop is what asks for the password. When it does not run, a terminal does that: see RepairShell.qml.
+    readonly property var terminal: Quickshell.env("MYOS_EMPTY") ? ["foot", "--app-id=org.myos.failed"] : []
+    onStart: apps => { problem = ""; busy = true; asking.command = terminal.concat(["pkexec", "/usr/libexec/myos/fresh-start", "ask", apps ? "apps" : "settings"]); asking.running = true }
     Process {
         id: asking
         // 126 and 127: no password was given.
