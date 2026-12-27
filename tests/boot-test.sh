@@ -801,7 +801,7 @@ test_probe() { # only on this branch: files on a phone and in a shared folder, o
     monitor "device_add usb-mtp,id=phone,bus=usb3.0,rootdir=$(realpath "$out/phone"),desc=Phone"; sleep 10
     share=smb://10.0.2.2:4455/photos
     vm "gio mount -a $share; ls -la /run/user/1000/gvfs; pgrep -af gvfs"
-    cp "$out"/phone/Pictures/* shared/ 2>/dev/null || cp "$out"/phone/Pictures/* "$(grep -m1 '^path = ' shared/own/smb.conf | cut -d' ' -f3)/"
+    cp "$out"/phone/Pictures/* shared/photos/
     vm "gio list $share"
     p=$(vm 'gio mount -li | grep -o "mtp://[^ ]*" | head -n 1'); p=${p%/}; vm "gio mount '$p'; gio list '$p/Phone/Pictures'"
     for place in "$share" "$p/Phone/Pictures"; do

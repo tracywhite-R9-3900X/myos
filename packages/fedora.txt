@@ -12,7 +12,6 @@ thunar-archive-plugin         # "Extract here" in the file manager
 adw-gtk3-theme                # dark (and light) look for older apps, like the file manager. The desktop asks for it by name
 tumbler                       # thumbnails in the file manager
 gvfs                          # trash and USB sticks in the file manager
-gvfs-fuse                     # apps can open files that are still on a phone or in a shared folder
 gvfs-mtp                      # Android phones in the file manager
 gvfs-afc                      # iPhones and iPads in the file manager
 usbmuxd                       # talks to iPhones. Starts when one is plugged in
