@@ -3349,6 +3349,12 @@ Guárdala primero como .jpg o .png e inténtalo de nuevo.
 Enregistrez-la d'abord en .jpg ou .png, puis réessayez.
 Speichern Sie es zuerst als .jpg oder .png und versuchen Sie es noch einmal.
 
+Apps have a button that makes their window big. Double-clicking the bar at the top of a window does it too.
+As aplicações têm um botão que aumenta a janela. Dois cliques na barra de cima da janela fazem o mesmo.
+Las aplicaciones tienen un botón que agranda la ventana. Un doble clic en la barra de arriba de la ventana hace lo mismo.
+Les applications ont un bouton qui agrandit leur fenêtre. Un double clic sur la barre en haut de la fenêtre fait pareil.
+Apps haben einen Knopf, der ihr Fenster groß macht. Ein Doppelklick auf die Leiste oben im Fenster macht das auch.
+
 A picture becomes your wallpaper with a right click, or from the photo app.
 Uma imagem passa a ser o fundo com o botão direito do rato, ou na aplicação de fotografias.
 Una imagen se convierte en el fondo con un clic derecho, o desde la aplicación de fotos.

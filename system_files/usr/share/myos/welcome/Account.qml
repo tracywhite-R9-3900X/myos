@@ -33,12 +33,21 @@ Rectangle {
     focus: true
     onStepChanged: {
         problem = ""; root.forceActiveFocus()
-        if (step === "password") { now.text = ""; fresh.text = ""; again.text = ""; now.take() }
+        if (step !== "working" && !wrong) { now.text = ""; fresh.text = ""; again.text = "" }
+        if (step === "password") now.take()
         if (step === "zone") { search.text = ""; search.forceActiveFocus(); list.currentIndex = Math.max(0, zones.findIndex(one => one[0] === zone)); list.positionViewAtIndex(list.currentIndex, ListView.Center) }
     }
     onProblemChanged: if (problem && step === "password") now.take()
     Keys.onPressed: event => Keyboard.step(root, root.Window.activeFocusItem, event)
     Keys.onEscapePressed: if (step === "start" || step === "done") root.done(); else if (step !== "working") root.step = "start"
+    // It was not changed. Only what has to be typed again is gone: one typo must not cost all three.
+    property bool wrong: false
+    function refuse(text, newOne) {
+        wrong = true; step = "password"; wrong = false
+        if (newOne) { fresh.text = ""; again.text = "" } else now.text = ""
+        problem = text
+        if (newOne) fresh.take()
+    }
     function send() {
         if (!now.text || !fresh.text) return
         if (fresh.text !== again.text) { problem = ""; problem = L.t("The two new ones are not the same. Type them again."); fresh.text = ""; again.text = ""; fresh.take(); return }

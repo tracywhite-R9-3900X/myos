@@ -545,7 +545,7 @@ test_everyday() { # what people do without thinking about it, on a PC in Portugu
     monitor "device_del phone"; sleep 3; monitor "device_add usb-mtp,id=phone2,rootdir=$(realpath "$out/phone"),desc=Telefone,bus=usb3.0"
     wait_for 30 vm "systemctl --user list-units --no-legend 'myos-phone@*' | grep running"; sleep 4; click 1114 115
     check "Its button shows what is on the phone" wait_for 30 desk "gio mount -li | grep activation_root; niri msg --json windows | tee /dev/stderr | jq -e 'any(.app_id | test(\"unar\"))'"
-    check "Photos can be copied from it" wait_for 20 desk 'r=$(gio mount -li | sed -n "s/.*activation_root=\(mtp.*\)/\1/p" | head -1); d=$(gio list "$r" | head -1); gio copy "$r/$d/DCIM/holiday.jpg" ~/holiday.jpg; stat -c %s ~/holiday.jpg'
+    check "Photos can be copied from it" wait_for 20 desk 'r=$(gio mount -li | sed -n "s/.*activation_root=\(mtp.*\)/\1/p" | head -1); d=$(gio list "$r" | head -1); gio copy "${r%/}/$d/DCIM/holiday.jpg" ~/holiday.jpg; stat -c %s ~/holiday.jpg'
     photo everyday-1j-phone-open; save phone.txt desk "gio mount -li; journalctl --user -b --no-pager -u 'myos-phone@*'; udevadm info /dev/bus/usb/*/* | grep -E 'DEVNAME|MTP|GPHOTO|MODEL='"
     monitor "device_del phone2"; close_all
 
@@ -893,6 +893,9 @@ test_desktop() {
     check "It follows a change to light" wait_for 30 bright 5b-apps-light "> 0.6"
     desk "dms ipc call theme dark" >>"$out/log.txt" 2>&1
     check "And back to dark" wait_for 30 bright 5c-apps-dark "< 0.35"
+    click 1227 64
+    check "Apps have a button that makes their window big" wait_for 10 desk "niri msg --json focused-window | jq '.layout.window_size[0]' | tee /dev/stderr | xargs test 1200 -le"
+    sleep 2; photo 5d-app-big; desk "niri msg action maximize-window-to-edges"; sleep 1
     check "Switch to floating windows" desk "myos windows floating && niri validate"
     desk "niri msg action spawn -- foot --app-id floaty"
     check "New windows really float" wait_for 20 desk "niri msg --json windows | jq -e 'any(.app_id == \"floaty\" and .is_floating)'"

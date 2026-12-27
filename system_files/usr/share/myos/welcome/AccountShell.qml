@@ -23,7 +23,7 @@ Account {
         command: [...view.helper, "password"]
         stdinEnabled: true
         onStarted: { write(secret); secret = "" }
-        stdout: StdioCollector { onStreamFinished: { const end = text.trim(); if (end === "done") view.step = "done"; else { view.step = "password"; view.problem = view.reasons[end] || L.t("That did not work. Nothing was changed.") } } }
+        stdout: StdioCollector { onStreamFinished: { const end = text.trim(); if (end === "done") view.step = "done"; else view.refuse(view.reasons[end] || L.t("That did not work. Nothing was changed."), end === "weak" || end === "same") } }
     }
     Process {
         id: setting
