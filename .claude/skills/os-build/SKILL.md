@@ -345,6 +345,14 @@ anti-cheat) and current Office or Adobe do not run on any Linux. Never promise t
 - The test area `everyday` does what people do daily: sticks, lock, log out, a wrong password, keys, crashes. Add to it
   when something ordinary turns out to be broken.
 
+- A check that a thing is NOT in the log proves nothing on its own: `sudo` writes every command of the tests into that same
+  log (so it finds itself), and what went well often leaves no trace. Look at the thing itself. For "does it contact
+  anyone", qemu records all traffic and `tests/asked-names.py` lists the names that were looked up.
+- Black icons on the dark file manager, white title bars, menu entries that do nothing: nobody reports these, the
+  pictures show them. Enlarge the pictures of a run, also in places that are not being worked on.
+- "failed to read inode meta block (nid N): -5" from erofs, about 8 s after the start, is harmless: systemd stops `loadkeys`
+  and starts it again while it reads a file (seen with kernel tracing).
+
 ## Done means tested
 
 Match the check to the change, and report what was not tested.

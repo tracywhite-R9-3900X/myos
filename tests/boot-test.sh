@@ -37,7 +37,7 @@ save() { local file=$1; shift; "$@" >"$out/$file" 2>&1; }
 cp /usr/share/OVMF/OVMF_VARS_4M.fd "$out/vars.fd"
 qemu-img create -q -f qcow2 -F qcow2 -b "$disk" "$out/disk.qcow2"
 Xvfb "$screen" -screen 0 2080x1300x24 >/dev/null 2>&1 & xvfb=$!
-trap 'kill $qemu $xvfb 2>/dev/null; rm -f "$out/sound.wav" "$out/vars.fd" "$out/disk.qcow2" "$out"/*.img' EXIT
+trap 'kill $qemu $xvfb 2>/dev/null; rm -f "$out/sound.wav" "$out/traffic.pcap" "$out/vars.fd" "$out/disk.qcow2" "$out"/*.img' EXIT
 qemu=
 sleep 2
 start_vm() { # extra qemu options...
@@ -45,7 +45,7 @@ start_vm() { # extra qemu options...
         -drive file="$out/disk.qcow2",if=virtio,format=qcow2 \
         -device "${graphics:-virtio-vga-gl}",xres=1280,yres=800 -display sdl,gl=on \
         -audiodev "${sound:-none},id=sound" -device intel-hda -device hda-duplex,audiodev=sound -usb -device usb-tablet \
-        -nic user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:"$port"-:22 \
+        -nic user,id=net,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:"$port"-:22 \
         -monitor unix:"$out/monitor",server=on,wait=off -qmp unix:"$out/qmp",server=on,wait=off \
         -serial file:"$out/serial.log" >"$out/qemu.log" 2>&1 & qemu=$!
 }
@@ -86,6 +86,27 @@ log_in() { # skip the password from here on, and the welcome window too, unless 
     [[ "${first_login:-}" == yes ]] || vm "mkdir -p ~/.local/state/myos; touch ~/.local/state/myos/welcomed"
     root "printf '\n[initial_session]\ncommand = \"niri-session\"\nuser = \"tester\"\n' >> /etc/greetd/config.toml; rm -f /run/greetd.run; systemctl restart greetd"
     wait_for 90 vm "systemctl --user is-active niri.service" && wait_for 90 vm "systemctl --user is-active dms.service"
+}
+bright() { # name for the picture, condition, part of the picture, mean or maxima : how bright is that part? 0 black, 1 white
+    photo "$1"; local v; v=$(convert "$out/$1.png" -crop "${3:-300x250+900+500}" -colorspace Gray -format "%[fx:${4:-mean}]" info:)
+    echo "$1: $v"; awk -v v="$v" "BEGIN {exit !(v $2)}"
+}
+window_ids() { desk "niri msg --json windows" | jq -r '.[].id' | sort; }
+new_window() { [[ -n "$(comm -13 <(echo "$1") <(window_ids))" ]]; }
+opens_window() { # command... : opens a window, which is then closed again
+    local before id result=0; before=$(window_ids)
+    desk "niri msg action spawn -- $*"
+    if wait_for 20 new_window "$before"; then echo "a window opens: $*"; else echo "NOTHING HAPPENS: $*"; result=1; fi
+    [[ -z "${then_check:-}" ]] || { sleep 1; "$then_check" || result=1; }
+    for id in $(comm -13 <(echo "$before") <(window_ids)); do desk "niri msg action close-window --id $id"; done; sleep 1
+    return $result
+}
+every_entry_opens() {
+    local entry result=0
+    for entry in $(vm 'grep -L -i -E "^(NoDisplay|Hidden)=true" /usr/share/applications/*.desktop'); do
+        opens_window gio launch "$entry" || result=1
+    done
+    return $result
 }
 window_open() { desk "niri msg --json windows | jq -e 'any(.app_id // \"\" | test(\"$1\"; \"i\"))'"; }
 
@@ -185,9 +206,14 @@ test_everyday() { # what people do without thinking about it, on a PC in Portugu
         [[ $kind != pulled ]] || python3 "$(dirname "$0")/pulled-out.py" "$out/$kind.img" $((2048 * 512))
         sticks+=(-drive "if=none,id=$kind,file=$out/$kind.img,format=raw")
     done
-    start_modern_vm -device qemu-xhci,id=usb3 "${sticks[@]}"
+    start_modern_vm -device qemu-xhci,id=usb3 "${sticks[@]}" -object filter-dump,id=traffic,netdev=net,file="$out/traffic.pcap"
     login_ready; no_background_downloads
-    check "The login screen asks nobody for the weather" root "ls -la /var/cache/dms-greeter; jq -e '.lockScreenShowWeather == false' /var/cache/dms-greeter/settings.json; ! journalctl -b --no-pager | grep -i open-meteo"
+    no_weather() { # from all traffic since power-on. Our own question has to be in the list, or the list proves nothing.
+        sleep 10; vm "getent ahosts example.com" >/dev/null
+        python3 -I tests/asked-names.py "$out/traffic.pcap" | tee "$out/asked-names.txt"
+        grep -qx example.com "$out/asked-names.txt" && ! grep -E 'open-meteo|ip-api|weather' "$out/asked-names.txt"
+    }
+    check "The login screen asks nobody for the weather" no_weather
     photo everyday-0-login
     # What the installer writes down.
     root "localectl set-locale LANG=pt_PT.UTF-8; localectl set-x11-keymap pt"
@@ -271,6 +297,7 @@ test_everyday() { # what people do without thinking about it, on a PC in Portugu
     keys t e s t e r ret
     check "And logging in works again" wait_for 60 vm "systemctl --user is-active niri.service && systemctl --user is-active dms.service"
     save session.txt root "loginctl list-sessions; journalctl -b --no-pager -u greetd | tail -40; journalctl -b --no-pager _UID=1000 -p warning | tail -80"
+    save asked-names-all.txt python3 -I tests/asked-names.py "$out/traffic.pcap" # to read: whom did the PC contact by itself?
 }
 
 test_print() { # and other things around a PC: phones and shared folders. The build machine pretends to be them.
@@ -344,7 +371,7 @@ test_desktop() {
     first_login=yes check "Desktop, bar and menus start" log_in
     welcomed=.local/state/myos/welcomed
     check "The welcome window opens at the first login, and nothing else" wait_for 60 desk "niri msg --json windows | jq -e 'map(.app_id) == [\"org.myos.welcome\"]'"
-    sleep 5; photo 2a-welcome; vm "[ ! -e $welcomed ]"
+    sleep 5; check "Its title bar is dark, like the rest" bright 2a-welcome "< 0.35" 200x14+200+108; vm "[ ! -e $welcomed ]"
     save welcome.txt desk "/usr/libexec/myos/welcome info; niri msg outputs; niri msg windows; journalctl --user -u myos-welcome --no-pager"
     keys right ret; sleep 3; photo 2b-welcome-picked
     check "Picking a window style there works" vm "grep 'open-floating true' ~/.config/niri/myos-windows.kdl"
@@ -392,8 +419,9 @@ test_desktop() {
     check "Terminal opens" window_open foot
     check "File manager opens" window_open thunar
     # The empty part of its window, on the right half of the screen: 0 is black, 1 is white.
-    bright() { photo "$1"; local v; v=$(convert "$out/$1.png" -crop 300x250+900+500 -colorspace Gray -format "%[fx:mean]" info:); echo "$1: $v"; awk -v v="$v" "BEGIN {exit !(v $2)}"; }
     check "File manager is dark, like the rest" bright 5-apps "< 0.35"
+    check "So is the title bar of the terminal" bright 5-apps "< 0.35" 300x10+150+56
+    check "The house in its side bar can be seen" bright 5-apps "> 0.7" 22x20+660+212 maxima
     desk "dms ipc call theme light" >>"$out/log.txt" 2>&1
     check "It follows a change to light" wait_for 30 bright 5b-apps-light "> 0.6"
     desk "dms ipc call theme dark" >>"$out/log.txt" 2>&1
@@ -403,6 +431,14 @@ test_desktop() {
     check "New windows really float" wait_for 20 desk "niri msg --json windows | jq -e 'any(.app_id == \"floaty\" and .is_floating)'"
     save windows.txt desk "niri msg windows"; photo 6-floating
     check "Switch back to tiling" desk "myos windows tiling && niri validate"
+    check "Every entry in the app menu opens something" every_entry_opens
+    # A program that fills the screen and hangs, like a game does.
+    desk "niri msg action spawn -- foot --app-id hangs --fullscreen"; sleep 3; vm "pkill -STOP -f 'app-id [h]angs'"
+    keys ctrl-alt-delete
+    check "Ctrl+Alt+Delete opens the task manager, also over a full screen program that hangs" wait_for 15 desk "niri msg --json focused-window | tee /dev/stderr | jq -e '.title | test(\"Monitor|Process\")'"
+    sleep 3; photo 6b-task-manager; keys ctrl-alt-delete; vm "pkill -KILL -f 'app-id [h]angs'"
+    in_documents() { vm 'for p in $(pgrep -u tester bash); do readlink "/proc/$p/cwd"; done | grep -x /var/home/tester/Documents'; }
+    then_check=in_documents check "Open Terminal Here in the file manager" opens_window "$(vm "grep -o '<command>.*</command>' /etc/xdg/Thunar/uca.xml | head -n 1" | sed 's/<[^>]*>//g; s|%f|/var/home/tester/Documents|')"
     check "Status command works" root "myos status"
     check "No update message at the very first login" vm "[ \"\$(cat ~/.local/state/myos/news-seen)\" = \"\$(grep -m1 -oE '^[0-9]+' /usr/share/myos/whats-new)\" ] && ! journalctl --user -u myos-update-notice --no-pager | grep -i fail"
     save system.txt root "bootc status; swapon --show; zramctl; sysctl vm.swappiness vm.page-cluster vm.dirty_ratio vm.max_map_count; head /sys/block/sd*/bdi/{strict_limit,max_bytes}"

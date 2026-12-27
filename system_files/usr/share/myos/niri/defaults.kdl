@@ -78,7 +78,9 @@ binds {
     Mod+V hotkey-overlay-title="Clipboard history" { spawn "dms" "ipc" "call" "clipboard" "toggle"; }
     Mod+L hotkey-overlay-title="Lock the screen" { spawn "dms" "ipc" "call" "lock" "lock"; }
     Mod+X hotkey-overlay-title="Power menu" { spawn "dms" "ipc" "call" "powermenu" "toggle"; }
-    Ctrl+Shift+Escape hotkey-overlay-title="Task manager" { spawn "dms" "ipc" "call" "processlist" "focusOrToggle"; }
+    // The way out of a program that hangs. So a game that takes the whole keyboard cannot block these two.
+    Ctrl+Shift+Escape allow-inhibiting=false hotkey-overlay-title="Task manager" { spawn "dms" "ipc" "call" "processlist" "focusOrToggle"; }
+    Ctrl+Alt+Delete allow-inhibiting=false { spawn "dms" "ipc" "call" "processlist" "focusOrToggle"; }
     Mod+Ctrl+O repeat=false { spawn "/usr/libexec/myos/easier" "toggle" "keyboard"; }
     Mod+Ctrl+Return repeat=false allow-when-locked=true { spawn "/usr/libexec/myos/easier" "toggle" "reader"; }
     // Signs such as / and = need Shift on many keyboards (Portuguese, German) and then never match.

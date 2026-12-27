@@ -86,6 +86,7 @@ trap 'kill $qemu $xvfb $tunnel 2>/dev/null; rm -f "${out:?}/target.raw" "${out:?
 wait_for 420 root "test -d /run/initramfs/live" || { photo stuck; note "Starts" "❌ FAIL"; tail -30 "$out/stick-serial.log"; exit 1; }
 check "Asks whether to try or install" wait_for 120 window "org.myos.welcome"
 sleep 8; photo 1-try-or-install
+check "That window opens in the middle, not at the edge" live "niri msg --json windows | jq -e 'any(.app_id == \"org.myos.welcome\" and .is_floating)'"
 check "It picks the driver for a $card" root "grep -qx $version /run/myos/graphics"
 if [[ "$version" != latest ]]; then
     check "NVIDIA's driver is ready while trying it" root 'modinfo nvidia-drm && ldconfig -p | grep libEGL_nvidia && grep -q "blacklist nouveau" /run/modprobe.d/myos-live-graphics.conf'
