@@ -793,33 +793,19 @@ test_auto_update() { # the whole way, as on a PC whose owner does nothing: a bro
     save system.txt root "bootc status; journalctl -u myos-auto-update.service -u greenboot-healthcheck --no-pager | tail -80; systemctl list-timers --no-pager"
 }
 
-test_probe() { # only on this branch: files on a phone and in a shared folder, opened in apps
+test_probe() { # only on this branch: Steam
     start_modern_vm
-    login_ready
+    login_ready; no_background_downloads
     check "Desktop starts" log_in
-    check "The basic apps install" wait_for 600 vm "test -e /var/lib/myos/first-boot-done"
-    title_is() { desk "niri msg --json windows | jq -e 'any((.app_id // \"\" | test(\"$1\")) and (.title // \"\" | test(\"$2\")))'"; }
-    titles() { desk "niri msg --json windows | jq -r '.[] | [.app_id, .title] | @tsv'"; }
-    mkdir -p "$out/phone/Pictures"; convert -size 640x400 gradient:red-blue "$out/phone/Pictures/beach.jpg"; echo "a day at the sea" >"$out/phone/Pictures/holiday.txt"
-    ffmpeg -loglevel error -y -f lavfi -i color=c=green:s=320x240:d=20 -f lavfi -i sine=d=20 -c:v libx264 -c:a aac "$out/phone/Pictures/clip.mp4"
-    monitor "device_add usb-mtp,id=phone,bus=usb3.0,rootdir=$(realpath "$out/phone"),desc=Phone"; sleep 10
-    share=smb://10.0.2.2:4455/photos
-    vm "gio mount -a $share; ls -la /run/user/1000/gvfs; pgrep -af gvfs"
-    cp "$out"/phone/Pictures/* shared/photos/
-    vm "gio list $share"
-    p=$(vm 'gio mount -li | grep -o "mtp://[^ ]*" | head -n 1'); p=${p%/}; vm "gio mount '$p'; gio list '$p/Phone/Pictures'"
-    for place in "$share" "$p/Phone/Pictures"; do
-        case $place in smb*) name="a shared folder" ;; *) name="a phone" ;; esac
-        desk "niri msg action spawn -- gio open '$place/beach.jpg'"
-        check "A photo on $name opens" wait_for 25 title_is Loupe beach; titles; photo "photo-${place%%:*}"
-        desk "niri msg action spawn -- gio open '$place/holiday.txt'"
-        check "A text on $name opens" wait_for 25 title_is TextEditor holiday; titles; photo "text-${place%%:*}"
-        desk "niri msg action spawn -- gio open '$place/clip.mp4'"
-        check "A video on $name opens" wait_for 25 title_is Showtime clip; titles; sleep 3; photo "video-${place%%:*}"
-        desk "niri msg --json windows | jq -r '.[].id' | xargs -n1 niri msg action close-window --id"; sleep 2
-    done
-    desk "niri msg action spawn -- thunar $share"; sleep 6; photo thunar; click 400 200; sleep 1; keys down; keys ret; sleep 8; photo thunar-opened; titles
-    save share.log vm "journalctl --user -b --no-pager -o cat | tail -60; ls -la /run/user/1000/gvfs; ps -eo rss,args | grep gvfs"
+    titles() { desk "niri msg --json windows | jq -r '.[] | [.app_id, .title, (.is_floating|tostring), (.layout.window_size|tostring)] | @tsv'"; }
+    T=1500 root "flatpak install -y --noninteractive flathub com.valvesoftware.Steam; flatpak list --columns=application,version,size" 2>&1 | tail -30 | tee -a "$out/log.txt"
+    check "Steam is installed" vm "flatpak info com.valvesoftware.Steam"
+    desk "niri msg action spawn -- gtk-launch com.valvesoftware.Steam"
+    for i in 1 2 3 4 5 6; do sleep 30; photo "steam-$i"; titles; done
+    check "Steam asks to sign in" wait_for 300 bash -c "$(declare -f desk vm titles); $(declare -p ssh_opts port); titles | grep -i 'sign in'"
+    titles; sleep 15; photo steam-end
+    save steam.log vm "journalctl --user -b --no-pager -o cat | tail -250"
+    save steam-files.txt vm "tail -60 ~/.var/app/com.valvesoftware.Steam/.local/share/Steam/logs/{bootstrap_log,console-linux,webhelper}.txt; du -sh ~/.var/app/com.valvesoftware.Steam"
 }
 
 test_looks() { # only on this branch: why does our own window sometimes open at the edge, right after the first login?
