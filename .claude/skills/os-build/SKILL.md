@@ -240,7 +240,7 @@ Ventoy, straight from a stick), and the right NVIDIA version is picked. Installi
     (`min_free_kbytes` is 67 MB because of transparent huge pages). Lowering that makes the number pretty, but Wi-Fi sticks need the
     reserve. Do not do it. The same version measures 20 MB more or less from run to run.
   - Installing the first apps leaves notes about 65000 files. `MemoryHigh` on the job does not help. `give-memory-back` (memory.reclaim
-    at the end of a job) saves 10 to 30 MB.
+    at the end of a job) saves 10 to 30 MB, and `drop_caches` 2 once after a big job another 12 to 30.
   - No gain: GOGC, GOMEMLIMIT, malloc settings, the screen sharing helper without 3D.
   - NVIDIA's driver adds about 16 MB without a card. A real card was never measured. In the VM graphics memory is normal memory, so the
     version for older cards shows about 24 MB that a real card would hold itself.
