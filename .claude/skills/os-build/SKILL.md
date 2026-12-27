@@ -418,6 +418,26 @@ instead of 914 MB when only our own files changed. rpm-ostree's own tool for thi
 - **Polkit only trusts the person at the PC.** Over ssh, the disk service and flatpak refuse what a click may do. Start such a
   command with `niri msg action spawn-sh` and read what it wrote.
 - **A test that wakes the PC from sleep needs `libegl1`** on GitHub's machine, or QEMU crashes and it looks like our fault.
+- **Waking from sleep cannot be tested in a virtual PC.** Tried on 2026-12-27 with `libegl1` too: the pretend graphics card
+  loses everything when it sleeps, and the PC never answers again. Only the first step (freezing the programs) is tested.
+- **`findmnt -t TYPE` says yes (status 0) also when it finds nothing.** Use `findmnt -t TYPE | grep .`.
+- **A folder closed in a Flatpak app is still there, but empty.** Ask for a file in it, not for the folder.
+- **NetworkManager and an address that is already on the card:** it takes the connection for someone else's ("connected
+  (externally)") and never renews the address. Before starting it again: flush the address and set the card down.
+- **niri works out the zoom from the size before the change.** After `niri msg output X mode Y`, say the same again.
+- **The app menu's order** without a search comes from `~/.local/state/dms/appusage.json`; values below 1 only sort.
+- **Settings shows only its list when narrower than 836 pixels**, so a window rule gives it 1000.
+- **The clock on the lock screen** has `autoPosition: false`. The date then goes to the top left, unless its place is in
+  `desktopWidgetInstancePositions` (both session files, for the login screen and for new users).
+- **Screenshots:** niri's own message is English and has no buttons, so a rule in `settings.json` hides it. Our
+  `myos-screenshot.path` watches the link `~/.local/state/myos/screenshots` and tells it in the language of the desktop.
+- **systemd starts `SYSTEMD_USER_WANTS` units again at every "change" of a stick** (opening, formatting, closing). One
+  message per plugging in: `/sys/class/block/X/diskseq` is written to `$XDG_RUNTIME_DIR/myos-sticks`.
+- **VPN files:** WireGuard is part of the kernel, OpenVPN needs `NetworkManager-openvpn`. Nothing connects by itself.
+- **Passwords:** "Password and time zone" drives `passwd` through a pretend terminal, so the rules of the system and the
+  saved passwords of apps (`pam_gnome_keyring`) go along. What people type goes through a pipe, never into a command line.
+  `build/places.py` makes the list of cities from tzdata and ICU.
+- **Our windows** are never bigger than the smallest screen has room for, and every page must work at 920x460.
 - `check()` writes what a failed check said to `results/AREA/failed.txt`. Read that before guessing.
 - The desktop's disk tile shows each drive once, under the first place it is mounted. `screenshot-folder` corrects that.
 - The older kind of high contrast (GTK 3) is always white. `themes/HighContrast/gtk-3.0/gtk-dark.css` is its dark side.
