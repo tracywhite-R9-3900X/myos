@@ -63,6 +63,8 @@ case "${1:-}" in
         open=$(ours "Fix a problem") # pressing Ctrl + Alt + Delete again should not open it again
         if [[ -n "$open" ]]; then exec niri msg action focus-window --id "$open"; fi
         if [[ "${2:-}" == hangs ]]; then export MYOS_HANGS=1; fi
+        # No bar, no dock, no menus: see desktop-failed
+        if systemctl --user --quiet is-failed dms.service; then export MYOS_EMPTY=1; fi
         MYOS_PAGE=repair QS_APP_ID=org.myos.welcome exec dms qs -p /usr/share/myos/welcome ;;
     check)
         shift

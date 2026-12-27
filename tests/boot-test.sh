@@ -188,6 +188,14 @@ test_repair() { # "Fix a problem", with things that are really broken
     check "Only these two can be started without a password" vm "! systemctl start --no-ask-password myos-repair@else.service && ! systemctl restart --no-ask-password NetworkManager.service"
     keys tab ret; sleep 4; photo repair-4
     save repair.txt root "journalctl -b -u 'myos-repair@*' -u NetworkManager --no-pager | tail -80"
+
+    close_all; vm "mkdir -p ~/.config/systemd/user/dms.service.d; printf '[Service]\nExecStart=\nExecStart=/usr/bin/false\n' >~/.config/systemd/user/dms.service.d/broken.conf; systemctl --user daemon-reload; systemctl --user restart --no-block dms.service"
+    check "When the bar crashes again and again, help opens by itself" wait_for 60 window_open "org.myos.welcome"
+    sleep 5; photo repair-5-no-bar
+    vm "rm -r ~/.config/systemd/user/dms.service.d; systemctl --user daemon-reload"; keys tab ret
+    check "Its first button starts the bar again" wait_for 60 vm "systemctl --user is-active dms.service"
+    sleep 10; photo repair-6-bar-again
+    save no-bar.txt vm "journalctl --user -b -u dms -u myos-desktop-failed --no-pager | tail -60"
 }
 test_easier() { # the page "Easier to see and use", with only the keyboard
     sound=wav,path=$out/sound.wav # writes down what a person would hear
@@ -1341,10 +1349,18 @@ test_update() {
     login_ready; log_in; sleep 5
     check "It knows that there is a newer version" vm "/usr/libexec/myos/repair info | tee /dev/stderr | grep newer"
     desk "niri msg action spawn -- gtk-launch org.myos.repair"
-    wait_for 20 window_open "org.myos.welcome"; sleep 4; keys tab tab tab tab tab; sleep 1; photo go-back-1
+    wait_for 20 window_open "org.myos.welcome"; sleep 4; keys tab tab tab tab tab tab tab; sleep 1; photo go-back-1
     keys ret; sleep 4; photo go-back-2-password; keys t e s t e r ret
     on_version() { [[ "$(version)" == "$1" ]]; }
     check "The window changes to the other version" wait_for 240 on_version second
+    # A version in which the bar and the menus crash at every start. The login screen works, so the PC does not go back by itself.
+    # And it is the bar that normally asks for the password.
+    wait_for 240 login_ready; wait_for 90 vm "systemctl --user is-active dms.service"; sleep 5
+    vm "mkdir -p ~/.config/systemd/user/dms.service.d; printf '[Service]\nExecStart=\nExecStart=/usr/bin/false\n' >~/.config/systemd/user/dms.service.d/broken.conf; systemctl --user daemon-reload; systemctl --user restart --no-block dms.service"
+    check "When the bar crashes again and again, help opens by itself" wait_for 60 window_open "org.myos.welcome"
+    sleep 5; photo go-back-3-no-bar; keys tab tab ret; sleep 4; photo go-back-4-password; keys t e s t e r ret
+    check "Going back works there too" wait_for 240 on_version first
+    vm "rm -r ~/.config/systemd/user/dms.service.d"
     save system.txt root "bootc status; grub2-editenv /boot/grub2/grubenv list; journalctl -u greenboot-healthcheck -u greenboot-set-rollback-trigger --no-pager | tail -60"
 }
 

@@ -24,6 +24,7 @@ Rectangle {
     Keys.onPressed: event => Keyboard.step(root, root.Window.activeFocusItem, event)
     Keys.onEscapePressed: root.done()
 
+    property bool empty // the desktop itself does not start: only what helps then
     property string last // what was asked for last. Its answer must not stay below the edge of the window
     onBusyChanged: if (busy) last = busy
     function said(what) { return results[what] ? results[what].result : "" }
@@ -81,8 +82,10 @@ Rectangle {
         anchors { left: parent.left; right: parent.right; top: parent.top; bottom: buttons.top; margins: 40; rightMargin: 26; bottomMargin: 16 }
         Column {
             width: scroll.room; spacing: 12
-            Text { text: L.t("What is wrong?"); color: "#ffffff"; font.pixelSize: 30 * root.big; font.weight: Font.DemiBold; width: parent.width; wrapMode: Text.WordWrap }
+            Text { text: root.empty ? L.t("The bar and the menus do not start.") : L.t("What is wrong?"); color: "#ffffff"; font.pixelSize: 30 * root.big; font.weight: Font.DemiBold; width: parent.width; wrapMode: Text.WordWrap }
+            Body { visible: root.empty; width: parent.width; text: L.t("Try these, one after the other. Your files and apps are all still there.") }
             Problem {
+                visible: !root.empty
                 what: "windows"; title: L.t("Something hangs"); button: L.t("Show what is open")
                 text: L.t("Closes a program that does not answer any more.")
                 answer: root.windows === null ? "" : root.windows.length === 0 ? L.t("Nothing is open.") : L.t("What is not saved in a program is lost when you close it here.")
@@ -93,6 +96,7 @@ Rectangle {
                 Choice { visible: root.windows !== null; text: L.t("Steam, all games and all Windows programs"); button: L.t("Close all"); onChosen: root.repair("stuck") }
             }
             Problem {
+                visible: !root.empty
                 what: "sound"; title: L.t("No sound")
                 text: L.t("Starts the sound again and plays a test.")
                 answer: root.said("sound") === "none" ? L.t("This PC finds no speaker and no headphones. Check the cable, or connect them again.")
@@ -103,6 +107,7 @@ Rectangle {
                 }
             }
             Problem {
+                visible: !root.empty
                 what: "internet"; title: L.t("No internet")
                 text: L.t("Gives Wi-Fi a new start and connects again. This can take a minute.")
                 answer: ({
@@ -116,6 +121,7 @@ Rectangle {
                 Choice { visible: root.said("internet") === "choose"; text: L.t("The Wi-Fi networks around you"); button: L.t("Show"); onChosen: root.menu("network") }
             }
             Problem {
+                visible: !root.empty
                 what: "bluetooth"; title: L.t("Bluetooth does not work")
                 text: L.t("Gives it a new start. Headphones, mice and controllers disconnect for a moment.")
                 answer: ({
@@ -138,6 +144,7 @@ Rectangle {
                     sticks: L.t("Your games are on a drive in the format of USB sticks. Games made for Windows cannot start from there. Move them in Steam: right-click the game, Properties, Installed files."),
                     asleep: L.t("Your drive with games is locked, because Windows only sleeps on it. Start Windows, hold the Shift key and click on Shut down.")
                 })
+                visible: !root.empty
                 what: "game"; title: L.t("A game does not start"); button: L.t("Look for the reason")
                 text: L.t("Checks the graphics card, its driver and your drives.")
                 answer: root.said("game") === "none" ? L.t("There is no app for games here yet.")
@@ -149,9 +156,9 @@ Rectangle {
                 Choice { visible: root.said("game") === "ready"; text: L.t("Some online games do not allow Linux. Others wrote down what works:"); button: L.t("Look it up"); onChosen: root.openWeb("https://www.protondb.com/") }
             }
             Problem {
-                what: "bars"; title: L.t("The bar or the dock looks wrong")
+                what: "bars"; title: root.empty ? L.t("Start them again") : L.t("The bar or the dock looks wrong")
                 text: L.t("Puts the bar, the dock and their menus back as they came. Colours, wallpaper and your own apps in the dock stay.")
-                answer: ({ done: L.t("They are back."), failed: L.t("That did not work. Nothing was changed.") })[root.said("bars")] || ""
+                answer: ({ done: L.t("They are back."), failed: root.empty ? L.t("That did not work.") : L.t("That did not work. Nothing was changed.") })[root.said("bars")] || ""
             }
             Problem {
                 visible: root.earlier !== "none"

@@ -1,0 +1,9 @@
+[Unit]
+Description=Open "Fix a problem", because the bar and the menus do not start
+# Not at logging out
+Requisite=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=exec
+ExecStart=/usr/libexec/myos/desktop-failed

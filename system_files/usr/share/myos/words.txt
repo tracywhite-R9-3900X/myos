@@ -2395,6 +2395,30 @@ Windows solo duerme en él. Abre Windows, mantén pulsada la tecla Mayús y haz 
 Windows ne fait que dormir dessus. Démarrez Windows, maintenez la touche Maj et cliquez sur Arrêter.
 Windows schläft darauf nur. Starten Sie Windows, halten Sie die Umschalttaste gedrückt und klicken Sie auf Herunterfahren.
 
+The bar and the menus do not start.
+A barra e os menus não arrancam.
+La barra y los menús no arrancan.
+La barre et les menus ne démarrent pas.
+Die Leiste und die Menüs starten nicht.
+
+Try these, one after the other. Your files and apps are all still there.
+Experimente isto, um a seguir ao outro. Os seus ficheiros e aplicações continuam todos aqui.
+Prueba esto, uno tras otro. Tus archivos y aplicaciones siguen todos aquí.
+Essayez ceci, l'un après l'autre. Vos fichiers et vos applications sont toujours là.
+Versuchen Sie dies nacheinander. Ihre Dateien und Apps sind alle noch da.
+
+Start them again
+Arrancá-los de novo
+Arrancarlos de nuevo
+Les redémarrer
+Neu starten
+
+Press Enter to do that, or close this window.
+Prima Enter para o fazer, ou feche esta janela.
+Pulsa Intro para hacerlo, o cierra esta ventana.
+Appuyez sur Entrée pour le faire, ou fermez cette fenêtre.
+Drücken Sie die Eingabetaste, um das zu tun, oder schließen Sie dieses Fenster.
+
 The bar or the dock looks wrong
 A barra ou a doca está estranha
 La barra o el dock se ve mal
