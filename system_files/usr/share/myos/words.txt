@@ -3355,6 +3355,12 @@ Teclado
 Clavier
 Tastatur
 
+Pick yours from a list and try it.
+Escolha o seu numa lista e experimente-o.
+Elige el tuyo en una lista y pruébalo.
+Choisissez le vôtre dans une liste et essayez-le.
+Wählen Sie Ihre aus einer Liste und probieren Sie sie aus.
+
 Which keyboard do you have?
 Que teclado tem?
 ¿Qué teclado tienes?

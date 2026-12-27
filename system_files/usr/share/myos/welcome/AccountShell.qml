@@ -1,6 +1,7 @@
 // Does what people choose in Account.qml, with /usr/share/myos/my-account.py.
 import QtQuick
 import "words.js" as L
+import Quickshell
 import Quickshell.Io
 
 Account {
@@ -16,7 +17,7 @@ Account {
         id: looking
         running: true
         command: [...view.helper, "keyboards"]
-        stdout: StdioCollector { onStreamFinished: { try { const said = JSON.parse(text); view.keyboards = said.keyboards; view.keyboard = said.keyboard } catch (e) { console.warn("Unknown which keyboards there are:", e) } } }
+        stdout: StdioCollector { onStreamFinished: { try { const said = JSON.parse(text); view.keyboards = said.keyboards; view.keyboard = said.keyboard; if (Quickshell.env("MYOS_STEP") === "keyboard") view.step = "keyboard" } catch (e) { console.warn("Unknown which keyboards there are:", e) } } }
     }
     Process {
         id: listing

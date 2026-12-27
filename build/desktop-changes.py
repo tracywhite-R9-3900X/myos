@@ -2,12 +2,13 @@
 # Small changes to the desktop's own files, made while the image is built. The desktop is good, but it is made for people who
 # set up their system themselves. Some of its pages would break ours, or talk about things that are not here.
 # If a change does not fit a newer version, that one is left out and the build says so: an old page is better than no update.
-# desktop-changes.py FOLDER OUR_UPDATES_PAGE
+# desktop-changes.py FOLDER FOLDER_WITH_OUR_PAGES
 import json
 import pathlib
+import re
 import sys
 
-shell, our_page = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+shell, ours = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
 problems = 0
 
 
@@ -53,9 +54,25 @@ else:
 # One place for updates: ours.
 page = shell / "Modules/Settings/SoftwareUpdatesTab.qml"
 if page.is_file():
-    page.write_text(our_page.read_text(encoding="utf-8"), encoding="utf-8")
+    page.write_text((ours / "settings-updates.qml").read_text(encoding="utf-8"), encoding="utf-8")
 else:
     warn("the page for updates")
+
+# The keyboard. There, people had to know that theirs is called "pt", and picking a shortcut for changing between two of them
+# turned every keyboard into an American one: the desktop then wrote a setting for niri that names no keyboard at all.
+page = shell / "Modules/Settings/KeyboardTab.qml"
+text = page.read_text(encoding="utf-8") if page.is_file() else ""
+new, found = re.subn(r'            SettingsCard \{\n(?:(?!\n            \}\n).)*?settingKey: "keyboardLayoutsSettings".*?\n            \}\n',
+                     lambda _: (ours / "settings-keyboard.qml").read_text(encoding="utf-8"), text, count=1, flags=re.S)
+if found and new.count("SettingsCard {") == text.count("SettingsCard {") and "keyboardOptions" not in new and "import QtQuick\n" in new:
+    page.write_text(new.replace("import QtQuick\n", "import QtQuick\nimport Quickshell\n", 1), encoding="utf-8")
+    lines = [line for line in json.loads(index.read_text(encoding="utf-8")) if line.get("section") != "keyboardOptions"]
+    for line in lines:
+        if line.get("section") == "keyboardLayoutsSettings":
+            line.pop("description", None)
+    index.write_text(json.dumps(lines, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+else:
+    warn("the keyboard in Settings")
 
 # The bar shows which keyboard is on, for people who have two of them. Everyone else does not see it.
 change("the keyboard in the bar", "Modules/SurfaceWidgets/SurfaceWidgetFactory.qml",
