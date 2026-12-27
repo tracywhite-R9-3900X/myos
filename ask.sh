@@ -1,3 +1,4 @@
-for f in /usr/lib/bootupd/grub2-static/*.cfg /usr/lib/bootupd/grub2-static/configs.d/*; do echo "### $f"; cat "$f"; done
-rpm -q bootupd grub2-efi-x64 grub2-pc greenboot; find /usr/lib/bootupd /usr/lib/efi -maxdepth 6 | head -50
-strings -a $(find /usr/lib/efi /usr/lib/bootupd -name grubx64.efi | head -1) | grep -i -E "countdown|timeout|menu_hidden|auto_hide|boot_success|keystatus" | sort -u | head -40
+dnf5 -y install --assumeno yara 2>&1 | tail -25
+dnf5 info yara 2>&1 | head -30
+rpm -q file-libs jansson protobuf-c openssl-libs bubblewrap python3
+cat /etc/xdg/Thunar/uca.xml; ls /usr/lib64/thunarx-3
