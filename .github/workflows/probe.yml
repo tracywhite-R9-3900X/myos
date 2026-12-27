@@ -16,8 +16,13 @@ jobs:
           image=ghcr.io/${GITHUB_REPOSITORY,,}:latest
           podman login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<<"$TOKEN"
           podman pull -q "$image"
-          podman run --rm -v .:/ctx:ro "$image" bash -c '
-            du -sm /usr | cut -f1; bash /ctx/build/10-packages.sh 2>&1 | tail -45; echo "=== packages ${PIPESTATUS[0]}"; du -sm /usr | cut -f1
-            bash /ctx/build/85-check-drivers.sh; echo "=== drivers $?"
-            cp -a /ctx/system_files/usr/lib/systemd /usr/lib/; mkdir -p /ctx2; sed -n "1,45p" /ctx/build/90-finish.sh | grep -v "ln -s avahi" >/tmp/f.sh; bash /tmp/f.sh; echo "=== finish $?"
-            systemctl is-enabled avahi-daemon.socket avahi-daemon.service cups.socket usbmuxd bolt rpm-ostree-countme.timer; ls /usr/share/vulkan/icd.d | tr "\n" " "; ls /usr/libexec/gvfs*volume* /usr/share/gvfs/mounts/smb* '
+          cat > look.sh <<'SH'
+          rpm -qf /usr/bin/dms_qs; rpm -qa | grep -i -E 'dux|dms|quickshell'; ls -la /usr/share/myos/dms-shell | head -40; find / -xdev -name '.qmlls.ini' 2>/dev/null | xargs -r ls -la
+          export XDG_RUNTIME_DIR=/tmp/rt HOME=/tmp/home QT_QPA_PLATFORM=offscreen; mkdir -p -m 700 $XDG_RUNTIME_DIR $HOME
+          for how in normal; do
+              timeout 12 /usr/bin/dms_qs -p /usr/share/myos/dms-shell >/tmp/log 2>&1; tail -5 /tmp/log | cut -c1-200
+              du -sh /tmp/rt/quickshell/*; find /tmp/rt -type f -size +20k -printf '%s %p\n' | sort -rn | head -30; find /tmp/rt | wc -l; find /tmp/rt | head -60; find /tmp/rt -type l | head -3 | xargs -r ls -la
+          done
+          strings /usr/bin/dms_qs | grep -i -E 'vfs|QS_[A-Z_]+|tooling' | sort -u | head -60
+          SH
+          podman run --rm --read-only --tmpfs /tmp:size=500m -v ./look.sh:/look.sh:ro "$image" bash /look.sh
