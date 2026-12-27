@@ -1662,31 +1662,34 @@ END
     save full.txt root "df -h /var; systemctl --failed --no-pager; journalctl -b -p warning --no-pager | grep -v 'not named after' | tail -50"
 }
 
-test_probe() { # only on this branch: what does NVIDIA's driver add to the memory, without a card
+test_probe() { # only on this branch: after a fresh start, who fills the memory that is not programs
     start_modern_vm
-    login_ready; check "The apps are there" wait_for 900 vm "test -e /var/lib/myos/first-boot-done && flatpak info org.mozilla.firefox && flatpak info io.github.kolunmi.Bazaar"; no_background_downloads
-    check "Desktop starts" log_in; sleep 60
-    cp tests/parts.py "$out/parts.py"
-    scp "${ssh_opts[@]}" -P "$port" "$out/parts.py" tester@127.0.0.1:/tmp/parts.py >/dev/null 2>&1
-    save parts.txt root "python3 /tmp/parts.py '[d]ms qs' '^[n]iri --session' '[p]ortal-gnome' '[p]ortal-gtk'"
-    save system.txt root "ls /usr/share/glvnd/egl_vendor.d /usr/share/egl/* ; cat /proc/meminfo; lsmod | sort -k2 -rn | head -25; dmesg | grep -i nvrm | tail -3"
-    again() { # name, services, settings...
-        local name=$1 services=$2 s; shift 2
-        vm "for s in $services; do mkdir -p ~/.config/systemd/user/\$s.service.d; { echo '[Service]'; for e in $*; do echo Environment=\$e; done; } > ~/.config/systemd/user/\$s.service.d/probe.conf; done; systemctl --user daemon-reload"
-        desk "niri msg action quit --skip-confirmation" >/dev/null 2>&1; sleep 8
-        root "rm -f /run/greetd.run; systemctl restart greetd"; wait_for 90 vm "systemctl --user is-active dms.service"; sleep 60
-        root "echo 3 > /proc/sys/vm/drop_caches; systemd-run --on-active=8 --timer-property=AccuracySec=1s cp /proc/meminfo /run/idle" >/dev/null 2>&1; sleep 14
-        echo "$name: all $(vm "cat /run/idle" | awk '/MemTotal/{t=$2} /MemAvailable/{a=$2} END{print int((t-a)/1024)}') MB" | tee -a "$out/small.txt"
-        root "python3 /tmp/parts.py '[d]ms qs' '^[n]iri --session' '[p]ortal-gnome' '[p]ortal-gtk'" | grep '^==' | tee -a "$out/small.txt"
-    }
-    local mesa=__EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json
-    again "as it is" "niri dms" A=1
-    again "only the free driver" "niri dms xdg-desktop-portal-gnome xdg-desktop-portal-gtk" $mesa
-    again "as it is again" "niri dms xdg-desktop-portal-gnome xdg-desktop-portal-gtk" A=1
-    again "helpers without 3D" "xdg-desktop-portal-gnome xdg-desktop-portal-gtk" GDK_DISABLE=gl,vulkan,dmabuf GSK_RENDERER=cairo GDK_GL=disable
-    again "only the free driver, helpers without 3D" "niri dms" $mesa
-    photo end
-    check "The numbers" cat "$out/small.txt"
+    login_ready; sleep 10; no_background_downloads
+    check "Desktop starts" log_in; sleep 100
+    cat >"$out/who.py" <<'P'
+import glob, os
+rows = []
+for d in glob.glob("/sys/fs/cgroup/**/", recursive=True):
+    try:
+        s = dict(l.split() for l in open(d + "memory.stat"))
+        rows.append((int(open(d + "memory.current").read()) >> 20, *(int(s[k]) >> 20 for k in ("anon", "file", "shmem", "slab_reclaimable", "slab_unreclaimable", "kernel_stack", "pagetables", "percpu")), d[14:]))
+    except (OSError, KeyError): pass
+print(" all anon file shmem slabr slabu stack pgtab percpu")
+for r in sorted(rows, reverse=True)[:45]: print(" ".join("%4d" % x for x in r[:-1]), r[-1])
+P
+    scp "${ssh_opts[@]}" -P "$port" "$out/who.py" tester@127.0.0.1:/tmp/who.py >/dev/null 2>&1
+    state() { root "echo '== $1'; free -m; grep -E 'Slab|SRecl|SUnre|Anon|Shmem:|KernelSt|PageT|Active.file|Inactive.file|Percpu|Vmalloc|MemAv|MemFree' /proc/meminfo; slabtop -o -s c | head -34; python3 /tmp/who.py"; }
+    save fresh.txt state "after a fresh start"
+    save used.txt root "uptime; journalctl -b --no-pager -o short-monotonic | grep -E 'Consumed|memory peak' | cut -c1-260; systemd-analyze blame | head -25; ls -la /var/lib/myos; du -xsh /var/lib/flatpak /var/lib/myos /var/log; cat /proc/pressure/memory; grep -E 'bytes' /proc/[0-9]*/io 2>/dev/null | sort -t: -k3 -rn | head -20 | while IFS=: read -r f k v; do echo \"\$v \$k \$(tr '\0' ' ' < \${f%io}cmdline | cut -c1-80)\"; done"
+    root "sync; echo 1 > /proc/sys/vm/drop_caches"; sleep 5; save no-pages.txt state "without the cached files"
+    root "sync; echo 3 > /proc/sys/vm/drop_caches"; sleep 5; save no-caches.txt state "without any cache"
+    vm "cat /proc/filesystems >/dev/null; systemctl --user --no-pager status 2>/dev/null | head -60" >"$out/user.txt"
+    # And the same PC at its second start, where nothing is new any more.
+    root "systemctl start myos-first-boot.service" >/dev/null 2>&1; check "The apps get installed" wait_for 900 vm "test -e /var/lib/myos/first-boot-done"; sleep 20; save installed.txt state "after the apps came"
+    save used2.txt root "journalctl -b --no-pager -o short-monotonic | grep -E 'Consumed|memory peak' | cut -c1-260"
+    root "systemctl reboot" >/dev/null 2>&1; sleep 25; wait_for 180 vm "systemctl --user is-active dms.service"; sleep 100; save second.txt state "second start"
+    save used3.txt root "uptime; journalctl -b --no-pager -o short-monotonic | grep -E 'Consumed|memory peak' | cut -c1-260"
+    check "The numbers" grep Mem: "$out"/*.txt
 }
 
 test_nvidia() { # no NVIDIA card in here, so this proves everything except the picture on a real one

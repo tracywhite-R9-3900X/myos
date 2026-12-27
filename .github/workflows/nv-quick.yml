@@ -25,9 +25,10 @@ jobs:
           else tests/get-image.sh latest; fi
       - name: Add the driver
         run: |
+          if [ "$(sed -n 3p nv-run)" = none ]; then sudo podman tag localhost/myos:latest localhost/myos:nvidia; else
           image=$(sudo nvidia/get-drivers.sh "$(sed -n 3p nv-run)" localhost/myos:latest)
           sudo podman build -q -f Containerfile.nvidia --build-arg "DRIVERS=$image" -t localhost/myos:nvidia .
-          sudo podman rmi -f "$image" >/dev/null
+          sudo podman rmi -f "$image" >/dev/null; fi
           tests/make-disk.sh localhost/myos:nvidia "$BUILDER" >disk.log 2>&1 || { tail -30 disk.log; exit 1; }
       - name: Test
         run: |
