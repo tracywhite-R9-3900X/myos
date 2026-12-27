@@ -17,15 +17,16 @@ jobs:
           podman login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<<"$TOKEN"
           podman pull -q "$image"
           cat > look.sh <<'SH'
-          K=$(ls /usr/lib/modules)
-          echo "=== helpers"; rpm -q wireless-regdb iw rtkit microcode_ctl amd-ucode-firmware glibc-all-langpacks glibc-langpack-en glibc-langpack-pt chrony udisks2 udisks2-btrfs ntfs-3g ntfsprogs ntfs-3g-system-compression exfatprogs dosfstools cryptsetup fuse3 fuse polkit libcanberra smartmontools steam-devices thermald irqbalance ModemManager NetworkManager-openvpn NetworkManager-wwan plocate wget unzip p7zip p7zip-plugins 7zip unrar bluez-obexd glib-networking ca-certificates xdg-dbus-proxy fuse-overlayfs p11-kit-server gstreamer1-plugins-good gstreamer1-plugin-openh264 librsvg2 gdk-pixbuf2-modules-extra webp-pixbuf-loader libheif ffmpegthumbnailer kernel-modules-extra kernel-modules 2>&1 | sort
-          echo "=== what recommended packages are left out"
-          for q in $(rpm -qa --qf '%{NAME}\n' | sort -u); do rpm -q --recommends $q 2>/dev/null | sed "s/^/$q -> /"; done | grep -v -E '\(.* (if|unless) ' | while read -r who _ what rest; do rpm -q --whatprovides "$what" >/dev/null 2>&1 || echo "$who -> $what $rest"; done | sort -u >/tmp/rec; wc -l </tmp/rec; cat /tmp/rec
-          echo "=== clock"; grep -v '^#' /etc/chrony.conf | grep .; ls /etc/chrony.d 2>&1; cat /etc/adjtime 2>&1; grep -rl '^LOCAL' /usr/lib/systemd/ntp-units.d 2>/dev/null
-          echo "=== languages"; locale -a | head -20; locale -a | wc -l; cat /etc/locale.conf; LANG=pt_PT.UTF-8 bash -c 'locale charmap' 2>&1; ls /usr/share/locale | wc -l; ls -d /usr/share/locale/pt*/LC_MESSAGES 2>/dev/null; ls /usr/share/locale/pt/LC_MESSAGES | head -40 | xargs
-          echo "=== drives"; find /usr/lib/modules -name 'ntfs*' -o -name 'exfat*' -o -name 'hfsplus*' -o -name 'udf*' -o -name 'apfs*' | sed 's/.*kernel//'; ls /usr/sbin/mount.* /usr/bin/ntfs* /usr/sbin/mkfs.* 2>/dev/null | xargs; cat /usr/lib/modprobe.d/*ntfs* /etc/modprobe.d/*ntfs* 2>/dev/null; cat /etc/udisks2/*.conf* | grep -v '^#' | head -20
-          echo "=== processor fixes"; ls /usr/lib/firmware/intel-ucode /usr/lib/firmware/amd-ucode 2>/dev/null | wc -l; lsinitrd /usr/lib/modules/$K/initramfs.img 2>/dev/null | grep -i -E 'ucode|microcode|early' | head
-          echo "=== wifi rules"; ls -la /usr/lib/firmware/regulatory* /etc/sysconfig/regdomain /usr/lib/udev/rules.d/*regulatory* 2>&1 | head
-          echo "=== sound"; grep -rn rtkit /usr/share/pipewire/*.conf | head -4; rpm -q --requires pipewire | grep -i -E 'rtkit|wire'
+          size() { du -sm / --exclude=/proc --exclude=/sys --exclude=/dev --exclude=/tmp --exclude=/var/cache 2>/dev/null | cut -f1; }
+          a=$(size); dnf5 -y install --setopt=install_weak_deps=False glibc-all-langpacks 2>&1 | tail -4; b=$(size); echo "all languages: $((b-a)) MB"; ls -la /usr/lib/locale; locale -a | wc -l
+          xz -1 -k -c /usr/lib/locale/locale-archive | wc -c; zstd -3 -c /usr/lib/locale/locale-archive | wc -c
+          for l in pt_PT en_US de_DE zh_CN; do LANG=$l.UTF-8 bash -c 'echo $LANG $(locale charmap)'; done
+          a=$(size); dnf5 -y install --setopt=install_weak_deps=False libsane-hpaio 2>&1 | grep -A20 Installing | head; b=$(size); echo "HP scanners: $((b-a)) MB"
+          a=$(size); dnf5 -y install --setopt=install_weak_deps=False qt6-qtmultimedia 2>&1 | grep -E '^ [a-z]' | head -30; b=$(size); echo "sounds: $((b-a)) MB"
+          Q=/usr/share/myos/dms-shell; ls $Q $Q/Modules/Lock; grep -rn 'target: "' $Q --include=*.qml | sed 's/.*target: //' | sort -u | xargs
+          echo "=== lock"; cat $Q/Modules/Lock/Pam.qml | head -260
+          echo "=== lock ipc"; grep -n 'IpcHandler' -A40 $Q/Modules/Lock/Lock.qml
+          echo "=== clipboard"; grep -rn -i 'persist' $Q --include=*.qml | grep -i clip | head; ls /etc/pam.d; cat /etc/pam.d/{login,greetd,system-auth,dms*} 2>/dev/null | grep -v '^#'
+          echo "=== services"; grep -n 'logout\|poweroff\|"suspend"' -r $Q/Services/SessionService.qml | head -20; ls $Q/translations* | head -40; cat /usr/lib/systemd/user/dms.service
           SH
           podman run --rm --shm-size 256m --tmpfs /tmp:size=900m -v ./look.sh:/look.sh:ro "$image" bash /look.sh
