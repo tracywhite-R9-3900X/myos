@@ -1,0 +1,1580 @@
+Our own texts in five languages. Each block: English, Portuguese (Portugal), Spanish, French, German.
+%1 and %2 stand for something that is filled in, such as a number or a name.
+
+Welcome
+Bem-vindo
+Bienvenida
+Bienvenue
+Willkommen
+
+Choose how windows open, and get the full speed of your screen
+Escolha como as janelas abrem e use o seu ecrã à velocidade máxima
+Elige cómo se abren las ventanas y usa tu pantalla a toda velocidad
+Choisissez comment les fenêtres s'ouvrent et profitez de toute la vitesse de votre écran
+Wählen Sie, wie Fenster sich öffnen, und nutzen Sie das volle Tempo Ihres Bildschirms
+
+start;tiling;floating;windows;hz;refresh;screen;help;
+início;janelas;ecrã;hz;ajuda;primeiros passos;
+inicio;ventanas;pantalla;hz;ayuda;primeros pasos;
+début;fenêtres;écran;hz;aide;premiers pas;
+start;fenster;bildschirm;hz;hilfe;erste schritte;
+
+Welcome to %1. How should windows open?
+Bem-vindo ao %1. Como devem abrir as janelas?
+Bienvenida a %1. ¿Cómo deben abrirse las ventanas?
+Bienvenue dans %1. Comment les fenêtres doivent-elles s'ouvrir ?
+Willkommen bei %1. Wie sollen sich Fenster öffnen?
+
+Pick what feels right. Nothing breaks, and you can change it any time.
+Escolha o que lhe parecer melhor. Nada se estraga e pode mudar quando quiser.
+Elige lo que te resulte mejor. No se rompe nada y puedes cambiarlo cuando quieras.
+Choisissez ce qui vous convient. Rien ne casse, et vous pouvez changer à tout moment.
+Wählen Sie, was sich richtig anfühlt. Nichts geht kaputt, und Sie können es jederzeit ändern.
+
+Freely
+Livremente
+Libremente
+Librement
+Frei
+
+On top of each other, and you drag them where you want. Like Windows and Mac.
+Umas por cima das outras, e arrasta-as para onde quiser. Como no Windows e no Mac.
+Unas encima de otras, y las arrastras adonde quieras. Como en Windows y Mac.
+Les unes sur les autres, et vous les déplacez où vous voulez. Comme sur Windows et Mac.
+Übereinander, und Sie ziehen sie, wohin Sie wollen. Wie bei Windows und Mac.
+
+Side by side
+Lado a lado
+Lado a lado
+Côte à côte
+Nebeneinander
+
+In a row, never covering each other. More than fit? The row scrolls. Quick with the keyboard.
+Em fila, sem nunca se taparem. Não cabem todas? A fila desliza. Rápido com o teclado.
+En fila, sin taparse nunca. ¿No caben todas? La fila se desplaza. Rápido con el teclado.
+En rang, sans jamais se recouvrir. Trop nombreuses ? Le rang défile. Rapide au clavier.
+In einer Reihe, ohne sich zu verdecken. Zu viele? Die Reihe läuft weiter. Schnell mit der Tastatur.
+
+Does the picture look good?
+A imagem está boa?
+¿Se ve bien la imagen?
+L'image est-elle bonne ?
+Sieht das Bild gut aus?
+
+Your screen can be smoother
+O seu ecrã pode ser mais fluido
+Tu pantalla puede ir más fluida
+Votre écran peut être plus fluide
+Ihr Bildschirm kann flüssiger sein
+
+Your screen is at its best speed
+O seu ecrã está à velocidade máxima
+Tu pantalla ya va a su mejor velocidad
+Votre écran est à sa meilleure vitesse
+Ihr Bildschirm läuft mit seinem besten Tempo
+
+If you do nothing, it goes back by itself in %1 seconds.
+Se não fizer nada, volta ao que era sozinho dentro de %1 segundos.
+Si no haces nada, vuelve a como estaba en %1 segundos.
+Si vous ne faites rien, tout revient comme avant dans %1 secondes.
+Wenn Sie nichts tun, ist in %1 Sekunden alles wie vorher.
+
+%1 pictures a second now, and it can show more. The screen may go black for a moment. If it stays black, just wait: it comes back by itself.
+Mostra agora %1 imagens por segundo e consegue mostrar mais. O ecrã pode ficar preto por um momento. Se continuar preto, espere: volta sozinho.
+Ahora muestra %1 imágenes por segundo, y puede mostrar más. La pantalla puede quedarse negra un momento. Si sigue negra, espera: vuelve sola.
+%1 images par seconde en ce moment, et il peut en afficher plus. L'écran peut devenir noir un instant. S'il reste noir, attendez : l'image revient toute seule.
+Zurzeit %1 Bilder pro Sekunde, und es gehen mehr. Der Bildschirm kann kurz schwarz werden. Bleibt er schwarz, warten Sie einfach: Das Bild kommt von selbst zurück.
+
+Movement and games look as smooth as this screen allows.
+Os movimentos e os jogos estão tão fluidos quanto este ecrã permite.
+El movimiento y los juegos se ven tan fluidos como permite esta pantalla.
+Les mouvements et les jeux sont aussi fluides que cet écran le permet.
+Bewegungen und Spiele laufen so flüssig, wie dieser Bildschirm es erlaubt.
+
+A smaller picture size is less sharp, but it can be the better one for games.
+Uma imagem mais pequena é menos nítida, mas pode ser melhor para jogos.
+Una imagen más pequeña es menos nítida, pero puede ser mejor para jugar.
+Une image plus petite est moins nette, mais elle peut être mieux pour les jeux.
+Eine kleinere Bildgröße ist weniger scharf, kann aber für Spiele die bessere sein.
+
+Try %1 Hz at %2
+Experimentar %1 Hz a %2
+Probar %1 Hz a %2
+Essayer %1 Hz en %2
+%1 Hz bei %2 testen
+
+Try %1 Hz
+Experimentar %1 Hz
+Probar %1 Hz
+Essayer %1 Hz
+%1 Hz testen
+
+Leave it
+Deixar assim
+Dejarlo así
+Laisser ainsi
+So lassen
+
+Yes, keep it
+Sim, manter
+Sí, dejarlo
+Oui, garder
+Ja, behalten
+
+No, go back
+Não, voltar atrás
+No, volver atrás
+Non, revenir
+Nein, zurück
+
+That's all. Good to know:
+É tudo. Bom saber:
+Eso es todo. Conviene saber:
+C'est tout. Bon à savoir :
+Das ist alles. Gut zu wissen:
+
+Windows key
+Tecla Windows
+Tecla Windows
+Touche Windows
+Windows-Taste
+
+Press it with Space to find and open anything.
+Prima-a com Espaço para encontrar e abrir qualquer coisa.
+Púlsala con Espacio para buscar y abrir cualquier cosa.
+Appuyez dessus avec Espace pour tout trouver et tout ouvrir.
+Mit der Leertaste drücken, um alles zu finden und zu öffnen.
+
+Windows key + F1
+Tecla Windows + F1
+Tecla Windows + F1
+Touche Windows + F1
+Windows-Taste + F1
+
+Shows all shortcuts. Everything also works with the mouse.
+Mostra todos os atalhos. Tudo funciona também com o rato.
+Muestra todos los atajos. Todo funciona también con el ratón.
+Affiche tous les raccourcis. Tout marche aussi à la souris.
+Zeigt alle Tastenkürzel. Alles geht auch mit der Maus.
+
+Updates
+Atualizações
+Actualizaciones
+Mises à jour
+Updates
+
+Come by themselves and are used at the next restart. A bad one is undone.
+Chegam sozinhas e são usadas quando reiniciar. Uma que corra mal é desfeita.
+Llegan solas y se usan al reiniciar. Si una sale mal, se deshace.
+Elles arrivent toutes seules et servent au prochain redémarrage. Une mauvaise est annulée.
+Kommen von selbst und gelten ab dem nächsten Neustart. Ein schlechtes wird rückgängig gemacht.
+
+Apps
+Aplicações
+Aplicaciones
+Applications
+Apps
+
+Firefox and the app store are being installed now. Give it a few minutes.
+O Firefox e a loja de aplicações estão a ser instalados. Espere alguns minutos.
+Firefox y la tienda de aplicaciones se están instalando. Espera unos minutos.
+Firefox et la boutique d'applications s'installent en ce moment. Patientez quelques minutes.
+Firefox und der App-Store werden gerade installiert. Das dauert ein paar Minuten.
+
+Get more in the app store. It is called Bazaar.
+Há mais na loja de aplicações. Chama-se Bazaar.
+Hay más en la tienda de aplicaciones. Se llama Bazaar.
+Il y en a d'autres dans la boutique d'applications. Elle s'appelle Bazaar.
+Mehr gibt es im App-Store. Er heißt Bazaar.
+
+Want to see this again? Search for "Welcome".
+Quer ver isto outra vez? Procure "Bem-vindo".
+¿Quieres ver esto otra vez? Busca "Bienvenida".
+Envie de revoir ceci ? Cherchez « Bienvenue ».
+Noch einmal ansehen? Suchen Sie nach „Willkommen“.
+
+Easier to see and use
+Mais fácil de ver e usar
+Más fácil de ver y usar
+Plus facile à voir et à utiliser
+Leichter sehen und bedienen
+
+Bigger text, contrast, less movement, a keyboard on the screen, reading aloud
+Texto maior, contraste, menos movimento, teclado no ecrã, leitura em voz alta
+Texto más grande, contraste, menos movimiento, teclado en pantalla, lectura en voz alta
+Texte plus grand, contraste, moins de mouvement, clavier à l'écran, lecture à voix haute
+Größerer Text, Kontrast, weniger Bewegung, Bildschirmtastatur, Vorlesen
+
+accessibility;zoom;large;text;contrast;blind;orca;screen reader;keyboard;touch;motion;
+acessibilidade;ampliar;texto;contraste;cego;leitor de ecrã;teclado;movimento;
+accesibilidad;ampliar;texto;contraste;ciego;lector de pantalla;teclado;movimiento;
+accessibilité;agrandir;texte;contraste;aveugle;lecteur d'écran;clavier;mouvement;
+barrierefreiheit;vergrößern;text;kontrast;blind;vorlesen;tastatur;bewegung;
+
+Text size
+Tamanho do texto
+Tamaño del texto
+Taille du texte
+Textgröße
+
+Normal
+Normal
+Normal
+Normale
+Normal
+
+Bigger
+Maior
+Más grande
+Plus grande
+Größer
+
+Biggest
+Máximo
+El más grande
+La plus grande
+Am größten
+
+Clearer contrast
+Mais contraste
+Más contraste
+Plus de contraste
+Mehr Kontrast
+
+Stronger lines and colours in apps.
+Linhas e cores mais fortes nas aplicações.
+Líneas y colores más fuertes en las aplicaciones.
+Des lignes et des couleurs plus marquées dans les applications.
+Kräftigere Linien und Farben in Apps.
+
+Less movement
+Menos movimento
+Menos movimiento
+Moins de mouvement
+Weniger Bewegung
+
+Windows and menus appear without gliding.
+As janelas e os menus aparecem sem deslizar.
+Las ventanas y los menús aparecen sin deslizarse.
+Les fenêtres et les menus apparaissent sans glisser.
+Fenster und Menüs erscheinen, ohne zu gleiten.
+
+Keyboard on the screen
+Teclado no ecrã
+Teclado en pantalla
+Clavier à l'écran
+Bildschirmtastatur
+
+Opens when you click a text field. Or press Windows key + Ctrl + O.
+Abre quando clica num campo de texto. Ou prima tecla Windows + Ctrl + O.
+Se abre al hacer clic en un campo de texto. O pulsa tecla Windows + Ctrl + O.
+S'ouvre quand vous cliquez dans un champ de texte. Ou touche Windows + Ctrl + O.
+Öffnet sich, wenn Sie in ein Textfeld klicken. Oder Windows-Taste + Strg + O.
+
+Read the screen aloud
+Ler o ecrã em voz alta
+Leer la pantalla en voz alta
+Lire l'écran à voix haute
+Bildschirm vorlesen
+
+Not finished: some apps and parts of the desktop stay silent. Windows key + Ctrl + Enter.
+Ainda não está pronto: algumas aplicações e partes do ambiente ficam em silêncio. Tecla Windows + Ctrl + Enter.
+Sin terminar: algunas aplicaciones y partes del escritorio no hablan. Tecla Windows + Ctrl + Intro.
+Pas encore terminé : certaines applications et parties du bureau restent muettes. Touche Windows + Ctrl + Entrée.
+Noch nicht fertig: Manche Apps und Teile der Oberfläche bleiben stumm. Windows-Taste + Strg + Eingabe.
+
+Done
+Concluído
+Listo
+Terminé
+Fertig
+
+Back
+Voltar
+Atrás
+Retour
+Zurück
+
+Start
+Começar
+Empezar
+Commencer
+Los geht's
+
+Decide later
+Decidir depois
+Decidir después
+Décider plus tard
+Später entscheiden
+
+Next
+Seguinte
+Siguiente
+Suivant
+Weiter
+
+That did not work.
+Não funcionou.
+No ha funcionado.
+Cela n'a pas marché.
+Das hat nicht geklappt.
+
+That did not work. Nothing was changed.
+Não funcionou. Nada foi alterado.
+No ha funcionado. No se ha cambiado nada.
+Cela n'a pas marché. Rien n'a été modifié.
+Das hat nicht geklappt. Nichts wurde geändert.
+
+That did not work. Your screen is as it was before.
+Não funcionou. O seu ecrã está como antes.
+No ha funcionado. Tu pantalla está como antes.
+Cela n'a pas marché. Votre écran est comme avant.
+Das hat nicht geklappt. Ihr Bildschirm ist wie vorher.
+
+Bring my files over
+Trazer os meus ficheiros
+Traer mis archivos
+Récupérer mes fichiers
+Meine Dateien holen
+
+Copy documents, pictures and bookmarks from Windows or another drive
+Copiar documentos, imagens e marcadores do Windows ou de outro disco
+Copiar documentos, imágenes y marcadores de Windows o de otra unidad
+Copier documents, images et marque-pages depuis Windows ou un autre disque
+Dokumente, Bilder und Lesezeichen von Windows oder einem anderen Laufwerk kopieren
+
+windows;import;migrate;transfer;old;pc;copy;backup;bookmarks;documents;pictures;
+windows;importar;migrar;transferir;antigo;copiar;cópia;marcadores;documentos;imagens;
+windows;importar;migrar;transferir;antiguo;copiar;copia;marcadores;documentos;imágenes;
+windows;importer;migrer;transférer;ancien;copier;sauvegarde;marque-pages;documents;images;
+windows;importieren;umziehen;übertragen;alt;kopieren;sicherung;lesezeichen;dokumente;bilder;
+
+less than 1 MB
+menos de 1 MB
+menos de 1 MB
+moins de 1 Mo
+weniger als 1 MB
+
+1 file
+1 ficheiro
+1 archivo
+1 fichier
+1 Datei
+
+%1 files
+%1 ficheiros
+%1 archivos
+%1 fichiers
+%1 Dateien
+
+Whose files?
+Ficheiros de quem?
+¿Archivos de quién?
+Les fichiers de qui ?
+Wessen Dateien?
+
+Where are your files now?
+Onde estão os seus ficheiros agora?
+¿Dónde están ahora tus archivos?
+Où sont vos fichiers en ce moment ?
+Wo sind Ihre Dateien jetzt?
+
+These people have files on that drive.
+Estas pessoas têm ficheiros nesse disco.
+Estas personas tienen archivos en esa unidad.
+Ces personnes ont des fichiers sur ce disque.
+Diese Personen haben Dateien auf dem Laufwerk.
+
+Looking for drives...
+A procurar discos...
+Buscando unidades...
+Recherche de disques...
+Laufwerke werden gesucht...
+
+No other drive found. Plug in the drive or stick with your files, then look again.
+Não foi encontrado outro disco. Ligue o disco ou a pen com os seus ficheiros e procure outra vez.
+No se ha encontrado otra unidad. Conecta el disco o la memoria USB con tus archivos y busca otra vez.
+Aucun autre disque trouvé. Branchez le disque ou la clé avec vos fichiers, puis cherchez à nouveau.
+Kein anderes Laufwerk gefunden. Schließen Sie das Laufwerk oder den Stick mit Ihren Dateien an und suchen Sie noch einmal.
+
+It is only read. Nothing on that drive changes, and nothing you already have here is replaced.
+Só é lido. Nada nesse disco muda, e nada do que já tem aqui é substituído.
+Solo se lee. En esa unidad no cambia nada, y nada de lo que ya tienes aquí se reemplaza.
+Il est seulement lu. Rien n'y change, et rien de ce que vous avez déjà ici n'est remplacé.
+Es wird nur gelesen. Dort ändert sich nichts, und nichts, was Sie hier schon haben, wird ersetzt.
+
+Another Linux
+Outro Linux
+Otro Linux
+Un autre Linux
+Ein anderes Linux
+
+on a stick or outside drive
+numa pen ou num disco externo
+en una memoria USB o un disco externo
+sur une clé ou un disque externe
+auf einem Stick oder externen Laufwerk
+
+Locked with BitLocker.
+Bloqueado com BitLocker.
+Bloqueada con BitLocker.
+Verrouillé avec BitLocker.
+Mit BitLocker gesperrt.
+
+These files belong to someone else and cannot be opened.
+Estes ficheiros são de outra pessoa e não podem ser abertos.
+Estos archivos son de otra persona y no se pueden abrir.
+Ces fichiers appartiennent à quelqu'un d'autre et ne peuvent pas être ouverts.
+Diese Dateien gehören jemand anderem und lassen sich nicht öffnen.
+
+Opening it. For a drive inside this PC you need your password.
+A abrir. Para um disco dentro deste PC, precisa da sua palavra-passe.
+Abriendo. Para un disco dentro de este PC necesitas tu contraseña.
+Ouverture en cours. Pour un disque dans ce PC, il faut votre mot de passe.
+Wird geöffnet. Für ein Laufwerk in diesem PC brauchen Sie Ihr Passwort.
+
+What should come over?
+O que quer trazer?
+¿Qué quieres traer?
+Que voulez-vous récupérer ?
+Was soll mitkommen?
+
+Counting. This can take a minute on an older drive...
+A contar. Num disco antigo pode demorar um minuto...
+Contando. En un disco antiguo puede tardar un minuto...
+Comptage en cours. Sur un vieux disque, cela peut prendre une minute...
+Wird gezählt. Bei einem älteren Laufwerk kann das eine Minute dauern...
+
+There are no files in the usual folders there.
+Não há ficheiros nas pastas habituais.
+No hay archivos en las carpetas habituales.
+Il n'y a pas de fichiers dans les dossiers habituels.
+In den üblichen Ordnern sind dort keine Dateien.
+
+They go into the folders with the same name here. Programs do not come along: they need to be installed again.
+Vão para as pastas correspondentes aqui. Os programas não vêm: têm de ser instalados de novo.
+Van a las mismas carpetas de aquí. Los programas no vienen: hay que instalarlos de nuevo.
+Ils vont dans les mêmes dossiers ici. Les programmes ne suivent pas : il faut les réinstaller.
+Sie kommen hier in die gleichen Ordner. Programme kommen nicht mit: Sie müssen neu installiert werden.
+
+Documents
+Documentos
+Documentos
+Documents
+Dokumente
+
+Pictures
+Imagens
+Imágenes
+Images
+Bilder
+
+Music
+Música
+Música
+Musique
+Musik
+
+Videos
+Vídeos
+Vídeos
+Vidéos
+Videos
+
+Desktop
+Ambiente de trabalho
+Escritorio
+Bureau
+Schreibtisch
+
+Downloads
+Transferências
+Descargas
+Téléchargements
+Downloads
+
+Bookmarks
+Marcadores
+Marcadores
+Marque-pages
+Lesezeichen
+
+Only in OneDrive and not on that drive: %1. Get them at onedrive.com.
+Só no OneDrive e não nesse disco: %1. Pode obtê-los em onedrive.com.
+Solo en OneDrive y no en esa unidad: %1. Puedes obtenerlos en onedrive.com.
+Seulement dans OneDrive et pas sur ce disque : %1. À récupérer sur onedrive.com.
+Nur in OneDrive und nicht auf dem Laufwerk: %1. Sie finden sie auf onedrive.com.
+
+Copying: %1
+A copiar: %1
+Copiando: %1
+Copie : %1
+Wird kopiert: %1
+
+Bringing your bookmarks
+A trazer os seus marcadores
+Trayendo tus marcadores
+Récupération de vos marque-pages
+Lesezeichen werden geholt
+
+Getting ready
+A preparar
+Preparando
+Préparation
+Wird vorbereitet
+
+How far it is
+Progresso
+Progreso
+Avancement
+Fortschritt
+
+%1 of %2
+%1 de %2
+%1 de %2
+%1 sur %2
+%1 von %2
+
+Looking at the files...
+A ver os ficheiros...
+Mirando los archivos...
+Examen des fichiers...
+Dateien werden durchgesehen...
+
+You can close this window and use the PC. A message tells you when it is done.
+Pode fechar esta janela e usar o PC. Uma mensagem avisa quando estiver pronto.
+Puedes cerrar esta ventana y usar el PC. Un mensaje te avisa cuando termine.
+Vous pouvez fermer cette fenêtre et utiliser le PC. Un message vous prévient à la fin.
+Sie können dieses Fenster schließen und den PC benutzen. Eine Nachricht sagt Ihnen, wenn es fertig ist.
+
+Your files are here
+Os seus ficheiros estão aqui
+Tus archivos están aquí
+Vos fichiers sont là
+Ihre Dateien sind da
+
+Stopped
+Parado
+Detenido
+Arrêté
+Angehalten
+
+This drive is full
+Este disco está cheio
+Esta unidad está llena
+Ce disque est plein
+Dieses Laufwerk ist voll
+
+The old drive is gone
+O disco antigo desapareceu
+La unidad antigua ya no está
+L'ancien disque a disparu
+Das alte Laufwerk ist weg
+
+%1 came over. Nothing on the old drive changed, so your files are there too.
+Copiado: %1. Nada mudou no disco antigo, por isso os seus ficheiros também continuam lá.
+Copiado: %1. En la unidad antigua no ha cambiado nada, así que tus archivos siguen allí también.
+Copié : %1. Rien n'a changé sur l'ancien disque, vos fichiers y sont donc toujours aussi.
+Kopiert: %1. Auf dem alten Laufwerk hat sich nichts geändert, Ihre Dateien sind also auch noch dort.
+
+Not everything came over. Make room here, or bring fewer folders. What is here already is skipped next time.
+Não coube tudo. Liberte espaço aqui ou traga menos pastas. O que já cá está é saltado da próxima vez.
+No ha venido todo. Haz sitio aquí o trae menos carpetas. Lo que ya está aquí se salta la próxima vez.
+Tout n'a pas été copié. Faites de la place ici ou prenez moins de dossiers. Ce qui est déjà là sera sauté la prochaine fois.
+Nicht alles ist mitgekommen. Schaffen Sie hier Platz oder holen Sie weniger Ordner. Was schon da ist, wird beim nächsten Mal übersprungen.
+
+It was pulled out, or it stopped answering. Plug it in again and start over: what is here already is skipped.
+Foi retirado ou deixou de responder. Ligue-o outra vez e recomece: o que já cá está é saltado.
+Se ha desconectado o ha dejado de responder. Conéctala otra vez y vuelve a empezar: lo que ya está aquí se salta.
+Il a été débranché ou ne répond plus. Rebranchez-le et recommencez : ce qui est déjà là est sauté.
+Es wurde abgezogen oder antwortet nicht mehr. Schließen Sie es wieder an und beginnen Sie neu: Was schon da ist, wird übersprungen.
+
+What came over stays here. Start again any time: what is here already is skipped.
+O que já veio fica aqui. Recomece quando quiser: o que já cá está é saltado.
+Lo que ha venido se queda aquí. Empieza de nuevo cuando quieras: lo que ya está aquí se salta.
+Ce qui a été copié reste ici. Recommencez quand vous voulez : ce qui est déjà là est sauté.
+Was mitgekommen ist, bleibt hier. Sie können jederzeit weitermachen: Was schon da ist, wird übersprungen.
+
+Bookmarks: %1. They are in Firefox the next time you open it.
+Marcadores: %1. Estarão no Firefox da próxima vez que o abrir.
+Marcadores: %1. Estarán en Firefox la próxima vez que lo abras.
+Marque-pages : %1. Ils seront dans Firefox à sa prochaine ouverture.
+Lesezeichen: %1. Sie sind in Firefox, wenn Sie es das nächste Mal öffnen.
+
+Your bookmarks are in Documents, as a file. In Firefox: menu, Bookmarks, Manage bookmarks, Import and Backup, Import Bookmarks from HTML.
+Os seus marcadores estão em Documentos, num ficheiro. No Firefox: menu, Marcadores, Gerir marcadores, Importar e cópia de segurança, Importar marcadores de HTML.
+Tus marcadores están en Documentos, en un archivo. En Firefox: menú, Marcadores, Administrar marcadores, Importar y respaldar, Importar marcadores desde HTML.
+Vos marque-pages sont dans Documents, dans un fichier. Dans Firefox : menu, Marque-pages, Gérer les marque-pages, Importation et sauvegarde, Importer des marque-pages au format HTML.
+Ihre Lesezeichen sind als Datei in Dokumente. In Firefox: Menü, Lesezeichen, Lesezeichen verwalten, Importieren und Sichern, Lesezeichen von HTML importieren.
+
+%1 could not be read. There is a list in your home folder.
+Não foi possível ler: %1. Há uma lista na sua pasta pessoal.
+No se han podido leer: %1. Hay una lista en tu carpeta personal.
+Lecture impossible : %1. Il y a une liste dans votre dossier personnel.
+Nicht lesbar: %1. Eine Liste ist in Ihrem persönlichen Ordner.
+
+That does not fit: there is room for %1 here. Switch something off.
+Não cabe: aqui há espaço para %1. Desligue alguma coisa.
+No cabe: aquí hay sitio para %1. Desactiva algo.
+Cela ne tient pas : il y a de la place pour %1 ici. Désactivez quelque chose.
+Das passt nicht: Hier ist Platz für %1. Schalten Sie etwas aus.
+
+Look again
+Procurar outra vez
+Buscar otra vez
+Chercher à nouveau
+Noch einmal suchen
+
+Close
+Fechar
+Cerrar
+Fermer
+Schließen
+
+Stop
+Parar
+Detener
+Arrêter
+Anhalten
+
+Show my files
+Mostrar os meus ficheiros
+Mostrar mis archivos
+Afficher mes fichiers
+Meine Dateien zeigen
+
+Counting...
+A contar...
+Contando...
+Comptage...
+Wird gezählt...
+
+Bring them over
+Trazer
+Traer
+Récupérer
+Holen
+
+Open this drive in the file manager first, with its password or recovery key. Then look again.
+Abra primeiro este disco no gestor de ficheiros, com a palavra-passe ou a chave de recuperação. Depois procure outra vez.
+Abre primero esta unidad en el gestor de archivos, con su contraseña o clave de recuperación. Luego busca otra vez.
+Ouvrez d'abord ce disque dans le gestionnaire de fichiers, avec son mot de passe ou sa clé de récupération. Puis cherchez à nouveau.
+Öffnen Sie dieses Laufwerk zuerst in der Dateiverwaltung, mit Passwort oder Wiederherstellungsschlüssel. Suchen Sie dann noch einmal.
+
+That did not work. Nothing was copied.
+Não funcionou. Nada foi copiado.
+No ha funcionado. No se ha copiado nada.
+Cela n'a pas marché. Rien n'a été copié.
+Das hat nicht geklappt. Nichts wurde kopiert.
+
+Without the password, this drive stays closed.
+Sem a palavra-passe, este disco fica fechado.
+Sin la contraseña, esta unidad sigue cerrada.
+Sans le mot de passe, ce disque reste fermé.
+Ohne das Passwort bleibt dieses Laufwerk zu.
+
+That drive is gone. Look again.
+Esse disco desapareceu. Procure outra vez.
+Esa unidad ya no está. Busca otra vez.
+Ce disque a disparu. Cherchez à nouveau.
+Das Laufwerk ist weg. Suchen Sie noch einmal.
+
+This drive could not be opened.
+Não foi possível abrir este disco.
+No se ha podido abrir esta unidad.
+Ce disque n'a pas pu être ouvert.
+Dieses Laufwerk ließ sich nicht öffnen.
+
+There are no personal files on that drive.
+Não há ficheiros pessoais nesse disco.
+No hay archivos personales en esa unidad.
+Il n'y a pas de fichiers personnels sur ce disque.
+Auf dem Laufwerk sind keine persönlichen Dateien.
+
+%1 came over. Nothing changed on the old drive.
+Copiado: %1. Nada mudou no disco antigo.
+Copiado: %1. En la unidad antigua no ha cambiado nada.
+Copié : %1. Rien n'a changé sur l'ancien disque.
+Kopiert: %1. Auf dem alten Laufwerk hat sich nichts geändert.
+
+Not everything came over. Nothing is lost: it is still on the old drive.
+Não veio tudo. Nada se perdeu: continua no disco antigo.
+No ha venido todo. No se ha perdido nada: sigue en la unidad antigua.
+Tout n'a pas été copié. Rien n'est perdu : c'est toujours sur l'ancien disque.
+Nicht alles ist mitgekommen. Nichts ist verloren: Es ist noch auf dem alten Laufwerk.
+
+Plug it in again and start over. What is here already is skipped.
+Ligue-o outra vez e recomece. O que já cá está é saltado.
+Conéctala otra vez y vuelve a empezar. Lo que ya está aquí se salta.
+Rebranchez-le et recommencez. Ce qui est déjà là est sauté.
+Wieder anschließen und neu beginnen. Was schon da ist, wird übersprungen.
+
+Fresh start
+Começar de novo
+Empezar de cero
+Nouveau départ
+Neuanfang
+
+Make the system and its settings like new. Your files stay.
+Pôr o sistema e as definições como novos. Os seus ficheiros ficam.
+Dejar el sistema y los ajustes como nuevos. Tus archivos se quedan.
+Remettre le système et ses réglages à neuf. Vos fichiers restent.
+System und Einstellungen wie neu machen. Ihre Dateien bleiben.
+
+reset;factory;clean;reinstall;restore;default;settings;broken;repair;new;
+repor;fábrica;limpar;reinstalar;restaurar;definições;avariado;reparar;novo;
+restablecer;fábrica;limpiar;reinstalar;restaurar;ajustes;roto;reparar;nuevo;
+réinitialiser;usine;nettoyer;réinstaller;restaurer;réglages;cassé;réparer;neuf;
+zurücksetzen;werkseinstellungen;säubern;neu installieren;wiederherstellen;einstellungen;kaputt;reparieren;neu;
+
+For when something is wrong and you do not know what. It takes a restart.
+Para quando algo está mal e não sabe o quê. Precisa de reiniciar.
+Para cuando algo va mal y no sabes qué. Hace falta reiniciar.
+Pour quand quelque chose ne va pas et que vous ne savez pas quoi. Il faut redémarrer.
+Für den Fall, dass etwas nicht stimmt und Sie nicht wissen, was. Dazu gehört ein Neustart.
+
+This stays
+Isto fica
+Esto se queda
+Ceci reste
+Das bleibt
+
+Your files, your account and password, Wi-Fi, printers, language and keyboard.
+Os seus ficheiros, a sua conta e palavra-passe, Wi-Fi, impressoras, idioma e teclado.
+Tus archivos, tu cuenta y contraseña, wifi, impresoras, idioma y teclado.
+Vos fichiers, votre compte et votre mot de passe, le Wi-Fi, les imprimantes, la langue et le clavier.
+Ihre Dateien, Ihr Konto mit Passwort, WLAN, Drucker, Sprache und Tastatur.
+
+This is like new
+Isto fica como novo
+Esto queda como nuevo
+Ceci est remis à neuf
+Das ist wie neu
+
+The look, the shortcuts and all settings. Your old ones go into the folder "Old settings".
+O aspeto, os atalhos e todas as definições. As antigas vão para a pasta "Old settings".
+El aspecto, los atajos y todos los ajustes. Los antiguos van a la carpeta "Old settings".
+L'apparence, les raccourcis et tous les réglages. Les anciens vont dans le dossier « Old settings ».
+Das Aussehen, die Tastenkürzel und alle Einstellungen. Die alten kommen in den Ordner „Old settings“.
+
+Apps like new too
+Aplicações como novas também
+Aplicaciones como nuevas también
+Les applications aussi
+Apps auch wie neu
+
+Removes the apps and Windows programs you added. Logins and game progress go into that folder too.
+Remove as aplicações e os programas do Windows que instalou. As contas e o progresso dos jogos também vão para essa pasta.
+Quita las aplicaciones y los programas de Windows que añadiste. Las sesiones y el progreso de los juegos también van a esa carpeta.
+Supprime les applications et programmes Windows que vous avez ajoutés. Les connexions et la progression des jeux vont aussi dans ce dossier.
+Entfernt die Apps und Windows-Programme, die Sie hinzugefügt haben. Anmeldungen und Spielstände kommen auch in diesen Ordner.
+
+Not now
+Agora não
+Ahora no
+Pas maintenant
+Nicht jetzt
+
+Restart and start fresh
+Reiniciar e começar de novo
+Reiniciar y empezar de cero
+Redémarrer et repartir à neuf
+Neu starten und neu anfangen
+
+Without your password nothing happens.
+Sem a sua palavra-passe, nada acontece.
+Sin tu contraseña no pasa nada.
+Sans votre mot de passe, rien ne se passe.
+Ohne Ihr Passwort passiert nichts.
+
+Everything is like new
+Está tudo como novo
+Todo está como nuevo
+Tout est comme neuf
+Alles ist wie neu
+
+Your files are where they were. Your old settings are in the folder "%1".
+Os seus ficheiros estão onde estavam. As definições antigas estão na pasta "%1".
+Tus archivos están donde estaban. Tus ajustes antiguos están en la carpeta "%1".
+Vos fichiers sont où ils étaient. Vos anciens réglages sont dans le dossier « %1 ».
+Ihre Dateien sind, wo sie waren. Ihre alten Einstellungen sind im Ordner „%1“.
+
+Games
+Jogos
+Juegos
+Jeux
+Spiele
+
+Steam, Epic and GOG games, and what happens while you play
+Jogos da Steam, Epic e GOG, e o que acontece enquanto joga
+Juegos de Steam, Epic y GOG, y lo que pasa mientras juegas
+Jeux Steam, Epic et GOG, et ce qui se passe pendant que vous jouez
+Spiele von Steam, Epic und GOG, und was beim Spielen passiert
+
+steam;heroic;epic;gog;proton;gaming;play;controller;mode;
+steam;heroic;epic;gog;proton;jogar;comando;modo;
+steam;heroic;epic;gog;proton;jugar;mando;modo;
+steam;heroic;epic;gog;proton;jouer;manette;mode;
+steam;heroic;epic;gog;proton;spielen;controller;modus;
+
+It is being installed. You can close this window, a message tells you when it is ready.
+Está a ser instalado. Pode fechar esta janela, uma mensagem avisa quando estiver pronto.
+Se está instalando. Puedes cerrar esta ventana, un mensaje te avisa cuando esté listo.
+Installation en cours. Vous pouvez fermer cette fenêtre, un message vous prévient quand c'est prêt.
+Wird installiert. Sie können dieses Fenster schließen, eine Nachricht sagt Ihnen, wenn es fertig ist.
+
+Open
+Abrir
+Abrir
+Ouvrir
+Öffnen
+
+Installing...
+A instalar...
+Instalando...
+Installation...
+Wird installiert...
+
+Install
+Instalar
+Instalar
+Installer
+Installieren
+
+Your graphics card: %1
+A sua placa gráfica: %1
+Tu tarjeta gráfica: %1
+Votre carte graphique : %1
+Ihre Grafikkarte: %1
+
+%1. The driver is part of the system.
+%1. O controlador faz parte do sistema.
+%1. El controlador es parte del sistema.
+%1. Le pilote fait partie du système.
+%1. Der Treiber gehört zum System.
+
+Your Steam games, also those made for Windows. Volunteers at Flathub pack it for Linux, not Valve itself.
+Os seus jogos da Steam, também os feitos para Windows. Quem o prepara para Linux são voluntários do Flathub, não a própria Valve.
+Tus juegos de Steam, también los hechos para Windows. Lo preparan para Linux voluntarios de Flathub, no la propia Valve.
+Vos jeux Steam, même ceux faits pour Windows. Ce sont des bénévoles de Flathub qui le préparent pour Linux, pas Valve.
+Ihre Steam-Spiele, auch die für Windows. Freiwillige bei Flathub packen es für Linux, nicht Valve selbst.
+
+Epic, GOG and Amazon games
+Jogos da Epic, GOG e Amazon
+Juegos de Epic, GOG y Amazon
+Jeux Epic, GOG et Amazon
+Spiele von Epic, GOG und Amazon
+
+With the app Heroic, packed by its own makers. Plays the games you own there.
+Com a aplicação Heroic, preparada pelos próprios autores. Corre os jogos que lá tem.
+Con la aplicación Heroic, preparada por sus propios autores. Ejecuta los juegos que tienes allí.
+Avec l'application Heroic, préparée par ses propres auteurs. Lance les jeux que vous y possédez.
+Mit der App Heroic, gepackt von ihren eigenen Machern. Startet die Spiele, die Sie dort besitzen.
+
+Game mode
+Modo de jogo
+Modo de juego
+Mode jeu
+Spielmodus
+
+While a game runs: full speed, no messages, no downloads, and the screen stays on.
+Enquanto um jogo está aberto: velocidade máxima, sem mensagens, sem transferências, e o ecrã fica ligado.
+Mientras hay un juego abierto: máxima velocidad, sin mensajes, sin descargas, y la pantalla sigue encendida.
+Pendant qu'un jeu tourne : pleine vitesse, pas de messages, pas de téléchargements, et l'écran reste allumé.
+Während ein Spiel läuft: volles Tempo, keine Nachrichten, keine Downloads, und der Bildschirm bleibt an.
+
+Games on other drives
+Jogos noutros discos
+Juegos en otras unidades
+Jeux sur d'autres disques
+Spiele auf anderen Laufwerken
+
+Lets Steam and Heroic use the other drives in this PC. Close them first.
+Deixa a Steam e o Heroic usar os outros discos deste PC. Feche-os primeiro.
+Permite que Steam y Heroic usen las otras unidades de este PC. Ciérralos primero.
+Permet à Steam et Heroic d'utiliser les autres disques de ce PC. Fermez-les d'abord.
+Steam und Heroic dürfen die anderen Laufwerke in diesem PC benutzen. Schließen Sie beide vorher.
+
+Your drive is almost full: %1 GB free.
+O seu disco está quase cheio: %1 GB livres.
+Tu unidad está casi llena: quedan %1 GB.
+Votre disque est presque plein : %1 Go libres.
+Ihr Laufwerk ist fast voll: %1 GB frei.
+
+%1 is ready
+%1 está pronto
+%1 está listo
+%1 est prêt
+%1 ist bereit
+
+You find it in the app menu.
+Está no menu de aplicações.
+Está en el menú de aplicaciones.
+Vous le trouverez dans le menu des applications.
+Sie finden es im App-Menü.
+
+%1 could not be installed
+Não foi possível instalar %1
+No se ha podido instalar %1
+%1 n'a pas pu être installé
+%1 ließ sich nicht installieren
+
+Check your internet and the free space on your drive, then try again.
+Verifique a internet e o espaço livre no disco e tente outra vez.
+Comprueba tu internet y el espacio libre, y prueba otra vez.
+Vérifiez votre connexion et l'espace libre, puis réessayez.
+Prüfen Sie Internet und freien Speicherplatz und versuchen Sie es noch einmal.
+
+Game mode is on
+Modo de jogo ligado
+Modo de juego activado
+Le mode jeu est actif
+Spielmodus ist an
+
+Full speed, no messages and no downloads until you close the game.
+Velocidade máxima, sem mensagens nem transferências até fechar o jogo.
+Máxima velocidad, sin mensajes ni descargas hasta que cierres el juego.
+Pleine vitesse, ni messages ni téléchargements jusqu'à la fermeture du jeu.
+Volles Tempo, keine Nachrichten und keine Downloads, bis Sie das Spiel schließen.
+
+Windows and animations
+Janelas e animações
+Ventanas y animaciones
+Fenêtres et animations
+Fenster und Animationen
+
+Corners, frames, glow, speed, and how windows open
+Cantos, molduras, brilho, velocidade e como as janelas abrem
+Esquinas, marcos, brillo, velocidad y cómo se abren las ventanas
+Coins, cadres, lueur, vitesse et ouverture des fenêtres
+Ecken, Rahmen, Leuchten, Tempo und wie Fenster sich öffnen
+
+customize;look;theme;animation;blur;gaps;border;corners;rounded;transparent;effects;rice;speed;
+personalizar;aspeto;tema;animação;desfocar;espaços;moldura;cantos;transparente;efeitos;velocidade;
+personalizar;aspecto;tema;animación;desenfoque;espacios;marco;esquinas;transparente;efectos;velocidad;
+personnaliser;apparence;thème;animation;flou;espaces;cadre;coins;transparent;effets;vitesse;
+anpassen;aussehen;design;animation;unschärfe;abstände;rahmen;ecken;durchsichtig;effekte;tempo;
+
+A menu
+Um menu
+Un menú
+Un menu
+Ein Menü
+
+"Less movement" is on, so nothing glides now. Switch it off in "Easier to see and use".
+"Menos movimento" está ligado, por isso nada desliza. Desligue-o em "Mais fácil de ver e usar".
+"Menos movimiento" está activado, así que nada se desliza. Desactívalo en "Más fácil de ver y usar".
+« Moins de mouvement » est activé, donc rien ne glisse. Désactivez-le dans « Plus facile à voir et à utiliser ».
+„Weniger Bewegung“ ist an, darum gleitet nichts. Ausschalten können Sie es in „Leichter sehen und bedienen“.
+
+How windows open
+Como as janelas abrem
+Cómo se abren las ventanas
+Ouverture des fenêtres
+Wie Fenster sich öffnen
+
+Click one to see it with an example window.
+Clique numa para a ver com uma janela de exemplo.
+Haz clic en una para verla con una ventana de ejemplo.
+Cliquez pour voir l'effet sur une fenêtre d'exemple.
+Klicken Sie eine an, um sie an einem Beispielfenster zu sehen.
+
+Grow
+Crescer
+Crecer
+Grandir
+Wachsen
+
+Fade
+Surgir
+Aparecer
+Fondu
+Einblenden
+
+Rise
+Subir
+Subir
+Monter
+Aufsteigen
+
+Unfold
+Desdobrar
+Desplegar
+Déplier
+Entfalten
+
+Stardust
+Pó de estrelas
+Polvo de estrellas
+Poussière d'étoiles
+Sternenstaub
+
+How things move
+Como as coisas se movem
+Cómo se mueven las cosas
+Façon de bouger
+Wie sich alles bewegt
+
+Calm
+Calmo
+Tranquilo
+Calme
+Ruhig
+
+Smooth
+Suave
+Suave
+Fluide
+Sanft
+
+Bouncy
+Saltitante
+Con rebote
+Rebondi
+Federnd
+
+Speed
+Velocidade
+Velocidad
+Vitesse
+Tempo
+
+Round corners
+Cantos redondos
+Esquinas redondeadas
+Coins arrondis
+Runde Ecken
+
+Frame
+Moldura
+Marco
+Cadre
+Rahmen
+
+Space between windows
+Espaço entre janelas
+Espacio entre ventanas
+Espace entre les fenêtres
+Abstand zwischen Fenstern
+
+For windows side by side.
+Para janelas lado a lado.
+Para ventanas lado a lado.
+Pour les fenêtres côte à côte.
+Für Fenster nebeneinander.
+
+See-through menus
+Menus transparentes
+Menús transparentes
+Menus transparents
+Durchsichtige Menüs
+
+What is behind them is blurred.
+O que está por trás fica desfocado.
+Lo que hay detrás se ve borroso.
+Ce qui est derrière devient flou.
+Was dahinter liegt, wird unscharf.
+
+Glow
+Brilho
+Brillo
+Lueur
+Leuchten
+
+A soft light around the window you are in.
+Uma luz suave à volta da janela em uso.
+Una luz suave alrededor de la ventana en uso.
+Une lumière douce autour de la fenêtre active.
+Ein sanftes Licht um das Fenster, in dem Sie sind.
+
+Like new
+Como novo
+Como nuevo
+Comme neuf
+Wie neu
+
+Undo
+Anular
+Deshacer
+Annuler
+Rückgängig
+
+Example window
+Janela de exemplo
+Ventana de ejemplo
+Fenêtre d'exemple
+Beispielfenster
+
+This is an example.
+Isto é um exemplo.
+Esto es un ejemplo.
+Ceci est un exemple.
+Das ist ein Beispiel.
+
+Report a problem
+Comunicar um problema
+Informar de un problema
+Signaler un problème
+Problem melden
+
+Collects what is needed to fix a problem, without personal details
+Recolhe o necessário para resolver um problema, sem dados pessoais
+Reúne lo necesario para arreglar un problema, sin datos personales
+Rassemble ce qu'il faut pour corriger un problème, sans détails personnels
+Sammelt, was zum Beheben eines Problems nötig ist, ohne persönliche Angaben
+
+help;bug;error;support;
+ajuda;erro;falha;suporte;
+ayuda;error;fallo;soporte;
+aide;bug;erreur;assistance;
+hilfe;fehler;support;
+
+Collecting. This takes a few seconds.
+A recolher. Demora alguns segundos.
+Recopilando. Tarda unos segundos.
+Collecte en cours. Cela prend quelques secondes.
+Wird gesammelt. Das dauert ein paar Sekunden.
+
+Could not make the report.
+Não foi possível fazer o relatório.
+No se ha podido hacer el informe.
+Le rapport n'a pas pu être créé.
+Der Bericht konnte nicht erstellt werden.
+
+Could not save %1
+Não foi possível guardar %1
+No se ha podido guardar %1
+Impossible d'enregistrer %1
+%1 konnte nicht gespeichert werden
+
+Done. The report is here:
+Pronto. O relatório está aqui:
+Listo. El informe está aquí:
+Terminé. Le rapport est ici :
+Fertig. Der Bericht ist hier:
+
+Your name, PC name, Wi-Fi names, addresses and serial numbers were replaced.
+O seu nome, o nome do PC, os nomes de Wi-Fi, os endereços e os números de série foram substituídos.
+Se han sustituido tu nombre, el nombre del PC, los nombres de wifi, las direcciones y los números de serie.
+Votre nom, le nom du PC, les noms de Wi-Fi, les adresses et les numéros de série ont été remplacés.
+Ihr Name, der PC-Name, WLAN-Namen, Adressen und Seriennummern wurden ersetzt.
+
+Nothing was sent. Please look through it before you share it.
+Nada foi enviado. Leia-o antes de o partilhar.
+No se ha enviado nada. Revísalo antes de compartirlo.
+Rien n'a été envoyé. Relisez-le avant de le partager.
+Nichts wurde gesendet. Sehen Sie ihn durch, bevor Sie ihn weitergeben.
+
+Press Enter to open the folder.
+Prima Enter para abrir a pasta.
+Pulsa Intro para abrir la carpeta.
+Appuyez sur Entrée pour ouvrir le dossier.
+Drücken Sie Eingabe, um den Ordner zu öffnen.
+
+Windows App
+Aplicação do Windows
+Aplicación de Windows
+Application Windows
+Windows-App
+
+Open a Windows program in its own box
+Abrir um programa do Windows na sua própria caixa
+Abrir un programa de Windows en su propia caja
+Ouvrir un programme Windows dans son propre espace
+Ein Windows-Programm in seinem eigenen Bereich öffnen
+
+Could not find %1
+Não foi possível encontrar %1
+No se ha encontrado %1
+%1 est introuvable
+%1 wurde nicht gefunden
+
+%1 is not a file.
+%1 não é um ficheiro.
+%1 no es un archivo.
+%1 n'est pas un fichier.
+%1 ist keine Datei.
+
+Your drive is too full to get ready for Windows apps. Make 4 GB of room and try again.
+O disco está demasiado cheio para preparar as aplicações do Windows. Liberte 4 GB e tente outra vez.
+La unidad está demasiado llena para preparar las aplicaciones de Windows. Libera 4 GB y prueba otra vez.
+Le disque est trop plein pour préparer les applications Windows. Libérez 4 Go et réessayez.
+Das Laufwerk ist zu voll für die Vorbereitung auf Windows-Apps. Schaffen Sie 4 GB Platz und versuchen Sie es noch einmal.
+
+Getting ready for Windows apps. Only once, takes a few minutes.
+A preparar as aplicações do Windows. Só uma vez, demora alguns minutos.
+Preparando las aplicaciones de Windows. Solo una vez, tarda unos minutos.
+Préparation des applications Windows. Une seule fois, quelques minutes.
+Windows-Apps werden vorbereitet. Nur einmal, dauert ein paar Minuten.
+
+The download did not work. Check your internet connection and try again.
+A transferência não funcionou. Verifique a ligação à internet e tente outra vez.
+La descarga no ha funcionado. Comprueba tu conexión a internet y prueba otra vez.
+Le téléchargement n'a pas marché. Vérifiez votre connexion internet et réessayez.
+Der Download hat nicht geklappt. Prüfen Sie Ihre Internetverbindung und versuchen Sie es noch einmal.
+
+Setup did not finish. Check your internet connection and try again.
+A preparação não terminou. Verifique a ligação à internet e tente outra vez.
+La preparación no ha terminado. Comprueba tu conexión a internet y prueba otra vez.
+La préparation ne s'est pas terminée. Vérifiez votre connexion internet et réessayez.
+Die Vorbereitung wurde nicht fertig. Prüfen Sie Ihre Internetverbindung und versuchen Sie es noch einmal.
+
+Still getting ready. It opens by itself, no need to click again.
+Ainda a preparar. Abre sozinho, não é preciso clicar outra vez.
+Aún se está preparando. Se abre solo, no hace falta hacer clic otra vez.
+Toujours en préparation. Il s'ouvre tout seul, inutile de recliquer.
+Wird noch vorbereitet. Es öffnet sich von selbst, kein weiterer Klick nötig.
+
+Still getting ready. It opens by itself after that.
+Ainda a preparar. Depois abre sozinho.
+Aún se está preparando. Después se abre solo.
+Toujours en préparation. Il s'ouvre tout seul ensuite.
+Wird noch vorbereitet. Danach öffnet es sich von selbst.
+
+Your drive is too full to open this.
+O disco está demasiado cheio para abrir isto.
+La unidad está demasiado llena para abrir esto.
+Le disque est trop plein pour ouvrir ceci.
+Das Laufwerk ist zu voll, um das zu öffnen.
+
+Move the program out of the hidden folder first.
+Tire primeiro o programa da pasta oculta.
+Saca primero el programa de la carpeta oculta.
+Sortez d'abord le programme du dossier caché.
+Holen Sie das Programm zuerst aus dem versteckten Ordner.
+
+Now in the app menu: %1
+Agora no menu de aplicações: %1
+Ahora en el menú de aplicaciones: %1
+Maintenant dans le menu des applications : %1
+Jetzt im App-Menü: %1
+
+%1 stopped with an error.
+%1 parou com um erro.
+%1 se ha cerrado con un error.
+%1 s'est arrêté avec une erreur.
+%1 wurde mit einem Fehler beendet.
+
+The last update was undone
+A última atualização foi desfeita
+Se ha deshecho la última actualización
+La dernière mise à jour a été annulée
+Letztes Update zurückgenommen
+
+It did not work. The old version is back and your files are fine.
+Não funcionou. A versão antiga voltou e os seus ficheiros estão bem.
+No funcionó. La versión anterior ha vuelto y tus archivos están bien.
+Elle n'a pas marché. L'ancienne version est revenue, vos fichiers vont bien.
+Es hat nicht geklappt. Die alte Version ist zurück, Ihren Dateien fehlt nichts.
+
+%1 was updated
+%1 foi atualizado
+%1 se ha actualizado
+%1 a été mis à jour
+%1 wurde aktualisiert
+
+and %1 more
+e mais %1
+y %1 más
+et %1 de plus
+und %1 weitere
+
+Drives
+Discos
+Unidades
+Disques
+Laufwerke
+
+A drive is failing
+Um disco está a avariar
+Una unidad está fallando
+Un disque est en train de lâcher
+Ein Laufwerk geht kaputt
+
+Copy your files elsewhere now. It is the %1.
+Copie já os seus ficheiros para outro lado. É o %1.
+Copia ya tus archivos a otro sitio. Es la %1.
+Copiez vos fichiers ailleurs maintenant. C'est le %1.
+Kopieren Sie Ihre Dateien jetzt woandershin. Es ist das %1.
+
+Your drive made mistakes
+O seu disco cometeu erros
+Tu unidad ha cometido errores
+Votre disque a fait des erreurs
+Ihr Laufwerk macht Fehler
+
+Reading or saving went wrong. Copy the files you care about elsewhere.
+Ler ou guardar correu mal. Copie os ficheiros importantes para outro lado.
+Algo falló al leer o guardar. Copia los archivos importantes a otro sitio.
+Une lecture ou écriture a échoué. Copiez ailleurs les fichiers importants.
+Lesen oder Speichern ging schief. Kopieren Sie Wichtiges woandershin.
+
+Your drive is full
+O seu disco está cheio
+Tu unidad está llena
+Votre disque est plein
+Ihr Laufwerk ist voll
+
+Only %1 left. Delete something, or apps and updates will fail.
+Só restam %1. Apague algo, ou as aplicações e atualizações falham.
+Solo quedan %1. Borra algo, o fallarán aplicaciones y actualizaciones.
+Il reste %1. Supprimez quelque chose, sinon tout finira par bloquer.
+Nur noch %1. Löschen Sie etwas, sonst scheitern Apps und Updates.
+
+Your drive is almost full
+O seu disco está quase cheio
+Tu unidad está casi llena
+Votre disque est presque plein
+Ihr Laufwerk ist fast voll
+
+Only %1 left. Delete files or apps you no longer need.
+Só restam %1. Apague ficheiros ou aplicações de que já não precisa.
+Solo quedan %1. Borra archivos o aplicaciones que ya no necesites.
+Il reste %1. Supprimez ce dont vous n'avez plus besoin.
+Nur noch %1. Löschen Sie, was Sie nicht mehr brauchen.
+
+Restart
+Reiniciar
+Reiniciar
+Redémarrer
+Neu starten
+
+Restart to Windows
+Reiniciar no Windows
+Reiniciar en Windows
+Redémarrer sous Windows
+Neustart in Windows
+
+Starts Windows once
+Inicia o Windows uma vez
+Inicia Windows una vez
+Démarre Windows une fois
+Startet Windows einmal
+
+Restart to Windows?
+Reiniciar no Windows?
+¿Reiniciar en Windows?
+Redémarrer sous Windows ?
+Windows starten?
+
+Save your work first.
+Guarde primeiro o seu trabalho.
+Guarda antes tu trabajo.
+Enregistrez d'abord votre travail.
+Speichern Sie vorher Ihre Arbeit.
+
+%1 is being installed
+%1 está a ser instalado
+%1 se está instalando
+%1 s'installe
+%1 wird installiert
+
+Ready in a few minutes. It then opens from here.
+Fica pronto dentro de alguns minutos. Depois abre a partir daqui.
+Listo en unos minutos. Después se abre desde aquí.
+Prêt dans quelques minutes. Il s'ouvrira ensuite d'ici.
+In ein paar Minuten fertig. Dann öffnet es sich von hier.
+
+%1 is not here yet
+%1 ainda não está aqui
+%1 aún no está aquí
+%1 n'est pas encore là
+%1 ist noch nicht da
+
+Too little memory for it here. It comes by itself once installed.
+Aqui falta memória. Vem sozinho depois de instalar o sistema.
+Aquí falta memoria. Llega solo cuando el sistema esté instalado.
+Pas assez de mémoire ici. Il arrive tout seul après l'installation.
+Hier fehlt Arbeitsspeicher. Nach der Installation kommt es von selbst.
+
+%1 needs the internet
+%1 precisa da internet
+%1 necesita internet
+%1 a besoin d'internet
+%1 braucht das Internet
+
+Connect at the top right. Then it is installed by itself.
+Ligue-se no canto superior direito. Depois é instalado sozinho.
+Conéctate arriba a la derecha. Después se instala solo.
+Connectez-vous en haut à droite. Il s'installe ensuite tout seul.
+Oben rechts verbinden. Dann wird es von selbst installiert.
+
+Is being installed. This takes a few minutes.
+A ser instalado. Demora alguns minutos.
+Se está instalando. Tarda unos minutos.
+Installation en cours. Cela prend quelques minutes.
+Wird installiert. Das dauert ein paar Minuten.
+
+web;browser;internet;
+web;navegador;internet;
+web;navegador;internet;
+web;navigateur;internet;
+web;browser;internet;
+
+app;store;install;software;
+aplicação;loja;instalar;programa;
+aplicación;tienda;instalar;programa;
+application;boutique;installer;logiciel;
+app;store;installieren;programm;
+
+Terminal
+Terminal
+Terminal
+Terminal
+Terminal
+
+Files
+Ficheiros
+Archivos
+Fichiers
+Dateien
+
+Rename many files
+Mudar o nome a vários ficheiros
+Cambiar el nombre a varios archivos
+Renommer plusieurs fichiers
+Viele Dateien umbenennen
+
+Archives
+Arquivos comprimidos
+Archivos comprimidos
+Archives
+Archive
+
+%1. NVIDIA's own driver is running.
+%1. O controlador da própria NVIDIA está a funcionar.
+%1. El controlador de la propia NVIDIA está funcionando.
+%1. Le pilote de NVIDIA lui-même est actif.
+%1. NVIDIAs eigener Treiber läuft.
+
+%1. NVIDIA no longer makes drivers for this card that work here, so new games will be slow.
+%1. A NVIDIA já não faz controladores para esta placa que funcionem aqui, por isso os jogos novos vão ser lentos.
+%1. NVIDIA ya no hace controladores para esta tarjeta que funcionen aquí, así que los juegos nuevos irán lentos.
+%1. NVIDIA ne fait plus de pilotes pour cette carte qui marchent ici, les jeux récents seront donc lents.
+%1. NVIDIA macht für diese Karte keine Treiber mehr, die hier laufen. Neue Spiele werden also langsam sein.
+
+%1. NVIDIA's own driver is not running, so games will be slow. Get it with an update, then restart.
+%1. O controlador da própria NVIDIA não está a funcionar, por isso os jogos vão ser lentos. Obtenha-o com uma atualização e reinicie.
+%1. El controlador de la propia NVIDIA no está funcionando, así que los juegos irán lentos. Consíguelo con una actualización y reinicia.
+%1. Le pilote de NVIDIA lui-même n'est pas actif, les jeux seront donc lents. Obtenez-le par une mise à jour, puis redémarrez.
+%1. NVIDIAs eigener Treiber läuft nicht, Spiele werden also langsam sein. Holen Sie ihn mit einem Update und starten Sie neu.
+
+Open an app
+Abrir uma aplicação
+Abrir una aplicación
+Ouvrir une application
+App öffnen
+
+Settings
+Definições
+Ajustes
+Réglages
+Einstellungen
+
+Wi-Fi, sound and Bluetooth
+Wi-Fi, som e Bluetooth
+Wifi, sonido y Bluetooth
+Wi-Fi, son et Bluetooth
+WLAN, Ton und Bluetooth
+
+Notifications
+Notificações
+Notificaciones
+Notifications
+Benachrichtigungen
+
+Clipboard history
+O que copiou
+Lo que has copiado
+Ce que vous avez copié
+Kopiertes
+
+Lock the screen
+Bloquear o ecrã
+Bloquear la pantalla
+Verrouiller l'écran
+Bildschirm sperren
+
+Power menu
+Desligar ou reiniciar
+Apagar o reiniciar
+Éteindre ou redémarrer
+Ausschalten oder neu starten
+
+Task manager
+Gestor de tarefas
+Administrador de tareas
+Gestionnaire des tâches
+Task-Manager
+
+Show all shortcuts
+Mostrar todos os atalhos
+Mostrar todos los atajos
+Afficher tous les raccourcis
+Alle Tastenkürzel zeigen
+
+Screenshot
+Captura de ecrã
+Captura de pantalla
+Capture d'écran
+Bildschirmfoto
+
+Close window
+Fechar a janela
+Cerrar la ventana
+Fermer la fenêtre
+Fenster schließen
+
+See all windows
+Ver todas as janelas
+Ver todas las ventanas
+Voir toutes les fenêtres
+Alle Fenster sehen
+
+Full width
+Largura total
+Todo el ancho
+Pleine largeur
+Volle Breite
+
+Float or tile this window
+Janela solta ou lado a lado
+Ventana suelta o lado a lado
+Fenêtre libre ou côte à côte
+Fenster frei oder nebeneinander
+
+Change width
+Mudar a largura
+Cambiar el ancho
+Changer la largeur
+Breite ändern
+
+Window to the left
+Janela à esquerda
+Ventana a la izquierda
+Fenêtre à gauche
+Fenster links
+
+Window to the right
+Janela à direita
+Ventana a la derecha
+Fenêtre à droite
+Fenster rechts
+
+Move window left
+Mover a janela para a esquerda
+Mover la ventana a la izquierda
+Déplacer la fenêtre à gauche
+Fenster nach links schieben
+
+Move window right
+Mover a janela para a direita
+Mover la ventana a la derecha
+Déplacer la fenêtre à droite
+Fenster nach rechts schieben
+
+This desktop speaks English, Portuguese, Spanish, French and German.
+Este ambiente fala inglês, português, espanhol, francês e alemão.
+Este escritorio habla inglés, portugués, español, francés y alemán.
+Ce bureau parle anglais, portugais, espagnol, français et allemand.
+Diese Oberfläche spricht Englisch, Portugiesisch, Spanisch, Französisch und Deutsch.

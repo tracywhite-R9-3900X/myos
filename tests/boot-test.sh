@@ -416,9 +416,15 @@ test_everyday() { # what people do without thinking about it, on a PC in Portugu
     sleep 15
     check "The chosen language is in use" desk 'v=$(systemctl --user show-environment | grep ^LANG=); echo "$v"; [ "$v" = LANG=pt_PT.UTF-8 ] && [ "$(LANG=pt_PT.UTF-8 locale charmap)" = UTF-8 ]'
     check "Names with accents work in the terminal" desk 'export LANG=pt_PT.UTF-8; mkdir -p ~/Documents; echo "olá" > ~/Documents/ação.txt; ls ~/Documents | grep -x "ação.txt" && ls --help | grep -i -E "^(uso|utilização):"'
-    desk "niri msg action spawn -- thunar; niri msg action spawn -- foot -e sh -c 'ls --color ~/Documents; echo ação ç ã é; sleep 60'"; sleep 6; photo everyday-1-language
     close_all() { desk "niri msg --json windows | jq -r '.[].id' | xargs -r -n1 niri msg action close-window --id"; sleep 1; }
+    desk "niri msg action spawn -- thunar; niri msg action spawn -- foot -e sh -c 'ls --color ~/Documents; echo ação ç ã é; sleep 60'"; sleep 6; photo everyday-1-language
     close_all
+    check "Our own windows speak the language" wait_for 30 desk "niri msg --json windows | jq -e 'any(.title == \"Bem-vindo\")' || { setsid -f /usr/libexec/myos/welcome; sleep 4; false; }"
+    sleep 2; photo everyday-1b-welcome; close_all
+    check "So do the app menu, the messages and the list of shortcuts" desk '. /usr/lib/os-release; for n in Ficheiros Jogos "Começar de novo"; do grep -rqx "Name\[pt\]=$n" /usr/share/applications || exit 1; done; export LANG=pt_PT.UTF-8
+        [ "$(/usr/libexec/myos/words "%1 was updated" "$NAME")" = "$NAME foi atualizado" ] && grep -F shortcuts-pt ~/.config/niri/myos-words.kdl && niri validate'
+    keys meta_l-f1; sleep 2; photo everyday-1c-shortcuts; keys esc; sleep 1
+    desk "dms ipc call spotlight toggle"; sleep 2; keys j o g o s; sleep 2; photo everyday-1d-menu; keys esc; sleep 1; close_all
 
     for kind in exfat ntfs vfat pulled asleep; do
         case "$kind" in pulled | asleep) fs=ntfs ;; *) fs=$kind ;; esac

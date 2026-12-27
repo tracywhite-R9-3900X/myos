@@ -5,6 +5,7 @@ state="${XDG_STATE_HOME:-$HOME/.local/state}/myos"
 bad=/var/lib/myos/bad-version list=/usr/share/myos/whats-new
 mkdir -p "$state"
 
+words() { /usr/libexec/myos/words "$@"; }
 tell() { # title, text, extra options for notify-send
     local i
     # The part of the desktop that shows messages needs a moment.
@@ -12,19 +13,19 @@ tell() { # title, text, extra options for notify-send
         busctl --user --quiet status org.freedesktop.Notifications >/dev/null 2>&1 && break
         sleep 1
     done
-    notify-send --app-name="Updates" --icon=dialog-information "${@:3}" "$1" "$2"
+    notify-send --app-name="$(words Updates)" --icon=dialog-information "${@:3}" "$1" "$2"
 }
 
 # --- A fresh start
 if [[ -s "$state/fresh-start-done" ]]; then
-    tell "Everything is like new" "Your files are where they were. Your old settings are in the folder \"$(<"$state/fresh-start-done")\"." --expire-time=30000 || exit 1
+    tell "$(words "Everything is like new")" "$(words "Your files are where they were. Your old settings are in the folder \"%1\"." "$(<"$state/fresh-start-done")")" --expire-time=30000 || exit 1
     rm -f "$state/fresh-start-done"
 fi
 
 # --- An update was undone
 if [[ -s "$bad" ]] && ! cmp -s "$bad" "$state/told-about"; then
-    tell "The last update was undone" \
-        "It did not work. The old version is back and your files are fine." \
+    tell "$(words "The last update was undone")" \
+        "$(words "It did not work. The old version is back and your files are fine.")" \
         --urgency=critical || exit 1
     cp "$bad" "$state/told-about"
     exit 0
@@ -41,9 +42,9 @@ fi
 # Also stops here after going back to an older version.
 ((newest > seen)) || exit 0
 
-mapfile -t news < <(awk -v seen="$seen" '/^[0-9]+ / && $1 + 0 > seen + 0 {sub(/^[0-9]+ /, "• "); print}' "$list")
+mapfile -t news < <(awk -v seen="$seen" '/^[0-9]+ / && $1 + 0 > seen + 0 {sub(/^[0-9]+ /, ""); print}' "$list" | while read -r line; do echo "• $(words "$line")"; done)
 text=$(printf '%s\n' "${news[@]:0:4}")
-if ((${#news[@]} > 4)); then text+=$'\n'"and $((${#news[@]} - 4)) more"; fi
+if ((${#news[@]} > 4)); then text+=$'\n'"$(words "and %1 more" "$((${#news[@]} - 4))")"; fi
 name=$(. /usr/lib/os-release && echo "$NAME")
-tell "$name was updated" "$text" --expire-time=30000 || exit 1
+tell "$(words "%1 was updated" "$name")" "$text" --expire-time=30000 || exit 1
 echo "$newest" >"$state/news-seen"

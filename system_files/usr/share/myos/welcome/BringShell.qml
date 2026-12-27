@@ -1,5 +1,6 @@
 // Does what people choose in Bring.qml, with /usr/share/myos/bring-files.py.
 import QtQuick
+import "words.js" as L
 import Quickshell
 import Quickshell.Io
 
@@ -12,7 +13,7 @@ Bring {
     onLook: { problem = ""; people = []; step = "drives"; busy = true; count.running = false; finding.running = true }
     onOpen: drive => {
         problem = ""
-        if (drive.locked) { problem = "Open this drive in the file manager first, with its password or recovery key. Then look again."; return }
+        if (drive.locked) { problem = L.t("Open this drive in the file manager first, with its password or recovery key. Then look again."); return }
         busy = true; opening.command = helper.concat(["open", drive.device]); opening.running = true
     }
     onPick: person => {
@@ -42,7 +43,7 @@ Bring {
     Timer { interval: 700; repeat: true; running: view.step === "copying" && !starting.running; onTriggered: now.running = true }
     Process {
         id: starting
-        onExited: code => { if (code !== 0) { view.step = "what"; view.problem = "That did not work. Nothing was copied." } }
+        onExited: code => { if (code !== 0) { view.step = "what"; view.problem = L.t("That did not work. Nothing was copied.") } }
     }
     Process { id: stopping; command: view.helper.concat(["stop"]) }
     Process {
@@ -56,8 +57,8 @@ Bring {
             onStreamFinished: {
                 const found = view.answer(text) || { error: "broken" }
                 view.busy = false
-                if (found.error) view.problem = ({ refused: "Without the password, this drive stays closed.", gone: "That drive is gone. Look again." })[found.error] || "This drive could not be opened."
-                else if (found.people.length === 0) view.problem = "There are no personal files on that drive."
+                if (found.error) view.problem = ({ refused: L.t("Without the password, this drive stays closed."), gone: L.t("That drive is gone. Look again.") })[found.error] || L.t("This drive could not be opened.")
+                else if (found.people.length === 0) view.problem = L.t("There are no personal files on that drive.")
                 else if (found.people.length === 1 && !found.people[0].closed) view.pick(found.people[0])
                 else { view.people = found.people; view.step = "people" }
             }

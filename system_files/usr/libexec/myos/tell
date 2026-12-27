@@ -1,5 +1,7 @@
 #!/usr/bin/bash
 # Shows a message on the desktop. Usage: tell APP TITLE TEXT [options for notify-send]
+# The texts are shown in the language of the desktop when they are in words.txt. For texts with something filled in, use
+# "words" first.
 # Closed up, a message shows about 28 characters of the title and 72 of the text.
 set -u
 app=$1 title=$2 text=$3; shift 3
@@ -8,4 +10,5 @@ for ((i = 0; i < 60; i++)); do
     busctl --user --quiet status org.freedesktop.Notifications >/dev/null 2>&1 && break
     sleep 1
 done
-exec notify-send --app-name="$app" "$@" "$title" "$text"
+words() { /usr/libexec/myos/words "$1"; }
+exec notify-send --app-name="$(words "$app")" "$@" "$(words "$title")" "$(words "$text")"

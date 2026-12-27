@@ -1,5 +1,6 @@
 // Does what people choose in Games.qml, with /usr/libexec/myos/games.
 import QtQuick
+import "words.js" as L
 import Quickshell
 import Quickshell.Io
 
@@ -18,7 +19,7 @@ Games {
     Process {
         id: act
         // Ask what is true afterwards, so this window always shows the truth.
-        onExited: code => { if (code !== 0) view.problem = "That did not work."; look.running = true }
+        onExited: code => { if (code !== 0) view.problem = L.t("That did not work."); look.running = true }
     }
     // Something is being installed: look now and then whether it is done.
     Timer { interval: 3000; repeat: true; running: view.info !== null && (view.info.steam === "coming" || view.info.heroic === "coming"); onTriggered: look.running = true }

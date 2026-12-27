@@ -3,6 +3,16 @@
 # settings only take a fixed name. So write down the right one at every login.
 set -eu
 settings="${XDG_CONFIG_HOME:-$HOME/.config}/niri/myos-folders.kdl"
+
+# The list of shortcuts in the language of the desktop, made in build/80-our-files.sh.
+shortcuts="${settings%/*}/myos-words.kdl" language=${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}
+ours=/usr/share/myos/niri/shortcuts-${language:0:2}.kdl line=""
+if [[ -f "$ours" ]]; then line="include \"$ours\""; fi
+if [[ "$(cat "$shortcuts" 2>/dev/null)" != "$line" ]]; then
+    if [[ -n "$line" ]]; then echo "$line" >"$shortcuts"; else rm -f "$shortcuts"; fi
+    niri msg action load-config-file || true
+fi
+
 xdg-user-dirs-update || true # makes the folders at the very first login
 folder=$(xdg-user-dir PICTURES | sed -e 's/%/%%/g' -e 's/[\\"]/\\&/g')
 line="screenshot-path \"$folder/Screenshots/Screenshot from %Y-%m-%d %H-%M-%S.png\""

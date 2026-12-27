@@ -1,5 +1,6 @@
 // Does what people choose in Fresh.qml, with /usr/libexec/myos/fresh-start. It asks for the password.
 import QtQuick
+import "words.js" as L
 import Quickshell.Io
 
 Fresh {
@@ -8,6 +9,6 @@ Fresh {
     Process {
         id: asking
         // 126 and 127: no password was given.
-        onExited: code => { view.busy = code === 0; view.problem = code === 0 ? "" : code === 126 || code === 127 ? "Without your password nothing happens." : "That did not work. Nothing was changed." }
+        onExited: code => { view.busy = code === 0; view.problem = code === 0 ? "" : code === 126 || code === 127 ? L.t("Without your password nothing happens.") : L.t("That did not work. Nothing was changed.") }
     }
 }

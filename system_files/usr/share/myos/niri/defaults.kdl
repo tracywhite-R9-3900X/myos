@@ -63,7 +63,8 @@ layer-rule {
 }
 
 window-rule {
-    match app-id=r#"firefox$"# title="^Picture-in-Picture$"
+    // The small window with a video on top of everything. Its title is in the language of Firefox.
+    match app-id=r#"firefox$"# title="(?i)^(Picture-in-Picture|Vídeo em janela flutuante|Incrustation vidéo|Bild-im-Bild|Bild-i-bild|Obraz w obrazie|Görüntü içinde görüntü|Hình trong hình|Картинка в картинке|Зображення в зображенні|Εικόνα εντός εικόνας|ピクチャーインピクチャー|화면 속 화면|画中画|子母畫面|ภาพซ้อนภาพ|पिक्चर-इन-पिक्चर|ছবির মধ্যে ছবি|تصویر در تصویر|فديو معترِض|תמונה בתוך תמונה)$"
     match app-id=r#"^xdg-desktop-portal"#
     open-floating true
 }
@@ -76,7 +77,7 @@ window-rule {
 }
 // Shows how windows open, next to the page where one chooses it. The keyboard stays on that page.
 window-rule {
-    match app-id=r#"^org\.myos\.welcome$"# title="^Example window$"
+    match app-id=r#"^org\.myos\.welcome$"# title="^(Example window|Janela de exemplo|Ventana de ejemplo|Fenêtre d'exemple|Beispielfenster)$"
     default-column-width { fixed 440; }
     default-window-height { fixed 260; }
     default-floating-position x=24 y=24 relative-to="bottom-right"

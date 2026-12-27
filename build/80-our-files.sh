@@ -13,6 +13,13 @@ grep -q '^GPGKey=' /etc/flatpak/remotes.d/flathub.flatpakrepo
 # A broken desktop config must fail the build, not the user's login.
 niri --version
 HOME=/etc/skel niri validate -c /etc/skel/.config/niri/config.kdl
+# The list of shortcuts in other languages. The desktop takes the right one at login (libexec/myos/screenshot-folder).
+python3 -I /ctx/build/shortcuts-in-languages.py /usr/share/myos/words.txt /usr/share/myos/niri
+for language in pt es fr de; do
+    echo "include \"/usr/share/myos/niri/shortcuts-$language.kdl\"" >/etc/skel/.config/niri/myos-words.kdl
+    HOME=/etc/skel niri validate -c /etc/skel/.config/niri/config.kdl
+done
+rm /etc/skel/.config/niri/myos-words.kdl
 
 # The name people see, from the file NAME. ID stays "fedora" for now: the installer builder looks it up.
 name=$(</ctx/NAME)
@@ -83,8 +90,7 @@ sed -i '1i font=monospace:size=11\npad=10x8\ninclude=~/.config/foot/dank-colors.
 printf '\n[scrollback]\nlines=10000\n\n[csd]\ncolor=ff1b1930\nbutton-color=ffe7e3f5\n' >>"$conf"
 HOME=/etc/skel foot --check-config --config="$conf"
 
-# Names and icons that say what a program is for. Names in other languages stay as they are, and the old name can still be
-# searched for.
+# Names and icons that say what a program is for. The old name can still be searched for.
 entry() { # file, name, icon, words to find it with
     local file=/usr/share/applications/$1.desktop old
     old=$(grep -m1 '^Name=' "$file"); old=${old#Name=}
@@ -99,6 +105,9 @@ entry foot Terminal org.myos.terminal "shell;prompt;command;commandline;console;
 entry thunar Files org.myos.files "file;manager;explorer;folders;documents;browse"
 entry thunar-bulk-rename "Rename many files" org.myos.files "bulk;batch"
 entry org.gnome.FileRoller Archives org.gnome.FileRoller "zip;rar;7z;tar;unpack;extract;compress"
+# The same in other languages, for these and our own entries. The English words to find a program with stay too.
+python3 -I /ctx/build/entries-in-languages.py /usr/share/myos/words.txt /usr/share/applications/{org.myos.*,myos-*,foot,thunar,thunar-bulk-rename,org.gnome.FileRoller}.desktop
+grep -qx 'Name\[pt\]=Ficheiros' /usr/share/applications/thunar.desktop
 # Programs look for icons in this list. Without a new one, ours would not be in it.
 gtk-update-icon-cache -q -f /usr/share/icons/hicolor
 # An entry without a picture shows as a letter in the app menu.

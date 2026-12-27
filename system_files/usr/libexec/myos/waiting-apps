@@ -4,14 +4,15 @@
 # waiting-apps         keeps those places, until the apps are there
 # waiting-apps NAME    someone clicked on one
 set -u
+words() { /usr/libexec/myos/words "$@"; }
 if [[ -n "${1:-}" ]]; then
-    title="$1 is being installed" text="Ready in a few minutes. It then opens from here."
+    title="%1 is being installed" text="Ready in a few minutes. It then opens from here."
     if grep -qw rd.live.image /proc/cmdline && (($(awk '/^MemTotal/ { print $2 }' /proc/meminfo) < 11000000)); then
-        title="$1 is not here yet" text="Too little memory for it here. It comes by itself once installed."
+        title="%1 is not here yet" text="Too little memory for it here. It comes by itself once installed."
     elif [[ "$(timeout 10 nmcli networking connectivity check)" =~ ^(none|limited|portal)$ ]]; then
-        title="$1 needs the internet" text="Connect at the top right. Then it is installed by itself."
+        title="%1 needs the internet" text="Connect at the top right. Then it is installed by itself."
     fi
-    exec /usr/libexec/myos/tell "Apps" "$title" "$text" --icon=org.myos.waiting
+    exec /usr/libexec/myos/tell "Apps" "$(words "$title" "$1")" "$text" --icon=org.myos.waiting
 fi
 
 folder=$HOME/.local/share/applications
@@ -19,7 +20,7 @@ mkdir -p "$folder"
 while :; do
     waiting=no
     for app in "org.mozilla.firefox Firefox web;browser;internet;" "io.github.kolunmi.Bazaar Bazaar app;store;install;software;"; do
-        read -r id name words <<<"$app"
+        read -r id name find <<<"$app"
         place=$folder/$id.desktop
         # The second file is there once all apps came. If one is missing after that, someone removed it.
         if [[ -e /var/lib/flatpak/exports/share/applications/$id.desktop || -e /var/lib/myos/first-boot-done ]]; then
@@ -28,8 +29,8 @@ while :; do
         fi
         waiting=yes
         [[ -e "$place" ]] || printf '%s\n' "[Desktop Entry]" Type=Application "Name=$name" \
-            "Comment=Is being installed. This takes a few minutes." Icon=org.myos.waiting \
-            "Keywords=$words" \
+            "Comment=$(words "Is being installed. This takes a few minutes.")" Icon=org.myos.waiting \
+            "Keywords=$find$(words "$find")" \
             "Exec=/usr/libexec/myos/waiting-apps $name" Terminal=false X-Myos-Waiting=true >"$place"
     done
     [[ "$waiting" == yes ]] || exit 0

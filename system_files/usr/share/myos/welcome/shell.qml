@@ -1,5 +1,6 @@
 // The welcome window. It shows Pages.qml and passes every choice to /usr/libexec/myos/welcome.
 import QtQuick
+import "words.js" as L
 import Quickshell
 import Quickshell.Io
 
@@ -31,13 +32,13 @@ ShellRoot {
     Process {
         id: easierSet
         // Ask what is on afterwards, so the switches always show the truth.
-        onExited: code => { pages.problem = code === 0 ? "" : "That did not work."; easierInfo.running = true }
+        onExited: code => { pages.problem = code === 0 ? "" : L.t("That did not work."); easierInfo.running = true }
     }
     Process {
         id: windows
         property string wanted
         command: ["myos", "windows", wanted]
-        onExited: code => { if (code === 0) pages.style = wanted; else pages.problem = "That did not work. Nothing was changed." }
+        onExited: code => { if (code === 0) pages.style = wanted; else pages.problem = L.t("That did not work. Nothing was changed.") }
     }
     // It puts the old speed back by itself, unless it reads "keep". Also when this window is gone.
     Process {
@@ -48,7 +49,7 @@ ShellRoot {
         onExited: code => {
             pages.seconds = 0
             if (kept && code === 0) pages.screens = pages.screens.slice(1)
-            else if (kept || code !== 0) pages.problem = "That did not work. Your screen is as it was before."
+            else if (kept || code !== 0) pages.problem = L.t("That did not work. Your screen is as it was before.")
         }
     }
     Timer {
@@ -58,7 +59,7 @@ ShellRoot {
 
     FloatingWindow {
         id: window // "parent" of what is inside is not the window itself
-        title: only === "bring" ? "Bring my files over" : only === "fresh" ? "Fresh start" : only === "games" ? "Games" : only === "look" ? "Windows and animations" : "Welcome"
+        title: only === "bring" ? L.t("Bring my files over") : only === "fresh" ? L.t("Fresh start") : only === "games" ? L.t("Games") : only === "look" ? L.t("Windows and animations") : L.t("Welcome")
         readonly property string only: ["bring", "fresh", "games", "look"].find(page => page === Quickshell.env("MYOS_PAGE")) || ""
         implicitWidth: 960; implicitHeight: 640
         minimumSize: Qt.size(800, 560)
