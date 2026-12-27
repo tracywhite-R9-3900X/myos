@@ -126,15 +126,18 @@ print(max(map(abs, array.array("h", d[:len(d) // 2 * 2])), default=0))' "$out/so
     check "A voice can be heard" wait_for 30 heard "$mark"
     sleep 8; mark=$(sound_now); keys shift-tab; sleep 5; echo "our page: $(loudest "$mark")" >"$out/voice.txt"
     desk "niri msg action close-window; niri msg action spawn -- thunar"; sleep 10; photo bigger-files
-    mark=$(sound_now); keys down down down
+    # One key a second, like a person. Orca skips announcements that come less than 0.1 seconds apart.
+    mark=$(sound_now); for _ in 1 2 3; do keys down; sleep 1; done
     check "It reads the file manager" wait_for 10 heard "$mark"
     echo "files: $(loudest "$mark")" >>"$out/voice.txt"; sleep 4
-    check "It says the names of the files" vm "grep 'SPEECH OUTPUT' ~/orca.log | tee /dev/stderr | grep -E 'Documents|Downloads|Music'"
     keys meta_l-spc; sleep 4; mark=$(sound_now); keys f i; sleep 5; echo "app menu: $(loudest "$mark")" >>"$out/voice.txt"; photo bigger-menu; keys esc
     save easier.txt vm "/usr/libexec/myos/easier info; systemctl --user status 'myos-screen-*' --no-pager; journalctl --user -b --no-pager | grep -i -E 'orca|speech|wvkbd|easier|welcome' | tail -40; cat ~/.config/niri/dms/animations.kdl"
     check "Reading aloud keeps running" vm "systemctl --user show -P NRestarts myos-screen-reader.service myos-screen-keyboard.service | grep . | sort -u | grep -x 0"
     keys meta_l-ctrl-ret
     check "The shortcut stops the voice, and quickly" wait_for 8 vm '! pgrep -a "orca|speech-disp|sd_espeak"'
+    # Only now: Orca writes its log in big pieces, so the end is missing while it runs.
+    save voice-log.txt vm "grep -E 'SPEECH OUTPUT|active-descendant|Ignoring' ~/orca.log | cut -c1-200 | tail -80"
+    check "It says the names of the files" vm "grep 'SPEECH OUTPUT' ~/orca.log | tee /dev/stderr | grep -E 'Documents|Downloads|Music'"
 
     desk "niri msg action close-window"; sleep 2
     check "The keyboard goes away when there is nothing to type in" wait_for 10 no_layer wvkbd
