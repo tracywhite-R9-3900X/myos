@@ -1,0 +1,11 @@
+[Unit]
+Description=Notice that an app for games was opened
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Path]
+# Changes whenever an app from the app store opens or closes. Costs no memory while nothing happens.
+PathModified=%t/.flatpak
+
+[Install]
+WantedBy=graphical-session.target

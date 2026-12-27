@@ -1,0 +1,8 @@
+[Unit]
+Description=Game mode: full speed and no messages while a game runs
+PartOf=graphical-session.target
+# Opening many apps quickly is not an error.
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/usr/libexec/myos/game-mode

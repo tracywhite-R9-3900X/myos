@@ -1,0 +1,137 @@
+#!/usr/bin/bash
+# Fresh start: the system and its settings like new, personal files stay. Nothing is deleted except apps, and those only
+# when asked: old settings go into the folder "Old settings" and into /var/lib/myos/old-settings.
+# fresh-start ask settings|apps   writes down what is wanted and restarts (as root, through pkexec, for who asked)
+# fresh-start do                  at the next start, before the login screen, then restarts once more
+# fresh-start home settings|apps  the part in a home folder, as that person
+set -euo pipefail
+wanted=/var/lib/myos/fresh-start
+
+# What belongs to the desktop, in the settings of a person. Settings of other programs stay, unless apps are wanted too.
+desktop=(niri dms DankMaterialShell quickshell myos gtk-3.0 gtk-4.0 gtkrc gtkrc-2.0 qt5ct qt6ct Kvantum dconf fontconfig environment.d systemd autostart
+    mimeapps.list xdg-terminals.list xfce4 Thunar foot matugen pulse pipewire wireplumber xdg-desktop-portal ibus fcitx5)
+
+# Who someone is, how the PC starts and where it connects to. Everything else in /etc goes back to what this version brings.
+stays() {
+    case "$1" in
+        passwd* | shadow* | group* | gshadow* | subuid* | subgid* | .pwd.lock | machine-id | machine-info | hostname) ;;
+        localtime | adjtime | locale.conf | vconsole.conf | X11/xorg.conf.d/00-keyboard.conf) ;;
+        fstab | crypttab | mdadm.conf | lvm | lvm/* | luks-keys | luks-keys/* | cryptsetup-keys.d | cryptsetup-keys.d/*) ;;
+        # Installers write here where /boot is. Without that, no update would ever start again.
+        systemd/system/*.mount | systemd/system/*.automount | systemd/system/*.swap) ;;
+        kernel | kernel/* | default/grub | grub* | .rpm-ostree* | issue.d/* | motd.d/*) ;;
+        NetworkManager/system-connections | NetworkManager/system-connections/* | cups | cups/* | ssh/ssh_host_*) ;;
+        ostree | ostree/* | selinux | selinux/* | pki/ca-trust/extracted | pki/ca-trust/extracted/* | .updated | resolv.conf | ld.so.cache | mtab) ;;
+        *) return 1 ;;
+    esac
+}
+
+home() { # as the person
+    local mode=$1 day old name count=2
+    cd ~
+    day=$(date +%F)
+    old="Old settings ($day)"
+    while [[ -e "$old" || -L "$old" ]]; do old="Old settings ($day, $count)"; count=$((count + 1)); done
+    mkdir -- "$old"
+    cat >"$old/What is this.txt" <<TXT
+These are your settings from before the fresh start of $day.
+Is something missing? It is in here. Nothing missing after a while? Then delete this folder.
+
+config        was .config       settings
+local         was .local        what programs keep for themselves
+var           was .var          what apps from the app store keep: logins, game progress, downloads inside the app
+TXT
+    # Without the dot in front, or the file manager would not show it.
+    put_away() {
+        [[ -e "$1" || -L "$1" ]] || return 0
+        mkdir -p -- "$old/$(dirname -- "${1#.}")"
+        mv -T -- "$1" "$old/${1#.}"
+    }
+    if [[ "$mode" == apps ]]; then
+        # The bin with deleted files, own fonts and boxes for developers are not settings.
+        for name in .config/* .config/.[!.]* .local/state .local/share/* .local/share/.[!.]* .var; do
+            case "$name" in
+                .config/user-dirs.* | .local/share/Trash | .local/share/fonts | .local/share/containers) ;;
+                *) put_away "$name" ;;
+            esac
+        done
+    else
+        for name in "${desktop[@]}"; do put_away ".config/$name"; put_away ".local/share/$name"; put_away ".local/state/$name"; done
+        put_away .local/share/color-schemes; put_away .local/share/themes; put_away .local/share/recently-used.xbel
+    fi
+    for name in .bashrc .bash_profile .bash_logout .profile; do
+        cmp -s -- "$name" "/etc/skel/$name" || put_away "$name"
+    done
+    # Folders someone put on the left side of the file manager lead to files, so they stay.
+    if [[ -f "$old/config/gtk-3.0/bookmarks" ]]; then
+        mkdir -p .config/gtk-3.0; cp -- "$old/config/gtk-3.0/bookmarks" .config/gtk-3.0/
+    fi
+    cp -r --update=none /etc/skel/. . || true
+    mkdir -p .local/state/myos; printf '%s\n' "$old" >.local/state/myos/fresh-start-done
+}
+
+system() {
+    local keep what path added=()
+    keep="/var/lib/myos/old-settings/$(date +%F-%H%M%S)"
+    mkdir -p -- "$keep"; chmod 700 /var/lib/myos/old-settings
+    # M: changed, D: gone, A: new
+    while read -r what path; do
+        [[ -n "$path" ]] && ! stays "$path" || continue
+        echo "$what /etc/$path"
+        # Files in a new folder have lines of their own, and some of them may stay.
+        if [[ "$what" == A && -d "/etc/$path" && ! -L "/etc/$path" ]]; then added+=("/etc/$path"); continue; fi
+        if [[ "$what" == M && -d "/etc/$path" && -d "/usr/etc/$path" && ! -L "/etc/$path" ]]; then
+            chmod --reference="/usr/etc/$path" "/etc/$path"; chown --reference="/usr/etc/$path" "/etc/$path"; continue
+        fi
+        if [[ -e "/etc/$path" || -L "/etc/$path" ]]; then
+            mkdir -p -- "$keep/$(dirname -- "$path")"
+            cp -aT -- "/etc/$path" "$keep/$path" || continue
+        fi
+        if [[ "$what" == A ]]; then rm -f -- "/etc/$path"; continue; fi
+        # The new one takes the place of the old one in one step, so there is never a moment without the file.
+        rm -rf -- "/etc/$path.fresh"
+        cp -aT -- "/usr/etc/$path" "/etc/$path.fresh" || continue
+        [[ ! -d "/etc/$path" || -L "/etc/$path" ]] || rm -rf -- "/etc/${path:?}"
+        mv -T -- "/etc/$path.fresh" "/etc/$path"
+        restorecon -R "/etc/$path" || true
+    done < <(ostree admin config-diff | sed -E 's/^([MAD]) +/\1 /')
+    for ((what = ${#added[@]} - 1; what >= 0; what--)); do rmdir -- "${added[what]}" 2>/dev/null || true; done
+}
+
+apps() { # only what someone added. What the system brings stays, and what is missing of that comes back.
+    local app list=/usr/share/flatpak/preinstall.d/myos.preinstall
+    while read -r app; do
+        grep -qxF "[Flatpak Preinstall $app]" "$list" || flatpak uninstall --system -y --noninteractive "$app" || true
+    done < <(flatpak list --system --app --columns=application)
+    flatpak uninstall --system -y --noninteractive --unused || true
+    rm -rf /var/lib/flatpak/overrides
+    # flatpak remembers which of our apps someone removed. The first-start service then installs those again.
+    ostree config --repo=/var/lib/flatpak/repo unset core.xa.preinstalled || true
+    rm -f /var/lib/myos/first-boot-done
+}
+
+case "${1:-}" in
+    ask)
+        [[ "${2:-}" =~ ^(settings|apps)$ && "${PKEXEC_UID:-}" =~ ^[0-9]+$ ]] || exit 2
+        ((PKEXEC_UID >= 1000)) || exit 2
+        mkdir -p /var/lib/myos
+        printf '%s %s\n' "$2" "$PKEXEC_UID" >"$wanted.new"; mv -- "$wanted.new" "$wanted"
+        systemctl reboot ;;
+    do)
+        read -r mode uid <"$wanted"
+        # First of all, so that it can never happen again and again.
+        rm -f -- "$wanted"; sync
+        [[ "$mode" =~ ^(settings|apps)$ && "$uid" =~ ^[0-9]+$ ]] || exit 1
+        name=$(getent passwd "$uid" | cut -d: -f1); folder=$(getent passwd "$uid" | cut -d: -f6)
+        # One part that does not work must not stop the others.
+        runuser -u "$name" -- env -i HOME="$folder" PATH=/usr/bin LANG=C.UTF-8 /usr/libexec/myos/fresh-start home "$mode" || echo "The home folder is only partly done." >&2
+        restorecon -R "$folder/.config" "$folder/.local/state" || true
+        restorecon "$folder"/.bash* "$folder/Old settings"* || true
+        [[ "$mode" != apps ]] || (apps) || echo "The apps are only partly done." >&2
+        (system) || echo "The system is only partly done." >&2
+        sync
+        # Services read their settings before this ran.
+        systemctl --no-block reboot ;;
+    home) [[ "${2:-}" =~ ^(settings|apps)$ && $EUID != 0 ]] || exit 2; home "$2" ;;
+    *) exit 2 ;;
+esac

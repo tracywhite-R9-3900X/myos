@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Boots the finished OS in a virtual machine and checks one area of it, like a user would.
 # Usage: boot-test.sh AREA DISK.qcow2 SSH_KEY NEXT_VERSION_IMAGE
-# Areas: old-pc desktop everyday windows apps update rollback auto-update no-3d print easier dual-boot bring, and nvidia (for the NVIDIA version only). Each gets a fresh copy of the disk.
+# Areas: old-pc desktop everyday windows apps update rollback auto-update no-3d print easier dual-boot bring fresh games, and nvidia (for the NVIDIA version only). Each gets a fresh copy of the disk.
 # Needs: KVM, qemu, xvfb, imagemagick. Writes report.md, logs and pictures to ./results/AREA.
 set -uo pipefail
 
 area=$1 disk=$(realpath "$2") key=$3 next_image=$4
-declare -A numbers=([old-pc]=1 [desktop]=2 [windows]=3 [apps]=4 [update]=5 [nvidia]=6 [rollback]=7 [auto-update]=8 [no-3d]=9 [print]=10 [easier]=11 [dual-boot]=15 [bring]=16 [everyday]=12 [probe]=13 [looks]=14)
+declare -A numbers=([old-pc]=1 [desktop]=2 [windows]=3 [apps]=4 [update]=5 [nvidia]=6 [rollback]=7 [auto-update]=8 [no-3d]=9 [print]=10 [easier]=11 [dual-boot]=15 [bring]=16 [fresh]=17 [games]=18 [everyday]=12 [probe]=13 [looks]=14)
 number=${numbers[$area]:?unknown area}
 port=$((2220 + number)) screen=:$((90 + number))
 out=results/$area; mkdir -p "$out"
@@ -265,6 +265,75 @@ test_bring() { # someone comes from Windows, and its drive is still in the PC
     sleep 5; photo bring-7-firefox
     desk "flatpak kill org.mozilla.firefox"; sleep 3; desk "niri msg action spawn -- flatpak run org.mozilla.firefox"; sleep 20
     check "They stay there, and come only once" in_firefox
+}
+
+test_fresh() { # someone broke things and does not know what
+    start_modern_vm
+    login_ready
+    check "Desktop starts before the fresh start" log_in
+    check "The apps are there before the fresh start" wait_for 600 vm "test -e /var/lib/myos/first-boot-done"
+    root "nmcli connection add type wifi con-name Home ssid Home wifi-sec.key-mgmt wpa-psk wifi-sec.psk 12345678; localectl set-keymap pt
+        echo 'kernel.printk = 1' >/etc/sysctl.d/99-broken.conf; echo broken >/etc/nsswitch.conf; rm /etc/greetd/config.toml; systemctl disable cups.socket" >>"$out/log.txt" 2>&1
+    vm 'echo "layout { gaps 60; }" >>~/.config/niri/user.kdl; echo broken >~/.config/dms/settings.json; echo mine >~/Documents/mine.txt; echo key >~/.ssh-key; mkdir -p ~/.var/app/org.example.Game; echo 100 >~/.var/app/org.example.Game/score'
+    desk "niri msg action spawn -- gtk-launch org.myos.fresh"
+    check "The window for a fresh start opens" wait_for 20 window_open "org.myos.welcome"
+    sleep 3; photo fresh-1; keys shift-tab ret
+    sleep 4; photo fresh-2-password; keys t e s t e r ret
+    restarted() { [ "$(vm "journalctl --list-boots -q | wc -l")" = "$1" ]; }
+    check "It restarts and is like new" wait_for 300 restarted 3
+    login_ready; photo fresh-3-login
+    save fresh.txt vm "journalctl -b -1 -u myos-fresh-start --no-pager; find ~/Old*"
+    check "What was broken in the system is whole again" root 'grep ^hosts: /etc/nsswitch.conf && ls /etc/greetd/config.toml && systemctl is-enabled cups.socket && [ ! -e /etc/sysctl.d/99-broken.conf ]'
+    check "The PC still knows where /boot is, and updates can come" root 'findmnt /boot && findmnt /boot/efi && systemctl cat boot.mount && bootc status && [ -z "$(systemctl --failed --no-legend --plain)" ]'
+    check "The old settings of the system are kept" root 'grep -r broken /var/lib/myos/old-settings'
+    check "Wi-Fi and keyboard stay" root 'nmcli -t -f NAME connection | grep -x Home && localectl | grep "Keymap: pt"'
+    check "The files have the right labels" root '! restorecon -Rnv /etc | grep .'
+    check "The same password opens the desktop" log_in
+    sleep 6; photo fresh-4-desktop
+    check "The desktop is like new" vm '! grep -s "gaps 60" ~/.config/niri/user.kdl; ! grep -x broken ~/.config/dms/settings.json && grep "gaps 60" ~/Old*/config/niri/user.kdl'
+    check "Files and what apps saved stay" vm 'grep mine ~/Documents/mine.txt && grep key ~/.ssh-key && grep 100 ~/.var/app/org.example.Game/score && flatpak info org.mozilla.firefox'
+    # Now with the apps. The window only passes on another word for that.
+    T=300 root "flatpak uninstall -y --noninteractive org.mozilla.firefox; flatpak install -y --noninteractive flathub org.gnome.Mines" >>"$out/log.txt" 2>&1
+    root "PKEXEC_UID=1000 /usr/libexec/myos/fresh-start ask apps" >>"$out/log.txt" 2>&1
+    check "It restarts, with the apps like new" wait_for 300 restarted 5
+    login_ready
+    save fresh-apps.txt vm "journalctl -b -1 -u myos-fresh-start --no-pager; find ~/Old* -maxdepth 4; flatpak list"
+    check "An added app is gone" vm '! flatpak info org.gnome.Mines'
+    check "What apps saved is in the old settings" vm 'grep 100 ~/Old*/var/app/org.example.Game/score && grep mine ~/Documents/mine.txt && grep key ~/.ssh-key'
+    check "The desktop starts after that" log_in
+    check "Firefox comes back" wait_for 300 vm 'flatpak info org.mozilla.firefox'
+    sleep 5; photo fresh-5-after
+}
+
+test_games() { # Steam with one click, and what happens while a game runs
+    start_modern_vm
+    login_ready; no_background_downloads
+    check "Desktop starts for the games test" log_in
+    desk "niri msg action spawn -- gtk-launch org.myos.games"
+    check "The window for games opens" wait_for 20 window_open "org.myos.welcome"
+    sleep 4; photo games-1; keys down; sleep 1; keys spc; sleep 5; photo games-2-installing
+    check "Steam installs with one click" wait_for 900 vm "flatpak info com.valvesoftware.Steam"
+    sleep 8; photo games-3-ready
+    save games.txt vm '/usr/libexec/myos/games info; journalctl --user -b --no-pager -u "myos-get-*" -u "myos-game-mode*" | tail -40'
+    check "The window knows that it is there" vm '/usr/libexec/myos/games info | tee /dev/stderr | jq -e ".steam == \"yes\" and .mode"'
+    check "Steam may use other drives only when asked" vm '! flatpak info --show-permissions com.valvesoftware.Steam | grep run/media && /usr/libexec/myos/games drives on && flatpak info --show-permissions com.valvesoftware.Steam | grep run/media && /usr/libexec/myos/games drives off && ! flatpak info --show-permissions com.valvesoftware.Steam | grep run/media'
+    desk "niri msg action close-window"
+    dms() { desk "dms ipc call $*"; }
+    quiet() { [[ "$(dms notifications getDoNotDisturb | tee /dev/stderr)" == "$1" ]]; }
+    check "Game mode is off without a game" bash -c "$(declare -f vm desk dms quiet); $(declare -p ssh_opts port); quiet false && ! vm 'ls /run/user/1000/myos/playing'"
+    # Steam starts each game with a program that has these words in its command.
+    vm 'cat >~/game.sh' <<<'exec -a "reaper SteamLaunch AppId=322170 -- game" sleep 60'
+    desk "niri msg action spawn -- flatpak run --filesystem=home --command=bash com.valvesoftware.Steam /var/home/tester/game.sh"
+    check "Game mode starts with a game" wait_for 40 vm "ls /run/user/1000/myos/playing"
+    sleep 10; photo games-4-playing
+    save game-mode.txt vm 'journalctl --user -b --no-pager -u myos-game-mode; powerprofilesctl; dms ipc call inhibit status; dms ipc call notifications getDoNotDisturb; /usr/libexec/myos/may-download; ps -eo rss,args | grep -E "game-mode|powerprof|sleep"'
+    check "No messages while playing" quiet true
+    check "The screen stays on while playing" bash -c "$(declare -f vm desk dms); $(declare -p ssh_opts port); dms inhibit status | grep enabled"
+    check "No downloads while playing" vm '! /usr/libexec/myos/may-download'
+    check "Game mode ends with the game" wait_for 90 vm "! ls /run/user/1000/myos/playing"
+    sleep 2
+    check "Messages come again" quiet false
+    check "Nothing of it keeps running" wait_for 90 vm '! pgrep -af "myos/game-mode|sleep infinity"'
 }
 
 test_everyday() { # what people do without thinking about it, on a PC in Portuguese

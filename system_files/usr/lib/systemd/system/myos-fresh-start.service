@@ -1,0 +1,14 @@
+[Unit]
+Description=Fresh start: put the system and its settings back to new
+ConditionPathExists=/var/lib/myos/fresh-start
+RequiresMountsFor=/var/lib/myos /var/home
+After=systemd-user-sessions.service systemd-tmpfiles-setup.service
+Before=greetd.service greenboot-healthcheck.service
+
+[Service]
+Type=oneshot
+TimeoutStartSec=600
+ExecStart=/usr/libexec/myos/fresh-start do
+
+[Install]
+WantedBy=greetd.service

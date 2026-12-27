@@ -2,6 +2,11 @@
 # Is it fine to download something without asking? If not, it says why and fails.
 [[ "$(cat /var/lib/myos/updates 2>/dev/null)" != off ]] || { echo "Automatic updates are switched off."; exit 1; }
 
+# A download makes an online game stutter. "myos update" does not ask here.
+for playing in /run/user/*/myos/playing; do
+    [[ ! -e "$playing" ]] || { echo "Someone is playing. Trying again later."; exit 1; }
+done
+
 # 1 and 3 mean "yes" and "probably": a phone hotspot or another connection with a data limit.
 metered=$(busctl get-property org.freedesktop.NetworkManager /org/freedesktop/NetworkManager \
     org.freedesktop.NetworkManager Metered 2>/dev/null)

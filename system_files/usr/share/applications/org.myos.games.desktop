@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Games
+Comment=Steam, Epic and GOG games, and what happens while you play
+Exec=/usr/libexec/myos/welcome games
+Icon=applications-games
+Categories=Settings;Game;
+Keywords=steam;heroic;epic;gog;proton;gaming;play;controller;mode;
