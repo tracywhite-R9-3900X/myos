@@ -14,5 +14,7 @@ TimeoutStartSec=3h
 Nice=19
 CPUWeight=idle
 IOSchedulingClass=idle
+# Not all memory for files it is done with. See myos-first-boot.service.
+MemoryHigh=300M
 # Shutting down in the middle is not an error. The next time it continues.
 SuccessExitStatus=SIGTERM
