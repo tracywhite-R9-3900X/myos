@@ -69,9 +69,17 @@ cat >>/usr/share/anaconda/interactive-defaults.ks <<KS
 
 bootc --source-imgref=containers-storage:$REPO:latest --target-imgref=$REPO:latest
 network --hostname=$DEFAULT_HOSTNAME
-# SELinux is off while running from the ISO, so put its own files right for the installed system.
 %post --erroronfail
-restorecon -R /etc/selinux
+# The installer lists / as a drive to mount again at every start. That cannot work on this kind of system, so
+# a service failed every time. Newer installers leave the line out by themselves.
+sed -i -E '/^[^#[:space:]]+[[:space:]]+\/[[:space:]]/d' /etc/fstab
+# Files made while installing have no valid security label, and then the system may not read its own keyboard
+# setting. The installer runs restorecon, but in here that thinks SELinux is off and quits without a word.
+setfiles -F /etc/selinux/targeted/contexts/files/file_contexts /etc /var
+%end
+# The last thing the installer does, and only when all went well. live-install looks for it.
+%post --nochroot --erroronfail
+touch /run/myos/installed
 %end
 KS
 # What gets installed is in here too, so installing also works without internet. Its files are the same as the

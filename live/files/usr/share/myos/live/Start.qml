@@ -10,14 +10,32 @@ Item {
     property string graphics
     property bool picking: false
     property bool opening: false
+    property bool installed: false
     signal install
     signal look
+    signal restart
     signal pickKeyboard(string code)
 
     component Line: Text { width: parent.width; wrapMode: Text.WordWrap; color: "#cac4d0"; font.pixelSize: 18; lineHeight: 1.3 }
 
     Column {
-        visible: !start.picking
+        visible: start.installed
+        anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 64 }
+        spacing: 20
+        Text { width: parent.width; wrapMode: Text.WordWrap; color: "#ffffff"; font.pixelSize: 34; font.weight: Font.DemiBold; text: start.osName + " is installed" }
+        Line { text: "Restart to start using it, and log in with the password you just chose." }
+        Line { text: "Pull the stick out as soon as the screen turns black. Otherwise the PC may start from the stick again." }
+        Row {
+            spacing: 14; topPadding: 12
+            PushButton { focus: start.installed; text: "Restart now"; strong: true; onClicked: start.restart() }
+            PushButton { text: "Later"; onClicked: start.look() }
+        }
+        Line { font.pixelSize: 15; text: "Files you made on this try-out desktop are gone after the restart." }
+        Line { font.pixelSize: 15; color: "#ffb4ab"; text: start.problem; visible: text !== "" }
+    }
+
+    Column {
+        visible: !start.picking && !start.installed
         anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 64 }
         spacing: 20
         Text { width: parent.width; wrapMode: Text.WordWrap; color: "#ffffff"; font.pixelSize: 34; font.weight: Font.DemiBold; text: start.osName + " is running from your stick" }
@@ -25,7 +43,7 @@ Item {
         Line { text: "Installing asks where to put it, and shows what happens to your drives before it starts. First copy files you cannot lose to another drive." }
         Row {
             spacing: 14; topPadding: 12
-            PushButton { focus: true; text: start.opening ? "Opening the installer..." : "Install " + start.osName; strong: true; onClicked: start.install() }
+            PushButton { focus: !start.installed; text: start.opening ? "Opening the installer..." : "Install " + start.osName; strong: true; onClicked: start.install() }
             PushButton { text: "Just try it"; onClicked: start.look() }
         }
         Line { font.pixelSize: 15; text: start.opening ? "This can take a minute." : "To install later, search for \"Install\"." }

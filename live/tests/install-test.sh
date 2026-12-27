@@ -84,6 +84,13 @@ tunnel=
 trap 'kill $qemu $xvfb $tunnel 2>/dev/null; rm -f "${out:?}/target.raw" "${out:?}/other.raw" "${out:?}/vars.fd"' EXIT
 
 wait_for 420 root "test -d /run/initramfs/live" || { photo stuck; note "Starts" "❌ FAIL"; tail -30 "$out/stick-serial.log"; exit 1; }
+# ONLY HERE: this ISO is older than the installer files. Put the new ones in before anything opens.
+sleep 25
+tar -C live/files -c usr/libexec/myos/live-install usr/share/myos/live | root "tar -C / -x --no-same-owner --overwrite; chmod 755 /usr/libexec/myos/live-install; . /etc/os-release; grep -rl @NAME@ /usr/share/myos/live | xargs -r sed -i \"s/@NAME@/\$NAME/\""
+{ echo 'f=/usr/share/anaconda/interactive-defaults.ks; sed -i "/^# SELinux is off while/,\$d" $f; sed -i "/^%post/,\$d" $f; cat >>$f <<"KSX"'
+  sed -n '/^cat >>.usr.share.anaconda.interactive-defaults.ks/,/^KS$/p' live/install.sh | sed -n '/^%post/,/^KS$/p' | sed '$d'
+  echo KSX; echo 'cat $f; ls -l /usr/share/myos/live'; } | root bash | tee "$out/injected.txt"
+root "systemctl --user -M live@ restart myos-live-window"; sleep 5
 check "Asks whether to try or install" wait_for 120 window "org.myos.welcome"
 sleep 8; photo 1-try-or-install
 check "That window opens in the middle, not at the edge" live "niri msg --json windows | jq -e 'any(.app_id == \"org.myos.welcome\" and .is_floating)'"
@@ -99,6 +106,7 @@ sleep 4; photo 2-opening
 check "The first window stays and says that the installer is coming" window "org.myos.welcome"
 # The installer calls its window "liveinst".
 check "The button opens the installer" wait_for 150 window "liveinst"
+check "The PC cannot fall asleep while the installer is open, also not with the lid closed" root 'systemd-inhibit --list; busctl get-property org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager BlockInhibited | grep sleep | grep handle-lid-switch'
 check "Then the first window goes away" wait_for 10 bash -c "$(declare -f root live window); key=$key port=$port; ! window org.myos.welcome"
 sleep 15; photo 2-installer
 ssh -i "$key" -p "$port" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR \
@@ -114,9 +122,13 @@ check "It does not ask a website where the PC is" root 'l=$(cat /tmp/anaconda.lo
 check "No warnings that a person cannot do anything about" bash -c '! grep "^Warned" "$1"' - "$out/robot.txt"
 check "With two drives, it does not pick one by itself" grep -qE "Chosen by itself: *$" "$out/robot.txt"
 check "It does not offer the USB stick as a place to install" bash -c 'line=$(grep "^Offered:" "$1") && ! grep -q sda <<<"$line"' - "$out/robot.txt"
+if [[ "$robot" == 0 ]]; then
+    check "Afterwards it says that it is installed, and how to go on" wait_for 60 window "org.myos.welcome Installed"
+    sleep 4; photo 3-installed
+fi
 root 'journalctl -b --no-pager -t liveinst -t anaconda | tail -150; tail -n 150 /tmp/anaconda.log; tail -n 60 /tmp/storage.log; tail -n 80 /tmp/program.log; free -m; df -h' >"$out/installer.txt" 2>&1
 
-sleep 5; photo 3-after-closing; root 'ls /run/user/*/niri.*.sock; systemctl --user -M live@ status myos-install.service --no-pager; mount | grep -E "mnt|sysroot"; date; systemctl reboot' >"$out/closing.txt" 2>&1
+[[ "$robot" != 0 ]] || keys ret # "Restart now"
 if [[ "$robot" == 0 && "$way" == old-pc ]]; then
     check "The restart button restarts" wait_for 120 bash -c "! kill -0 $qemu 2>/dev/null"
     kill "$tunnel" 2>/dev/null
@@ -137,7 +149,8 @@ if [[ "$robot" == 0 ]]; then
     check "Installed: the version for a $card, and updates for it from our project" root "bootc status --json | tee /dev/stderr | jq -e '.spec.image.image | startswith(\"ghcr.io/\") and endswith(\":$version\")'"
     if [[ "$version" != latest ]]; then check "NVIDIA's driver is installed" root 'modinfo -F version nvidia | grep -Fxf /usr/share/myos/nvidia-version'; fi
     check "Protection between programs is on" root '[ "$(getenforce)" = Enforcing ]'
-    check "Everything has its right security label" root 'l=$(restorecon -nRv /etc /home /root /var/lib 2>/dev/null | head -20); echo "$l"; [ -z "$l" ]'
+    # What the login screen writes while it runs gets its label from the running system, on every PC. The rest is ours.
+    check "Everything has its right security label" root 'l=$(restorecon -nRv -e /var/lib/greeter /etc /home /root /var/lib 2>/dev/null | head -20); echo "$l"; [ -z "$l" ]'
     check "Nothing failed to start" root 'f=$(systemctl --failed --no-legend --plain); echo "$f"; [ -z "$f" ]'
     check "Nothing of the try-out is left" root '! id live && ! rpm -q anaconda-live && ! test -e /usr/share/myos/live'
     root 'bootc status; lsblk -f; cat /proc/cmdline; localectl; systemctl --failed --no-pager; df -h; efibootmgr; journalctl -b -p warning --no-pager | tail -40' >"$out/system.txt" 2>&1
