@@ -1,5 +1,6 @@
-export HOME=/tmp/h XDG_CONFIG_DIRS=/etc/xdg; mkdir -p /tmp/h/f; cd /tmp/h/f
-printf '[InternetShortcut]\r\nURL=https://example.org/\r\n' >link.url; printf 'L\0\0\0\001\024\002\0\0\0\0\0\300\0\0\0\0\0\0F' >short.lnk
-echo '@echo off' >a.bat; echo 'x' >a.ps1; echo '[a]' >a.ini; echo x >a.log; echo x >a.srt; echo '#EXTM3U' >a.m3u; echo x >a.vcf; echo x >a.reg; echo x >a.cfg; echo x >a.nfo; echo x >a.rtf; echo x > a.pages; echo x >a.torrent; echo x >a.sh; echo x >a.py; echo x >a.js; echo x >a.css; echo x >a.jar; echo x >a.swf; echo x >a.mid; echo x >a.cbz; echo x >a.mobi; echo x >a.dwg; echo x >a.stl; echo x >a.ai; echo x >a.indd; echo x >a.accdb; echo x >a.pub; echo x >a.one; echo x >a.vsdx; echo x >a.xps; echo x >a.djvu; echo x >a.ps; echo x >a.dds; echo x >a.cr2; echo x >a.nef; echo x >a.ico; echo x >a.wmv; echo x >a.flv; echo x >a.wma; echo x >a.amr; echo x >a.3gp; echo x >a.ts; echo x >a.mts; echo x >a.m2ts; echo x >a.vob; echo x >a.cab; echo x >a.lzh; echo x >a.lnk; echo x >a.gmd; echo x >a.nes; echo x >a.gba; echo x >a.website; echo x >a.dat; echo x >a.bin; echo x >a.ods; echo x >a.csv
-head -c 32769 /dev/zero >a.iso; printf 'CD001' >>a.iso; head -c 4000 /dev/zero >>a.iso
-for f in *; do t=$(gio info -a standard::content-type $f | sed -n 's/^ *standard::content-type: //p'); h=$(gio mime "$t" 2>/dev/null | grep -A3 -i "default\|registered" | tr -d '\t' | tr '\n' ' ' | cut -c1-90); d=$(grep -hm1 "^$t=" /etc/xdg/mimeapps.list /etc/xdg/niri-mimeapps.list 2>/dev/null | head -1); echo "$f | $t | $d | $h"; done
+ls -la /usr/share/X11/xkb/rules/evdev.xml; for l in pt de es fr en; do LANG=${l}_XX.UTF-8 python3 -I - <<'PY'
+import gettext,os
+l=os.environ["LANG"][:2]; t=gettext.translation("xkeyboard-config",languages=[l],fallback=True).gettext
+print(l,[t(x) for x in ("German","English (US)","Portuguese","Portuguese (no dead keys)","French","Spanish (Latin American)","English (US, intl., with dead keys)","German (Austria)")])
+PY
+done; pkaction --action-id org.freedesktop.locale1.set-keyboard --verbose | tail -4
