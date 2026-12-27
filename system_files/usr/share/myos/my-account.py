@@ -80,7 +80,10 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["zones"]:
         print(json.dumps(zones(), ensure_ascii=False))
     elif sys.argv[1:2] == ["zone"] and len(sys.argv) == 3 and sys.argv[2] in zoneinfo.available_timezones():
-        sys.exit(subprocess.run(["timedatectl", "set-timezone", sys.argv[2]], timeout=120, check=False).returncode)
+        if subprocess.run(["timedatectl", "set-timezone", sys.argv[2]], timeout=120, check=False).returncode:
+            sys.exit(1)
+        # The desktop asks for the time zone only once, when it starts. Programs that are open stay open.
+        subprocess.run(["systemctl", "--user", "try-restart", "dms.service"], timeout=60, check=False)
     elif sys.argv[1:] == ["password"]:
         print(password(*json.loads(sys.stdin.readline())))
     else:
