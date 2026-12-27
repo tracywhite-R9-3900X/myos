@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Add this VPN
+Comment=Adds a VPN file to the network settings
+Exec=/usr/libexec/myos/vpn-file %f
+Icon=org.myos.vpn
+NoDisplay=true
+MimeType=application/x-openvpn-profile;

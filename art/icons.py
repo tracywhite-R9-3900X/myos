@@ -36,6 +36,7 @@ ICONS = {
     "org.myos.restart-to-windows": f'{line("M12 32H30M23 24L31 32L23 40")}<rect x="36" y="17" width="17" height="30" rx="4" fill="#fff"/><path stroke="#5a3fd0" stroke-width="2.500" d="M44.500 17V47M36 32H53"/>',
     "org.myos.waiting": f'{line("M32 15V36M23 28L32 37L41 28")}<path stroke="#fff" stroke-opacity=".45" stroke-width="4.5" stroke-linecap="round" d="M17 48H47"/><path stroke="#fff" stroke-width="4.5" stroke-linecap="round" d="M17 48H30"/>',
     "org.myos.check": f'<path fill="#fff" fill-opacity=".16" stroke="#fff" stroke-width="4" stroke-linejoin="round" d="M32 12L49 18V31C49 41 42 48 32 53C22 48 15 41 15 31V18Z"/>{line("M24.500 32L30 37.500L40 27", 4.5)}',
+    "org.myos.vpn": f'<rect x="15" y="29" width="34" height="22" rx="6" fill="#fff"/>{line("M22 28V23A10 10 0 0 1 42 23V28", 5)}<circle cx="32" cy="38" r="3.200" fill="#5a3fd0"/><path stroke="#5a3fd0" stroke-width="3" stroke-linecap="round" d="M32 39V44.500"/>',
     "org.myos.files": f'<path fill="#fff" d="M11 20a5 5 0 0 1 5-5H26L31 21H48a5 5 0 0 1 5 5V29H11Z" fill-opacity=".55"/><path fill="#fff" d="M11 28H53V44a5 5 0 0 1-5 5H16a5 5 0 0 1-5-5Z"/>',
 }
 BACK = '<defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8f74ff"/><stop offset="1" stop-color="#40278f"/></linearGradient></defs><rect x="2" y="2" width="60" height="60" rx="16" fill="url(#b)"/>'

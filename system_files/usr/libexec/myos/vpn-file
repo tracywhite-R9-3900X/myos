@@ -1,0 +1,25 @@
+#!/usr/bin/bash
+# Someone opened a VPN file (.ovpn) from work, a school or a VPN company. It is added to the network settings, and a message
+# says how to switch it on. Nothing connects before someone says so.
+# Commands that such a file can contain are not taken over: NetworkManager only reads the settings it knows.
+# vpn-file FILE
+set -u
+file=${1:?}
+words() { /usr/libexec/myos/words "$@"; }
+tell() { timeout --signal=INT 300 /usr/libexec/myos/tell "VPN" "$@"; }
+
+if ! answer=$(LC_ALL=C nmcli connection import type openvpn file "$file" 2>&1); then
+    echo "$answer" >&2
+    tell "This VPN file does not work" "$(words "Something in it is missing or too old. Ask the people it came from for a new one.")" --icon=org.myos.vpn
+    exit 1
+fi
+# "Connection 'work' (UUID) successfully added."
+id=$(grep -oE '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}' <<<"$answer" | tail -n 1)
+nmcli connection modify "$id" connection.autoconnect no
+name=$(nmcli -g connection.id connection show "$id")
+choice=$(tell "$(words "%1 was added" "${name:0:24}")" "To switch it on later: press the Windows key, type its name and press Enter." --icon=org.myos.vpn --expire-time=20000 \
+    --action=on="$(words "Connect")")
+[[ "$choice" == on ]] || exit 0
+# When it needs a name and a password, the desktop asks.
+nmcli connection up "$id" && exec /usr/libexec/myos/tell "VPN" "$(words "%1 is on" "${name:0:24}")" "To switch it off: press the Windows key, type its name and press Enter." --icon=org.myos.vpn
+exec /usr/libexec/myos/tell "VPN" "It could not connect" "Check your internet, and the name and password for it." --icon=org.myos.vpn
