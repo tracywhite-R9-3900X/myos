@@ -35,9 +35,9 @@ printf 'wvkbd %s, from %s commit %s. One change: see build/screen-keyboard.sh in
 gcc -O2 -Wall -Wextra -Werror -fstack-protector-strong -D_FORTIFY_SOURCE=3 -fPIE -pie -Wl,-z,relro,-z,now /windows-key.c -o /tmp/windows-key
 install -Ds -m 755 /tmp/windows-key /out/usr/libexec/myos/windows-key
 
-# 3. Files dragged from the file manager onto sealed apps. Our own, see the top of share-dragged-files.c.
+# 3. Files dragged from the file manager into other apps. Our own, see the top of share-dragged-files.c.
 dnf5 -y install --setopt=install_weak_deps=False gtk3-devel Thunar-devel
 # shellcheck disable=SC2046 # these are lists of words
-gcc -O2 -Wall -Wextra -Werror -fstack-protector-strong -D_FORTIFY_SOURCE=3 -shared -fPIC -Wl,-z,relro,-z,now $(pkg-config --cflags thunarx-3 gtk+-3.0) \
-    /share-dragged-files.c -o /tmp/share-dragged-files.so $(pkg-config --libs thunarx-3 gtk+-3.0)
+gcc -O2 -Wall -Wextra -Werror -fstack-protector-strong -D_FORTIFY_SOURCE=3 -shared -fPIC -Wl,-z,relro,-z,now $(pkg-config --cflags thunarx-3 gtk+-3.0 gtk+-wayland-3.0 wayland-client) \
+    /share-dragged-files.c -o /tmp/share-dragged-files.so $(pkg-config --libs thunarx-3 gtk+-3.0 wayland-client)
 install -Ds -m 755 /tmp/share-dragged-files.so /out/usr/lib64/thunarx-3/share-dragged-files.so

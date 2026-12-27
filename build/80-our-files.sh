@@ -54,6 +54,8 @@ mv "$(dirname "${login_files[0]}")" "$shell/login-screen" # used by libexec/myos
 for texts in "$shell"/{,login-screen/}{,DCommon/}translations/poexports; do
     python3 -I /ctx/build/portuguese.py "$texts"
 done
+# What they did not translate yet
+python3 -I /ctx/build/missing-words.py "$shell"
 # Pages and words that do not fit here
 python3 -I /ctx/build/desktop-changes.py "$shell" /ctx/build
 # Only there when the file could be opened. Otherwise the desktop does what it always did, and still starts.

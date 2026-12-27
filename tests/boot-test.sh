@@ -790,7 +790,10 @@ END
     check "Saved passwords of apps are open after logging in" vm "busctl --user get-property org.freedesktop.secrets /org/freedesktop/secrets/collection/login org.freedesktop.Secret.Collection Locked | grep -x 'b false'"
     # Only now: this needs a login with the password, as people do it, and not the shortcut the tests take.
     desk "niri msg action spawn -- foot sh -c 'pkexec touch /root/allowed; echo ended with \$?; sleep 60'"; sleep 6; photo everyday-6-password
-    keys t e s t e r ret
+    # A wrong one first. Its makers had no text in our languages for that: build/missing-words.json
+    keys w r o n g ret; sleep 5; photo everyday-6-wrong
+    check "A wrong password is answered in Portuguese" vm 'grep -h "Palavra-passe incorreta - tente novamente" /run/myos/desktop/translations/poexports/pt_PT.json | wc -l | grep -x 1'
+    keys ctrl-a t e s t e r ret
     check "A program that needs the password asks for it" wait_for 15 root "test -e /root/allowed"
     save password.txt root 'loginctl list-sessions; loginctl show-user tester -p Display; loginctl show-session "$(loginctl show-user tester -P Display)" -p Id -p Type -p Class -p State; journalctl -b --no-pager | grep -i -E "polkit|pkexec" | tail -30'
     # "Password, time zone and keyboard", with only the keyboard. "toquio" must find "Tóquio".
@@ -1626,48 +1629,61 @@ END
     save full.txt root "df -h /var; systemctl --failed --no-pager; journalctl -b -p warning --no-pager | grep -v 'not named after' | tail -50"
 }
 
-test_probe() { # only on this branch: what hangs when an app does not open again
+drag() { # x y ...: slowly, with a picture in the middle and one just before letting go. NAME first
+    local name=$1; shift
+    python3 - "$out/qmp" "$name" "$@" <<'PY' &
+import json, socket, sys, time
+s = socket.socket(socket.AF_UNIX); s.settimeout(10); s.connect(sys.argv[1]); f = s.makefile("rw"); f.readline()
+def do(what, **more):
+    f.write(json.dumps({"execute": what, "arguments": more}) + "\n"); f.flush()
+    while "return" not in f.readline(): pass
+do("qmp_capabilities")
+def move(x, y): do("input-send-event", events=[{"type": "abs", "data": {"axis": a, "value": int(n * 32767 / size)}} for a, n, size in (("x", x, 1280), ("y", y, 800))])
+def press(down): do("input-send-event", events=[{"type": "btn", "data": {"down": down, "button": "left"}}])
+p = [tuple(map(int, q)) for q in zip(sys.argv[3::2], sys.argv[4::2])]
+move(*p[0]); time.sleep(0.6); press(True); time.sleep(0.5)
+for a, b in zip(p, p[1:]):
+    for i in range(1, 26): move(a[0] + (b[0] - a[0]) * i / 25, a[1] + (b[1] - a[1]) * i / 25); time.sleep(0.05)
+    time.sleep(0.4)
+time.sleep(5); press(False); time.sleep(1)
+PY
+    sleep 4; photo "$name-middle"; wait $!; sleep 2; photo "$name-after"
+}
+test_probe() { # only on this branch: dragging a file into sealed apps
     start_modern_vm
     login_ready; check "The apps are there" wait_for 900 vm "test -e /var/lib/myos/first-boot-done && flatpak info org.mozilla.firefox && flatpak info io.github.kolunmi.Bazaar"; no_background_downloads; check "Desktop starts" log_in; sleep 10
     title_is() { desk "niri msg --json windows | jq -e 'any((.app_id // \"\" | test(\"$1\")) and (.title // \"\" | test(\"$2\")))'"; }
-    ffmpeg -loglevel error -f lavfi -i color=magenta:s=960x540:r=30 -f lavfi -i sine -t 150 -c:v libx264 -pix_fmt yuv420p -c:a aac "$out/my-video.mp4"
-    vm "mkdir -p ~/Documents; cat > ~/Documents/my-video.mp4" <"$out/my-video.mp4"
-    vm 'cat >~/look.sh' <<'END'
-export XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus
-u() { runuser -u tester -- env XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR DBUS_SESSION_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS "$@"; }
-date +%T.%N; u flatpak ps --columns=instance,pid,child-pid,application,active,background; u busctl --user list --no-pager | grep -i -E "bazaar|showtime|gnome|portal"
-for top in $(u flatpak ps --columns=pid | grep -E '^[0-9]+$'); do pstree -apl "$top" | cut -c1-200
- for p in $(pstree -p "$top" | grep -oE '\([0-9]+\)' | tr -d '()' | sort -un); do [ -d /proc/$p ] && [ "$(cat /proc/$p/comm)" ] || continue
-  echo "--- $p $(tr '\0' ' ' </proc/$p/cmdline 2>/dev/null | cut -c1-200)"; ls /proc/$p/task >/dev/null 2>&1 || continue
-  for t in /proc/$p/task/*; do echo "[$(cat $t/comm)] $(cat $t/wchan) sys=$(cut -d' ' -f1 $t/syscall 2>/dev/null) | $(tr '\n' ' ' <$t/stack 2>/dev/null | cut -c1-240)"; done | sort | uniq -c
-  ls -la /proc/$p/fd 2>/dev/null | awk '{print $NF}' | sort | uniq -c | sort -rn | head -25; done; done
-END
-    root "command -v pstree gdb strace; ls -l /dev/dri"
-    again() { # app id, pattern for the window, seconds it stays open, how to open it
-        local n opened gone t0 tag
-        for n in $(seq 1 "$5"); do
-            t0=$SECONDS; tag="$6-$n"
-            desk "niri msg action spawn-sh -- '$4'"
-            if wait_for 25 window_open "$2" >/dev/null 2>&1; then opened=$((SECONDS - t0)); else
-                opened=NEVER; root "bash /var/home/tester/look.sh" >"$out/stuck-$tag.txt" 2>&1
-                save "journal-$tag.txt" root "journalctl -b -n 250 --no-pager | grep -v -E 'audit|sshd|sudo|session'"; save "dmesg-$tag.txt" root "dmesg | tail -30"
-                vm "flatpak kill $1"; sleep 2; fi
-            sleep "$3"; close_all; t0=$SECONDS
-            for _ in $(seq 24); do vm "! flatpak ps --columns=application | grep -x $1" >/dev/null && break; sleep 0.5; done
-            gone=$((SECONDS - t0)); echo "$tag: opened $opened s, process gone after $gone s" | tee -a "$out/again.txt"
-            if [[ $gone -ge 10 ]]; then root "bash /var/home/tester/look.sh" >"$out/stays-$tag.txt" 2>&1; vm "flatpak kill $1"; sleep 2; fi
-        done
+    mkdir -p "$out/web"; cat >"$out/web/drop.html" <<'HTML'
+<title>Drop it here</title><body style="margin:0;height:100vh;background:navy;color:white;font:30px sans-serif"><pre id=l></pre><script>
+const say = t => l.textContent += t + "\n"; let over = 0;
+addEventListener("dragenter", e => say("enter " + [...e.dataTransfer.types].join(" ")));
+addEventListener("dragover", e => { e.preventDefault(); if (!over++) say("over " + e.dataTransfer.effectAllowed + " " + e.dataTransfer.dropEffect); });
+addEventListener("dragleave", e => say("leave"));
+addEventListener("drop", async e => { e.preventDefault(); say("drop " + e.dataTransfer.files.length); const f = e.dataTransfer.files[0];
+    try { document.title = f.name + " has " + (await f.arrayBuffer()).byteLength + " bytes"; } catch (error) { document.title = "Not readable: " + error; } say(document.title); });
+</script>
+HTML
+    python3 -m http.server 8204 --directory "$out/web" >"$out/web.log" 2>&1 & web=$!; sleep 2; curl -s -o /dev/null -w "page: %{http_code}\n" http://127.0.0.1:8204/drop.html | tee -a "$out/log.txt"
+    site=http://10.0.2.2:8204
+    convert -size 640x400 xc:magenta png:- | vm "mkdir -p ~/Pictures/drag; cat > ~/Pictures/drag/holiday.png"
+    desk "niri msg action spawn -- xdg-open $site/drop.html"; wait_for 90 window_open firefox; sleep 12; click 640 364; sleep 6; photo f-0; close_all; sleep 5
+    round() { # name, how thunar starts
+        close_all; sleep 2; desk "niri msg action spawn-sh -- '$2 thunar /var/home/tester/Pictures/drag >>/var/home/tester/$1.log 2>&1'"; wait_for 20 title_is "[Tt]hunar" drag
+        desk "niri msg action set-column-width 50%; niri msg action spawn -- xdg-open $site/drop.html"
+        wait_for 60 title_is firefox "Drop it here"; desk "niri msg action set-column-width 50%; niri msg action focus-column-left"; sleep 1; desk "niri msg action focus-column-right"; sleep 4; photo "$1-0"
+        read -r x y < <(convert "$out/$1-0.png" -alpha off -fuzz 15% -fill black +opaque magenta -trim -format '%[fx:int(page.x+w/2)] %[fx:int(page.y+h/2)]\n' info:); echo "It is at $x $y" >>"$out/log.txt"
+        drag "$1" "$x" "$y" 500 400 900 500 960 560
+        check "The picture arrives ($1)" wait_for 5 title_is firefox "holiday.png has $(vm 'stat -c %s ~/Pictures/drag/holiday.png') bytes"
+        vm "niri msg --json windows | jq -c '.[] | [.app_id, .title]'" | tee -a "$out/log.txt"
     }
-    d=/var/home/tester/Documents
-    again org.gnome.Showtime Showtime 4 "gio open $d/my-video.mp4" 10 showtime-file
-    again org.gnome.Showtime Showtime 4 "gtk-launch org.gnome.Showtime" 6 showtime-plain
-    again io.github.kolunmi.Bazaar Bazaar 3 "gio open appstream://com.valvesoftware.Steam" 8 bazaar-link
-    again io.github.kolunmi.Bazaar Bazaar 8 "gtk-launch io.github.kolunmi.Bazaar" 6 bazaar-plain
-    vm "echo hello >$d/a.txt; cp ~/look.sh $d/b.txt"
-    again org.gnome.TextEditor TextEditor 3 "gio open $d/a.txt" 6 text-file
-    again org.gnome.Showtime Showtime 4 "flatpak run --env=WAYLAND_DEBUG=1 --env=G_MESSAGES_DEBUG=all --file-forwarding org.gnome.Showtime @@u $d/my-video.mp4 @@ >>$d/show.log 2>&1" 8 showtime-debug
-    save show.log vm "tail -c 50000 $d/show.log"
-    check "Everything opens again" bash -c "cat $out/again.txt; ! grep NEVER $out/again.txt"
+    round plain ""
+    vm "thunar -q"; round debug "WAYLAND_DEBUG=1"
+    save debug.txt vm "grep -a -E 'data_device|data_source|data_offer|toplevel_drag|button|wl_keyboard.*enter' ~/debug.log | cut -c1-200 | tail -150"
+    vm "echo hello >~/Pictures/drag/a.txt"
+    close_all; desk "niri msg action spawn -- thunar /var/home/tester/Pictures/drag"; wait_for 20 title_is "[Tt]hunar" drag; desk "niri msg action set-column-width 50%; niri msg action spawn -- flatpak run org.gnome.TextEditor"; wait_for 40 window_open TextEditor
+    desk "niri msg action set-column-width 50%; niri msg action focus-column-left"; sleep 1; desk "niri msg action focus-column-right"; sleep 3; photo t-0; drag t 243 190 500 400 900 500 960 560
+    save warnings.txt vm "journalctl --user -b --no-pager -o cat | grep -v -E 'audit|not named after' | tail -120; ls -la /usr/lib64/thunarx-3; ls -laR /run/user/1000/doc | head -30"
+    kill "$web"
 }
 
 test_looks() { # only on this branch: how does it look?
