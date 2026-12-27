@@ -646,6 +646,12 @@ test_everyday() { # what people do without thinking about it, on a PC in Portugu
     keys t e s t e r ret
     check "And opens with it" wait_for 15 desk "$locked false"
 
+    # Two windows, one press on Alt+Tab.
+    close_all; desk "niri msg action spawn -- foot"; sleep 3; desk "niri msg action spawn -- thunar"; sleep 5
+    in_front() { desk "niri msg --json focused-window | jq -r .app_id"; }
+    before=$(in_front); keys alt-tab; sleep 2; after=$(in_front)
+    check "Alt and Tab go to the other window" bash -c "echo 'first $before, then $after'; [[ '$before' == *hunar* && '$after' == foot ]]"
+
     # Someone's programs must not end together with the part of the desktop that started them.
     close_all; keys meta_l; sleep 3; keys f i c h e i r o s; sleep 3; keys ret; sleep 6
     check "A program from the app menu has a place of its own" vm "grep app-dms /proc/\$(pgrep -x -i thunar | head -1)/cgroup"

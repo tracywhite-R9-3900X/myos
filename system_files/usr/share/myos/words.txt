@@ -1507,6 +1507,12 @@ Cerrar la ventana
 Fermer la fenêtre
 Fenster schließen
 
+Switch between windows
+Mudar de janela
+Cambiar de ventana
+Changer de fenêtre
+Zwischen Fenstern wechseln
+
 See all windows
 Ver todas as janelas
 Ver todas las ventanas

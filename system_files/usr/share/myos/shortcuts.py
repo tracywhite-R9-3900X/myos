@@ -28,7 +28,7 @@ def read(file):
             inside = True
         elif line.startswith("}"):
             inside = False
-        elif inside and (match := LINE.match(line)):
+        elif inside and (match := LINE.match(line.replace("//+ ", "", 1))):
             title = TITLE.search(match[3])
             yield heading, match[2], re.sub(r"\\(.)", r"\1", title[1]) if title and title[1] is not None else None
 

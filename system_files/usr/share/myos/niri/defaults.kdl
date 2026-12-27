@@ -139,6 +139,8 @@ binds {
     Mod+X hotkey-overlay-title="Power menu" { spawn "dms" "ipc" "call" "powermenu" "toggle"; }
 
     //# Windows and desktops
+    // niri has this one built in. The line is only for the page.
+    //+ Alt+Tab hotkey-overlay-title="Switch between windows" {
     Mod+Tab repeat=false hotkey-overlay-title="See all windows" { toggle-overview; }
     Alt+F4 repeat=false hotkey-overlay-title="Close window" { close-window; }
     Mod+Q repeat=false { close-window; }
