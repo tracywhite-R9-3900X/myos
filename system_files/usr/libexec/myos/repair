@@ -48,7 +48,8 @@ sound_to() {
 
 # --- Internet. Asks only the two places that the system gets its updates and apps from anyway.
 online() { limit 7 curl -sI -o /dev/null -m 6 https://ghcr.io || limit 7 curl -sI -o /dev/null -m 6 https://dl.flathub.org; }
-devices() { limit 5 nmcli -t -f TYPE,STATE device | grep -E '^(ethernet|wifi|gsm):'; }
+# In English: the words are looked at below.
+devices() { limit 5 env LC_ALL=C nmcli -t -f TYPE,STATE device | grep -E '^(ethernet|wifi|gsm):'; }
 internet() {
     local end
     if online; then answer works; return; fi
@@ -59,7 +60,8 @@ internet() {
         if devices | grep -q ':connected$' && online; then answer back; return; fi
         sleep 1
     done
-    if devices | grep -q ':connected$'; then answer router
+    # A cable that is in, but nobody at the other end gives this PC an address: also the router.
+    if devices | grep -q -E ':connected$|^ethernet:(connecting|disconnected)'; then answer router
     elif ! devices | grep -q '^wifi:'; then answer nohardware
     elif limit 5 rfkill --json --output TYPE,HARD | jq -e '.[""] // .rfkilldevices | any(.type == "wlan" and .hard == "blocked")' >/dev/null 2>&1; then answer switch
     else answer choose; fi

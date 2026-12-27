@@ -2754,3 +2754,183 @@ Agora pode esvaziar uma pen USB, um disco USB ou um cartão de memória: procure
 Ahora puedes vaciar una memoria USB, un disco USB o una tarjeta de memoria: busca "Borrar una unidad USB".
 Vous pouvez maintenant vider une clé USB, un disque USB ou une carte mémoire : cherchez « Effacer une clé USB ».
 Sie können jetzt einen USB-Stick, ein USB-Laufwerk oder eine Speicherkarte leeren: Suchen Sie nach "USB-Laufwerk löschen".
+
+Make room
+Libertar espaço
+Liberar espacio
+Faire de la place
+Platz schaffen
+
+See what fills your drive, and delete what you do not need
+Ver o que enche o disco e apagar o que não precisa
+Ver qué llena la unidad y borrar lo que no necesitas
+Voir ce qui remplit le disque et supprimer ce qui ne sert plus
+Sehen, was das Laufwerk füllt, und löschen, was Sie nicht brauchen
+
+space;storage;disk;drive;full;clean;cleaner;delete;files;size;
+espaço;armazenamento;disco;cheio;limpar;limpeza;apagar;ficheiros;tamanho;storage;space;
+espacio;almacenamiento;disco;unidad;lleno;limpiar;limpieza;borrar;archivos;tamaño;storage;space;
+espace;stockage;disque;plein;nettoyer;nettoyage;supprimer;fichiers;taille;storage;space;
+speicherplatz;speicher;platz;festplatte;laufwerk;voll;aufräumen;bereinigen;löschen;dateien;größe;storage;
+
+The bin
+O lixo
+La papelera
+La corbeille
+Der Papierkorb
+
+Empty it
+Esvaziar
+Vaciar
+Vider
+Leeren
+
+Empty it for good
+Esvaziar de vez
+Vaciar del todo
+Vider pour de bon
+Endgültig leeren
+
+What you deleted is still here.
+O que apagou ainda está aqui.
+Lo que borraste sigue aquí.
+Ce que vous avez supprimé est encore ici.
+Was Sie gelöscht haben, ist noch hier.
+
+Old setup files and archives pile up here.
+É aqui que se juntam instaladores e arquivos antigos.
+Aquí se acumulan instaladores y archivos comprimidos viejos.
+Les vieux installateurs et archives s'accumulent ici.
+Hier sammeln sich alte Installationsdateien und Archive.
+
+Copies that apps keep to be faster
+Cópias que as aplicações guardam para serem mais rápidas
+Copias que las aplicaciones guardan para ir más rápido
+Copies que les applications gardent pour aller plus vite
+Kopien, mit denen Apps schneller sind
+
+Clean up
+Limpar
+Limpiar
+Nettoyer
+Aufräumen
+
+They come back by themselves when an app needs them.
+Voltam sozinhas quando uma aplicação precisa delas.
+Vuelven solas cuando una aplicación las necesita.
+Elles reviennent d'elles-mêmes quand une application en a besoin.
+Sie entstehen von selbst wieder, wenn eine App sie braucht.
+
+Windows programs
+Programas do Windows
+Programas de Windows
+Programmes Windows
+Windows-Programme
+
+The programs and everything they saved.
+Os programas e tudo o que guardaram.
+Los programas y todo lo que han guardado.
+Les programmes et tout ce qu'ils ont enregistré.
+Die Programme und alles, was sie gespeichert haben.
+
+Games in Steam
+Jogos no Steam
+Juegos en Steam
+Jeux dans Steam
+Spiele in Steam
+
+Open Steam
+Abrir o Steam
+Abrir Steam
+Ouvrir Steam
+Steam öffnen
+
+To remove one there: right-click it, then Manage, then Uninstall.
+Para remover um: clique com o botão direito nele, depois Gerir e Desinstalar.
+Para quitar uno: haz clic derecho en él, luego Administrar y Desinstalar.
+Pour en retirer un : clic droit dessus, puis Gérer, puis Désinstaller.
+So entfernen Sie dort eins: Rechtsklick darauf, dann Verwalten, dann Deinstallieren.
+
+Games in Heroic
+Jogos no Heroic
+Juegos en Heroic
+Jeux dans Heroic
+Spiele in Heroic
+
+Open Heroic
+Abrir o Heroic
+Abrir Heroic
+Ouvrir Heroic
+Heroic öffnen
+
+To remove one there: click it, then the three dots, then Uninstall.
+Para remover um: clique nele, depois nos três pontos e em Desinstalar.
+Para quitar uno: haz clic en él, luego en los tres puntos y en Desinstalar.
+Pour en retirer un : cliquez dessus, puis sur les trois points, puis Désinstaller.
+So entfernen Sie dort eins: anklicken, dann die drei Punkte, dann Deinstallieren.
+
+Open the app store
+Abrir a loja de aplicações
+Abrir la tienda de aplicaciones
+Ouvrir la boutique d'applications
+App-Store öffnen
+
+You can remove the ones you do not use there.
+Pode remover lá as que não usa.
+Allí puedes quitar las que no usas.
+Vous pouvez y supprimer celles dont vous ne vous servez pas.
+Dort können Sie die entfernen, die Sie nicht benutzen.
+
+%1 free of %2
+%1 livres de %2
+%1 libres de %2
+%1 libres sur %2
+%1 von %2 frei
+
+Looking at what fills your drive...
+A ver o que enche o seu disco...
+Mirando qué llena tu unidad...
+Recherche de ce qui remplit votre disque...
+Es wird nachgesehen, was Ihr Laufwerk füllt...
+
+This takes a few seconds, on an old drive a minute.
+Demora uns segundos, num disco antigo um minuto.
+Tarda unos segundos, en una unidad antigua un minuto.
+Cela prend quelques secondes, une minute sur un vieux disque.
+Das dauert ein paar Sekunden, auf einem alten Laufwerk eine Minute.
+
+It is in the bin. Empty the bin to get the room.
+Está no lixo. Esvazie o lixo para ganhar o espaço.
+Está en la papelera. Vacíala para ganar el espacio.
+C'est dans la corbeille. Videz-la pour gagner la place.
+Es ist im Papierkorb. Leeren Sie ihn, um den Platz zu bekommen.
+
+There are very many files here, so this is only a part of them.
+Há aqui muitos ficheiros, por isso isto é só uma parte.
+Hay muchísimos archivos, así que esto es solo una parte.
+Il y a énormément de fichiers ici, ce n'est donc qu'une partie.
+Hier sind sehr viele Dateien, deshalb ist das nur ein Teil davon.
+
+Nobody can bring it back then.
+Depois ninguém o consegue recuperar.
+Después nadie podrá recuperarlo.
+Personne ne pourra le récupérer ensuite.
+Danach kann es niemand mehr zurückholen.
+
+Your biggest files
+Os seus maiores ficheiros
+Tus archivos más grandes
+Vos plus gros fichiers
+Ihre größten Dateien
+
+To the bin
+Para o lixo
+A la papelera
+À la corbeille
+In den Papierkorb
+
+Drive full? Search for "Make room". It shows what takes the space.
+Disco cheio? Procure "Libertar espaço". Mostra o que ocupa o espaço.
+¿Unidad llena? Busca "Liberar espacio". Muestra lo que ocupa el espacio.
+Disque plein ? Cherchez « Faire de la place ». Il montre ce qui prend la place.
+Laufwerk voll? Suchen Sie nach "Platz schaffen". Es zeigt, was den Platz braucht.

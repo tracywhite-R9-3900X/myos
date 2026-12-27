@@ -833,9 +833,22 @@ test_desktop() {
     save drives.txt root 'd=$(busctl tree --list org.freedesktop.UDisks2 | grep /drives/.*NVMe); busctl call org.freedesktop.UDisks2 "$d" org.freedesktop.UDisks2.NVMe.Controller SmartUpdate "a{sv}" 0; for d in $(busctl tree --list org.freedesktop.UDisks2 | grep /drives/.); do echo "== $d"; busctl introspect --no-pager org.freedesktop.UDisks2 "$d" | grep -i -E "smart|model"; done; cat /sys/fs/btrfs/*/devinfo/*/error_stats; df -BM /var/home'
     check "A drive that says it is failing gives a warning" vm "$look; ls -A $told | grep '^failing-'"
     sleep 2; photo 7-failing-drive
+    desk "dms ipc call notifications clearAll" >/dev/null # so the next message is alone on the screen
     vm 'read -r size free < <(df --output=size,avail -BM ~ | tail -1 | tr -d M); fallocate -l $((free - size / 15))M ~/big; df -BM ~' >>"$out/log.txt" 2>&1
     check "An almost full drive gives a warning" vm "$look; ls -A $told | grep -x space-low"
-    vm "rm ~/big; sync"
+    sleep 5; photo 7b-almost-full; click 1114 115
+    check "Its button opens the window that helps" wait_for 20 window_open "org.myos.welcome"
+    sleep 7; photo 7c-make-room
+    check "It finds what fills the drive" vm "python3 -I /usr/share/myos/make-room.py look | tee /dev/stderr | jq -e '.files[0].name == \"big\" and .whole'"
+    vm "python3 -I /usr/share/myos/make-room.py delete ~/big"; close_all
+    check "Deleting puts it in the bin first" vm "ls -la ~/.local/share/Trash/files/big && [ ! -e ~/big ]"
+    desk "niri msg action spawn -- gtk-launch org.myos.room"; wait_for 20 window_open "org.myos.welcome"; sleep 7
+    # The bin is the biggest now, so it comes first. Pressed once, it only asks.
+    keys tab ret; sleep 1; photo 7d-empty-the-bin
+    check "The bin is not emptied without asking" vm "ls ~/.local/share/Trash/files/big"
+    keys ret
+    check "Emptying it makes room" wait_for 40 vm "sync; [ ! -e ~/.local/share/Trash/files/big ] && df --output=avail -BG ~ | tail -1 | tee /dev/stderr | awk '{exit !(\$1 + 0 >= 4)}'"
+    sleep 4; photo 7e-room-again; close_all
     check "Space again: the warning is forgotten" wait_for 60 vm "$look; ! ls -A $told | grep space"
 
     check "Low-memory protection is on" vm "systemctl is-active systemd-oomd && swapon --show --noheadings | grep zram"

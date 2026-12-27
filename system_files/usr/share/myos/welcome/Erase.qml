@@ -19,6 +19,7 @@ Rectangle {
 
     color: "#0f0e1c"
     focus: true
+    onDrivesChanged: if (step === "drives") root.forceActiveFocus() // the lines are new ones
     onStepChanged: { root.forceActiveFocus(); if (step === "sure") no.forceActiveFocus() }
     Keys.onPressed: event => Keyboard.step(root, root.Window.activeFocusItem, event)
     Keys.onEscapePressed: if (step !== "working") root.done()

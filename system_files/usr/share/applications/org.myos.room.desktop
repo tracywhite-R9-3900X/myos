@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Make room
+Comment=See what fills your drive, and delete what you do not need
+Exec=/usr/libexec/myos/welcome room
+Icon=org.myos.room
+Categories=System;Settings;
+Keywords=space;storage;disk;drive;full;clean;cleaner;delete;files;size;
