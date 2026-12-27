@@ -893,6 +893,9 @@ test_desktop() {
     check "It follows a change to light" wait_for 30 bright 5b-apps-light "> 0.6"
     desk "dms ipc call theme dark" >>"$out/log.txt" 2>&1
     check "And back to dark" wait_for 30 bright 5c-apps-dark "< 0.35"
+    click 1227 64
+    check "Apps have a button that makes their window big" wait_for 10 desk "niri msg --json focused-window | jq '.layout.window_size[0]' | tee /dev/stderr | xargs test 1200 -le"
+    sleep 2; photo 5d-app-big; desk "niri msg action maximize-window-to-edges"; sleep 1
     check "Switch to floating windows" desk "myos windows floating && niri validate"
     desk "niri msg action spawn -- foot --app-id floaty"
     check "New windows really float" wait_for 20 desk "niri msg --json windows | jq -e 'any(.app_id == \"floaty\" and .is_floating)'"

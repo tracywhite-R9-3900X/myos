@@ -1,6 +1,7 @@
 # What people see once, after an update. Newest first, one line per change they can notice.
 # Each line: the next number, a space, then plain words. No < > or &.
 # Only small or invisible changes? Add nothing, and nobody gets a message.
+42 Apps have a button that makes their window big. Double-clicking the bar at the top of a window does it too.
 41 A picture becomes your wallpaper with a right click, or from the photo app.
 40 The app menu does sums, and looks for things in the app store or on the web when they are not on this PC.
 39 Change your password or the time zone: search for "password".

@@ -450,6 +450,8 @@ instead of 914 MB when only our own files changed. rpm-ostree's own tool for thi
   `~/.cache/**/notification_history.json`.
 - **Programs from the app menu and the dock** were inside `dms.service`: when it starts again, or one of them eats all
   memory, systemd ends all of them. `DMS_DEFAULT_LAUNCH_PREFIX` (dms.service.d) gives each its own scope (`app-dms-...`).
+- **Buttons of app windows** come from `button-layout` in `zz_myos.gschema.override` (`80-our-files.sh`), also for Flatpak apps.
+  niri has no "minimize", so that one is not there.
 - **The desktop asks for the time zone only when it starts**, so `my-account.py` starts it again after a change.
 - **Our windows** are never bigger than the smallest screen has room for, and every page must work at 920x460.
 - `check()` writes what a failed check said to `results/AREA/failed.txt`. Read that before guessing.

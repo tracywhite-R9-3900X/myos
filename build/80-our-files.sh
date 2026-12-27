@@ -60,7 +60,9 @@ rm -rf "$unpacked"
 
 # Older apps, like the file manager, take their colours from a theme. The desktop only looks after it when this one is
 # the default, and colours a copy in the home folder: see its scripts/gtk.sh, which also explains the file .dms-copy.
+# Apps show a button to make their window big, next to the one that closes it. As they come, they only show the second.
 printf '%s\n' '[org.gnome.desktop.interface]' "gtk-theme='adw-gtk3-dark'" "color-scheme='prefer-dark'" \
+    '[org.gnome.desktop.wm.preferences]' "button-layout='appmenu:maximize,close'" \
     >/usr/share/glib-2.0/schemas/zz_myos.gschema.override
 glib-compile-schemas --strict /usr/share/glib-2.0/schemas
 mkdir -p /etc/skel/.local/share/themes
