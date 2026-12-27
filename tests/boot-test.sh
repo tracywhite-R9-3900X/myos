@@ -1662,34 +1662,23 @@ END
     save full.txt root "df -h /var; systemctl --failed --no-pager; journalctl -b -p warning --no-pager | grep -v 'not named after' | tail -50"
 }
 
-test_probe() { # only on this branch: after a fresh start, who fills the memory that is not programs
+test_probe() { # only on this branch: what does a budget for the background jobs do to the memory and to their speed
     start_modern_vm
     login_ready; sleep 10; no_background_downloads
-    check "Desktop starts" log_in; sleep 100
-    cat >"$out/who.py" <<'P'
-import glob, os
-rows = []
-for d in glob.glob("/sys/fs/cgroup/**/", recursive=True):
-    try:
-        s = dict(l.split() for l in open(d + "memory.stat"))
-        rows.append((int(open(d + "memory.current").read()) >> 20, *(int(s[k]) >> 20 for k in ("anon", "file", "shmem", "slab_reclaimable", "slab_unreclaimable", "kernel_stack", "pagetables", "percpu")), d[14:]))
-    except (OSError, KeyError): pass
-print(" all anon file shmem slabr slabu stack pgtab percpu")
-for r in sorted(rows, reverse=True)[:45]: print(" ".join("%4d" % x for x in r[:-1]), r[-1])
-P
-    scp "${ssh_opts[@]}" -P "$port" "$out/who.py" tester@127.0.0.1:/tmp/who.py >/dev/null 2>&1
-    state() { root "echo '== $1'; free -m; grep -E 'Slab|SRecl|SUnre|Anon|Shmem:|KernelSt|PageT|Active.file|Inactive.file|Percpu|Vmalloc|MemAv|MemFree' /proc/meminfo; slabtop -o -s c | head -34; python3 /tmp/who.py"; }
-    save fresh.txt state "after a fresh start"
-    save used.txt root "uptime; journalctl -b --no-pager -o short-monotonic | grep -E 'Consumed|memory peak' | cut -c1-260; systemd-analyze blame | head -25; ls -la /var/lib/myos; du -xsh /var/lib/flatpak /var/lib/myos /var/log; cat /proc/pressure/memory; grep -E 'bytes' /proc/[0-9]*/io 2>/dev/null | sort -t: -k3 -rn | head -20 | while IFS=: read -r f k v; do echo \"\$v \$k \$(tr '\0' ' ' < \${f%io}cmdline | cut -c1-80)\"; done"
-    root "sync; echo 1 > /proc/sys/vm/drop_caches"; sleep 5; save no-pages.txt state "without the cached files"
-    root "sync; echo 3 > /proc/sys/vm/drop_caches"; sleep 5; save no-caches.txt state "without any cache"
-    vm "cat /proc/filesystems >/dev/null; systemctl --user --no-pager status 2>/dev/null | head -60" >"$out/user.txt"
-    # And the same PC at its second start, where nothing is new any more.
-    root "systemctl start myos-first-boot.service" >/dev/null 2>&1; check "The apps get installed" wait_for 900 vm "test -e /var/lib/myos/first-boot-done"; sleep 20; save installed.txt state "after the apps came"
-    save used2.txt root "journalctl -b --no-pager -o short-monotonic | grep -E 'Consumed|memory peak' | cut -c1-260"
-    root "systemctl reboot" >/dev/null 2>&1; sleep 25; wait_for 180 vm "systemctl --user is-active dms.service"; sleep 100; save second.txt state "second start"
-    save used3.txt root "uptime; journalctl -b --no-pager -o short-monotonic | grep -E 'Consumed|memory peak' | cut -c1-260"
-    check "The numbers" grep Mem: "$out"/*.txt
+    check "Desktop starts" log_in; sleep 20
+    root "systemctl reboot" >/dev/null 2>&1; sleep 25; wait_for 180 vm "systemctl --user is-active dms.service"; no_background_downloads; sleep 45
+    say() { root "echo 1 > /dev/null; systemd-run --on-active=8 --timer-property=AccuracySec=1s cp /proc/meminfo /run/idle" >/dev/null 2>&1; sleep 14
+        echo "$1: $(vm "cat /run/idle" | awk '/MemTotal/{t=$2} /MemAvailable/{a=$2} /^SReclaimable/{r=$2} /^SUnreclaim/{u=$2} /^Cached/{c=$2} END{print int((t-a)/1024) " MB used, cached files " int(c/1024) ", kernel " int(u/1024) "+" int(r/1024)}')" | tee -a "$out/numbers.txt"; }
+    say "before"
+    for budget in infinity 300M 200M infinity 300M 200M; do
+        root "flatpak uninstall --system --all -y --noninteractive; rm -f /var/lib/myos/first-boot-done; rm -rf /var/lib/flatpak/repo/tmp/cache/* /var/lib/flatpak/appstream; ostree --repo=/var/lib/flatpak/repo prune --refs-only --depth=0; mkdir -p /run/systemd/system/myos-first-boot.service.d; printf '[Service]\nMemoryHigh=$budget\n' > /run/systemd/system/myos-first-boot.service.d/x.conf; systemctl daemon-reload; sync; echo 3 > /proc/sys/vm/drop_caches; flatpak list --system" >>"$out/log.txt" 2>&1
+        say "budget $budget, before the apps"
+        root "systemctl start myos-first-boot.service" >>"$out/log.txt" 2>&1
+        echo "   $(root "journalctl -b --no-pager -o cat -u myos-first-boot.service | grep Consumed | tail -1"), apps: $(root "flatpak list --system --app | wc -l")" | tee -a "$out/numbers.txt"
+        sleep 15; say "budget $budget, after the apps"
+    done
+    save jobs.txt root "journalctl -b --no-pager -u myos-first-boot.service | tail -60"
+    check "The numbers" cat "$out/numbers.txt"
 }
 
 test_nvidia() { # no NVIDIA card in here, so this proves everything except the picture on a real one
