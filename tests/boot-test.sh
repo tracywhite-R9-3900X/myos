@@ -201,13 +201,13 @@ test_everyday() { # what people do without thinking about it, on a PC in Portugu
         case "$kind" in pulled | asleep) fs=ntfs ;; *) fs=$kind ;; esac
         monitor "device_add usb-storage,id=stick-$kind,drive=$kind,bus=usb3.0,removable=on"
         # The way the file manager does it: no password, and it lands where every app finds it.
-        stick="d=\$(lsblk -rno PATH,FSTYPE,HOTPLUG | awk '\$2 == \"$fs\" && \$3 == 1 {print \$1}'); echo \"drive: \$d\"; [ -b \"\$d\" ]"
+        stick="d=\$(lsblk -rno PATH,FSTYPE,RM | awk '\$2 == \"$fs\" && \$3 == 1 {print \$1}'); echo \"drive: \$d\"; [ -b \"\$d\" ]"
         folder="f=\$(findmnt -rno TARGET \"\$d\"); echo \"folder: \$f\"; [ -d \"\$f\" ]"
         check "A USB stick ($kind) opens" wait_for 40 vm "$stick && { gio mount -d \"\$d\"; $folder; }"
         if [[ $kind == asleep ]]; then
             check "Nothing gets written to a Windows that only sleeps" vm "$stick && $folder && ls \"\$f/hiberfil.sys\" && ! touch \"\$f/new\" && gio mount -e \"\$f\""
         else check "Files can be put on it, and it can be taken out ($kind)" vm "$stick && $folder && cp ~/Documents/ação.txt \"\$f/\" && gio mount -e \"\$f\" && ! findmnt \"\$d\""; fi
-        save "stick-$kind.txt" root "lsblk -o PATH,FSTYPE,HOTPLUG,RM,SIZE,MOUNTPOINTS; journalctl -b -k --no-pager | tail -25; journalctl -b -u udisks2 --no-pager | tail"
+        save "stick-$kind.txt" root "lsblk -o PATH,FSTYPE,RM,SIZE,MOUNTPOINTS; findmnt -t fuseblk,exfat,vfat,ntfs3,ntfs; journalctl -b -k --no-pager | grep -v audit | tail -15; journalctl -b -u udisks2 --no-pager | tail"
         monitor "device_del stick-$kind"; sleep 2
     done
 
