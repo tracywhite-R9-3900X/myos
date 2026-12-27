@@ -1410,21 +1410,48 @@ test_auto_update() { # the whole way, as on a PC whose owner does nothing: a bro
     save system.txt root "bootc status; journalctl -u myos-auto-update.service -u greenboot-healthcheck --no-pager | tail -80; systemctl list-timers --no-pager"
 }
 
-test_probe() { # only on this branch: what is left of Settings, and "Set as Background" in the photo app
+test_probe() { # files on a phone and in a shared folder, opened in apps: why not?
     start_modern_vm
-    login_ready; root "systemctl start myos-first-boot.service" >/dev/null 2>&1
+    login_ready
     check "Desktop starts" log_in
-    sleep 8; mkdir -p "$out"
-    for page in system security sound_media network default_apps updater; do desk "dms ipc call settings openWith $page" >>"$out/log.txt" 2>&1; sleep 3; photo "hid-$page"; done
-    click 60 60; sleep 1; keys g r e e t e r; sleep 2; photo hid-search
-    wait_for 900 vm "test -e /var/lib/myos/first-boot-done"; close_all
-    desk "dms ipc call settings openWith default_apps" >/dev/null 2>&1; sleep 4; photo hid-default-apps-later; close_all
-    convert -size 1600x900 gradient:magenta-orange png:- | vm "mkdir -p ~/Pictures; cat > ~/Pictures/my-photo.png"
-    desk "niri msg action spawn-sh -- 'gio open ~/Pictures/my-photo.png'"; sleep 10; keys ctrl-f8; sleep 6; photo bg-1-ask
-    click 526 292; sleep 6; close_all; photo bg-2-set; save bg.txt desk "ls -la ~/.config/background ~/.local/share/backgrounds; dms ipc call wallpaper get; journalctl --user -b --no-pager | grep -i -E 'wallpaper|background' | tail -20"
-    printf '[InternetShortcut]\r\nURL=https://example.org/\r\n' | vm "cat > ~/Pictures/link.url"; vm "printf 'L\0\0\0\001\024\002\0\0\0\0\0\300\0\0\0\0\0\0F' > ~/Pictures/Game.lnk"
-    desk "niri msg action spawn-sh -- 'gio open ~/Pictures/Game.lnk'"; sleep 4; photo win-1-lnk
-    desk "niri msg action spawn-sh -- 'gio open ~/Pictures/link.url'"; sleep 15; photo win-2-url
+    check "The basic apps install" wait_for 600 vm "test -e /var/lib/myos/first-boot-done"
+    close_all; desk "dms ipc call spotlight toggle"; sleep 3; keys c a l c u l a t; sleep 3; photo un-0-menu
+    keys menu; sleep 2; photo un-1-menu-key
+    keys esc; sleep 1; keys esc; sleep 1; desk "dms ipc call spotlight toggle"; sleep 3; keys c a l c u l a t; sleep 3
+    button=right click 640 330; sleep 2; photo un-2-right-click
+    keys up; sleep 1; photo un-3-up; keys ret; sleep 3; photo un-4-sure; keys tab ret; sleep 3; photo un-5-going; sleep 15; photo un-6-gone
+    save un.txt vm "flatpak list --app; ls -la /var/lib/flatpak/exports/share/applications; journalctl -b --no-pager | grep -i -E 'uninstall|polkit' | tail -20"
+    desk "dms ipc call spotlight close"; close_all
+    titles() { desk "niri msg --json windows | jq -r '.[] | [.app_id, .title] | @tsv'"; }
+    mkdir -p "$out/phone/Pictures"; convert -size 640x400 gradient:red-blue "$out/phone/Pictures/beach.jpg"; echo "a day at the sea" >"$out/phone/Pictures/holiday.txt"
+    share=smb://10.0.2.2:4455/photos
+    cp "$out"/phone/Pictures/* shared/photos/
+    cat >"$out/ask.sh" <<'ASK'
+set -a; . <(systemctl --user show-environment | grep -E '^[A-Z_]+=[^$]*$'); set +a
+share=smb://10.0.2.2:4455/photos
+gio mount -a $share
+f=/run/user/1000/gvfs/smb-share:port=4455,server=10.0.2.2,share=photos/beach.jpg
+echo "## fuse"; ls -la "$f"; head -c 4 "$f" | od -c | head -1; gio info $share/beach.jpg | grep -E "content-type|local path"
+echo "## default"; gio mime image/jpeg | head -5; env | grep -E "XDG|DBUS"
+cp "$f" ~/local.jpg
+run() { echo "## $*"; timeout 12 "$@" 2>&1 | tail -15; echo "rc ${PIPESTATUS[0]}"; sleep 3; niri msg --json windows | jq -c '.[] | [.app_id, .title]'; niri msg --json windows | jq -r '.[].id' | while read -r w; do niri msg action close-window --id "$w"; done; pkill loupe; pkill -f org.gnome.TextEditor; sleep 1; }
+run gio open ~/local.jpg
+run gio open $share/beach.jpg
+run gio open "$f"
+run gio open $share/holiday.txt
+run flatpak run --file-forwarding org.gnome.Loupe @@u "file://$f" @@
+run flatpak run --file-forwarding org.gnome.Loupe @@u "$share/beach.jpg" @@
+run flatpak run org.gnome.Loupe "$share/beach.jpg"
+echo "## open file on the bus"; run gapplication launch org.gnome.Loupe "$f"
+run gdbus call --session --dest org.freedesktop.portal.Documents --object-path /org/freedesktop/portal/documents --method org.freedesktop.portal.Documents.GetMountPoint
+flatpak info -m org.gnome.Loupe | head -20
+grep -i -E "Exec|DBus|Mime" /var/lib/flatpak/exports/share/applications/org.gnome.Loupe.desktop
+journalctl --user -b --no-pager -o cat | grep -v "port\|scope" | tail -60
+journalctl -b --no-pager | grep -i "avc" | tail
+ASK
+    vm "cat > ask.sh" <"$out/ask.sh"
+    T=300 vm "bash ask.sh" >"$out/answers.txt" 2>&1
+    photo end
 }
 
 test_looks() { # only on this branch: how does it look?
