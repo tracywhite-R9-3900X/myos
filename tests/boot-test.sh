@@ -476,6 +476,8 @@ test_apps() { # the web browser and app store that install on first start
     desk "niri msg action spawn -- flatpak run org.mozilla.firefox about:blank"
     check "Firefox opens" wait_for 60 window_open firefox
     sleep 10; photo firefox
+    # Firefox greets people first. Until they press "Continue", everything else opens behind that.
+    click 640 387; sleep 4; photo firefox-greeted; keys esc; sleep 1
 
     # Open files the way a double-click does. The file names must reach the app, not just start it.
     vm "mkdir -p ~/Pictures ~/Documents; echo 'It opens.' > ~/Documents/my-note.txt; cd ~/Documents && python3 -m zipfile -c my-files.zip my-note.txt"
