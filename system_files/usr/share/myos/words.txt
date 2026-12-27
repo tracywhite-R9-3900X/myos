@@ -2233,11 +2233,17 @@ El Wi-Fi está apagado con un interruptor o una tecla de este PC. Busca una tecl
 Le Wi-Fi est coupé par un bouton ou une touche de ce PC. Cherchez une touche avec une antenne ou un avion.
 Das WLAN ist mit einem Schalter oder einer Taste an diesem PC ausgeschaltet. Suchen Sie eine Taste mit Antenne oder Flugzeug.
 
-You are connected, but the internet does not answer. Restart your router: pull its plug, wait 30 seconds, plug it in.
-Está ligado, mas a internet não responde. Reinicie o router: tire a ficha da tomada, espere 30 segundos e volte a ligá-la.
-Estás conectado, pero internet no responde. Reinicia el router: desenchúfalo, espera 30 segundos y enchúfalo.
-Vous êtes connecté, mais internet ne répond pas. Redémarrez votre box : débranchez-la, attendez 30 secondes, rebranchez-la.
-Sie sind verbunden, aber das Internet antwortet nicht. Starten Sie den Router neu: Stecker ziehen, 30 Sekunden warten, einstecken.
+You are connected, but the internet does not answer. At home: restart your router. Pull its plug, wait 30 seconds, plug it in.
+Está ligado, mas a internet não responde. Em casa: reinicie o router. Desligue-o da tomada, espere 30 segundos e volte a ligá-lo.
+Estás conectado, pero internet no responde. En casa: reinicia el router. Desenchúfalo, espera 30 segundos y vuelve a enchufarlo.
+Vous êtes connecté, mais internet ne répond pas. À la maison : redémarrez votre box. Débranchez-la, attendez 30 secondes, rebranchez-la.
+Sie sind verbunden, aber das Internet antwortet nicht. Zu Hause: Starten Sie den Router neu. Stecker ziehen, 30 Sekunden warten, wieder einstecken.
+
+In a hotel, a café or a train you may have to sign in on a web page first.
+Num hotel, café ou comboio pode ser preciso iniciar sessão numa página web primeiro.
+En un hotel, un café o un tren quizá haya que iniciar sesión primero en una página web.
+Dans un hôtel, un café ou un train, il faut parfois d'abord se connecter sur une page web.
+In einem Hotel, Café oder Zug muss man sich oft zuerst auf einer Webseite anmelden.
 
 Bluetooth does not work
 O Bluetooth não funciona

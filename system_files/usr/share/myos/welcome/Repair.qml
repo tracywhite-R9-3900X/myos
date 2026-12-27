@@ -116,9 +116,11 @@ Rectangle {
                     nohardware: L.t("No network cable is connected, and this PC finds no Wi-Fi. A Wi-Fi stick? Try another USB port."),
                     "switch": L.t("Wi-Fi is switched off with a switch or a key on this PC. Look for a key with an antenna or an airplane."),
                     choose: L.t("Wi-Fi works, but it is not connected."),
-                    router: L.t("You are connected, but the internet does not answer. Restart your router: pull its plug, wait 30 seconds, plug it in.")
+                    router: L.t("You are connected, but the internet does not answer. At home: restart your router. Pull its plug, wait 30 seconds, plug it in.")
                 })[root.said("internet")] || ""
                 Choice { visible: root.said("internet") === "choose"; text: L.t("The Wi-Fi networks around you"); button: L.t("Show"); onChosen: root.menu("network") }
+                // The page with which Firefox itself finds this out. It is not encrypted, so the network can put its own page there.
+                Choice { visible: root.said("internet") === "router"; text: L.t("In a hotel, a café or a train you may have to sign in on a web page first."); button: L.t("Open it"); onChosen: root.openWeb("http://detectportal.firefox.com/canonical.html") }
             }
             Problem {
                 visible: !root.empty
