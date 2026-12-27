@@ -8,9 +8,9 @@ COPY build /build
 COPY packages /packages
 COPY system_files /system_files
 
-# The two programs we make from source ourselves.
+# The three programs we make from source ourselves.
 FROM ${BASE_IMAGE} AS screen-keyboard
-COPY build/screen-keyboard.sh build/windows-key.c /
+COPY build/screen-keyboard.sh build/windows-key.c build/share-dragged-files.c /
 RUN /screen-keyboard.sh
 
 # The names of the emoji in our languages.

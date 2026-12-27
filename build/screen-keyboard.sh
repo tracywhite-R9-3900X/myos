@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Makes the two programs that we compile ourselves, in a separate step that is thrown away afterwards.
+# Makes the three programs that we compile ourselves, in a separate step that is thrown away afterwards.
 #
 # 1. The keyboard on the screen, from its source.
 # Why not from Fedora: it has none that works with niri (tried: stevia needs Phosh, cosmic-osk needs COSMIC).
@@ -34,3 +34,10 @@ printf 'wvkbd %s, from %s commit %s. One change: see build/screen-keyboard.sh in
 # 2. The Windows key alone opens the app menu. Our own, see the top of windows-key.c.
 gcc -O2 -Wall -Wextra -Werror -fstack-protector-strong -D_FORTIFY_SOURCE=3 -fPIE -pie -Wl,-z,relro,-z,now /windows-key.c -o /tmp/windows-key
 install -Ds -m 755 /tmp/windows-key /out/usr/libexec/myos/windows-key
+
+# 3. Files dragged from the file manager onto sealed apps. Our own, see the top of share-dragged-files.c.
+dnf5 -y install --setopt=install_weak_deps=False gtk3-devel Thunar-devel
+# shellcheck disable=SC2046 # these are lists of words
+gcc -O2 -Wall -Wextra -Werror -fstack-protector-strong -D_FORTIFY_SOURCE=3 -shared -fPIC -Wl,-z,relro,-z,now $(pkg-config --cflags thunarx-3 gtk+-3.0) \
+    /share-dragged-files.c -o /tmp/share-dragged-files.so $(pkg-config --libs thunarx-3 gtk+-3.0)
+install -Ds -m 755 /tmp/share-dragged-files.so /out/usr/lib64/thunarx-3/share-dragged-files.so
