@@ -34,6 +34,17 @@ else
     box="$data/apps/${name%-}-$(sha256sum <<<"$exe" | cut -c1-8)"
 fi
 
+# Is it on the list of known malware? Compared on this PC when a program is opened for the first time, after it changed, and
+# after a new list came. When something was found, a window asks, and this one ends. The box stays the real protection.
+name=$(basename -- "$exe")
+(sleep 3; tell "Checking %1 before it opens." "$name") & slow=$!
+found=$(/usr/bin/python3 -I /usr/share/myos/malware.py check "$exe") || found='{"result": "failed"}'
+kill "$slow" 2>/dev/null || true
+case "$(jq -r .result <<<"$found")" in
+    known | odd) MYOS_FOUND=$found exec /usr/libexec/myos/welcome check ;;
+    nolist) [[ -e "$box/.ready" ]] || tell "The list of known malware is not here yet, so %1 was not checked. It still runs in a closed box." "$name" ;;
+esac
+
 # in_box HOME_FOLDER [extra bwrap options] -- command
 in_box() {
     local private_home=$1; shift

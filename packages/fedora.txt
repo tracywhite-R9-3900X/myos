@@ -108,6 +108,7 @@ speech-dispatcher-espeak-ng   # the voice for it, in many languages
 # --- Apps and system
 flatpak                       # installs apps in their own sandbox
 bubblewrap                    # the sandbox around Windows apps
+yara                          # compares a downloaded program with a list of known malware, when someone opens it
 python3                       # umu-launcher is written in it
 jq                            # our scripts read system status with it
 nano                          # simple text editor for the terminal

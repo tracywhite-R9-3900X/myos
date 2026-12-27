@@ -10,6 +10,7 @@ enable myos-fresh-start.service
 enable systemd-oomd.service
 enable myos-auto-update.timer
 enable myos-update-apps.timer
+enable myos-malware-list.timer
 # Go back by itself when a new version does not work.
 enable greenboot-healthcheck.service
 enable greenboot-set-rollback-trigger.service

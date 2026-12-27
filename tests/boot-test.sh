@@ -217,7 +217,7 @@ pick_windows() { # restart, and choose the last line of the start menu the way a
     local i
     for ((i = 0; i < 300; i++)); do if menu_on_screen; then break; fi; sleep 0.2; done
     keys end; sleep 8 # longer than the menu waits when nobody presses a key
-    photo "start-menu${1:-}"; keys ret
+    photo start-menu; keys ret
 }
 
 test_dual_boot() { # Windows on another drive of the same PC
@@ -728,6 +728,21 @@ test_windows() { # a Windows program, which also tries to steal a planted secret
     check "It opens from the app menu" wait_for 90 desk "niri msg --json windows | jq -e 'any(.title == \"Windows app test\")'"
     photo from-app-menu; vm "pkill -f '[c]anary.exe'"; sleep 3
     check "It leaves the app menu when it is uninstalled" vm 'cd ~/.local/share/myos/windows/apps/my-installer-*/ && find . -name "*.lnk" -delete && python3 -I /usr/share/myos/windows-menu.py "$PWD"; ! ls ~/.local/share/applications/myos-windows-*'
+    # Known malware. The list gets one line more, which finds a harmless program of ours.
+    check "The list of known malware comes by itself" wait_for 400 root "test -s /var/lib/myos/malware/list.yar"
+    root "cat >>/var/lib/myos/malware/list.yar" <tests/pretend-malware.yar
+    vm "xdg-user-dir DOWNLOAD; cp ~/Games/canary/canary.exe ~/'Transferências/Free game.exe'; echo 'PRETEND MALWARE FOR THE TEST' >>~/'Transferências/Free game.exe'" >>"$out/log.txt" 2>&1
+    desk "niri msg action spawn -- myos-run-exe \"\$HOME/Transferências/Free game.exe\""
+    check "Known malware does not open, and a window says why" wait_for 30 window_open "org.myos.welcome"
+    sleep 4; photo malware-1; keys left left ret; sleep 2; photo malware-2-more
+    check "Nothing of it ran" vm '! ls -d ~/.local/share/myos/windows/apps/Free-game* 2>/dev/null'
+    keys left left ret
+    check "It opens anyway, two clicks later" wait_for 90 desk "niri msg --json windows | jq -e 'any(.title == \"Windows app test\")'"
+    vm "pkill -f 'Free [g]ame.exe'"; sleep 3
+    desk "niri msg action spawn -- /usr/libexec/myos/welcome check \"\$HOME/Games\""
+    wait_for 20 window_open "org.myos.welcome"; sleep 8; photo malware-3-folder; keys esc
+    save malware.txt root "journalctl -b -u myos-malware-list --no-pager | tail; ls -la /var/lib/myos/malware; systemd-analyze security myos-malware-list --no-pager | tail -3"
+    save malware-check.txt vm "systemd-run --user --wait --pipe --collect python3 -I /usr/share/myos/malware.py look ~/Games /usr/bin/niri; cat ~/.local/state/myos/checked.json; journalctl --user -b --no-pager | grep -i 'malware\|check.qml' | tail -20"
     # An Xbox controller on a cable, and most others for PCs, which pretend to be one.
     vm "cat > ~/pretend-controller.py" <tests/pretend-controller.py
     root "modprobe vhci-hcd; systemd-run --collect --unit=controller python3 -I /var/home/tester/pretend-controller.py" >>"$out/log.txt" 2>&1

@@ -13,12 +13,14 @@ Flickable {
     clip: more; interactive: more; boundsBehavior: Flickable.StopAtBounds
     onNowChanged: {
         let line = now
-        while (line && line.parent !== column && line.parent !== grid) line = line.parent
+        while (line && line.parent !== column && (!grid || line.parent !== grid)) line = line.parent // ends with nothing for a button outside
         if (!line || !more) return
         const top = line.mapToItem(contentItem, 0, 0).y, end = top + line.height
         if (top < contentY) contentY = end < height ? 0 : top - 20 // the heading above it comes back too
         else if (end > contentY + height) contentY = Math.min(contentHeight - height, end + 20 - height)
     }
+    property bool atEnd: false // show the end when something new appears there
+    onContentHeightChanged: if (atEnd && more) contentY = contentHeight - height
     onMoreChanged: if (!more) contentY = 0
     Rectangle {
         parent: root
