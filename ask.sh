@@ -1,7 +1,6 @@
 # version: nvidia-lts
-rpm -qd nvidia-driver nvidia-driver-common nvidia-kmod-common 2>/dev/null | head; cd /usr/share/doc/nvidia-driver
-grep -rn -i -E "freez" . | sed 's/<[^>]*>//g' | cut -c1-400 | head -20
-sed 's/<[^>]*>//g' html/powermanagement.html | grep -v '^ *$' | grep -n -i -A12 "systemd" | cut -c1-600 | head -120
-cat /usr/bin/nvidia-sleep.sh /usr/lib/systemd/system-sleep/nvidia /usr/lib/systemd/system/nvidia-resume.service
-rpm -q --changelog nvidia-driver | grep -i -B3 -E "systemd|sleep|freez|overr" | head -60
+rpm -qa | grep -i -E "^egl|wayland" | sort; ls -la /usr/share/egl/egl_external_platform.d /usr/share/glvnd/egl_vendor.d; head -20 /usr/share/egl/egl_external_platform.d/*
+ls -la /usr/lib64/libnvidia-egl* /usr/lib64/gbm
+grep -n -i -A6 "wayland2\|egl-wayland" /usr/share/doc/nvidia-driver/NVIDIA_Changelog | head -60
+dnf5 repoquery --available egl-wayland egl-wayland2 2>/dev/null | tail -5; rpm -q --changelog egl-wayland | head -30; rpm -q --changelog egl-wayland2 | head -20
 true

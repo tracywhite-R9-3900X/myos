@@ -47,5 +47,5 @@ jobs:
         if: always()
         run: |
           cd results || exit 0
-          find . -type f \( -name '*.txt' -o -name '*.log' \) -size +0 | sort | while read -r f; do echo "::group::$f"; tail -c 20000 "$f"; echo; echo "::endgroup::"; done
+          find . -type f \( -name '*.txt' -o -name '*.log' \) -size +0 | sort | while read -r f; do echo "::group::$f"; tail -c 60000 "$f"; echo; echo "::endgroup::"; done
           find . -type f -name '*.png' -size +0 | sort | while read -r f; do echo "::group::picture $f"; convert "$f" -resize 1000x -quality 55 jpg:- | base64 -w 4000; echo "::endgroup::"; done
