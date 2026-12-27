@@ -2,10 +2,8 @@
 // Put your own settings in ~/.config/niri/user.kdl
 
 input {
-    keyboard {
-        // No layout here on purpose: niri then uses the one chosen in the installer.
-        numlock
-    }
+    // No keyboard layout here on purpose: niri then uses the one chosen in the installer.
+    // Num Lock is on by a setting of the desktop (keyboardNumlock). On here would mean on for good: nothing can switch it off.
     touchpad {
         tap
         natural-scroll

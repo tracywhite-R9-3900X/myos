@@ -842,6 +842,10 @@ test_desktop() {
     check "Desktop settings are valid" vm "niri validate"
     check "Desktop uses our settings" vm "grep -q /usr/share/myos/niri/defaults.kdl ~/.config/niri/config.kdl"
     check "Desktop uses the chosen keyboard layout" desk "niri msg --json keyboard-layouts | grep -q Portuguese"
+    check "Num Lock is on after logging in" vm "grep . /sys/class/leds/*::numlock/brightness | tee /dev/stderr | grep -q ':\?1$' && grep -w numlock ~/.config/niri/dms/input.kdl"
+    desk "dms ipc call settings set keyboardNumlock false" >/dev/null; sleep 3
+    check "And its switch in Settings is a real one" vm "test -s ~/.config/niri/dms/input.kdl && ! grep -rw '^ *numlock' ~/.config/niri /usr/share/myos/niri && niri validate"
+    desk "dms ipc call settings set keyboardNumlock true" >/dev/null
     save desktop-settings.txt vm "ls -laR ~/.config/niri ~/.config/dms; cat ~/.config/niri/config.kdl"
     sleep 60; photo 2-desktop
 
@@ -1350,41 +1354,22 @@ test_auto_update() { # the whole way, as on a PC whose owner does nothing: a bro
     save system.txt root "bootc status; journalctl -u myos-auto-update.service -u greenboot-healthcheck --no-pager | tail -80; systemctl list-timers --no-pager"
 }
 
-test_probe() { # only on this branch: a video call in Firefox, screen sharing and microphone
+test_probe() { # only on this branch: every page of the desktop's own Settings
     start_modern_vm
-    login_ready
+    login_ready; no_background_downloads
     check "Desktop starts" log_in
-    wait_for 900 vm "test -e /var/lib/myos/first-boot-done"
-    wait_for 60 vm "test ! -e ~/.local/share/applications/org.mozilla.firefox.desktop"
-    vm "mkdir -p ~/call; cat > ~/call/index.html" <<'HTML'
-<!doctype html><title>call: waiting</title><body style="background:#fff;font:30px sans-serif">
-<button id=s autofocus style="position:absolute;left:100px;top:100px;width:300px;height:100px">share</button>
-<button id=m style="position:absolute;left:500px;top:100px;width:300px;height:100px">microphone</button>
-<video id=v autoplay muted style="position:absolute;left:100px;top:260px;width:600px"></video><p id=p></p>
-<script>
-const say = t => { document.title = "call: " + t; p.textContent = t; };
-s.onclick = async () => { try {
-  const st = await navigator.mediaDevices.getDisplayMedia({video: true}); v.srcObject = st; await v.play();
-  setTimeout(() => { const c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight; const x = c.getContext("2d"); x.drawImage(v, 0, 0);
-    const d = x.getImageData(0, 0, c.width, c.height).data; let n = 0, seen = new Set(); for (let i = 0; i < d.length; i += 4000) seen.add(d[i] + "," + d[i+1] + "," + d[i+2]);
-    say(`screen ${v.videoWidth}x${v.videoHeight} ${seen.size} colours`); }, 4000);
-  say("sharing"); } catch (e) { say("screen error " + e.name + " " + e.message); } };
-m.onclick = async () => { try { const st = await navigator.mediaDevices.getUserMedia({audio: true}); const a = new AudioContext(), n = a.createAnalyser(); a.createMediaStreamSource(st).connect(n);
-  say("microphone " + st.getAudioTracks()[0].label + " " + a.sampleRate); } catch (e) { say("microphone error " + e.name + " " + e.message); } };
-</script>
-HTML
-    vm "systemd-run --user --unit=web --working-directory=/var/home/tester/call python3 -m http.server 8123" >>"$out/log.txt" 2>&1
-    desk "niri msg action spawn -- xdg-open http://localhost:8123/"; wait_for 60 window_open firefox; sleep 12; photo call-0
-    click 640 364; sleep 4; photo call-0b; keys esc; sleep 1; photo call-1
-    titles() { desk "niri msg --json windows | jq -r '.[].title'"; }
-    # The button is at 250,150 of the page; the page starts below Firefox's own lines.
-    click 250 230; sleep 6; photo call-2-ask; titles >>"$out/log.txt"
-    keys ret; sleep 4; photo call-3; titles >>"$out/log.txt"
-    keys tab ret; sleep 4; photo call-4; titles >>"$out/log.txt"
-    keys tab tab ret; sleep 8; photo call-5; titles >>"$out/log.txt"
-    save call.log vm "journalctl --user -b --no-pager | grep -i -E 'portal|pipewire|firefox|screencast' | tail -60; pw-cli ls Node | grep -E 'node.name|media.class' | tail -30"
-    click 650 230; sleep 5; photo call-6-mic; titles >>"$out/log.txt"
-    keys tab; sleep 1; photo call-7-mic; keys ret; sleep 5; photo call-8-mic; titles | tee -a "$out/log.txt"
+    sleep 8; mkdir -p "$out"
+    n=0
+    for page in theme theme_schedule wallpaper_cycling wallpaper_folders theme_icons theme_cursor theme_fonts theme_apps profiles theme_surfaces surface_shadows motion accessibility \
+        dankbar_settings dankbar_appearance dankbar_dot dankbar_widgets dank_dash dock_general dock_widgets dock_appearance dock_advanced launcher desktop_widgets notifications notification_rules osd \
+        wellbeing sound_media audio sounds media_player display_config display_gamma display_widgets keybinds global_shortcuts keyboard mouse_touchpad power_sleep battery network_hotspot network_ethernet \
+        network_vpn network_connections network_firewall network_status users user_create lock_screen greeter greeter_auth default_apps autostart window_rules running_apps date_time weather locale updater \
+        updater_changelog clipboard screenshot compositor_layout compositor_animations compositor_includes multiplexers printers plugins plugins_manage about; do
+        n=$((n + 1)); desk "dms ipc call settings openWith $page" >>"$out/log.txt" 2>&1; sleep 2.5; photo "$(printf 'set-%02d-%s' "$n" "$page")"
+    done
+    desk "dms ipc call settings openWith updater" >/dev/null; sleep 40; photo set-90-updater-later
+    save shell.log vm "journalctl --user -b -u dms --no-pager | grep -v INFO | tail -80"
+    save firewall.txt root "systemctl is-active firewalld nftables; nft list ruleset | head"
 }
 
 test_looks() { # only on this branch: how does it look?
