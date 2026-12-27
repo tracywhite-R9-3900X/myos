@@ -1,6 +1,8 @@
 # version: nvidia
-rpm -qa | grep -i nvidia | sort; ls /usr/lib/systemd/system | grep -i nvidia; ls -d /usr/lib/systemd/system/*nvidia*.d /usr/lib/systemd/system/systemd-*.d 2>/dev/null; cat /usr/lib/systemd/system/systemd-{suspend,hibernate,homed}.service.d/* 2>/dev/null
-for u in nvidia-suspend nvidia-resume nvidia-hibernate nvidia-suspend-then-hibernate nvidia-persistenced nvidia-powerd; do printf '%s ' $u; systemctl is-enabled $u.service; done
-grep -rs . /usr/lib/modprobe.d/*nvidia* /etc/modprobe.d/*nvidia* /usr/lib/bootc/kargs.d/*; ls /usr/lib/systemd/system-sleep; grep -rs -i nvidia /usr/lib/systemd/system-preset
-cat /usr/lib/systemd/system/nvidia-suspend.service; modinfo -k "$(ls /usr/lib/modules)" nvidia | grep -i -E "suspend|preserve|version"
-ls /usr/share/doc/nvidia* /usr/share/licenses/nvidia* 2>/dev/null | head; systemctl --version | head -1
+f=/usr/share/doc/nvidia-driver
+grep -n -i -A14 "UseKernelSuspendNotifiers" $f/README.txt $f/html/powermanagement.html | sed 's/<[^>]*>//g' | head -120
+echo ---- ; modinfo nvidia | grep -i -E "notifier|preserve|S0ix"
+echo ---- ; rpm -ql nvidia-driver nvidia-driver-common nvidia-kmod-common | grep -i -E "suspend|resume|sleep|modprobe|systemd" 
+echo ---- ; rpm -q --changelog nvidia-driver nvidia-kmod-common | grep -i -E -B2 "suspend|notifier" | head -40
+echo ---- greeter; rpm -ql dux-greeter | head -40; which dms-greeter dux-greeter; ls -la /usr/share/quickshell 2>/dev/null
+rpm -ql dux-greeter | grep -c poexports
