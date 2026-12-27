@@ -1,0 +1,57 @@
+// How windows open and close: unfold. Chosen in "Windows and animations".
+animations {
+    window-open {
+        duration-ms 340
+        curve "linear"
+        custom-shader r"
+    // The window at a place. Around it there is nothing.
+    vec4 window(vec3 at) {
+        vec2 st = (niri_geo_to_tex * at).st;
+        if (st.x < 0.0 || st.y < 0.0 || st.x > 1.0 || st.y > 1.0) return vec4(0.0);
+        return texture2D(niri_tex, st);
+    }
+
+    // A bright line that opens like an old screen. how: 0 is the line, 1 the whole window.
+    vec4 unfold(vec3 at, float how) {
+        float wide = 0.55 + 0.45 * smoothstep(0.0, 0.35, how);
+        float high = 0.008 + 0.992 * pow(smoothstep(0.12, 1.0, how), 1.4);
+        at.xy = (at.xy - 0.5) / vec2(wide, high) + 0.5;
+        vec4 color = window(at);
+        float light = pow(1.0 - how, 2.0) * 0.85;
+        color.rgb = mix(color.rgb, vec3(0.82, 0.76, 1.0) * color.a, light);
+        return color * smoothstep(0.0, 0.08, how);
+    }
+
+    vec4 open_color(vec3 at, vec3 size) {
+        return unfold(at, 1.0 - pow(1.0 - niri_clamped_progress, 2.0));
+    }
+        "
+    }
+    window-close {
+        duration-ms 240
+        curve "linear"
+        custom-shader r"
+    // The window at a place. Around it there is nothing.
+    vec4 window(vec3 at) {
+        vec2 st = (niri_geo_to_tex * at).st;
+        if (st.x < 0.0 || st.y < 0.0 || st.x > 1.0 || st.y > 1.0) return vec4(0.0);
+        return texture2D(niri_tex, st);
+    }
+
+    // A bright line that opens like an old screen. how: 0 is the line, 1 the whole window.
+    vec4 unfold(vec3 at, float how) {
+        float wide = 0.55 + 0.45 * smoothstep(0.0, 0.35, how);
+        float high = 0.008 + 0.992 * pow(smoothstep(0.12, 1.0, how), 1.4);
+        at.xy = (at.xy - 0.5) / vec2(wide, high) + 0.5;
+        vec4 color = window(at);
+        float light = pow(1.0 - how, 2.0) * 0.85;
+        color.rgb = mix(color.rgb, vec3(0.82, 0.76, 1.0) * color.a, light);
+        return color * smoothstep(0.0, 0.08, how);
+    }
+
+    vec4 close_color(vec3 at, vec3 size) {
+        return unfold(at, 1.0 - niri_clamped_progress);
+    }
+        "
+    }
+}

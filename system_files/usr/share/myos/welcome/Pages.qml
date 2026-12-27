@@ -1,5 +1,6 @@
 // The pages of the welcome window. Only what people see: shell.qml does what they choose.
 import QtQuick
+import "keys.js" as Keyboard
 
 Rectangle {
     id: root
@@ -32,7 +33,8 @@ Rectangle {
     // No frame around anything until someone uses the keyboard: it would look like a choice we made for them.
     onPageChanged: { problem = ""; root.forceActiveFocus() }
     Keys.onPressed: event => {
-        if (![Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down, Qt.Key_Return, Qt.Key_Enter].includes(event.key) || !root.activeFocus) return
+        if (!root.activeFocus) { Keyboard.step(root, root.Window.activeFocusItem, event); return }
+        if (![Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down, Qt.Key_Return, Qt.Key_Enter].includes(event.key)) return
         (page === 0 ? free : page === 1 && screen !== null ? tries.itemAt(0) : page === 3 ? sizes.itemAt(0) : onward).forceActiveFocus()
         event.accepted = true
     }

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Windows and animations
+Comment=Corners, frames, glow, speed, and how windows open
+Exec=/usr/libexec/myos/welcome look
+Icon=preferences-desktop-theme
+Categories=Settings;
+Keywords=customize;look;theme;animation;blur;gaps;border;corners;rounded;transparent;effects;rice;speed;

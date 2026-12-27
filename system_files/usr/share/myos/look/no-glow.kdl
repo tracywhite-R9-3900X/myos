@@ -1,0 +1,11 @@
+// No glow around the window in front. Chosen in "Windows and animations".
+layout {
+    shadow {
+        off
+    }
+}
+window-rule {
+    shadow {
+        off
+    }
+}

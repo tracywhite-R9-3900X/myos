@@ -12,7 +12,7 @@ Fedora's own tool for this fails on packages that are there for 32 and 64 bits.
 import collections, hashlib, json, os, sys
 
 OWN_PART = 25_000_000   # packages this big get a part of their own
-SHARED = 24             # the others share these. Which one depends on the name alone, so it never moves.
+SHARED = 40             # the others share these. Which one depends on the name alone, so it never moves.
 WORTH_IT = 50_000_000   # smaller layers stay as they are
 MOVED = (("bin/", "usr/bin/"), ("sbin/", "usr/bin/"), ("usr/sbin/", "usr/bin/"), ("lib/", "usr/lib/"), ("lib64/", "usr/lib64/"))
 # Made again by every build, from everything that is installed.

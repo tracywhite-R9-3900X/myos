@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Boots the finished OS in a virtual machine and checks one area of it, like a user would.
 # Usage: boot-test.sh AREA DISK.qcow2 SSH_KEY NEXT_VERSION_IMAGE
-# Areas: old-pc desktop everyday windows apps update rollback auto-update no-3d print easier dual-boot bring fresh games, and nvidia (for the NVIDIA version only). Each gets a fresh copy of the disk.
+# Areas: old-pc desktop everyday windows apps update rollback auto-update no-3d print easier dual-boot bring fresh games look, and nvidia (for the NVIDIA version only). Each gets a fresh copy of the disk.
 # Needs: KVM, qemu, xvfb, imagemagick. Writes report.md, logs and pictures to ./results/AREA.
 set -uo pipefail
 
 area=$1 disk=$(realpath "$2") key=$3 next_image=$4
-declare -A numbers=([old-pc]=1 [desktop]=2 [windows]=3 [apps]=4 [update]=5 [nvidia]=6 [rollback]=7 [auto-update]=8 [no-3d]=9 [print]=10 [easier]=11 [dual-boot]=15 [bring]=16 [fresh]=17 [games]=18 [everyday]=12 [probe]=13 [looks]=14)
+declare -A numbers=([old-pc]=1 [desktop]=2 [windows]=3 [apps]=4 [update]=5 [nvidia]=6 [rollback]=7 [auto-update]=8 [no-3d]=9 [print]=10 [easier]=11 [dual-boot]=15 [bring]=16 [fresh]=17 [games]=18 [look]=19 [everyday]=12)
 number=${numbers[$area]:?unknown area}
 port=$((2220 + number)) screen=:$((90 + number))
 out=results/$area; mkdir -p "$out"
@@ -334,6 +334,56 @@ test_games() { # Steam with one click, and what happens while a game runs
     sleep 2
     check "Messages come again" quiet false
     check "Nothing of it keeps running" wait_for 90 vm '! pgrep -af "myos/game-mode|sleep infinity"'
+}
+
+test_look() { # "Windows and animations", with only the keyboard, and every way a window can open
+    start_modern_vm
+    login_ready; no_background_downloads
+    check "Desktop starts for the test of the look" log_in
+    sleep 12
+    now() { desk "/usr/libexec/myos/look info" | tee /dev/stderr; }
+    is() { now | jq -e "$1"; }
+    layout() { vm "cat ~/.config/niri/dms/layout.kdl" | tee /dev/stderr | grep -E "$1"; }
+    before=$(now 2>/dev/null); echo "at first: $before" >>"$out/log.txt"
+    check "It starts with the look that we chose" is '.gaps == 4 and .open == "grow" and .glow and .glass == 0 and .speed == 100 and .move == "smooth"'
+    desk "niri msg action spawn -- gtk-launch org.myos.look"
+    check "The window for it opens" wait_for 20 window_open "org.myos.welcome"
+    sleep 4; photo look-1; keys down right right right ret # Grow, Fade, Rise, Unfold
+    example() { desk "niri msg --json windows | jq -e 'any(.title == \"Example window\")'"; }
+    check "An example window shows the way it opens" wait_for 8 example
+    check "The keyboard stays on the page meanwhile" desk "niri msg --json focused-window | tee /dev/stderr | jq -e '.title == \"Windows and animations\"'"
+    photo look-2-example; sleep 3
+    check "It goes away by itself" wait_for 8 bash -c "$(declare -f vm desk example); $(declare -p ssh_opts port); ! example"
+    check "Another way to open is kept" vm "grep unfold ~/.config/niri/myos-look.kdl"
+    keys down down right right right right; sleep 2 # Stardust, Calm, Smooth, Bouncy, Speed, and one step faster
+    check "Faster" is '.speed == 125'
+    keys down end; sleep 2
+    check "Rounder corners, on the real desktop too" layout "corner-radius 24"
+    keys down home; sleep 2; keys down end; sleep 2; photo look-3-changed
+    check "No frame and much space" is '.frame == 0 and .gaps == 32'
+    keys ctrl-z; sleep 2
+    check "The last change can be taken back" is '.frame == 0 and .gaps == 4'
+    keys down right right right right; sleep 2; keys down spc; sleep 4; photo look-4-glass
+    check "See-through menus, and no glow" is '.glass > 0 and (.glow | not)'
+    desk "dms ipc call spotlight toggle"; sleep 3; photo look-5-menu; keys esc; sleep 1
+    keys tab ret; sleep 4; photo look-6-like-new
+    echo "after Like new: $(now 2>/dev/null)" >>"$out/log.txt"
+    check "Like new is like new" [ "$(now 2>/dev/null)" = "$before" ]
+    desk "niri msg action close-window"
+    # Slow enough to see something in the pictures.
+    desk "/usr/libexec/myos/look set speed 25"
+    local way id
+    for way in fade rise unfold stardust; do
+        desk "/usr/libexec/myos/look set open $way"; sleep 1
+        desk "niri msg action spawn -- foot"; sleep 1.3; photo "look-7-$way-opens"; sleep 2
+        id=$(desk "niri msg --json focused-window" | jq -r .id); desk "niri msg action close-window --id $id"; sleep 0.4; photo "look-7-$way-closes"; sleep 2
+    done
+    save look.txt vm "cat ~/.config/niri/config.kdl ~/.config/niri/myos-look.kdl ~/.config/niri/dms/*.kdl; journalctl --user -b --no-pager -u niri | tail -40"
+    check "The desktop understands every way" vm '! journalctl --user -b --no-pager -u niri | grep -i -E "shader|error (loading|parsing)|failed to (load|parse)" && niri validate -c ~/.config/niri/config.kdl'
+    # Someone from before this page existed.
+    vm "sed -i /myos-look/d ~/.config/niri/config.kdl"; desk "/usr/libexec/myos/look set glow off; /usr/libexec/myos/look set glow off"
+    check "It also works with older settings" vm 'grep -c "^include.*myos-look" ~/.config/niri/config.kdl | grep -x 1 && niri validate -c ~/.config/niri/config.kdl'
+    desk "/usr/libexec/myos/look reset"
 }
 
 test_everyday() { # what people do without thinking about it, on a PC in Portuguese
@@ -704,7 +754,8 @@ test_apps() { # the web browser and app store that install on first start
     # Open files the way a double-click does. The file names must reach the app, not just start it.
     vm "mkdir -p ~/Pictures ~/Documents; echo 'It opens.' > ~/Documents/my-note.txt; cd ~/Documents && python3 -m zipfile -c my-files.zip my-note.txt"
     convert -size 640x400 gradient:steelblue-orange png:- | vm "cat > ~/Pictures/my-photo.png"
-    double_click() { desk "niri msg action spawn -- xdg-open \"\$HOME/$1\""; }
+    # The file manager asks the app over the bus. "xdg-open" does not, so it also worked when a real double-click did not.
+    double_click() { desk "niri msg action spawn -- gio open \"\$HOME/$1\""; }
     title_is() { desk "niri msg --json windows | jq -e 'any((.app_id // \"\" | test(\"$1\")) and (.title // \"\" | test(\"$2\")))'"; }
     # A web page and a file on the build machine.
     local site="http://10.0.2.2:$((8200 + number))" web
@@ -894,60 +945,6 @@ test_auto_update() { # the whole way, as on a PC whose owner does nothing: a bro
     T=900 look >>"$out/log.txt" 2>&1
     check "After putting in an NVIDIA card, the version for it is downloaded by itself" root "bootc status --json | tee /dev/stderr | jq -e '.status.staged.image.image.image | endswith(\":nvidia\")'"
     save system.txt root "bootc status; journalctl -u myos-auto-update.service -u greenboot-healthcheck --no-pager | tail -80; systemctl list-timers --no-pager"
-}
-
-test_probe() { # files on a phone and in a shared folder, opened in apps: why not?
-    start_modern_vm
-    login_ready
-    check "Desktop starts" log_in
-    check "The basic apps install" wait_for 600 vm "test -e /var/lib/myos/first-boot-done"
-    titles() { desk "niri msg --json windows | jq -r '.[] | [.app_id, .title] | @tsv'"; }
-    mkdir -p "$out/phone/Pictures"; convert -size 640x400 gradient:red-blue "$out/phone/Pictures/beach.jpg"; echo "a day at the sea" >"$out/phone/Pictures/holiday.txt"
-    share=smb://10.0.2.2:4455/photos
-    cp "$out"/phone/Pictures/* shared/photos/
-    cat >"$out/ask.sh" <<'ASK'
-set -a; . <(systemctl --user show-environment | grep -E '^[A-Z_]+=[^$]*$'); set +a
-share=smb://10.0.2.2:4455/photos
-gio mount -a $share
-f=/run/user/1000/gvfs/smb-share:port=4455,server=10.0.2.2,share=photos/beach.jpg
-echo "## fuse"; ls -la "$f"; head -c 4 "$f" | od -c | head -1; gio info $share/beach.jpg | grep -E "content-type|local path"
-echo "## default"; gio mime image/jpeg | head -5; env | grep -E "XDG|DBUS"
-cp "$f" ~/local.jpg
-run() { echo "## $*"; timeout 12 "$@" 2>&1 | tail -15; echo "rc ${PIPESTATUS[0]}"; sleep 3; niri msg --json windows | jq -c '.[] | [.app_id, .title]'; niri msg --json windows | jq -r '.[].id' | while read -r w; do niri msg action close-window --id "$w"; done; pkill loupe; pkill -f org.gnome.TextEditor; sleep 1; }
-run gio open ~/local.jpg
-run gio open $share/beach.jpg
-run gio open "$f"
-run gio open $share/holiday.txt
-run flatpak run --file-forwarding org.gnome.Loupe @@u "file://$f" @@
-run flatpak run --file-forwarding org.gnome.Loupe @@u "$share/beach.jpg" @@
-run flatpak run org.gnome.Loupe "$share/beach.jpg"
-echo "## open file on the bus"; run gapplication launch org.gnome.Loupe "$f"
-run gdbus call --session --dest org.freedesktop.portal.Documents --object-path /org/freedesktop/portal/documents --method org.freedesktop.portal.Documents.GetMountPoint
-flatpak info -m org.gnome.Loupe | head -20
-grep -i -E "Exec|DBus|Mime" /var/lib/flatpak/exports/share/applications/org.gnome.Loupe.desktop
-journalctl --user -b --no-pager -o cat | grep -v "port\|scope" | tail -60
-journalctl -b --no-pager | grep -i "avc" | tail
-ASK
-    vm "cat > ask.sh" <"$out/ask.sh"
-    T=300 vm "bash ask.sh" >"$out/answers.txt" 2>&1
-    photo end
-}
-
-test_looks() { # only on this branch: how does it look?
-    start_modern_vm; login_ready
-    sleep 6; photo 01-login
-    first_login=yes; check "Desktop starts with the new look" log_in; sleep 9; photo 02-welcome
-    save colours.txt vm 'cat ~/.config/niri/dms/{colors,layout,wpblur}.kdl ~/.config/gtk-3.0/dank-colors.css; head -c 1500 ~/.local/state/dms/session.json; niri validate; free -m'
-    desk "niri msg action close-window"; sleep 3; photo 03-desktop
-    save memory.txt vm "free -m; ps -eo rss,args --sort=-rss | head -12 | cut -c1-120"
-    desk "niri msg action spawn -- thunar"; sleep 5; desk "niri msg action spawn -- foot"; sleep 4; photo 04-windows
-    desk "dms ipc call spotlight toggle"; sleep 3; photo 05-menu; desk "dms ipc call spotlight toggle"; sleep 1
-    desk "dms ipc call control-center toggle"; sleep 3; photo 06-control; desk "dms ipc call control-center toggle"; sleep 1
-    desk "dms ipc call settings openWith compositor_animations"; sleep 5; photo 07-settings; desk "niri msg action close-window"; sleep 1
-    vm 'notify-send "A message" "This is how a message looks."'; sleep 2; photo 08-message
-    for page in games fresh bring easier; do desk "niri msg action spawn -- /usr/libexec/myos/welcome $page"; sleep 5; photo "09-$page"; desk "niri msg action close-window"; sleep 1; done
-    desk "dms ipc call theme light"; sleep 6; desk "niri msg action spawn -- thunar"; sleep 4; photo 10-light; desk "dms ipc call theme dark"; sleep 4
-    desk "dms ipc call lock lock"; sleep 5; photo 11-lock
 }
 
 test_nvidia() { # no NVIDIA card in here, so this proves everything except the picture on a real one

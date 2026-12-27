@@ -40,7 +40,10 @@ shell=$(dirname "${shell_files[0]}")
 echo "DMS_SHELL_DIR=/run/myos/desktop" >"$shell/myos.env"
 chmod -R u=rwX,go=rX "$shell"; find "$shell" -exec touch -h {} +
 dnf5 -y install --setopt=install_weak_deps=False erofs-utils
-mkfs.erofs --all-root -zlz4hc /usr/share/myos/desktop.erofs "$shell"
+# The same files must give the same packed file, or every update would bring it again. So the date comes from what is in
+# them: a real one, and another one after every change, because the desktop keeps prepared copies by date.
+date=$((1600000000 + 0x$(cd "$shell" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | head -c 7) / 2))
+mkfs.erofs --all-root --quiet -T"$date" -U 6d796f73-6465-736b-746f-700000000000 -zlz4hc /usr/share/myos/desktop.erofs "$shell"
 dnf5 -y remove erofs-utils
 rm -rf "$unpacked"
 

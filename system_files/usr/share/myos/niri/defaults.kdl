@@ -74,6 +74,14 @@ window-rule {
     default-column-width { fixed 960; }
     default-window-height { fixed 640; }
 }
+// Shows how windows open, next to the page where one chooses it. The keyboard stays on that page.
+window-rule {
+    match app-id=r#"^org\.myos\.welcome$"# title="^Example window$"
+    default-column-width { fixed 440; }
+    default-window-height { fixed 260; }
+    default-floating-position x=24 y=24 relative-to="bottom-right"
+    open-focused false
+}
 
 window-rule {
     match app-id="steam" title=r#"^notificationtoasts_\d+_desktop$"#

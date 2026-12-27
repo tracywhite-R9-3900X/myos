@@ -1,0 +1,94 @@
+#!/usr/bin/bash
+# "Windows and animations": how windows look and move, without any files to edit. Most of it are settings of the
+# desktop itself, so the Settings app shows the same. The rest is in ~/.config/niri/myos-look.kdl.
+# look info                       what is set now, as JSON
+# look set gaps 0-32              space between windows that are side by side
+# look set frame 0-8              thickness of the frame
+# look set corners 0-24           how round the corners are
+# look set glass 0-50             how much shines through menus and panels, in percent
+# look set glow on|off            light around the window in front
+# look set open grow|fade|rise|unfold|stardust
+# look set move calm|smooth|bouncy
+# look set speed 25-300           100 is normal, more is faster
+# look reset                      as it came
+set -uo pipefail
+niri_dir=${XDG_CONFIG_HOME:-$HOME/.config}/niri
+mine=$niri_dir/myos-look.kdl
+parts=/usr/share/myos/look
+
+desktop() { # setting, value
+    [[ "$(dms ipc call settings set "$1" "$2" 2>&1)" == *SETTINGS_SET_SUCCESS* ]]
+}
+opening() { local name; name=$(grep -oPs "look/open/\K[a-z]+(?=\.kdl)" "$mine"); echo "${name:-grow}"; }
+glow() { if grep -qs 'look/no-glow\.kdl' "$mine"; then echo off; else echo on; fi; }
+write() { # opening, glow
+    local new
+    mkdir -p "$niri_dir"
+    new=$(mktemp "$niri_dir/.look.XXXXXX") || return
+    {
+        echo '// Written by "Windows and animations".'
+        [[ "$1" == grow ]] || echo "include optional=true \"$parts/open/$1.kdl\""
+        [[ "$2" == on ]] || echo "include optional=true \"$parts/no-glow.kdl\""
+    } >"$new"
+    # People from before this file existed.
+    if [[ -e "$niri_dir/config.kdl" ]] && ! grep -q 'myos-look\.kdl' "$niri_dir/config.kdl"; then
+        if grep -q '^include optional=true "user\.kdl"' "$niri_dir/config.kdl"; then
+            sed -i '/^include optional=true "user\.kdl"/i include optional=true "myos-look.kdl"' "$niri_dir/config.kdl"
+        else
+            printf '\ninclude optional=true "myos-look.kdl"\n' >>"$niri_dir/config.kdl"
+        fi
+    fi
+    chmod 644 "$new" && mv -f "$new" "$mine" || { rm -f "$new"; return 1; }
+    niri msg action load-config-file >/dev/null 2>&1 || true
+}
+number() { [[ "$1" =~ ^[0-9]{1,3}$ ]] && ((10#$1 >= $2 && 10#$1 <= $3)); }
+
+case "${1:-}" in
+    info)
+        # What the desktop made of its settings: where nothing was chosen, it decides by itself.
+        now() { grep -m1 -oPs "$1\s+\K[0-9]+" "$niri_dir/dms/layout.kdl" || echo "$2"; }
+        settings=$(dms ipc call settings dump 2>/dev/null)
+        jq -e . >/dev/null 2>&1 <<<"$settings" || settings='{}'
+        jq -nc --argjson all "$settings" --argjson gaps "$(now gaps 4)" --argjson frame "$(now width 2)" \
+            --argjson corners "$(now geometry-corner-radius 12)" --arg open "$(opening)" --arg glow "$(glow)" '
+            def chosen(own; now): if (own // -1) >= 0 then own else now end;
+            ($all.compositorAnimationSlowdown // 1) as $slow | {
+                gaps: chosen($all.niriLayoutGapsOverride; $gaps), frame: chosen($all.niriLayoutBorderSize; $frame),
+                corners: chosen($all.niriLayoutRadiusOverride; $corners), open: $open, glow: ($glow == "on"),
+                glass: (if $all.blurEnabled == true then ((1 - ($all.popupTransparency // 1)) * 100 | round) else 0 end),
+                move: ({stock: "calm", material: "bouncy"}[$all.compositorAnimationPreset // "dms"] // "smooth"),
+                speed: (if $slow > 0 then 100 / $slow | round else 100 end),
+                calm: ($all.reduceMotion == true)
+            }' ;;
+    set)
+        value=${3:-}
+        case "${2:-}" in
+            gaps) number "$value" 0 32 || exit 2; desktop niriLayoutGapsOverride "$value" ;;
+            frame) number "$value" 0 8 || exit 2; desktop niriLayoutBorderSize "$value" ;;
+            corners) number "$value" 0 24 || exit 2; desktop niriLayoutRadiusOverride "$value" ;;
+            glass)
+                number "$value" 0 50 || exit 2
+                if ((10#$value == 0)); then desktop blurEnabled false && desktop popupTransparency 1; exit; fi
+                # Without a thin line around it, a see-through menu has no edge on a dark picture.
+                desktop popupTransparency "$(printf '0.%02d' $((100 - 10#$value)))" && desktop blurEnabled true &&
+                    desktop blurBorderSeeded true && desktop blurBorderEnabled true ;;
+            speed) number "$value" 25 300 || exit 2; desktop compositorAnimationSlowdown "$(jq -n "100 / $((10#$value)) * 100 | round / 100")" ;;
+            move)
+                case "$value" in calm) value=stock ;; smooth) value=dms ;; bouncy) value=material ;; *) exit 2 ;; esac
+                desktop compositorAnimationPreset "$value" ;;
+            open)
+                [[ "$value" == grow || ("$value" =~ ^[a-z]+$ && -e "$parts/open/$value.kdl") ]] || exit 2
+                write "$value" "$(glow)" ;;
+            glow) [[ "$value" == on || "$value" == off ]] || exit 2; write "$(opening)" "$value" ;;
+            *) exit 2 ;;
+        esac ;;
+    reset)
+        ok=0
+        for pair in niriLayoutGapsOverride=-1 niriLayoutBorderSize=-1 niriLayoutRadiusOverride=-1 blurEnabled=false popupTransparency=1 \
+            compositorAnimationSlowdown=1 compositorAnimationPreset=dms; do
+            desktop "${pair%%=*}" "${pair#*=}" || ok=1
+        done
+        write grow on || ok=1
+        exit "$ok" ;;
+    *) exit 2 ;;
+esac

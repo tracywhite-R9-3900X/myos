@@ -5,6 +5,7 @@
 # welcome bring                 "Bring my files over"
 # welcome fresh                 "Fresh start"
 # welcome games                 "Games"
+# welcome look                  "Windows and animations"
 # welcome info                  what the window needs to know, as JSON
 # welcome try-screen NAME MODE  switch a screen for a moment. Back by itself, unless it reads "keep"
 set -uo pipefail
@@ -36,7 +37,7 @@ case "${1:-}" in
         QS_APP_ID=org.myos.welcome dms qs -p /usr/share/myos/welcome || exit
         # Only now: after a crash or a restart in the middle, it comes again at the next login.
         touch "$HOME/.local/state/myos/welcomed" ;;
-    easier | bring | fresh | games) MYOS_PAGE=$1 QS_APP_ID=org.myos.welcome exec dms qs -p /usr/share/myos/welcome ;;
+    easier | bring | fresh | games | look) MYOS_PAGE=$1 QS_APP_ID=org.myos.welcome exec dms qs -p /usr/share/myos/welcome ;;
     info)
         name=$(. /etc/os-release && echo "$NAME") style="" apps=true moving=true
         [[ ! -e "$niri_dir/myos-windows.kdl" ]] || style=tiling

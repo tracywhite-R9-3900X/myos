@@ -1,5 +1,6 @@
 // "Games": the apps for games with one click each, and what happens while one runs. Only what people see.
 import QtQuick
+import "keys.js" as Keyboard
 
 Rectangle {
     id: root
@@ -13,12 +14,7 @@ Rectangle {
 
     color: "#0f0e1c"
     focus: true
-    Keys.onPressed: event => {
-        if (![Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down, Qt.Key_Return, Qt.Key_Enter, Qt.Key_Tab].includes(event.key) || !root.activeFocus) return
-        const first = root.nextItemInFocusChain(true)
-        if (first) first.forceActiveFocus(Qt.TabFocusReason)
-        event.accepted = true
-    }
+    Keys.onPressed: event => Keyboard.step(root, root.Window.activeFocusItem, event)
     Keys.onEscapePressed: root.done()
 
     component Body: Text { color: "#c9c4dd"; font.pixelSize: 17 * root.big; width: parent.width; wrapMode: Text.WordWrap; lineHeight: 1.2 }

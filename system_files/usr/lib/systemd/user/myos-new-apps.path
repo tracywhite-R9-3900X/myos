@@ -1,0 +1,11 @@
+[Unit]
+Description=Notice that an app was installed
+
+[Path]
+# The bus watches these folders too, but only if they were there when it started. On a new PC they are not:
+# then no photo or text opened with a double-click until the next login.
+PathChanged=/var/lib/flatpak/exports/share/dbus-1/services
+PathChanged=%h/.local/share/flatpak/exports/share/dbus-1/services
+
+[Install]
+WantedBy=paths.target

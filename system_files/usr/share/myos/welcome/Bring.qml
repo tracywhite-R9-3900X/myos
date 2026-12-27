@@ -1,5 +1,6 @@
 // "Bring my files over": from the drive of another system to this one. Only what people see: BringShell.qml does the work.
 import QtQuick
+import "keys.js" as Keyboard
 
 Rectangle {
     id: root
@@ -28,12 +29,7 @@ Rectangle {
     focus: true
     onStepChanged: root.forceActiveFocus()
     // No frame around anything until someone uses the keyboard.
-    Keys.onPressed: event => {
-        if (![Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down, Qt.Key_Return, Qt.Key_Enter, Qt.Key_Tab].includes(event.key) || !root.activeFocus) return
-        const first = root.nextItemInFocusChain(true)
-        if (first) first.forceActiveFocus(Qt.TabFocusReason)
-        event.accepted = true
-    }
+    Keys.onPressed: event => Keyboard.step(root, root.Window.activeFocusItem, event)
     function size(bytes) {
         if (bytes >= 1e9) return (bytes / 1e9).toFixed(1) + " GB"
         return bytes >= 1e6 ? Math.round(bytes / 1e6) + " MB" : "less than 1 MB"
