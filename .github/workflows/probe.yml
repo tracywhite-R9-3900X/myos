@@ -18,15 +18,9 @@ jobs:
           podman pull -q "$image"
           cat > look.sh <<'SH'
           Q=/usr/share/myos/dms-shell
-          echo "=== lock, sleep, battery"; grep -n -i -E 'property (bool|int|real|string|var) [a-zA-Z]*(lock|suspend|sleep|idle|battery|acMonitor|acLock|powerAction|hibern)[a-zA-Z]*:' $Q/Common/SettingsData.qml | cut -c1-150
-          echo "=== who warns when the battery is low"; grep -rn -i -E 'low battery|battery.*(critical|low)' $Q --include=*.qml | grep -v -i translations | cut -c1-220 | head -20
-          echo "=== lid and power button"; grep -v '^#' /usr/lib/systemd/logind.conf | grep .; find /etc/systemd/logind.conf.d /usr/lib/systemd/logind.conf.d -type f 2>/dev/null | xargs -r tail -n +1; cat /etc/UPower/UPower.conf | grep -v '^#' | grep .
-          echo "=== session commands"; grep -n -E 'execDetached|command:|function (logout|poweroff|reboot|suspend|hibernate|lock)' $Q/Services/SessionService.qml | cut -c1-200 | head -60; grep -rn 'target: "\(powermenu\|lock\|session\)"' $Q --include=*.qml
-          echo "=== logs out how"; grep -n -A25 'function _logout\|function logout' $Q/Services/SessionService.qml | head -60
-          echo "=== wifi"; ls $Q/Services | xargs; grep -v '^#' /etc/NetworkManager/NetworkManager.conf | grep .; ls /etc/NetworkManager/conf.d /usr/lib/NetworkManager/conf.d; tail -n +1 /usr/lib/NetworkManager/conf.d/*.conf | grep -v '^#' | grep .
-          echo "=== bluetooth"; grep -v '^#' /etc/bluetooth/main.conf | grep .
-          echo "=== sudo and rules"; ls /etc/polkit-1/rules.d /usr/share/polkit-1/rules.d; cat /etc/sudoers | grep -v '^#' | grep .
-          echo "=== timers"; ls /usr/lib/systemd/system/*.timer /etc/systemd/system/timers.target.wants 2>/dev/null | xargs -n1 basename | sort -u | xargs; systemctl list-unit-files --state=enabled --no-pager --no-legend 2>/dev/null | awk '{print $1}' | xargs
-          echo "=== leftovers of the base"; ls /etc/motd /etc/motd.d /etc/issue* /usr/lib/motd.d 2>/dev/null; cat /etc/issue
+          f=$(grep -rl 'lockBeforeSuspend: *{' $Q --include=*.js --include=*.qml | head -1); echo "$f"
+          grep -n -E '^ *(acMonitorTimeout|acLockTimeout|acSuspendTimeout|batteryMonitorTimeout|batteryLockTimeout|batterySuspendTimeout|batteryNotifyLow|batteryNotifyCritical|batteryLowThreshold|batteryCriticalThreshold|lockBeforeSuspend|loginctlLockIntegration|powerActionConfirm|lockAtStartup|clipboard[A-Za-z]*|updater[A-Za-z]*|notification[A-Za-z]*|gtkThemingEnabled|qtThemingEnabled|runDms[A-Za-z]*|matugen[A-Za-z]*|osd[A-Za-z]*):' $f | cut -c1-170
+          grep -v '^#' /etc/upower/UPower.conf 2>/dev/null | head -3; for t in dnf-makecache dnf5-makecache fwupd-refresh raid-check mdmonitor-oneshot; do echo "--- $t"; systemctl is-enabled $t.timer; grep -h -E 'Condition|On[A-Z]|Exec' /usr/lib/systemd/system/$t.{timer,service} 2>/dev/null; done
+          echo "=== keeps copied text"; grep -rn -i 'persist\|clearAtStartup' $Q/Services/ClipboardService.qml $Q/Services/DMSService.qml | head; dms clipboard --help 2>&1 | head -30
           SH
           podman run --rm --shm-size 256m --tmpfs /tmp:size=900m -v ./look.sh:/look.sh:ro "$image" bash /look.sh
