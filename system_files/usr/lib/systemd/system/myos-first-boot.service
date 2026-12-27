@@ -8,7 +8,7 @@ Type=oneshot
 StateDirectory=myos
 ExecStart=/usr/libexec/myos/first-apps
 # What it wrote does not stay in memory afterwards.
-ExecStopPost=-/usr/libexec/myos/give-memory-back
+ExecStopPost=-/usr/libexec/myos/give-memory-back everything
 # An old drive may need a while to write everything.
 TimeoutStopSec=5min
 Restart=on-failure
