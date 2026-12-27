@@ -16,39 +16,14 @@ jobs:
           podman pull -q "$image"
           cat > look.sh <<'SH'
           part() { echo; echo "=====$1"; }
-          part packages; rpm -qa --qf '%{NAME}.%{ARCH}\n' | sort | tr '\n' ' '
-          part recommended-but-missing
-          rpm -qa --qf '[%{NAME}\t%{RECOMMENDNAME}\n]' | sort -u | while IFS=$'\t' read -r who what; do
-              [ -n "$what" ] || continue
-              case $what in "("*) echo "$who: $what" ;; *) rpm -q --whatprovides "$what" >/dev/null 2>&1 || echo "$who: $what" ;; esac
-          done
-          part names; cat /etc/nsswitch.conf | grep -v '^#'; ls /usr/lib64/libnss_* ; cat /usr/lib/systemd/resolved.conf | grep -i -v '^#'; ls -l /etc/resolv.conf
-          part missing-libraries
-          find /usr/bin /usr/libexec /usr/lib64 /usr/lib -type f \( -perm -u+x -o -name '*.so*' \) 2>/dev/null | grep -v -E 'firmware|/modules/|python3|share' | while read -r f; do
-              ldd "$f" 2>/dev/null | grep "not found" | sed "s|^|$f: |"
-          done | sort -u | head -60
-          part broken-links; find /usr /etc -xtype l 2>/dev/null | grep -v -E '/modules/|/doc/|share/licenses' | head -60
-          part firmware
-          k=$(ls /usr/lib/modules | head -1); echo "$k"
-          for d in net/wireless drivers/bluetooth sound drivers/net/ethernet drivers/net/usb drivers/media; do
-              find "/usr/lib/modules/$k/kernel/$d" "/usr/lib/modules/$k/kernel/drivers/$d" -name '*.ko*' 2>/dev/null | while read -r m; do
-                  have=0 miss=0 first=
-                  while read -r fw; do [ -n "$fw" ] || continue
-                      if ls "/usr/lib/firmware/$fw"* >/dev/null 2>&1; then have=$((have+1)); else miss=$((miss+1)); first=${first:-$fw}; fi
-                  done < <(modinfo -k "$k" -F firmware "$m" 2>/dev/null)
-                  [ "$miss" -eq 0 ] || echo "$d $(basename "$m" | cut -d. -f1): $have there, $miss missing, for example $first"
-              done
-          done
-          part units; find /usr/lib/systemd/system /usr/lib/systemd/user -name 'myos*' | while read -r u; do case $u in *user*) systemd-analyze --user verify "$u" ;; *) systemd-analyze verify "$u" ;; esac; done 2>&1 | grep -i myos | sort -u | head -40
-          part commands
-          for f in $(find /usr/libexec/myos /usr/bin/myos* -type f) /usr/share/myos/*/*.qml; do
-              grep -o -h -E '(^|[|;&(] *|\$\(|sudo |then |do |else |! )[a-z][a-z0-9_.-]{2,}( |$)' "$f" | sed -E 's/^.*[|;&(! ]([a-z][a-z0-9_.-]+) ?$/\1/; s/ $//'
-          done | sort -u | while read -r c; do type "$c" >/dev/null 2>&1 || echo -n "$c "; done
-          part fonts; for l in en pt ru el ar he hi bn ta th zh-cn ja ko vi ka am; do printf '%s: %s\n' $l "$(fc-list ":lang=$l" family | head -1)"; done
-          part file-systems; for m in exfat ntfs3 vfat hfsplus udf iso9660 f2fs xfs apfs; do printf '%s ' "$m"; modinfo -k "$k" -n "$m" 2>/dev/null || echo -; done; ls /usr/bin/ntfs-3g /usr/sbin/mkfs.* /usr/sbin/fsck.* 2>/dev/null | tr '\n' ' '
-          part running; systemctl list-unit-files --state=enabled --no-legend | awk '{print $1}' | tr '\n' ' '; ls /usr/lib/systemd/system | grep -E 'bolt|thermald|sensor|Modem|avahi|cups|udisks|fwupd|bluetooth'
-          part phones; ls /usr/share/gvfs/mounts /usr/libexec/gvfs* 
-          part initramfs; lsinitrd "/usr/lib/modules/$k/initramfs.img" 2>/dev/null | sed -n '/dracut modules/,/^====/p' | tr '\n' ' '; ls -la "/usr/lib/modules/$k/initramfs.img"; cat /usr/lib/dracut/dracut.conf.d/*.conf | grep -v '^#'
+          part before; authselect current; ls -l /etc/nsswitch.conf /etc/authselect; rpm -qV authselect-libs | head; cat /usr/lib/systemd/system/authselect-apply-changes.service; grep -r countme /etc/yum.repos.d | head; systemctl cat rpm-ostree-countme.timer rpm-ostree-countme.service
+          part vulkan; rpm -q --whatprovides 'mesa-vulkan-drivers(x86-64)' mesa-vulkan-drivers; ls /usr/share/vulkan/icd.d
+          part install
+          new="nss-mdns gvfs-mtp gvfs-gphoto2 gvfs-afc gvfs-smb usbmuxd iwlwifi-dvm-firmware iwlegacy-firmware zd1211-firmware atmel-firmware b43-openfwwf libertas-firmware alsa-firmware bolt google-noto-sans-cjk-vf-fonts default-fonts-other-sans default-fonts-cjk-sans nss-mdns libheif-ffmpeg pipewire-plugin-libcamera iio-sensor-proxy thermald ModemManager NetworkManager-wwan NetworkManager-bluetooth bluez-obexd"
+          for p in $new; do echo "--- $p: $(dnf5 -q repoquery --qf '%{version} %{installsize}\n' "$p" 2>/dev/null | tail -1)"; dnf5 install --assumeno --setopt=install_weak_deps=False "$p" 2>&1 | grep -E "^ [a-z]|After this|No match" | awk '{print "   "$1,$2,$5,$6}' | head -40; done
+          part really; dnf5 -y install --setopt=install_weak_deps=False nss-mdns gvfs-mtp gvfs-gphoto2 gvfs-afc gvfs-smb usbmuxd iwlwifi-dvm-firmware iwlegacy-firmware alsa-firmware bolt default-fonts-cjk-sans default-fonts-other-sans 2>&1 | tail -60
+          part after; grep hosts /etc/nsswitch.conf; ls -l /etc/nsswitch.conf; rpm -q --scripts nss-mdns; for l in en ar he hi bn ta te kn ml pa gu si km lo my th zh-cn zh-tw ja ko ka am hy ne ur; do printf '%s: %s\n' $l "$(fc-match "sans:lang=$l" family) | $(fc-list ":lang=$l" family | wc -l)"; done; fc-match sans; fc-match monospace; fc-match "sans-serif:lang=ja"
+          ls /usr/lib/firmware/ctefx* /usr/lib/firmware/iwlwifi-1* | head -20; cat /usr/lib/systemd/system/bolt.service /usr/lib/systemd/system/usbmuxd.service | grep -v '^#'; grep -r . /usr/lib/udev/rules.d/*usbmux* /usr/lib/udev/rules.d/*bolt* | head
           part end
           SH
-          podman run --rm --network=none -v ./look.sh:/look.sh:ro "$image" bash /look.sh
+          podman run --rm -v ./look.sh:/look.sh:ro "$image" bash /look.sh
