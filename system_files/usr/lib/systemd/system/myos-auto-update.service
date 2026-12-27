@@ -14,7 +14,9 @@ ExecStart=/usr/libexec/myos/auto-update
 Nice=19
 CPUWeight=idle
 IOSchedulingClass=idle
-# Not all memory for files it is done with. See myos-first-boot.service.
-MemoryHigh=400M
+# What it wrote does not stay in memory afterwards.
+ExecStopPost=-/usr/libexec/myos/give-memory-back
+# An old drive may need a while to write everything.
+TimeoutStopSec=5min
 # Shutting down in the middle is not an error. What was downloaded is kept.
 SuccessExitStatus=SIGTERM

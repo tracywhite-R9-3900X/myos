@@ -1,0 +1,14 @@
+#!/usr/bin/bash
+# For background jobs that write a lot of files, as their last step (ExecStopPost). Their files stay in memory, and so do the
+# system's own notes about each of them: 65000 after installing the first apps. That is up to 85 MB that a task manager shows as used.
+# This lets go of what belongs to this one job, and of nothing that other programs still have in memory.
+# A limit (MemoryHigh) did not do it: the files went, the notes stayed, and the job took longer.
+set -u
+[[ "$(systemctl is-system-running)" != stopping ]] || exit 0
+group=/sys/fs/cgroup$(sed -n 's/^0:://p' /proc/self/cgroup)
+[[ "$group" == */system.slice/*.service && -w "$group/memory.reclaim" ]] || exit 0
+sync -f /var # only what is safely on the drive can go
+before=$(<"$group/memory.current")
+# "Not all of it" is the normal answer here, so it is no error.
+echo "$before swappiness=0" 2>/dev/null >"$group/memory.reclaim" || true
+echo "Gave back $(((before - $(<"$group/memory.current")) / 1048576)) MB of memory."

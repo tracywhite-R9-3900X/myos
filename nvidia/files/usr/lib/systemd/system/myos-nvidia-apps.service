@@ -8,7 +8,7 @@ ConditionPathExists=/sys/module/nvidia/version
 Type=oneshot
 RemainAfterExit=yes
 ExecStart=/usr/libexec/myos/nvidia-apps
-# Not all memory for files it is done with. See myos-first-boot.service.
-MemoryHigh=300M
+# What it wrote does not stay in memory afterwards.
+ExecStartPost=-/usr/libexec/myos/give-memory-back
 Restart=on-failure
 RestartSec=60
