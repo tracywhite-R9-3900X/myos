@@ -368,7 +368,8 @@ and presses F18 ("Launch9"), which niri knows. It gets no network and no files.
 on it. The number of the plugging-in (`diskseq`) has to match, so a swapped stick is refused. udisks does the work with its own rules.
 
 **Desktop in Portuguese (Portugal):** `build/portuguese.py` changes the Brazilian words of dms. The login screen checks its
-files with a hash, so "Senha" stays there.
+own unpacked files with a hash, so the build takes them out once, changes them, and packs them next to those of the desktop
+(`/run/myos/desktop/login-screen`). `libexec/myos/login-screen` uses that copy, or the original ones when it is not there.
 
 **NVIDIA, not proven on real cards:** `SYSTEMD_SLEEP_FREEZE_USER_SESSIONS=false` for both, `QS_DISABLE_DMABUF=1` for driver 580
 (egl-wayland issue 196). Driver 580 on GTX 750 to 900 cards can hang when it sleeps while a CUDA program runs: not ours to fix.
@@ -458,7 +459,9 @@ instead of 914 MB when only our own files changed. rpm-ostree's own tool for thi
   with `dms ipc call settings get NAME`, not from the file. A damaged file is put aside before the desktop starts (`screenshot-folder`).
 - **Words in the app menu and in Settings:** `build/settings-words.txt` (page: words, five languages) and `WORDS`, `APPS`, `POWER` in
   `desktop-changes.py`. Words for power are compared with `includes`, so a word such as "apagar" (delete) must not be there. The
-  description of an app counts too: "or switch that off" made Updates the first answer for "switch off".
+  description of an app counts too: "or switch that off" made Updates the first answer for "switch off". A page of Settings that
+  has exactly the typed word in `settings-words.txt` stands above apps that only mention it (3900 points), and below apps
+  with it in their name or keywords (4000). This desktop has no Bluetooth page: `org.myos.bluetooth` opens the menu for it.
 - **Shutting down from the app menu** opens the power menu with that button chosen. It has to be held.
 - **People can empty the bar and the dock** with a right click. `repair bars` puts the bar, dock and their menus back and
   leaves everything else. It takes the names of settings out of the file (`^(bar|dock|controlCenter|...)`).
@@ -470,7 +473,10 @@ instead of 914 MB when only our own files changed. rpm-ostree's own tool for thi
 - **The desktop asks for the time zone only when it starts**, so `my-account.py` starts it again after a change.
 - **Our windows** are never bigger than the smallest screen has room for, and every page must work at 920x460.
 - `check()` writes what a failed check said to `results/AREA/failed.txt`. Read that before guessing.
-- The desktop's disk tile shows each drive once, under the first place it is mounted. `screenshot-folder` corrects that.
+- The desktop's disk tile shows each drive once, under the first place it is mounted. `DgopService.drivePlace` finds it.
+- **`no_background_downloads` in a test also stops the first install of Firefox, Bazaar and the others.** Call it after
+  `/var/lib/myos/first-boot-done` is there, if the test needs an app. Otherwise nothing opens and it looks like a bug.
+- **A test that logs in twice** must log out first. A second desktop next to a running one ends at once.
 - The older kind of high contrast (GTK 3) is always white. `themes/HighContrast/gtk-3.0/gtk-dark.css` is its dark side.
 - The dock takes the picture of a window by its app name. All Windows programs are called `steam_app_default`.
 - "failed to read inode meta block (nid N): -5" from erofs, about 8 s after the start, is harmless: systemd stops `loadkeys`
