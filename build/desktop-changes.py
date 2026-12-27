@@ -452,6 +452,17 @@ change("not on top either", "Modals/DLauncherV2/Components/LauncherSearchField.q
 """)
 change("nor with the keyboard", "Modals/DLauncherV2/Controller.qml", """var modes = ["all", "apps", "files", "plugins"];""", """var modes = ["all", "apps", "files"];""")
 
+change("no \"Plugins\" in the right-click menu of the desktop", "Modules/DesktopContextMenu.qml", """            type: "item",
+            icon: "extension",
+            text: I18n.tr("Plugins"),
+            action: () => PopoutService.openSettingsWithTab("plugins")
+        }, {
+""", "")
+
+# "niri: config reloaded" after every change of the look. A mistake in there still gets a message. The switch stays in Settings.
+change("no message after every change of the look", "Common/settings/SessionSpec.js", "    showConfigReloadToast: {\n        def: true", "    showConfigReloadToast: {\n        def: false")
+change("the same in the other place", "Common/SessionData.qml", "property bool showConfigReloadToast: true", "property bool showConfigReloadToast: false")
+
 # The part that checks passwords runs apart from everything else and knows no language, so its question is always in English.
 change("\"Password\" in the window that asks for it", "Modals/PolkitAuthContent.qml",
        """(root.currentFlow?.inputPrompt ?? "").replace(/[\\s:]+$/, "")""",
