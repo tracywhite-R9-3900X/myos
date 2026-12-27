@@ -73,6 +73,10 @@ start_modern_vm() { # extra qemu options...
 login_ready() { # not just running, but drawn on the screen. Before that, nobody could log in.
     wait_for 90 root 'systemctl is-active greetd && pid=$(pgrep -u greeter -x niri) && s=$(ls /run/user/*/niri.*."$pid".sock) && NIRI_SOCKET=$s niri msg --json layers | jq -e "length > 0"'
 }
+idle_memory() { # what the task manager calls "used". Measured while nobody is connected, because the connection of this test takes memory too
+    root "systemd-run --on-active=15 --timer-property=AccuracySec=1s cp /proc/meminfo /run/idle" >>"$out/log.txt" 2>&1
+    sleep 22; vm "cat /run/idle" | tee "$out/meminfo.txt" | awk '/MemTotal/{t=$2} /MemAvailable/{a=$2} END{print int((t-a)/1024)}' >"$out/ram.txt"
+}
 no_background_downloads() { root "systemctl stop myos-first-boot.timer myos-first-boot.service myos-update-apps.timer myos-update-apps.service" || true; }
 keys() { monitor "$(printf 'sendkey %s\n' "$@")"; }
 click() { # x y [x y]... : with the mouse, on the 1280x800 screen. With more places it draws a line to them. button=right for that one
@@ -996,10 +1000,7 @@ test_desktop() {
     save desktop-settings.txt vm "ls -laR ~/.config/niri ~/.config/dms; cat ~/.config/niri/config.kdl"
     sleep 60; photo 2-desktop
 
-    # Measured while nobody is connected, because the connection of this test takes memory too.
-    root "systemd-run --on-active=15 --timer-property=AccuracySec=1s cp /proc/meminfo /run/idle" >>"$out/log.txt" 2>&1
-    sleep 22; vm "cat /run/idle" | awk '/MemTotal/{t=$2} /MemAvailable/{a=$2} END{print int((t-a)/1024)}' >"$out/ram.txt"
-    note "Memory in use with nothing open (limit: 750 MB)" "$(cat "$out/ram.txt") MB"
+    idle_memory; note "Memory in use with nothing open (limit: 750 MB)" "$(cat "$out/ram.txt") MB"
     check "With nothing open it needs less than 750 MB" test "$(cat "$out/ram.txt")" -lt 750
     save ram-by-program.txt root "free -m; for p in /proc/[0-9]*; do awk -v n=\$(tr '\0' ' ' < \$p/cmdline 2>/dev/null | cut -c1-60 | tr ' ' '_') '/^Pss:/{print int(\$2/1024), n}' \$p/smaps_rollup 2>/dev/null; done | sort -rn | head -40; grep -E 'Slab|SUnreclaim|Shmem:|PageTables|KernelStack|Percpu|AnonPages|VmallocUsed|MemFree|MemAvailable|Cached' /proc/meminfo; df -h -t tmpfs; du -xh --max-depth=2 /run /run/user/1000 /tmp /dev/shm | sort -h | tail -20; cat /proc/zoneinfo | grep -E 'Node|min |low |high |managed|protection'; ls /sys/kernel/debug/dri 2>/dev/null"
 
@@ -1218,6 +1219,10 @@ test_apps() { # the web browser and app store that install on first start
     check "Firefox, the app store and the basic apps install by themselves" wait_for 600 vm "test -e /var/lib/myos/first-boot-done"
     check "Then the real one takes that place" wait_for 20 vm "! ls ~/.local/share/applications | grep -E 'firefox|Bazaar'"
     sleep 3; photo apps-are-there
+    # The worst moment of all: the first day, right after more than a gigabyte of apps was written.
+    close_all; sleep 20; idle_memory
+    note "Memory in use on the first day, after the apps came (limit: 750 MB)" "$(cat "$out/ram.txt") MB"
+    check "On the first day it needs less than 750 MB too" test "$(cat "$out/ram.txt")" -lt 750
     check "They come from Flathub, the only app source" vm '[ "$(flatpak remotes --columns=name | xargs)" = flathub ] && [ "$(flatpak info --show-origin org.mozilla.firefox)" = flathub ]'
     save flatpak.txt root "flatpak list; flatpak remotes --show-details; systemctl status myos-first-boot.service --no-pager; journalctl -u myos-first-boot.service --no-pager | tail -40; df -h /var"
     desk "niri msg action spawn -- flatpak run org.mozilla.firefox about:blank"
