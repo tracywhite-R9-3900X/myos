@@ -17,8 +17,17 @@ for _ in {1..12}; do
     (($(now) < last - 2000000)) || break
 done
 given=$(((before - $(now)) / 1048576))
-# Half of the notes about files are kept in blocks shared with notes of other programs, so they are still there. After a big job, and only
-# then, the system lets go of every note that nobody uses. It writes them again when it needs them. Files stay in memory (that would be 3).
-# Measured on the first day: 765 MB in use without this, 730 MB on any other day.
-((given < 500)) || echo 2 >/proc/sys/vm/drop_caches
 echo "Gave back $given MB of memory, $(($(now) / 1048576)) MB are left."
+((given >= 500)) || exit 0
+
+# After a big job the notes are still there: they share their blocks with notes of other programs, and the drive's own housekeeping holds
+# them for some seconds. So a moment later the system once lets go of every note that nobody uses. It writes them again when it needs them.
+# Measured after the first apps came: 737 MB in use when this comes right away, 720 MB when it waits.
+for _ in {1..10}; do
+    sleep 1
+    [[ "$(systemctl is-system-running)" != stopping ]] || exit 0 # nobody waits for this when they turn the PC off
+done
+sync -f /var
+# "everything" is for the first day only: also files in memory that no program has open. That makes it 701 MB, as before the apps came.
+# Not after updates, because a game that is running may want exactly those files again.
+if [[ "${1:-}" == everything ]]; then echo 3; else echo 2; fi >/proc/sys/vm/drop_caches
