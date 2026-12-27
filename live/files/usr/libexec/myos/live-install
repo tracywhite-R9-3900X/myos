@@ -2,6 +2,16 @@
 # Opens the installer, and ends when its window is there. The installer runs on its own, so closing the window that
 # started it does not stop an installation. "live-install menu" also says that it is coming.
 set -euo pipefail
+
+# The installer itself. When it is done, it only has a button back to this desktop, and nothing here would say what to do
+# next. So after an installation that worked, our own window says it, with a button to restart.
+if [[ "${1:-}" == run ]]; then
+    sudo rm -f /run/myos/installed
+    /usr/bin/liveinst || true
+    [[ -e /run/myos/installed ]] || exit 0
+    exec env MYOS_INSTALLED=1 QS_APP_ID=org.myos.welcome QT_QPA_PLATFORMTHEME=xdgdesktopportal dms qs -p /usr/share/myos/live
+fi
+
 answers=/usr/share/anaconda/interactive-defaults.ks
 # The version that fits the graphics card: see which-graphics.
 version=$(cat /run/myos/graphics) repo=$(cat /usr/share/myos/live/repo)
@@ -29,7 +39,7 @@ sudo sed -i '/^timezone /d' "$answers"
 [[ -f "/usr/share/zoneinfo/${zone:-none}" ]] || zone=America/New_York
 echo "timezone $zone $clock" | sudo tee -a "$answers" >/dev/null
 
-systemd-run --user --collect --quiet --unit=myos-install /usr/bin/liveinst
+systemd-run --user --collect --quiet --unit=myos-install "$0" run
 if [[ "${1:-}" == menu ]]; then notify-send --app-name="Installer" "Opening the installer" "This can take a minute." || true; fi
 for ((i = 0; i < 180; i++)); do
     if niri msg --json windows | jq -e 'any(.app_id == "liveinst")' >/dev/null; then exit 0; fi

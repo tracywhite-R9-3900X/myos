@@ -46,8 +46,13 @@ ShellRoot {
         command: ["/usr/libexec/myos/live-install"]
         onExited: code => { if (code === 0) Qt.quit(); else start.problem = "The installer is already open, or it did not start." }
     }
+    Process {
+        id: restart
+        command: ["systemctl", "reboot"]
+        onExited: code => { if (code !== 0) start.problem = "That did not work. Hold the power button of the PC until it is off, then switch it on again." }
+    }
     FloatingWindow {
-        title: "Welcome"
+        title: start.installed ? "Installed" : "Welcome"
         implicitWidth: 960; implicitHeight: 640
         minimumSize: Qt.size(800, 560)
         color: "#141218"
@@ -56,6 +61,9 @@ ShellRoot {
             id: start
             anchors.fill: parent
             opening: install.running
+            // The same window, after the installer: see live-install.
+            installed: Quickshell.env("MYOS_INSTALLED") === "1"
+            onRestart: restart.running = true
             onInstall: { problem = ""; if (!install.running) install.running = true }
             onLook: Qt.quit()
             onPickKeyboard: code => { if (!change.running) { change.command = ["/usr/libexec/myos/live-keyboard", "set", code]; change.running = true } }

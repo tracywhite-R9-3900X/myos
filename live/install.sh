@@ -73,6 +73,10 @@ network --hostname=$DEFAULT_HOSTNAME
 %post --erroronfail
 restorecon -R /etc/selinux
 %end
+# The last thing the installer does, and only when all went well. live-install looks for it.
+%post --nochroot --erroronfail
+touch /run/myos/installed
+%end
 KS
 # What gets installed is in here too, so installing also works without internet. Its files are the same as the
 # ones this system runs from, and the ISO keeps equal files only once. live-install picks one of the versions.

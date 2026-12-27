@@ -71,8 +71,9 @@ const say = text => console.log(text.replace(/\s+/g, ' ').trim());
         await picture('end');
         if (await page.locator(broken).count()) throw new Error('The installer stopped: ' + await page.locator(broken).first().innerText());
         say(await page.innerText(done));
-        await page.click(`${done} button:has-text("Reboot")`);
-        say('--- restarting');
+        // Started from a desktop, this is its only button. It closes the installer, and this page with it.
+        await page.click(`${done} button:has-text("Exit to live desktop")`);
+        say('--- closed');
         await page.waitForTimeout(3000);
     } catch (error) {
         await picture('stuck').catch(() => {});

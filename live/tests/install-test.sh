@@ -114,8 +114,13 @@ check "It does not ask a website where the PC is" root 'l=$(cat /tmp/anaconda.lo
 check "No warnings that a person cannot do anything about" bash -c '! grep "^Warned" "$1"' - "$out/robot.txt"
 check "With two drives, it does not pick one by itself" grep -qE "Chosen by itself: *$" "$out/robot.txt"
 check "It does not offer the USB stick as a place to install" bash -c 'line=$(grep "^Offered:" "$1") && ! grep -q sda <<<"$line"' - "$out/robot.txt"
+if [[ "$robot" == 0 ]]; then
+    check "Afterwards it says that it is installed, and how to go on" wait_for 60 window "org.myos.welcome Installed"
+    sleep 4; photo 3-installed
+fi
 root 'journalctl -b --no-pager -t liveinst -t anaconda | tail -150; tail -n 150 /tmp/anaconda.log; tail -n 60 /tmp/storage.log; tail -n 80 /tmp/program.log; free -m; df -h' >"$out/installer.txt" 2>&1
 
+[[ "$robot" != 0 ]] || keys ret # "Restart now"
 if [[ "$robot" == 0 && "$way" == old-pc ]]; then
     check "The restart button restarts" wait_for 120 bash -c "! kill -0 $qemu 2>/dev/null"
     kill "$tunnel" 2>/dev/null
