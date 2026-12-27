@@ -1600,25 +1600,20 @@ END
     save full.txt root "df -h /var; systemctl --failed --no-pager; journalctl -b -p warning --no-pager | grep -v 'not named after' | tail -50"
 }
 
-test_probe() { # only on this branch: the changed pages of Settings, "About this PC", the power menu from the app menu
+test_probe() { # only on this branch: which fonts web pages get, and two shares of the store
     start_modern_vm
-    login_ready; no_background_downloads
-    check "Desktop starts" log_in
-    sleep 8; mkdir -p "$out"; local n=0 page word
-    for page in user_accounts date_time lock_screen about power_sleep network_wifi network_hotspot plugins; do
-        n=$((n + 1)); desk "dms ipc call settings openWith $page" >>"$out/log.txt" 2>&1; sleep 3; photo "$(printf 'w-%02d-%s' "$n" "$page")"
-    done
-    desk "dms ipc call settings close" >>"$out/log.txt" 2>&1; close_all
-    desk "gtk-launch org.myos.about" >>"$out/log.txt" 2>&1; sleep 8; photo w-20-about; close_all
-    for word in "task man" "control panel" "sound settings" "second monitor" "uninstall" "time zone" "password" "shut down" "turn off" "sleep" "sign out" "snip" "cmd" "this pc" "wifi" "bluetooth" "volume" "wallpaper" "printer" "music" "re" "s" "store" "display"; do
-        n=$((n + 1)); local key words=(); for ((key = 0; key < ${#word}; key++)); do words+=("${word:key:1}"); done
-        desk "dms ipc call spotlight toggle"; sleep 2; keys "${words[@]/ /spc}"; sleep 3; photo "$(printf 'w-%02d-%s' "$n" "${word// /-}")"; keys esc; sleep 1; keys esc; sleep 1
-    done
-    desk "dms ipc call spotlight toggle"; sleep 2; keys s h u t; sleep 3; keys ret; sleep 3; photo w-90-shut
-    check "It asks" desk "niri msg layers | grep power-menu"
-    monitor "sendkey ret 1500"; sleep 1; photo w-91-held; sleep 20; photo w-92-off
-    if [[ -e "$out/qemu.pid" ]]; then ps -p "$(cat "$out/qemu.pid")" >>"$out/log.txt" 2>&1; fi
-    save shell.log true
+    login_ready; no_background_downloads; check "Desktop starts" log_in
+    wait_for 900 vm "test -e /var/lib/myos/first-boot-done"; sleep 5
+    cat >"$out/fonts.html" <<'HTML'
+<title>fonts</title><body style="font-size:15px;margin:10px"><script>
+for (const f of ["Arial","Helvetica","Times New Roman","Georgia","Courier New","Verdana","Calibri","Segoe UI","Roboto","sans-serif","serif","monospace","system-ui"])
+ document.write(`<p style="margin:7px 0;font-family:'${f}'">${f}: The quick brown fox jumps over the lazy dog. Pão, coração, ação 0123456789 <b>bold</b> <span style="font-size:12px">small text on a page</span></p>`.replace(/'(sans-serif|serif|monospace|system-ui)'/, "$1"));
+</script>
+HTML
+    vm "cat >~/fonts.html" <"$out/fonts.html"
+    save fonts.txt vm 'for f in Arial Helvetica "Times New Roman" Georgia "Courier New" Verdana Calibri Cambria "Segoe UI" Roboto sans-serif serif monospace system-ui; do echo "$f | outside: $(fc-match "$f") | firefox: $(flatpak run --command=fc-match org.mozilla.firefox "$f" 2>&1 | tail -1) | gnome app: $(flatpak run --command=fc-match org.gnome.TextEditor "$f" 2>&1 | tail -1)"; done; flatpak run --command=sh org.mozilla.firefox -c "fc-list | sed s,:.*,, | sort | head -80"'
+    desk "niri msg action spawn -- flatpak run org.mozilla.firefox /var/home/tester/fonts.html"; wait_for 90 window_open firefox; sleep 12; click 640 364; sleep 6; photo fonts-1
+    desk "niri msg action set-column-width 100%"; sleep 3; photo fonts-2
 }
 
 test_looks() { # only on this branch: how does it look?
