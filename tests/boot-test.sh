@@ -170,18 +170,37 @@ test_old_pc() { # BIOS mode and a 2008-era processor, like a Xeon X3460
     sleep 15; photo old-pc
 }
 
-test_print() { # on a pretend network printer, which the build machine runs
-    start_modern_vm
+test_print() { # and other things around a PC: phones and shared folders. The build machine pretends to be them.
+    start_modern_vm -device qemu-xhci,id=usb3
     login_ready; no_background_downloads
     check "Desktop starts for the printing test" log_in
     sleep 20
     check "Nothing for printing runs before someone prints" vm 'systemctl is-active cups.socket && ! systemctl is-active cups.service avahi-daemon.service ipp-usb.service'
     check "The printer page wakes the print service" desk 'dms ipc call settings openWith printers; sleep 3; systemctl is-active cups.socket; lpstat -h localhost:631 -r | grep "is running" && systemctl is-active cups.service'
     sleep 5; photo printers
+    check "Asking for a name on the local network wakes what finds it" vm 'getent hosts nobody-here.local; systemctl is-active avahi-daemon.service'
+    root "systemctl stop avahi-daemon.service"
     check "An app can look for printers on the network" vm 'busctl --system call org.freedesktop.Avahi / org.freedesktop.Avahi.Server GetVersionString && systemctl is-active avahi-daemon.service'
     check "A printer can be added without a driver" root 'lpadmin -p Test_printer -E -v ipp://10.0.2.2:8631/ipp/print -m everywhere && lpstat -p -d'
     vm "echo 'Hello printer.' > ~/letter.txt; lp -d Test_printer ~/letter.txt" >>"$out/log.txt" 2>&1
     check "A page really comes out" wait_for 90 bash -c 'find printed -type f -size +200c | grep .'
+    # Real printers have a name instead of a fixed number.
+    scp "${ssh_opts[@]}" -P "$port" tests/pretend-name.py tester@127.0.0.1: >>"$out/log.txt" 2>&1
+    root "systemd-run --unit=pretend-name python3 /var/home/tester/pretend-name.py test-printer.local 10.0.2.2" >>"$out/log.txt" 2>&1
+    check "A printer can be reached by its name" wait_for 30 vm "getent hosts test-printer.local | grep '^10.0.2.2 '"
+    check "A printer can be added by its name" root 'lpadmin -p Named_printer -E -v ipp://test-printer.local:8631/ipp/print -m everywhere && lpstat -p Named_printer; lpadmin -x Named_printer'
+    root "systemctl stop pretend-name"
+
+    mkdir -p "$out/phone/Pictures"; echo "a day at the sea" >"$out/phone/Pictures/holiday.txt"
+    monitor "device_add usb-mtp,id=phone,bus=usb3.0,rootdir=$(realpath "$out/phone"),desc=Phone"
+    phone='p=$(gio mount -li | grep -o "mtp://[^ ]*" | head -n 1); p=${p%/}; [ -n "$p" ]'
+    check "A phone shows up when it is plugged in" wait_for 60 vm "$phone"
+    check "The pictures on it can be copied" vm "$phone && { gio mount \"\$p\"; gio copy \"\$p/Phone/Pictures/holiday.txt\" ~/from-phone.txt && grep 'a day at the sea' ~/from-phone.txt; }"
+    check "A shared folder of a Windows PC can be opened" vm "gio mount -a smb://10.0.2.2:4455/photos; gio cat smb://10.0.2.2:4455/photos/hello.txt | grep 'Hello from another PC'"
+    desk "niri msg action spawn -- thunar"; sleep 8; photo phone
+    save phone.txt vm "gio mount -li; journalctl --user -b --no-pager | grep -i -E 'mtp|gvfs' | tail -20"
+    desk "niri msg action close-window"; monitor "device_del phone"
+
     desk "niri msg action spawn -- simple-scan"
     check "The scan app opens" wait_for 30 window_open "simple.?scan"
     sleep 3; photo scan
@@ -189,6 +208,10 @@ test_print() { # on a pretend network printer, which the build machine runs
     # It is needed until the printer says it is done, which takes longer than the paper coming out.
     check "What was printed is not kept on the PC" wait_for 60 root "lpstat -W completed -o | grep Test_printer; ! ls /var/spool/cups | grep '^d'"
     check "The print service stops again by itself" wait_for 240 vm "! systemctl is-active cups.service"
+    # Not a check yet: first find out whether a pretend PC can sleep and wake up at all.
+    root "sleep 2; systemctl suspend" >>"$out/log.txt" 2>&1 & sleep 20; monitor system_wakeup; sleep 12
+    T=15 save sleep.txt root "cat /sys/power/mem_sleep; journalctl -b --no-pager | grep -i -E 'PM: |suspend|resume|hibernat' | tail -40; systemctl is-active NetworkManager"
+    photo after-sleep; T=15 save sleep-desktop.txt desk "niri msg outputs"
     save print.txt root "lpstat -t; systemctl status cups.service cups.socket --no-pager; journalctl -b -u cups -u avahi-daemon --no-pager | tail -60; ls -la /etc/cups; ls /etc/cups/ppd"
 }
 
@@ -267,6 +290,7 @@ test_desktop() {
     check "Status command works" root "myos status"
     check "No update message at the very first login" vm "[ \"\$(cat ~/.local/state/myos/news-seen)\" = \"\$(grep -m1 -oE '^[0-9]+' /usr/share/myos/whats-new)\" ] && ! journalctl --user -u myos-update-notice --no-pager | grep -i fail"
     save system.txt root "bootc status; swapon --show; zramctl; sysctl vm.swappiness vm.page-cluster vm.dirty_ratio vm.max_map_count; head /sys/block/sd*/bdi/{strict_limit,max_bytes}"
+    check "The PC does not report itself to Fedora" vm '! systemctl list-timers --all --no-pager | grep countme && systemctl is-enabled rpm-ostree-countme.timer | grep -x masked'
     check "Memory settings are active" vm '[ "$(sysctl -n vm.swappiness vm.page-cluster vm.dirty_ratio vm.max_map_count | xargs)" = "150 0 10 2147483642" ] && grep -q "\[zstd\]" /sys/block/zram0/comp_algorithm'
     check "Copying to a USB stick cannot fill the memory" vm 'grep -x 1 /sys/block/sda/bdi/strict_limit && [ "$(cat /sys/block/sda/bdi/max_bytes)" -le 17000000 ]'
     # A shorter wait at shutdown must not cut off the service that finishes an update.
@@ -324,6 +348,15 @@ test_windows() { # a Windows program, which also tries to steal a planted secret
     sleep 5; photo windows-app
     vm "cat ~/Games/canary/result.txt" >"$out/canary.txt" 2>/dev/null
     check "It cannot read private files" bash -c "grep -q own_folder=readable $out/canary.txt && grep -q blocked $out/canary.txt && ! grep -q STOLEN $out/canary.txt"
+    # A window is one thing. Drawing like a game goes through Vulkan, and needs a driver for that kind of program.
+    for bits in 64 32; do
+        scp "${ssh_opts[@]}" -P "$port" "results/draw$bits.exe" tester@127.0.0.1:Games/canary/ >>"$out/log.txt" 2>&1
+        desk "systemd-run --user --collect --unit=draw$bits -E DISPLAY=\$DISPLAY -E WAYLAND_DISPLAY=\$WAYLAND_DISPLAY myos-run-exe ~/Games/canary/draw$bits.exe draw$bits.txt" >>"$out/log.txt" 2>&1
+        wait_for 240 vm "grep -qsx end ~/Games/canary/draw$bits.txt || ! systemctl --user is-active -q draw$bits"
+        check "A $bits-bit Windows game can draw with DirectX 11" vm "cat ~/Games/canary/draw$bits.txt; grep -qx dx11=drawn ~/Games/canary/draw$bits.txt"
+        check "A $bits-bit Windows game can draw with DirectX 12" vm "grep -qx dx12=drawn ~/Games/canary/draw$bits.txt"
+        save "draw$bits.log" vm "cat ~/Games/canary/draw$bits.txt; journalctl --user -u draw$bits --no-pager -o cat | tail -60"
+    done
     save windows-app.log vm "journalctl --user -u canary --no-pager -o cat | tail -200; du -sh ~/.local/share/myos/windows/*; ls -la ~/.local/share/myos/windows/master; df -h /var /tmp"
 }
 

@@ -66,6 +66,10 @@ for module in nvidia nvidia-modeset nvidia-drm nvidia-uvm; do
     [[ "$(modinfo -k "$kernel" -F signer "$module")" == *"$signer"* ]] || fail "$module is not signed by $signer."
 done
 echo "Driver $driver fits kernel $kernel and is signed by $signer."
+# What games draw with. Older games are 32-bit programs, newer ones 64-bit.
+for file in /usr/lib64/libGLX_nvidia.so.0 /usr/lib/libGLX_nvidia.so.0 /usr/share/vulkan/icd.d/nvidia_icd.{x86_64,i686}.json; do
+    [[ -e "$file" ]] || fail "Games could not draw: $file is missing."
+done
 # Which cards get this version is decided by which-graphics. Does NVIDIA's own list still agree?
 if grep -qx 'KERNEL_MODULE_TYPE=kernel' /drivers/kmods/nvidia-vars; then cards=nvidia-lts; else cards=nvidia; fi
 python3 /ctx/nvidia/check-cards.py "$cards"

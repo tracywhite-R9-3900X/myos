@@ -175,6 +175,20 @@ three generations.
 - An installed PC that gets another NVIDIA card: `auto-update` and `myos update` ask `fitting-version` first and
   switch by themselves. Without an NVIDIA card nothing changes.
 
+**The big find of 2026-12-27: no 64-bit Vulkan driver in any build until then.** `dnf5 install X X.i686` was happy
+with only the 32-bit X. So no newer game could draw on AMD or Intel. Nothing noticed, because no test ever drew.
+- Write `.x86_64` when the list also has `.i686`. `10-packages.sh` now checks that everything arrived in the right kind.
+- `tests/draw3d.c` draws with DirectX 11 and 12 through Proton and reads the picture back. A window alone proves nothing.
+- We install without "recommended" packages. So ask what is missing: phones (gvfs-mtp), iPhones (gvfs-afc), cameras,
+  Windows shares (gvfs-smb), printers by name (nss-mdns), older Intel Wi-Fi (iwlwifi-dvm-firmware), fonts for Chinese and
+  Korean, Thunderbolt docks (bolt) were all missing. The printer test used a number instead of a name and stayed green.
+- `rpm -q ... | grep -q` under `pipefail` can fail although the text is there. Read into a variable first.
+- Fedora's `rpm-ostree-countme.timer` reported each PC to Fedora. Off now.
+- To look inside the finished OS within two minutes: the `probe` branch and its workflow run any command in the published
+  image. It does not disturb a running build.
+- Known and not solved: Wi-Fi in some older laptops and MacBooks (Broadcom BCM4331, BCM4360) needs a driver Fedora does
+  not have. Mobile data sticks (ModemManager) and automatic screen rotation are not in either.
+
 **Learned from the first complete ISO (3.6 GB, 2026-12-27):** starting it works in a VM (modern, old BIOS PC through
 Ventoy, straight from a stick), and the right NVIDIA version is picked. Installing stopped after copying the OS:
 - Anaconda's `bootc` command cannot handle `/var` or `/home` as areas of their own. Only `/`, `/boot` and `/boot/efi`.

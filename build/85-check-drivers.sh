@@ -20,8 +20,19 @@ need btusb rtl_bt/rtl8851bu_fw rtl_bt/rtl8851bu_config
 
 # The open driver for NVIDIA cards that are too old for NVIDIA's own one, and for starting from the ISO
 need nouveau nvidia/gm204 nvidia/gp102 nvidia/tu102 nvidia/ga102
-for file in "/usr/lib64/dri/nouveau_dri.so" "/usr/share/vulkan/icd.d/nouveau_icd.*.json"; do
-    compgen -G "$file" >/dev/null || { echo "Missing for older NVIDIA cards: $file" >&2; missing=1; }
+[[ -e /usr/lib64/dri/nouveau_dri.so ]] || { echo "Missing for older NVIDIA cards: nouveau_dri.so" >&2; missing=1; }
+
+# What Windows games draw with (Vulkan), for each maker's cards. Older games are 32-bit programs, newer ones 64-bit.
+for kind in x86_64 i686; do
+    for card in radeon intel intel_hasvk nouveau; do
+        file=/usr/share/vulkan/icd.d/${card}_icd.$kind.json
+        [[ -s "$file" ]] || { echo "Missing, so games cannot draw: $file" >&2; missing=1; }
+    done
 done
+
+# Wi-Fi in older laptops and some sound cards
+need iwlwifi iwlwifi-6000g2a iwlwifi-1000 iwlwifi-7260 iwlwifi-cc-a0
+need iwl4965 iwlwifi-4965
+need snd-hda-codec-ca0132 ctefx.bin ctefx-desktop.bin
 
 exit "$missing"
