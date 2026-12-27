@@ -7,7 +7,8 @@ systemctl preset greetd.service bluetooth.service NetworkManager.service \
     power-profiles-daemon.service sshd.service sshd.socket \
     systemd-oomd.service myos-first-boot.timer myos-auto-update.timer myos-update-apps.timer myos-check-picture.service \
     greenboot-healthcheck.service greenboot-set-rollback-trigger.service
-systemctl preset cups.socket cups.path
+systemctl preset cups.socket cups.path run-myos-desktop.mount
+systemctl is-enabled run-myos-desktop.mount
 # Something looks for this folder at every start, and reported an error because it cannot make it.
 [[ -e /usr/local/sbin ]] || mkdir /usr/local/sbin
 
@@ -55,6 +56,9 @@ if [[ -f "$agent" ]]; then sed -i '/^Hidden=/d; /^\[Desktop Entry\]/a Hidden=tru
 # Fedora counts its PCs: every few days, each one tells a server how old its installation is. The owner has not
 # decided yet whether we ever send anything, so until then we do not.
 systemctl mask rpm-ostree-countme.timer rpm-ostree-countme.service
+
+# Homes that move between PCs, and logins for company networks. Both ran on every PC and nobody here can use them.
+systemctl mask systemd-homed.service systemd-homed-activate.service gssproxy.service
 
 # Nobody should be able to log in over the network unless the owner turns it on.
 for unit in sshd.service sshd.socket; do

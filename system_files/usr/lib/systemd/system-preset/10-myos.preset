@@ -3,6 +3,7 @@ enable bluetooth.service
 enable NetworkManager.service
 enable power-profiles-daemon.service
 enable myos-first-boot.timer
+enable run-myos-desktop.mount
 enable myos-check-picture.service
 enable systemd-oomd.service
 enable myos-auto-update.timer

@@ -229,7 +229,7 @@ test_everyday() { # what people do without thinking about it, on a PC in Portugu
     check "A program that needs the password asks for it" wait_for 15 root "test -e /root/allowed"
 
     # Programs crash. That must never leave someone in front of a black screen.
-    root "pkill -9 -f 'dms qs -p /usr/share/myos/dms-shell'"; sleep 2
+    root "pkill -9 -f 'dms qs -p /run/myos/desktop'"; sleep 2
     check "The bar comes back when it crashes" wait_for 40 desk "systemctl --user is-active dms.service && niri msg --json layers | jq -e 'any(.namespace | test(\"bar\"))'"
     vm "dms ipc call session logout || niri msg action quit -s" >>"$out/log.txt" 2>&1 || desk "niri msg action quit -s"
     check "Logging out leads to the login screen" login_ready
@@ -333,8 +333,10 @@ test_desktop() {
     save desktop-settings.txt vm "ls -laR ~/.config/niri ~/.config/dms; cat ~/.config/niri/config.kdl"
     sleep 60; photo 2-desktop
 
-    vm "awk '/MemTotal/{t=\$2} /MemAvailable/{a=\$2} END{print int((t-a)/1024)}' /proc/meminfo" >"$out/ram.txt" 2>/dev/null
-    note "Memory in use at idle (goal: 450 to 600 MB)" "$(cat "$out/ram.txt") MB"
+    # Measured while nobody is connected, because the connection of this test takes memory too.
+    root "systemd-run --on-active=15 --timer-property=AccuracySec=1s cp /proc/meminfo /run/idle" >>"$out/log.txt" 2>&1
+    sleep 22; vm "cat /run/idle" | awk '/MemTotal/{t=$2} /MemAvailable/{a=$2} END{print int((t-a)/1024)}' >"$out/ram.txt"
+    note "Memory in use with nothing open (limit: 750 MB)" "$(cat "$out/ram.txt") MB"
     save ram-by-program.txt root "free -m; for p in /proc/[0-9]*; do awk -v n=\$(tr '\0' ' ' < \$p/cmdline 2>/dev/null | cut -c1-60 | tr ' ' '_') '/^Pss:/{print int(\$2/1024), n}' \$p/smaps_rollup 2>/dev/null; done | sort -rn | head -40; grep -E 'Slab|SUnreclaim|Shmem:|PageTables|KernelStack|Percpu|AnonPages|VmallocUsed|MemFree|MemAvailable|Cached' /proc/meminfo; df -h -t tmpfs; du -xh --max-depth=2 /run /run/user/1000 /tmp /dev/shm | sort -h | tail -20; cat /proc/zoneinfo | grep -E 'Node|min |low |high |managed|protection'; ls /sys/kernel/debug/dri 2>/dev/null"
 
     check "The PC knows that it shows a picture" root 'journalctl -b -u myos-check-picture --no-pager; test -e /var/lib/myos/picture-seen && /usr/libexec/myos/has-picture'
@@ -344,8 +346,9 @@ test_desktop() {
     check "No remote login by default" vm 'f=$(find /etc/systemd/system /usr/lib/systemd/system -path "*.wants/*" -name "sshd.s*"); echo "$f"; [ -z "$f" ]'
     check "Never restarts by itself for updates" vm '[ "$(systemctl is-enabled bootc-fetch-apply-updates.timer)" = masked ]'
     check "Nothing looks up where this PC is" vm '[ "$(systemctl is-enabled geoclue.service)" = masked ] && ! pgrep -a geoclue'
-    # About 30 MB there is the working copy that quickshell makes for itself. The unpacked files were another 54.
-    check "The desktop does not unpack itself into memory" vm 'du -xh --max-depth=2 /run/user/1000 2>/dev/null | sort -h | tail -5; pgrep -af /usr/share/myos/dms-shell && [ ! -e /run/user/1000/dms-shell ]'
+    # Two ways it can fill memory: by unpacking itself (54 MB), and by copying files whose date it does not trust (17 MB).
+    # What stays is about 13 MB of prepared files, which it would otherwise make again and keep to itself.
+    check "The desktop does not keep its files in memory" vm 'du -xh --max-depth=2 /run/user/1000 2>/dev/null | sort -h | tail -5; pgrep -af "dms qs -p /run/myos/desktop" && [ ! -e /run/user/1000/dms-shell ] && n=$(find /run/user/1000/quickshell/vfs/*/qs -type f | wc -l) && echo "$n copies" && [ "$n" -lt 100 ]'
     check "Sound system is running" vm "systemctl --user is-active wireplumber.service"
     save open-ports.txt root "ss -tulpnH"
     # Anything listening beyond this PC itself. Port 22 is this test's own way in.

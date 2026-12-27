@@ -1,0 +1,11 @@
+[Unit]
+Description=The files of the desktop
+
+[Mount]
+What=/usr/share/myos/desktop.erofs
+Where=/run/myos/desktop
+Type=erofs
+Options=ro,nosuid,nodev,context=system_u:object_r:usr_t:s0
+
+[Install]
+WantedBy=local-fs.target
