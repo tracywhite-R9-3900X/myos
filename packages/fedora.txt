@@ -19,6 +19,7 @@ usbmuxd                       # talks to iPhones. Starts when one is plugged in
 gvfs-gphoto2                  # cameras in the file manager
 gvfs-smb                      # shared folders of Windows PCs and network drives
 wl-clipboard                  # clipboard
+wtype                         # writes the emoji you pick into the window you were typing in
 xdg-user-dirs                 # creates Downloads, Pictures and so on
 xdg-utils                     # opens links and files in the right app
 xdg-desktop-portal-gtk        # file picker for sandboxed apps

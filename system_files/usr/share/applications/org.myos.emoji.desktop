@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Emoji
+Comment=Pick one, and it is written where you were typing
+Exec=/usr/libexec/myos/welcome emoji
+Icon=org.myos.emoji
+Categories=Utility;
+Keywords=emoji;smiley;symbol;emoticon;

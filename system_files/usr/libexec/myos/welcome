@@ -8,13 +8,17 @@
 # welcome look                  "Windows and animations"
 # welcome check FILE...         look for malware in files or folders. Without files: ask about the one in MYOS_FOUND
 # welcome store                 the question of store-ask, about the app in MYOS_APP
+# welcome repair                "Fix a problem"
+# welcome updates               "Updates"
+# welcome emoji                 "Emoji", or close it when it is open
 # welcome info                  what the window needs to know, as JSON
 # welcome try-screen NAME MODE  switch a screen for a moment. Back by itself, unless it reads "keep"
 set -uo pipefail
 niri_dir=${XDG_CONFIG_HOME:-$HOME/.config}/niri
 MYOS_WORDS=$(/usr/libexec/myos/words list) # the texts of the pages in the language of the desktop
 export MYOS_WORDS
-export QT_QPA_PLATFORMTHEME=xdgdesktopportal # or the title bar is white, also on a dark desktop
+export QT_QPA_PLATFORMTHEME=xdgdesktopportal
+export QT_WAYLAND_DISABLE_WINDOWDECORATION=1 # the windows draw their own (WindowBar.qml), in their own colour
 
 # Screens that can show more pictures a second than now. First at the same size. Then at a smaller size that is
 # much faster, for screens like 1440p at 75 Hz and 1080p at 180 Hz.
@@ -35,16 +39,23 @@ faster_screens() {
             | select(.options | length > 0)]'
 }
 
+ours() { # the number of our window with this title, if it is open
+    niri msg --json windows | jq -r --arg title "$(/usr/libexec/myos/words "$1")" 'map(select(.app_id == "org.myos.welcome" and .title == $title))[0].id // empty'
+}
+
 case "${1:-}" in
     "")
         mkdir -p "$HOME/.local/state/myos"
         QS_APP_ID=org.myos.welcome dms qs -p /usr/share/myos/welcome || exit
         # Only now: after a crash or a restart in the middle, it comes again at the next login.
         touch "$HOME/.local/state/myos/welcomed" ;;
-    easier | bring | fresh | games | look | store) MYOS_PAGE=$1 QS_APP_ID=org.myos.welcome exec dms qs -p /usr/share/myos/welcome ;;
+    easier | bring | fresh | games | look | store | updates) MYOS_PAGE=$1 QS_APP_ID=org.myos.welcome exec dms qs -p /usr/share/myos/welcome ;;
+    emoji)
+        open=$(ours Emoji) # the same keys close it again
+        if [[ -n "$open" ]]; then exec niri msg action close-window --id "$open"; fi
+        MYOS_PAGE=emoji QS_APP_ID=org.myos.welcome exec dms qs -p /usr/share/myos/welcome ;;
     repair)
-        # Pressing Ctrl + Alt + Delete again should not open it again.
-        open=$(niri msg --json windows | jq -r --arg title "$(/usr/libexec/myos/words "Fix a problem")" 'map(select(.app_id == "org.myos.welcome" and .title == $title))[0].id // empty') || open=
+        open=$(ours "Fix a problem") # pressing Ctrl + Alt + Delete again should not open it again
         if [[ -n "$open" ]]; then exec niri msg action focus-window --id "$open"; fi
         if [[ "${2:-}" == hangs ]]; then export MYOS_HANGS=1; fi
         MYOS_PAGE=repair QS_APP_ID=org.myos.welcome exec dms qs -p /usr/share/myos/welcome ;;

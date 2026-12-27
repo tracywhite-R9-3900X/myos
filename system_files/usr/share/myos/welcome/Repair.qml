@@ -15,6 +15,7 @@ Rectangle {
     signal closeWindow(string id)
     signal openFile(string file)
     signal openFresh
+    signal menu(string section)
     signal done
 
     color: "#0f0e1c"
@@ -105,18 +106,20 @@ Rectangle {
                     back: L.t("The internet is back."),
                     nohardware: L.t("No network cable is connected, and this PC finds no Wi-Fi. A Wi-Fi stick? Try another USB port."),
                     "switch": L.t("Wi-Fi is switched off with a switch or a key on this PC. Look for a key with an antenna or an airplane."),
-                    choose: L.t("Wi-Fi works, but it is not connected. Press Super + A and choose your Wi-Fi."),
+                    choose: L.t("Wi-Fi works, but it is not connected."),
                     router: L.t("You are connected, but the internet does not answer. Restart your router: pull its plug, wait 30 seconds, plug it in.")
                 })[root.said("internet")] || ""
+                Choice { visible: root.said("internet") === "choose"; text: L.t("The Wi-Fi networks around you"); button: L.t("Show"); onChosen: root.menu("network") }
             }
             Problem {
                 what: "bluetooth"; title: L.t("Bluetooth does not work")
                 text: L.t("Gives it a new start. Headphones, mice and controllers disconnect for a moment.")
                 answer: ({
-                    ready: L.t("Bluetooth is on. Press Super + A to connect your device."),
+                    ready: L.t("Bluetooth is on again."),
                     none: L.t("This PC finds no Bluetooth. A stick? Try another USB port."),
                     failed: L.t("Bluetooth is there but does not start. Restart the PC, then try again.")
                 })[root.said("bluetooth")] || ""
+                Choice { visible: root.said("bluetooth") === "ready"; text: L.t("The devices around you"); button: L.t("Show"); onChosen: root.menu("bluetooth") }
             }
             Problem {
                 visible: root.earlier !== "none"

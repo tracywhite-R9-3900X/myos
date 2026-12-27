@@ -495,6 +495,13 @@ test_everyday() { # what people do without thinking about it, on a PC in Portugu
     done
 
     keys print; sleep 3; keys ret
+    # Emoji with the Windows key and ".", as on Windows. Searched for in Portuguese and without the accents.
+    desk "niri msg action spawn-sh -- 'foot --app-id typing sh -c \"cat >/tmp/typed.txt\"'"; sleep 4
+    keys meta_l-dot
+    check "The Windows key and the dot open the emoji" wait_for 15 desk "niri msg --json focused-window | jq -e '.title == \"Emojis\"'"
+    sleep 4; photo everyday-1f-emoji; keys c o r a c a o; sleep 1; photo everyday-1g-emoji; keys ret; sleep 3; keys ret ctrl-d
+    check "The emoji is written where someone was typing" wait_for 10 vm "cat /tmp/typed.txt; grep -x 😍 /tmp/typed.txt"
+    check "It is remembered, and copied too" desk "cat ~/.local/state/myos/emoji.json; grep 😍 ~/.local/state/myos/emoji.json && [ \"\$(timeout 5 wl-paste -n)\" = 😍 ]"
     check "The disk in the menu with Wi-Fi is the whole drive, not the locked 14 MB" vm 'place=$(jq -r "[.. | objects | select(.id? == \"diskUsage\")][0].mountPath" ~/.config/dms/settings.json); echo "$place"; [ "$place" != / ] && [ "$(df -BG --output=size "$place" | tail -n 1 | tr -dc 0-9)" -gt 5 ]'
     check "A picture of the screen is saved with the Print key, in the right folder" wait_for 10 vm "cat ~/.config/niri/myos-folders.kdl; ls -d ~/*; ls ~/Imagens/Screenshots/*.png"
     loud="wpctl get-volume @DEFAULT_AUDIO_SINK@"
@@ -1054,6 +1061,20 @@ test_auto_update() { # the whole way, as on a PC whose owner does nothing: a bro
     check "Restarts into it" reboot_vm
     check "The good version is running" bash -c "[ '$(version)' = second ]"
     check "The good version stays" wait_for 120 root 'journalctl -b -u greenboot-healthcheck --no-pager | grep "The new version works"'
+
+    # The same by hand, in the window "Updates", with only the keyboard.
+    offer frozen || note "Our server offers one more version" "❌ FAIL"
+    login_ready; log_in; sleep 5
+    check "The window knows the version and when it last looked" vm "/usr/libexec/myos/updates info | tee /dev/stderr | jq -e '.now > 1700000000 and .looked > 1700000000 and .waiting == 0 and .auto and .word == \"ready\"'"
+    desk "niri msg action spawn -- gtk-launch org.myos.updates"
+    wait_for 20 window_open "org.myos.welcome"; sleep 4; photo updates-1; keys tab tab ret; sleep 5; photo updates-2-off; keys t e s t e r ret
+    check "Switching updates off asks for the password" wait_for 20 vm 'grep -x off /var/lib/myos/updates'
+    sleep 3; keys ret
+    check "Switching them on does not" wait_for 20 vm 'grep -x on /var/lib/myos/updates'
+    sleep 3; keys shift-tab ret; sleep 4; photo updates-3-looking
+    check "Look now gets a new version, without a password" wait_for 900 bash -c "[ \"\$(timeout 60 ssh ${ssh_opts[*]} -p $port tester@127.0.0.1 \"/usr/libexec/myos/updates info | jq '.waiting > 0'\")\" = true ]"
+    check "It is the one that our server offers" [ "$(waiting)" = "$offered" ]
+    wait_for 300 vm '! systemctl is-active myos-look-for-updates.service | grep activating'; sleep 5; photo updates-4-ready; keys esc
 
     # Someone puts another graphics card in. Only the download is tested here.
     root 'mkdir -p /run/pretend/card /run/systemd/system/myos-auto-update.service.d; cd /run/pretend/card; echo 0x10de >vendor; echo 0x2684 >device; echo 0x030000 >class

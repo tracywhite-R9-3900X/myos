@@ -1,0 +1,7 @@
+[Unit]
+Description=Switch updates on that come by themselves
+
+[Service]
+Type=oneshot
+StateDirectory=myos
+ExecStart=/usr/libexec/myos/updates set on

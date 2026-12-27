@@ -102,6 +102,10 @@ binds {
     Mod+A hotkey-overlay-title="Wi-Fi, sound and Bluetooth" { spawn "dms" "ipc" "call" "control-center" "toggle"; }
     Mod+N hotkey-overlay-title="Notifications" { spawn "dms" "ipc" "call" "notifications" "toggle"; }
     Mod+V hotkey-overlay-title="Clipboard history" { spawn "dms" "ipc" "call" "clipboard" "toggle"; }
+    // "." and ";" because each needs Shift on one of our keyboards, and Windows knows both.
+    Mod+Period repeat=false hotkey-overlay-title="Emoji" { spawn "/usr/libexec/myos/welcome" "emoji"; }
+    Mod+Semicolon repeat=false { spawn "/usr/libexec/myos/welcome" "emoji"; }
+    XF86EmojiPicker repeat=false { spawn "/usr/libexec/myos/welcome" "emoji"; }
     Mod+L hotkey-overlay-title="Lock the screen" { spawn "dms" "ipc" "call" "lock" "lock"; }
     Mod+X hotkey-overlay-title="Power menu" { spawn "dms" "ipc" "call" "powermenu" "toggle"; }
     // The way out of a program that hangs. So a game that takes the whole keyboard cannot block these two.
