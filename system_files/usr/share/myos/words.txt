@@ -2472,3 +2472,57 @@ Resolver um problema, no menu de aplicações ou com Ctrl+Alt+Delete: sem som, s
 Resolver un problema, en el menú de aplicaciones o con Ctrl+Alt+Supr: sin sonido, sin internet, Bluetooth o un programa colgado.
 Résoudre un problème, dans le menu des applications ou avec Ctrl+Alt+Suppr : pas de son, pas d'internet, Bluetooth, ou un programme bloqué.
 Ein Problem beheben, im App-Menü oder mit Strg+Alt+Entf: kein Ton, kein Internet, Bluetooth oder ein Programm, das hängt.
+
+Emoji
+Emojis
+Emojis
+Émojis
+Emojis
+
+Pick one, and it is written where you were typing
+Escolha um e ele é escrito onde estava a escrever
+Elige uno y se escribe donde estabas escribiendo
+Choisissez-en un, il s'écrit là où vous écriviez
+Eines aussuchen, und es steht dort, wo Sie gerade schreiben
+
+emoji;smiley;symbol;emoticon;
+emoji;smiley;símbolo;carinha;
+emoji;emoticono;símbolo;carita;
+émoji;smiley;symbole;émoticône;
+emoji;smiley;symbol;
+
+Search emoji
+Procurar emojis
+Buscar emojis
+Chercher un émoji
+Emojis suchen
+
+Last used
+Usados recentemente
+Usados hace poco
+Derniers utilisés
+Zuletzt benutzt
+
+Nothing found. Try another word.
+Nada encontrado. Experimente outra palavra.
+No se ha encontrado nada. Prueba otra palabra.
+Rien trouvé. Essayez un autre mot.
+Nichts gefunden. Versuchen Sie ein anderes Wort.
+
+The ones you use show up here.
+Os que usar aparecem aqui.
+Los que uses aparecen aquí.
+Ceux que vous utilisez s'affichent ici.
+Die Sie benutzen, stehen dann hier.
+
+Skin tone %1
+Tom de pele %1
+Tono de piel %1
+Couleur de peau %1
+Hautton %1
+
+Emoji: press the Windows key and the dot. The one you pick is written where you were typing.
+Emojis: prima a tecla Windows e o ponto. O que escolher é escrito onde estava a escrever.
+Emojis: pulsa la tecla Windows y el punto. El que elijas se escribe donde estabas escribiendo.
+Émojis : appuyez sur la touche Windows et le point-virgule. Celui que vous choisissez s'écrit là où vous écriviez.
+Emojis: Windows-Taste und Punkt drücken. Das ausgesuchte steht dann dort, wo Sie gerade schreiben.

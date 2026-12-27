@@ -48,12 +48,12 @@ Rectangle {
                     Text {
                         color: "#ffffff"; font.pixelSize: 21 * root.big; font.weight: Font.DemiBold; wrapMode: Text.WordWrap; width: parent.width
                         text: !root.info ? "" : root.ready ? L.t("A new version is ready") : root.looking ? L.t("Looking for updates...")
-                            : ({ newest: L.t("Everything is up to date"), offline: L.t("No answer from the internet"), failed: L.t("The download did not work"),
+                            : ({ newest: L.t("Everything is up to date"), ready: L.t("Everything is up to date"), offline: L.t("No answer from the internet"), failed: L.t("The download did not work"),
                                  later: L.t("Updates are waiting"), off: L.t("Updates are switched off"), undone: L.t("The last update was undone"), back: L.t("You went back to this version") })[root.info.word] || L.t("Not looked yet")
                     }
                     Body {
                         text: !root.info ? "" : root.ready ? L.t("It is used at the next restart. Restarting takes as long as always.") : root.looking ? L.t("Apps and system. You can keep using the PC, and close this window.")
-                            : ({ newest: L.t("Last looked: %1", root.moment(root.info.looked)), offline: L.t("Check your internet. It also tries again by itself."), failed: L.t("Nothing was changed. It also tries again by itself."),
+                            : ({ newest: L.t("Last looked: %1", root.moment(root.info.looked)), ready: L.t("Last looked: %1", root.moment(root.info.looked)), offline: L.t("Check your internet. It also tries again by itself."), failed: L.t("Nothing was changed. It also tries again by itself."),
                                  later: L.t("Someone was playing, or this connection has a data limit. Looking now gets them anyway."),
                                  off: L.t("Look now gets them once."),
                                  undone: L.t("It did not work on this PC. The next version comes by itself."), back: L.t("The next newer version comes by itself.") })[root.info.word] || L.t("It looks by itself a few minutes after the start.")

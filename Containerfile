@@ -13,8 +13,14 @@ FROM ${BASE_IMAGE} AS screen-keyboard
 COPY build/screen-keyboard.sh /
 RUN /screen-keyboard.sh
 
+# The names of the emoji in our languages.
+FROM ${BASE_IMAGE} AS emoji
+COPY build/emoji.sh build/emoji.py /
+RUN /emoji.sh
+
 FROM ${BASE_IMAGE}
 COPY --from=screen-keyboard /out/ /
+COPY --from=emoji /out/ /
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=tmpfs,target=/tmp \
     /ctx/build/build.sh

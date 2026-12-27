@@ -1,0 +1,33 @@
+#!/usr/bin/bash
+# For the emoji window (share/myos/welcome/Emoji.qml).
+# emoji list                what it shows, as JSON: the emoji, the last ones used, and the skin tone (0 = yellow, 1 to 5)
+# emoji pick EMOJI WINDOW   writes it into the window with this number, once the emoji window is gone. Copies it too.
+# emoji tone NUMBER         the skin tone from now on
+set -uo pipefail
+state=${XDG_STATE_HOME:-$HOME/.local/state}/myos/emoji.json
+language=${LC_ALL:-${LC_MESSAGES:-${LANG:-en}}}
+list=/usr/share/myos/emoji/${language:0:2}.json; [[ -f "$list" ]] || list=/usr/share/myos/emoji/en.json
+
+now() { jq -e 'select(type == "object")' "$state" 2>/dev/null || echo '{}'; }
+remember() { # filter, jq options...
+    local new; new=$(now | jq -c "${@:2}" "$1") && mkdir -p "${state%/*}" && printf '%s\n' "$new" >"$state"
+}
+case "${1:-}" in
+    list)
+        # What had the keyboard before.
+        window=$(niri msg --json windows 2>/dev/null | jq 'map(select(.is_focused and .app_id != "org.myos.welcome"))[0].id // 0') || window=0
+        jq -c --argjson old "$(now)" --argjson window "${window:-0}" '{groups: ., recent: ($old.recent // []), tone: ($old.tone // 0), window: $window}' "$list" ;;
+    tone) [[ "${2:-}" =~ ^[0-5]$ ]] && remember '.tone = $tone' --argjson tone "$2" ;;
+    pick)
+        emoji=${2:?} window=${3:-0}
+        remember '.recent = ([$emoji] + ((.recent // []) - [$emoji]))[:27]' --arg emoji "$emoji"
+        printf %s "$emoji" | wl-copy
+        for ((i = 0; i < 20; i++)); do
+            niri msg --json windows | jq -e --arg title "$(/usr/libexec/myos/words Emoji)" 'any(.app_id == "org.myos.welcome" and .title == $title)' >/dev/null || break
+            sleep 0.1
+        done
+        if [[ "$window" =~ ^[1-9][0-9]*$ ]]; then niri msg action focus-window --id "$window"; fi
+        sleep 0.15
+        exec wtype -- "$emoji" ;;
+    *) sed -n '2,5p' "$0" >&2; exit 2 ;;
+esac
