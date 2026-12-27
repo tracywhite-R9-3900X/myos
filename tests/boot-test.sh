@@ -1286,6 +1286,12 @@ END
     double_click Documents/letter.docx
     check "With an office app, it opens there" wait_for 10 vm "cat /tmp/office; grep letter.docx /tmp/office"
 
+    # The photo app asks the system to set the wallpaper, and that part writes a file nobody here reads by itself.
+    close_all; desk "niri msg action spawn-sh -- 'gio open ~/Pictures/my-photo.png'"; wait_for 60 title_is Loupe my-photo; sleep 4
+    keys ctrl-f8; sleep 5; photo wallpaper-from-photo-app; click 526 292
+    check "The photo app can set the wallpaper" wait_for 20 desk "dms ipc call wallpaper get | tee /dev/stderr | grep 'share/backgrounds/myos-.*png'"
+    close_all; photo wallpaper-is-set
+
     # The question before an app is installed that its maker did not confirm. The same way the store asks it.
     vm "cat > ~/store-says" <<'EOF'
 exec flatpak run --env=BAZAAR_HOOK_STAGE="$1" --env=BAZAAR_TS_TYPE=install --env=BAZAAR_TS_APPID="$2" --command=sh io.github.kolunmi.Bazaar -c "$(sed -n 's/^ *shell: //p' /etc/bazaar/bazaar.yaml)"
