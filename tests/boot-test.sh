@@ -297,6 +297,7 @@ test_everyday() { # what people do without thinking about it, on a PC in Portugu
     keys t e s t e r ret
     check "And logging in works again" wait_for 60 vm "systemctl --user is-active niri.service && systemctl --user is-active dms.service"
     save session.txt root "loginctl list-sessions; journalctl -b --no-pager -u greetd | tail -40; journalctl -b --no-pager _UID=1000 -p warning | tail -80"
+    save asked-names-all.txt python3 -I tests/asked-names.py "$out/traffic.pcap" # to read: whom did the PC contact by itself?
 }
 
 test_print() { # and other things around a PC: phones and shared folders. The build machine pretends to be them.
@@ -352,7 +353,9 @@ test_no_3d() { # a virtual machine without 3D graphics, which the desktop cannot
     no_background_downloads
     check "Without 3D graphics, the PC notices that there is no picture" wait_for 120 root 'journalctl -b -u myos-check-picture --no-pager | grep "No picture"'
     sleep 20; photo no-3d # long enough for something else to write over it
-    check "It explains that on the screen, instead of staying black" root 'cat /dev/vcs1 | fold -w "$(stty -F /dev/tty1 size | cut -d" " -f2)"; [ "$(cat /sys/class/tty/tty0/active)" = tty1 ] && grep -q "3D acceleration" /dev/vcs1'
+    check "It explains that on the screen, instead of staying black" root 'cat /dev/vcs8 | fold -w "$(stty -F /dev/tty8 size | cut -d" " -f2)"; [ "$(cat /sys/class/tty/tty0/active)" = tty8 ] && grep -q "3D acceleration" /dev/vcs8'
+    # The memory of the console can hold text that nobody sees. So measure the picture: several lines, not one.
+    check "That text can really be seen" bash -c 'h=$(identify -format %h "$1"); echo "$h pixels high"; ((h > 150))' - "$out/no-3d.png"
     save no-3d.txt root "journalctl -b -u greetd -u myos-check-picture --no-pager | tail -40; ls -l /dev/dri; grep . /sys/class/drm/*/status"
 }
 
