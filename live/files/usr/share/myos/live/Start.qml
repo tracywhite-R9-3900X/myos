@@ -5,6 +5,7 @@ Item {
     id: start
     property string osName
     property string keyboard
+    property bool two: false // English stays as well
     property var keyboards: []
     property string problem
     property string graphics
@@ -48,6 +49,7 @@ Item {
         }
         Line { font.pixelSize: 15; text: start.opening ? "This can take a minute." : "To install later, search for \"Install\"." }
         PushButton { text: "Keyboard: " + start.keyboard; enabled: start.keyboards.length > 0; onClicked: { start.picking = true; search.text = ""; search.forceActiveFocus() } }
+        Line { font.pixelSize: 15; visible: start.two; text: "English stays too, for passwords and names. To change between them, click on the letters at the top right." }
         Line { font.pixelSize: 15; text: start.graphics; visible: text !== "" }
         Line { font.pixelSize: 15; color: "#ffb4ab"; text: start.problem; visible: text !== "" }
     }

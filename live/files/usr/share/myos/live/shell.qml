@@ -17,7 +17,7 @@ ShellRoot {
             onStreamFinished: {
                 try {
                     const answer = JSON.parse(text)
-                    start.keyboard = answer.now; start.keyboards = answer.all
+                    start.keyboard = answer.now; start.two = answer.two; start.keyboards = answer.all
                 } catch (e) { console.warn("Unknown which keyboards there are:", e) }
             }
         }

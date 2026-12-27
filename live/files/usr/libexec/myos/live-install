@@ -20,10 +20,16 @@ sudo podman image exists "$repo:$version"
 sudo sed -i "s|^bootc .*|bootc --source-imgref=containers-storage:$repo:$version --target-imgref=$repo:$version|" "$answers"
 # Take over the keyboard that is in use now. Without this line the installer goes by the language only.
 status=$(localectl status)
-part() { sed -n "s/^ *X11 $1: *//p" <<<"$status" | cut -d, -f1; }
-layout=$(part Layout) variant=$(part Variant)
+part() { sed -n "s/^ *X11 $1: *//p" <<<"$status"; }
+# Two when the chosen one has no Latin letters, see live-keyboard. "layout" is the chosen one.
+IFS=, read -ra layouts <<<"$(part Layout)"; IFS=, read -ra variants <<<"$(part Variant)"
+layout='' keyboards=''
+for i in "${!layouts[@]}"; do
+    keyboards+=",'${layouts[i]}${variants[i]:+ (${variants[i]})}'"
+    if [[ -z "$layout" || "$layout" == us ]]; then layout=${layouts[i]}; fi
+done
 sudo sed -i '/^keyboard /d' "$answers"
-[[ -z "$layout" ]] || echo "keyboard --xlayouts='$layout${variant:+ ($variant)}'" | sudo tee -a "$answers" >/dev/null
+[[ -z "$layout" ]] || echo "keyboard --xlayouts=${keyboards#,}" | sudo tee -a "$answers" >/dev/null
 # The time zone, from the country of the keyboard. Only a first guess, the installer shows it and it can be changed.
 case "$layout" in
     # Where most people live, when the list starts with another place
