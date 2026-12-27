@@ -213,7 +213,7 @@ menu_on_screen() { # white letters on black, and one line that is light all the 
         awk -F'[,:]' '/#FFFFFF|gray\(255\)|white/ {n[$2]++} END {for (line in n) if (n[line] >= 18) found = 1; exit !found}'
 }
 pick_windows() { # restart, and choose the last line of the start menu the way a person does: see it, press one key, look, press Enter
-    root "systemctl reboot" >/dev/null 2>&1
+    root "systemctl reboot" >>"$out/log.txt" 2>&1
     local i
     for ((i = 0; i < 300; i++)); do if menu_on_screen; then break; fi; sleep 0.2; done
     keys end; sleep 8 # longer than the menu waits when nobody presses a key
@@ -264,7 +264,7 @@ test_bring() { # someone comes from Windows, and its drive is still in the PC
     check "They are in the folders with the right name, also in Portuguese" vm 'cd "$(xdg-user-dir DOCUMENTS)" && grep -q "Dear bank" "letter to the bank.txt" && grep -q Olá "Férias/programa ção.txt" && [ "$(stat -c %s "$(xdg-user-dir PICTURES)/2020/beach.jpg")" = 3000000 ] && [ ! -e desktop.ini ]'
     check "A file that was here already is not replaced" vm 'cd "$(xdg-user-dir DOCUMENTS)" && cat already*; [ "$(cat "already here.txt")" = mine ] && grep -q "from Windows" "already here (from Windows).txt"'
     check "Nothing is written to the drive from Windows" root 'awk "{print; exit \$5 != 0}" "/sys/block/$(lsblk -rno PKNAME,FSTYPE | awk "\$2 == \"ntfs\" {print \$1}")/stat"'
-    check "The drive is closed again afterwards" vm '! findmnt -n -t fuseblk,ntfs,ntfs3'
+    check "The drive is closed again afterwards" vm 'journalctl -b --no-pager | grep -i -E "ntfs|udisks" | tail -n 20; ! findmnt -t fuseblk,ntfs,ntfs3'
     desk "niri msg action close-window; niri msg action spawn -- flatpak run org.mozilla.firefox"
     in_firefox() { vm 'f=$(ls -t ~/.var/app/org.mozilla.firefox/*/mozilla/firefox/*/places.sqlite ~/.var/app/org.mozilla.firefox/.mozilla/firefox/*/places.sqlite 2>/dev/null | head -n 1); cp "$f" /tmp/p.sqlite; cp "$f-wal" /tmp/p.sqlite-wal; python3 -c "import sqlite3; print(*sqlite3.connect(\"/tmp/p.sqlite\").execute(\"SELECT p.url, b.title FROM moz_bookmarks b JOIN moz_places p ON p.id = b.fk\"), sep=\"\n\")"' | tee /dev/stderr | grep -c -E 'news.example|mail.example|recipes.example|games.example' | grep -x 4; }
     check "The bookmarks are in Firefox" wait_for 60 in_firefox
@@ -289,9 +289,9 @@ test_fresh() { # someone broke things and does not know what
     check "It restarts and is like new" wait_for 300 restarted 3
     login_ready; photo fresh-3-login
     save fresh.txt vm "journalctl -b -1 -u myos-fresh-start --no-pager; find ~/Old*"
-    check "What was broken in the system is whole again" root 'grep '^hosts:.* dns' /etc/nsswitch.conf && ls /etc/greetd/config.toml && systemctl is-enabled cups.socket && [ ! -e /etc/sysctl.d/99-broken.conf ]'
+    check "What was broken in the system is whole again" root 'grep "^hosts:.* dns" /etc/nsswitch.conf && ls /etc/greetd/config.toml && systemctl is-enabled cups.socket && [ ! -e /etc/sysctl.d/99-broken.conf ]'
     check "The PC still knows where /boot is, and updates can come" root 'findmnt /boot && findmnt /boot/efi && systemctl cat boot.mount && bootc status && [ -z "$(systemctl --failed --no-legend --plain)" ]'
-    check "The old settings of the system are kept" root 'grep -r broken /var/lib/myos/old-settings'
+    check "The old settings of the system are kept" root 'find /var/lib/myos/old-settings | grep 99-broken.conf && find /var/lib/myos/old-settings | grep nsswitch'
     check "Wi-Fi and keyboard stay" root 'nmcli -t -f NAME connection | grep -x Home && localectl | grep "Keymap: pt"'
     check "The files have the right labels" root '! restorecon -Rnv /etc | grep .'
     check "The same password opens the desktop" log_in
@@ -425,7 +425,7 @@ test_everyday() { # what people do without thinking about it, on a PC in Portugu
     close_all() { desk "niri msg --json windows | jq -r '.[].id' | xargs -r -n1 niri msg action close-window --id"; sleep 1; }
     desk "niri msg action spawn -- thunar; niri msg action spawn -- foot -e sh -c 'ls --color ~/Documents; echo ação ç ã é; sleep 60'"; sleep 6; photo everyday-1-language
     close_all
-    check "Our own windows speak the language" wait_for 30 desk "niri msg --json windows | jq -e 'any(.title == \"Bem-vindo\")' || { setsid -f /usr/libexec/myos/welcome; sleep 4; false; }"
+    check "Our own windows speak the language" wait_for 30 desk "niri msg --json windows | jq -e 'any(.title == \"Bem-vindo\")' || { setsid -f /usr/libexec/myos/welcome </dev/null >/dev/null 2>&1; sleep 4; false; }"
     sleep 2; photo everyday-1b-welcome; close_all
     check "So do the app menu, the messages and the list of shortcuts" desk '. /usr/lib/os-release; for n in Ficheiros Jogos "Começar de novo"; do grep -rqx "Name\[pt\]=$n" /usr/share/applications || exit 1; done; export LANG=pt_PT.UTF-8
         [ "$(/usr/libexec/myos/words "%1 was updated" "$NAME")" = "$NAME foi atualizado" ] && grep -F shortcuts-pt ~/.config/niri/myos-words.kdl && niri validate'
@@ -737,7 +737,8 @@ test_windows() { # a Windows program, which also tries to steal a planted secret
     check "It leaves the app menu when it is uninstalled" vm 'cd ~/.local/share/myos/windows/apps/my-installer-*/ && find . -name "*.lnk" -delete && python3 -I /usr/share/myos/windows-menu.py "$PWD"; ! ls ~/.local/share/applications/myos-windows-*'
     # Known malware. The list gets one line more, which finds a harmless program of ours.
     check "The list of known malware comes by itself" wait_for 400 root "test -s /var/lib/myos/malware/list.yar"
-    root "cat >>/var/lib/myos/malware/list.yar" <tests/pretend-malware.yar
+    vm "cat >/tmp/pretend.yar" <tests/pretend-malware.yar
+    root "cat /tmp/pretend.yar >>/var/lib/myos/malware/list.yar; tail -n 3 /var/lib/myos/malware/list.yar"
     vm "xdg-user-dir DOWNLOAD; cp ~/Games/canary/canary.exe ~/'Transferências/Free game.exe'; echo 'PRETEND MALWARE FOR THE TEST' >>~/'Transferências/Free game.exe'" >>"$out/log.txt" 2>&1
     desk "niri msg action spawn -- myos-run-exe \"\$HOME/Transferências/Free game.exe\""
     check "Known malware does not open, and a window says why" wait_for 30 window_open "org.myos.welcome"

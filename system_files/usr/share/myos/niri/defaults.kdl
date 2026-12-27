@@ -43,6 +43,8 @@ window-rule {
 
 hotkey-overlay {
     skip-at-startup
+    // Or it lists what has no shortcut, in English.
+    hide-not-bound
 }
 
 screenshot-path "~/Pictures/Screenshots/Screenshot from %Y-%m-%d %H-%M-%S.png"
@@ -105,8 +107,8 @@ binds {
     // The way out of a program that hangs. So a game that takes the whole keyboard cannot block these two.
     Ctrl+Shift+Escape allow-inhibiting=false hotkey-overlay-title="Task manager" { spawn "dms" "ipc" "call" "processlist" "focusOrToggle"; }
     Ctrl+Alt+Delete allow-inhibiting=false { spawn "dms" "ipc" "call" "processlist" "focusOrToggle"; }
-    Mod+Ctrl+O repeat=false { spawn "/usr/libexec/myos/easier" "toggle" "keyboard"; }
-    Mod+Ctrl+Return repeat=false allow-when-locked=true { spawn "/usr/libexec/myos/easier" "toggle" "reader"; }
+    Mod+Ctrl+O repeat=false hotkey-overlay-title="Keyboard on the screen" { spawn "/usr/libexec/myos/easier" "toggle" "keyboard"; }
+    Mod+Ctrl+Return repeat=false allow-when-locked=true hotkey-overlay-title="Read the screen aloud" { spawn "/usr/libexec/myos/easier" "toggle" "reader"; }
     // Signs such as / and = need Shift on many keyboards (Portuguese, German) and then never match.
     // So anything important sits on a letter, an arrow or an F key.
     Mod+F1 hotkey-overlay-title="Show all shortcuts" { show-hotkey-overlay; }

@@ -1,6 +1,6 @@
 # What people should know about an app before it is installed: did its maker confirm it, and what can it reach?
 # store-check.py APP    prints JSON. Reads only the list that the app store already has, and what Flathub says about the app.
-#   confirmed  true: the maker confirmed it. false: not. null: the app is in none of the lists
+#   confirmed  true: the maker confirmed it. false: not. null: not known. With "from": the list did not come. Without: in no list
 #   can        "everything", "files", "read", "folders", "drives", "devices", "microphone", "internet". null: not known
 import configparser
 import glob
@@ -32,6 +32,17 @@ def in_lists(app):
         if start >= 0 and end >= 0:
             return ET.fromstring(text[start:end + len(b"</component>")]), path.split("/")[-4]
     return None, ""
+
+
+def flathubs_list(fetch):
+    """Is the list of Flathub here? The app store gets it when it starts, but it can be a moment late on a new PC."""
+    path = LISTS + "/flathub/x86_64/active/appstream.xml.gz"
+    if fetch and not os.path.exists(path):
+        try:
+            subprocess.run(["flatpak", "update", "--system", "--appstream", "flathub"], stdout=subprocess.DEVNULL, timeout=45, check=False)
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+    return os.path.exists(path)
 
 
 def text_of(entry, tag):
@@ -109,13 +120,17 @@ def reach(app, remote):
 
 def main():
     app = sys.argv[1]
+    there = flathubs_list(fetch=True)
     entry, remote = in_lists(app)
     confirmed, name = None, app.split(".")[-1]
+    name = name[:1].upper() + name[1:]
     if entry is not None:
         said = [v.text for v in entry.findall("custom/value") if v.get("key") == "flathub::verification::verified"]
         confirmed = remote == "flathub" and said == ["true"]
         name = text_of(entry, "name") or name
     can, folders = (None, []) if confirmed else reach(app, remote)
+    if entry is None and can is not None: # Flathub knows it all the same.
+        remote, confirmed = "flathub", False if there else None
     print(json.dumps({"app": app, "name": name, "from": remote, "confirmed": confirmed, "can": can, "folders": folders}))
 
 

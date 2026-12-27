@@ -1807,6 +1807,18 @@ Vor dem Installieren
 %1 n'est pas confirmée par ses créateurs
 %1 ist nicht vom Hersteller bestätigt
 
+%1 could not be checked
+Não foi possível verificar: %1
+No se ha podido comprobar: %1
+%1 n'a pas pu être vérifiée
+%1 konnte nicht geprüft werden
+
+It comes from Flathub, like your other apps. But the list that says who made it did not load, so someone else may have packed it. Try again later, or go on when you know it.
+Vem do Flathub, como as suas outras aplicações. Mas a lista que diz quem a fez não carregou, por isso pode ter sido empacotada por outra pessoa. Tente mais tarde, ou continue se a conhecer.
+Viene de Flathub, como tus otras aplicaciones. Pero la lista que dice quién la ha hecho no se ha cargado, así que puede que la haya empaquetado otra persona. Inténtalo más tarde, o sigue si la conoces.
+Elle vient de Flathub, comme vos autres applications. Mais la liste qui dit qui l'a faite n'a pas été chargée, donc quelqu'un d'autre l'a peut-être préparée. Réessayez plus tard, ou continuez si vous la connaissez.
+Sie kommt von Flathub, wie Ihre anderen Apps. Aber die Liste, in der steht, wer sie gemacht hat, wurde nicht geladen. Vielleicht hat sie jemand anderes gepackt. Versuchen Sie es später noch einmal, oder machen Sie weiter, wenn Sie sie kennen.
+
 %1 is not from the usual place
 %1 não vem do sítio habitual
 %1 no viene del sitio habitual
