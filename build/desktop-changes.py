@@ -163,4 +163,75 @@ if len(gone & {line.get("section") for line in lines}) == len(gone):
 else:
     warn("the search in Settings, for the lock screen")
 
+# The words people know from Windows find nothing in the app menu, only the desktop's own names for things do.
+# In all our languages at once: many people type the English word anyway.
+WORDS = {
+    "dms_settings": "control panel;preferences;options;configuration;painel de controlo;definições;preferências;opções;configurações;"
+                    "panel de control;configuración;preferencias;opciones;panneau de configuration;préférences;réglages;options;"
+                    "systemsteuerung;einstellungen;optionen;konfiguration;settings",
+    "dms_sysmon": "task manager;processes;performance;cpu;ram;memory;gestor de tarefas;processos;desempenho;memória;"
+                  "administrador de tareas;procesos;rendimiento;memoria;gestionnaire des tâches;processus;performances;mémoire;"
+                  "task-manager;taskmanager;prozesse;leistung;arbeitsspeicher",
+    "dms_notepad": "notes;text;sticky;bloco de notas;notas;texto;bloc de notas;bloc-notes;texte;editor;notizen;notizblock",
+    "dms_colorpicker": "eyedropper;colour;color;pipette;conta-gotas;cor;cuentagotas;color;pipette;couleur;farbe",
+}
+for name, words in WORDS.items():
+    change(f"words that find {name}", "Services/AppSearchService.qml", f'                id: "{name}",\n',
+           f'                id: "{name}",\n                keywords: {json.dumps(sorted(set(words.split(";"))), ensure_ascii=False)},\n')
+change("words that find the desktop's own windows", "Services/AppSearchService.qml", "                comment: plugin.comment,\n                action: plugin.action,\n",
+       "                comment: plugin.comment,\n                keywords: plugin.keywords || [],\n                action: plugin.action,\n")
+change("searching for those words", "Services/AppSearchService.qml", "|| app.comment.toLowerCase().includes(lowerQuery));",
+       "|| (lowerQuery.trim().length > 1 && app.keywords.some(word => word.startsWith(lowerQuery.trim()))));")
+change("counting those words", "Modals/DLauncherV2/ItemTransformers.js", """        subtitle: app.comment || "",
+        icon: iconName,
+        iconType: iconType,
+        section: "apps",
+        data: app,
+        isCore: true,
+""", """        subtitle: "",
+        keywords: app.keywords || [],
+        icon: iconName,
+        iconType: iconType,
+        section: "apps",
+        data: app,
+        isCore: true,
+""")
+POWER = {
+    'lock: ["lock"]': 'lock: ["lock", "bloquear", "verrouiller", "sperren"]',
+    'logout: ["logout", "exit", "sign out"]': 'logout: ["logout", "log out", "log off", "exit", "sign out", "terminar sessão", "sair", "cerrar sesión", "salir", "se déconnecter", "déconnexion", "abmelden"]',
+    'suspend: ["suspend", "sleep"]': 'suspend: ["suspend", "sleep", "standby", "suspender", "dormir", "mettre en veille", "veille", "energie sparen", "bereitschaft", "schlafen"]',
+    'reboot: ["reboot", "restart"]': 'reboot: ["reboot", "restart", "reiniciar", "redémarrer", "neu starten", "neustart"]',
+    'poweroff: ["poweroff", "shutdown", "halt"]': 'poweroff: ["poweroff", "power off", "shutdown", "shut down", "turn off", "switch off", "halt", "desligar", "encerrar", "éteindre", "arrêter", "herunterfahren", "ausschalten"]',
+}
+for old, new in POWER.items():
+    change(f"words for {old[:8]}", "Services/AppSearchService.qml", old, new)
+# From the app menu these happened at once: a few letters and Enter, and everything that was open is gone. Now it opens the
+# power menu with that button chosen, and there it has to be held, as everywhere else. Two lines were only for experts.
+change("asking before the PC goes off", "Services/AppSearchService.qml", """            return true;
+        }
+        return SessionService.executePowerAction(action);
+""", """            return true;
+        }
+        if (action !== "suspend" && SettingsData.powerActionConfirm && SettingsData.powerMenuActions.includes(action)) {
+            SessionService.chosenPowerAction = action;
+            Qt.callLater(() => PopoutService.openPowerMenu());
+            return true;
+        }
+        return SessionService.executePowerAction(action);
+""")
+change("lines about power that only experts know", "Services/AppSearchService.qml",
+       'const ids = ["lock", "logout", "suspend", "hibernate", "reboot", "softreboot", "poweroff", "restart"];',
+       'const ids = ["lock", "logout", "suspend", "hibernate", "reboot", "poweroff"];')
+change("the button that was chosen", "Services/SessionService.qml", "    function getPowerActionData(action) {\n",
+       '    property string chosenPowerAction: ""\n\n    function getPowerActionData(action) {\n')
+change("the power menu starts at that button", "Modules/PowerMenu/PowerMenuContent.qml", """        const defaultAction = SettingsData.powerMenuDefaultAction || "logout";
+""", """        const defaultAction = SessionService.chosenPowerAction || SettingsData.powerMenuDefaultAction || "logout";
+""")
+change("and only this once", "Modals/PowerMenuModal.qml", """    onDialogClosed: () => {
+        contentLoader.item?.cancelHold();
+""", """    onDialogClosed: () => {
+        contentLoader.item?.cancelHold();
+        SessionService.chosenPowerAction = "";
+""")
+
 print(f"Changes to the desktop: {problems} did not fit.")

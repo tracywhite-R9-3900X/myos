@@ -1318,6 +1318,20 @@ END
     check "The app menu finds a file by its name, and opens it" wait_for 60 title_is Loupe "na praia"
     close_all; photo app-menu-file-open; keys meta_l; sleep 2; keys slash c a s a; sleep 4; photo app-menu-files; keys esc; sleep 1; keys esc
 
+    # What people from Windows type. The desktop's own names for these things are others.
+    typed() { local key words=(); for ((key = 0; key < ${#1}; key++)); do words+=("${1:key:1}"); done; words=("${words[@]/ /spc}")
+        desk "dms ipc call spotlight toggle"; sleep 3; keys "${words[@]}"; sleep 4; photo "app-menu-$2"; keys ret; }
+    typed "gestor de tar" task-manager
+    check "\"Gestor de tarefas\" in the app menu opens the system monitor" wait_for 30 title_is dev.duxlabs.shell "[Mm]onitor"
+    close_all; typed "control panel" control-panel
+    check "\"Control panel\" opens Settings" wait_for 30 title_is dev.duxlabs.shell "Definições|Configurações|Settings"
+    close_all; vm "ls ~/.local/state/myos/screenshots/ | wc -l >~/pictures-before"; typed "snipping" snipping
+    sleep 4; photo snipping-tool; keys ret
+    check "\"Snipping\" takes a picture of the screen" wait_for 30 vm 'test "$(ls ~/.local/state/myos/screenshots/ | wc -l)" -gt "$(cat ~/pictures-before)"'
+    typed "desligar" shut-down
+    check "\"Desligar\" does not switch the PC off by itself, but opens the power menu" wait_for 20 desk "niri msg layers | grep dms:power-menu"
+    sleep 2; photo shut-down-asks; keys esc; sleep 2; close_all
+
     # The photo app asks the system to set the wallpaper, and that part writes a file nobody here reads by itself.
     close_all; desk "niri msg action spawn-sh -- 'gio open ~/Pictures/my-photo.png'"; wait_for 60 title_is Loupe my-photo; sleep 4
     keys ctrl-f8; sleep 5; photo wallpaper-from-photo-app; click 526 292

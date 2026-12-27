@@ -119,6 +119,8 @@
     "niri"
   ],
   "launcherPluginOrder": ["dms_power", "dms_vpn", "dms_settings_search", "dms_clipboard_search", "__files", "__folders", "myosLook"],
+  "powerMenuDefaultAction": "poweroff",
+  "powerMenuActions": ["suspend", "lock", "logout", "reboot", "poweroff"],
   "dankLauncherV2IncludeFilesInAll": true,
   "dankLauncherV2IncludeFoldersInAll": true,
   "launcherPluginVisibility": { "dms_qr_generator": { "allowWithoutTrigger": false } },

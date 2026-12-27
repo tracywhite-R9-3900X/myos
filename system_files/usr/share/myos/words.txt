@@ -3708,3 +3708,21 @@ Uma imagem passa a ser o fundo com o botão direito do rato, ou na aplicação d
 Una imagen se convierte en el fondo con un clic derecho, o desde la aplicación de fotos.
 Une image devient le fond d'écran avec un clic droit, ou depuis l'application de photos.
 Ein Bild wird mit einem Rechtsklick zum Hintergrund, oder in der Foto-App.
+
+Take a picture of the screen, or of a part of it
+Tire uma fotografia do ecrã, ou de uma parte dele
+Haz una foto de la pantalla, o de una parte de ella
+Prenez une photo de l'écran, ou d'une partie de l'écran
+Machen Sie ein Bild vom Bildschirm, oder von einem Teil davon
+
+screenshot;snip;snipping;tool;capture;print;screen;picture;photo;
+captura;ecrã;recorte;ferramenta de recorte;fotografia;imprimir ecrã;foto;screenshot;
+captura;pantalla;recorte;herramienta de recortes;foto;imprimir pantalla;screenshot;
+capture;écran;outil capture;photo;impression écran;copie d'écran;screenshot;
+bildschirmfoto;ausschneiden;snipping;aufnahme;foto;druck;screenshot;
+
+"Task manager", "control panel" or "shut down" in the app menu finds what you mean. The PC only goes off after you confirm it.
+"Gestor de tarefas", "painel de controlo" ou "desligar" no menu de aplicações encontra o que procura. O PC só se desliga depois de confirmar.
+"Administrador de tareas", "panel de control" o "apagar" en el menú de aplicaciones encuentra lo que buscas. El PC solo se apaga después de que lo confirmes.
+« Gestionnaire des tâches », « panneau de configuration » ou « éteindre » dans le menu des applications trouve ce que vous cherchez. Le PC ne s'éteint qu'après votre confirmation.
+"Task-Manager", "Systemsteuerung" oder "Herunterfahren" im App-Menü findet, was Sie meinen. Der PC geht erst aus, wenn Sie es bestätigen.
