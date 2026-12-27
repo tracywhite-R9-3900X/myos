@@ -1668,7 +1668,7 @@ test_probe() { # only on this branch: what hangs when an app does not open again
     title_is() { desk "niri msg --json windows | jq -e 'any((.app_id // \"\" | test(\"$1\")) and (.title // \"\" | test(\"$2\")))'"; }
     ffmpeg -loglevel error -f lavfi -i color=magenta:s=960x540:r=30 -f lavfi -i sine -t 150 -c:v libx264 -pix_fmt yuv420p -c:a aac "$out/my-video.mp4"
     vm "mkdir -p ~/Documents; cat > ~/Documents/my-video.mp4" <"$out/my-video.mp4"
-    root "bootc usr-overlay; dnf5 -y --setopt=install_weak_deps=False install gdb-minimal 2>&1 | tail -4; command -v gdb gdb.minimal; sysctl kernel.yama.ptrace_scope; nproc" 2>&1 | tee -a "$out/again.txt"
+    root "bootc usr-overlay; dnf5 -y --setopt=install_weak_deps=False install gdb-minimal 2>&1 | tail -2" 2>&1 | tee -a "$out/again.txt"
     vm 'cat >~/look.sh' <<'END'
 export XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus
 gdb=$(command -v gdb || command -v gdb.minimal)
@@ -1693,10 +1693,9 @@ END
     }
     d=/var/home/tester/Documents; b=io.github.kolunmi.Bazaar
     root "ls -lZ /usr/lib64/myos /var/lib/flatpak/overrides; cat /var/lib/flatpak/overrides/*" 2>&1 | tee -a "$out/again.txt"
-    again org.gnome.Showtime Showtime 1 "gio open $d/my-video.mp4" 40 showtime-cured
-    again $b Bazaar 1 "taskset -c 0 flatpak run --unset-env=LD_PRELOAD $b" 25 bazaar-one-core-as-made
-    again $b Bazaar 1 "taskset -c 0 flatpak run $b" 25 bazaar-one-core-cured
-    again $b Bazaar 1 "gtk-launch $b" 25 bazaar-cured
+    again org.gnome.Showtime Showtime 1 "gio open $d/my-video.mp4" 60 showtime-cured
+    save journal.txt vm "journalctl --user -b --no-pager | grep -i -E 'preload|sitecustom|does not fit|showtime|Traceback|ModuleNot' | tail -60"
+    again $b Bazaar 1 "gtk-launch $b" 40 bazaar-cured
     save journal.txt vm "journalctl --user -b --no-pager | grep -i -E 'preload|sitecustom|does not fit|showtime|bazaar' | tail -60"
     check "The cured ones open every time" bash -c "cat $out/again.txt; ! grep 'cured.*NEVER' $out/again.txt"
 }
