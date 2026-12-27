@@ -1007,6 +1007,9 @@ test_desktop() {
     desk "niri msg action spawn -- foot"; sleep 3; keys meta_l-d
     here() { desk "niri msg --json workspaces | jq -e '.[] | select(.is_focused) | .active_window_id $1 null'"; }
     check "The Windows key and D show the desktop" wait_for 5 here ==; keys meta_l-d; check "And the windows again" wait_for 5 here !=; close_all
+    keys meta_l-s; sleep 2; photo 3c-search; check "The Windows key and S search" desk "niri msg --json layers | tee /dev/stderr | jq -e 'any(.[]; .namespace | test(\"spotlight|popout\"))'"; keys esc; sleep 1
+    keys meta_l-g; check "The Windows key and G open the games" wait_for 15 desk "niri msg --json focused-window | tee /dev/stderr | jq -e '.title | test(\"Games\")'"; close_all
+    keys meta_l-pause; check "The Windows key and Pause tell about this PC" wait_for 15 desk "niri msg --json windows | tee /dev/stderr | jq -e 'any(.[]; .title | test(\"onitor\"))'"; sleep 2; photo 3d-about; close_all
     keys meta_l-p; check "The Windows key and P open the settings for the screens" wait_for 15 desk "niri msg --json focused-window | tee /dev/stderr | jq -e '.title | test(\"etting\")'"
     sleep 3; photo 3b-screens; keys meta_l-i; sleep 2; close_all
     save windows-key.txt root "systemctl status myos-windows-key --no-pager; p=\$(systemctl show -P MainPID myos-windows-key); grep -E 'Pss|Private' /proc/\$p/smaps_rollup; cat /proc/\$p/schedstat; ls -l /proc/\$p/fd"

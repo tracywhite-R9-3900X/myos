@@ -127,6 +127,7 @@ binds {
     Mod+XF86Launch9 repeat=false { spawn "/usr/libexec/myos/shortcut" "menu"; }
     Mod+Space { spawn "dms" "ipc" "call" "spotlight" "toggle"; }
     // Only for people with two keyboards set, such as a Greek one and the American one. The bar shows which one is on.
+    Mod+S { spawn "dms" "ipc" "call" "spotlight" "toggle"; }
     Mod+Shift+Space { switch-layout "next"; }
     Mod+E hotkey-overlay-title="Files" { spawn "thunar"; }
     Mod+I hotkey-overlay-title="Settings" { spawn "dms" "ipc" "call" "settings" "focusOrToggle"; }
@@ -152,6 +153,7 @@ binds {
     Alt+F4 repeat=false hotkey-overlay-title="Close window" { close-window; }
     Mod+Q repeat=false { close-window; }
     Mod+D repeat=false hotkey-overlay-title="Show the desktop" { spawn "/usr/libexec/myos/shortcut" "desktop"; }
+    Mod+M repeat=false { spawn "/usr/libexec/myos/shortcut" "desktop"; }
     Mod+F hotkey-overlay-title="Full width" { maximize-column; }
     F11 allow-inhibiting=true { fullscreen-window; }
     Mod+Shift+F { fullscreen-window; }
@@ -176,6 +178,8 @@ binds {
 
     //# Help
     // The way out of a program that hangs. So a game that takes the whole keyboard cannot block these two.
+    Mod+G repeat=false hotkey-overlay-title="Games" { spawn "/usr/libexec/myos/welcome" "games"; }
+    Mod+Pause repeat=false { spawn "/usr/libexec/myos/shortcut" "about"; }
     Ctrl+Shift+Escape allow-inhibiting=false hotkey-overlay-title="Task manager" { spawn "dms" "ipc" "call" "processlist" "focusOrToggle"; }
     Ctrl+Alt+Delete repeat=false allow-inhibiting=false hotkey-overlay-title="Fix a problem" { spawn "/usr/libexec/myos/welcome" "repair" "hangs"; }
     Mod+U repeat=false hotkey-overlay-title="Easier to see and use" { spawn "/usr/libexec/myos/welcome" "easier"; }

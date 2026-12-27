@@ -54,7 +54,11 @@ case "${1:-}" in
         # Only now: after a crash or a restart in the middle, it comes again at the next login.
         touch "$HOME/.local/state/myos/welcomed" ;;
     account) MYOS_STEP=${2:-} MYOS_PAGE=account QS_APP_ID=org.myos.welcome exec dms qs -p /usr/share/myos/welcome ;;
-    easier | bring | fresh | games | look | store | updates | erase | room) MYOS_PAGE=$1 QS_APP_ID=org.myos.welcome exec dms qs -p /usr/share/myos/welcome ;;
+    games)
+        open=$(ours Games)
+        if [[ -n "$open" ]]; then exec niri msg action focus-window --id "$open"; fi
+        MYOS_PAGE=games QS_APP_ID=org.myos.welcome exec dms qs -p /usr/share/myos/welcome ;;
+    easier | bring | fresh | look | store | updates | erase | room) MYOS_PAGE=$1 QS_APP_ID=org.myos.welcome exec dms qs -p /usr/share/myos/welcome ;;
     emoji | shortcuts)
         open=$(ours "$([[ "$1" == emoji ]] && echo Emoji || echo Shortcuts)") # the same keys close it again
         if [[ -n "$open" ]]; then exec niri msg action close-window --id "$open"; fi
