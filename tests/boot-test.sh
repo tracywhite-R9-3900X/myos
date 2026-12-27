@@ -1428,7 +1428,7 @@ EOF
     check "Then the app is gone" wait_for 40 vm "! flatpak info org.gnome.Calculator"
     photo uninstall-6-gone
 
-    # Both froze now and then while they started, the video player with every eighth video. See build/app-store-lock.c and
+    # Both froze now and then while they started, the video player with every sixth video. See build/app-store-lock.c and
     # video-player/sitecustomize.py. If the cure no longer fits a newer version, the last two say so.
     opens_ten_times() { # app id, how it is opened
         local n; for n in $(seq 10); do
