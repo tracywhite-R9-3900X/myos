@@ -35,6 +35,7 @@ DRACUT_NO_XATTR=1 dracut --no-hostonly --kver "$kernel" --reproducible --add dms
     --omit-drivers "nouveau nova_core nova_drm" "/usr/lib/modules/$kernel/initramfs.img"
 lsinitrd "/usr/lib/modules/$kernel/initramfs.img" >/tmp/start-files
 grep -q dmsquash-live-root /tmp/start-files || { echo "The start files cannot start from an ISO." >&2; exit 1; }
+grep -q modprobe.d/myos-live.conf /tmp/start-files || { echo "Starting from Ventoy would say FATAL." >&2; exit 1; }
 if grep -qE '/(nouveau|nova_core)\.ko' /tmp/start-files; then echo "The basic NVIDIA driver would load too early." >&2; exit 1; fi
 
 # A user that is logged in right away. No password, but remote login is off, so only the person at
