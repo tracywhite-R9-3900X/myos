@@ -512,7 +512,7 @@ These projects change monthly. Before relying on a detail, read the source in a 
   `app-store-access`. Showtime 50.1.1 waits for its own picture part when our bar asks for the volume (8 of 48 videos):
   `system_files/usr/share/myos/video-player/`, fixed by its makers after 50.1.1. The apps test opens each ten times and says when a cure
   no longer fits: then look whether the new version still needs it, and take it out. The runtime has its own `sitecustomize.py`, which
-  shows Python the folder of the app. Ours hides it, so it must run it first: without that no app written in Python starts at all. Not reported to Bazaar yet, needs the owner's yes.
+  shows Python the folder of the app. Ours hides it, so it must run it first: without that the video player does not start at all. Not reported to Bazaar yet, needs the owner's yes.
   How to look into a frozen app: `bootc usr-overlay`, install `gdb-minimal`, `set sysroot /proc/PID/root`, `thread apply all bt`.
 - `build/share-dragged-files.c` is a small addition to the file manager, so that files can be dragged onto sealed apps (Firefox).
   It also repairs a fault of GTK 3: when the window that is dragged from was not in front, GTK names the wrong click (it takes the
