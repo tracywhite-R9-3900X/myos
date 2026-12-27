@@ -1,4 +1,5 @@
-dnf5 -y install --setopt=install_weak_deps=False pipewire-utils 2>&1 | tail -15; rpm -q --qf '%{NAME} %{SIZE} %{LICENSE}\n' pipewire-utils; rpm -ql pipewire-utils | grep bin/
-echo; grep -A14 'NetworkManager.network-control\|enable-disable-wifi\|enable-disable-network"' /usr/share/polkit-1/actions/org.freedesktop.NetworkManager.policy | grep -E "action id|allow_"; cat /usr/share/polkit-1/rules.d/org.freedesktop.NetworkManager.rules
-grep -A12 -i "rollback" /usr/share/polkit-1/actions/org.projectatomic.rpmostree1.policy | grep -E "action id|allow_"; wpctl list -h; wpctl reset -h | head
+fc-list | grep -i emoji; which wtype wl-copy ydotool; dnf5 -q repoquery --qf '%{name} %{version} %{installsize}\n' wtype gnome-disk-utility unicode-emoji cldr-emoji-annotation python3-emoji gnome-characters 2>/dev/null
+dms --help | grep -i -E "clipboard|type|paste"; dms clipboard --help | head -30
+modinfo mac80211_hwsim hci_vhci 2>&1 | grep -E "^filename|ERROR"
+ls /usr/share/thumbnailers; ls /usr/lib64/tumbler-1/plugins
 true
