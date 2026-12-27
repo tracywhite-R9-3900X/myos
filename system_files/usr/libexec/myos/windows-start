@@ -1,0 +1,126 @@
+#!/usr/bin/bash
+# When Windows is on this PC too: an entry in the start menu, and "Restart to Windows" in the app menu.
+#   windows-start look      as root, at every start: looks for Windows and writes the entry for the start menu
+#   windows-start restart   as root: restarts, and starts Windows once
+#   windows-start menu      as the person, at login: shows or hides the app
+#   windows-start ask       what that app does
+set -euo pipefail
+found=/run/myos/windows # says where Windows starts from, for the rest of this script
+menu=/boot/grub2/custom.cfg
+sign="# Made by windows-start. Your changes in here would get lost."
+
+# has_file PARTITION FILE: only looks, never writes. The one we started from is already open.
+has_file() {
+    local at own="" ok=1
+    at=$(findmnt -nro TARGET --source "$1" | head -n 1) || true
+    if [[ -z "$at" ]]; then
+        own=$(mktemp -d)
+        mount -o ro "$1" "$own" 2>/dev/null || { rmdir "$own"; return 1; }
+        at=$own
+    fi
+    [[ ! -f "$at/$2" ]] || ok=0
+    if [[ -n "$own" ]]; then umount "$own" && rmdir "$own"; fi
+    return $ok
+}
+
+look() {
+    local path removable type uuid list entry="" bitlocker=""
+    list=$(lsblk -rno PATH,RM,PARTTYPE,UUID)
+    # Windows on a locked drive (BitLocker) notices when something else started first, and then asks for a recovery key
+    # of 48 digits. So no entry in the start menu then. "Restart to Windows" goes through the PC itself, like always.
+    if lsblk -rno FSTYPE | grep -qix bitlocker; then bitlocker=yes; fi
+    if [[ -d /sys/firmware/efi ]]; then
+        while read -r path removable type uuid; do
+            [[ "$removable" == 0 && "${type,,}" == c12a7328-f81f-11d2-ba4b-00a0c93ec93b && "$uuid" =~ ^[0-9A-Fa-f-]+$ ]] || continue
+            has_file "$path" EFI/Microsoft/Boot/bootmgfw.efi || continue
+            entry="    insmod part_gpt
+    insmod fat
+    insmod chain
+    search --no-floppy --fs-uuid --set=root $uuid
+    chainloader /EFI/Microsoft/Boot/bootmgfw.efi"
+            break
+        done <<<"$list"
+    else
+        while read -r path removable type uuid; do
+            [[ "$removable" == 0 && "$type" == 0x7 && "$uuid" =~ ^[0-9A-Fa-f-]+$ ]] || continue
+            has_file "$path" bootmgr || continue
+            entry="    insmod part_msdos
+    insmod ntfs
+    insmod chain
+    search --no-floppy --fs-uuid --set=root $uuid
+    drivemap -s (hd0) \${root}
+    chainloader +1"
+            break
+        done <<<"$list"
+    fi
+
+    mkdir -p "${found%/*}"
+    if [[ -n "$entry" ]]; then echo "$path" >"$found"; else rm -f "$found"; fi
+
+    # Someone's own file: leave it.
+    if [[ -e "$menu" ]] && ! grep -qxF "$sign" "$menu"; then return; fi
+    if [[ -z "$entry" || ( -n "$bitlocker" && -d /sys/firmware/efi ) ]]; then
+        [[ ! -e "$menu" ]] || { open_boot; rm "$menu"; }
+        return
+    fi
+    entry="$sign
+menuentry \"Windows\" --id windows {
+    # After an update, the start menu counts the starts of the new version. Starting Windows is not one of those.
+    if [ \"\${boot_counter}\" = \"0\" ]; then
+        set boot_counter=1
+        save_env boot_counter
+    elif [ \"\${boot_counter}\" = \"-1\" ]; then
+        set boot_counter=0
+        save_env boot_counter
+    fi
+$entry
+}
+# Time to choose. Unless something else already asked for more.
+if [ \"\${timeout}\" = \"1\" ]; then set timeout=5; fi
+# \"Restart to Windows\" on an old PC.
+if [ \"\${next_entry}\" = \"windows\" ]; then
+    set next_entry=
+    save_env next_entry
+    set default=windows
+    set timeout=0
+fi"
+    [[ "$(cat "$menu" 2>/dev/null)" != "$entry" ]] || return 0
+    open_boot
+    echo "$entry" >"$menu.new"
+    sync -f "$menu.new" && mv "$menu.new" "$menu"
+}
+
+open_boot() { if findmnt -no OPTIONS /boot | tr , '\n' | grep -qx ro; then mount -o remount,rw /boot; fi; }
+
+case "${1:-}" in
+    look) look ;;
+    restart)
+        [[ -s "$found" ]]
+        if [[ -d /sys/firmware/efi ]]; then
+            number() { efibootmgr | sed -nE 's/^Boot([0-9A-F]{4}).*bootmgfw\.efi.*/\1/Ip' | head -n 1; }
+            if [[ -z "$(number)" ]]; then # the PC forgot it, which some do
+                part=$(<"$found")
+                efibootmgr -q -C -d "/dev/$(lsblk -no PKNAME "$part")" -p "$(lsblk -no PARTN "$part")" \
+                    -L "Windows Boot Manager" -l '\EFI\Microsoft\Boot\bootmgfw.efi'
+            fi
+            efibootmgr -q -n "$(number)"
+        else
+            open_boot
+            grub2-editenv /boot/grub2/grubenv set next_entry=windows
+        fi
+        systemctl reboot
+        ;;
+    menu)
+        app="$HOME/.local/share/applications/myos-restart-to-windows.desktop"
+        [[ -s "$found" ]] || { rm -f "$app"; exit 0; }
+        mkdir -p "${app%/*}"
+        printf '%s\n' "[Desktop Entry]" Type=Application "Name=Restart to Windows" "Comment=Starts Windows once" \
+            Icon=org.myos.restart-to-windows "Exec=/usr/libexec/myos/windows-start ask" Terminal=false >"$app"
+        ;;
+    ask)
+        answer=$(/usr/libexec/myos/tell "Restart" "Restart to Windows?" "Save your work first." \
+            --icon=system-reboot --urgency=critical --action=yes=Restart --action="no=Not now")
+        [[ "$answer" != yes ]] || systemctl start myos-restart-to-windows.service
+        ;;
+    *) echo "Usage: windows-start look|restart|menu|ask" >&2; exit 2 ;;
+esac

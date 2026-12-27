@@ -48,6 +48,8 @@ dmesg --console-level emerg
         fi
     fi
     printf '  To switch off: press the power button once.\n\n'
-} >/dev/tty1
-chvt 1
+} >/dev/tty8
+# A console of its own. On the desktop's own one it can stay invisible: that one is still in picture mode when this gets
+# written, and Linux does not draw it again. Switching to another one always draws it.
+chvt 8
 exit 0

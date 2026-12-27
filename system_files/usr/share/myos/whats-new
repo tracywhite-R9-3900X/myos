@@ -1,6 +1,14 @@
 # What people see once, after an update. Newest first, one line per change they can notice.
 # Each line: the next number, a space, then plain words. No < > or &.
 # Only small or invisible changes? Add nothing, and nobody gets a message.
+22 Windows and animations, in the app menu: corners, space, glow, and how windows open and move.
+21 Games, in the app menu: Steam and others with one click. While you play: full speed, no messages, no downloads.
+20 Fresh start, in the app menu: the system and its settings like new, your files stay.
+19 What Windows programs save is in the folder "Windows files" in your home folder. Files you put there, they can open.
+18 Bring my files over, in the app menu: copies your files and bookmarks from Windows or another drive.
+17 Xbox controllers work on a cable, and so do the many others that pretend to be one.
+16 Windows is in the start menu, and the app menu can restart to it.
+15 Windows programs that you install show up in the app menu.
 14 Ctrl+Alt+Delete opens the task manager, also when a game hangs. Open Terminal Here works in the file manager.
 13 The file manager is dark like the rest of the desktop.
 12 Drives of a Windows that only sleeps can be opened without damaging it. Sticks that were pulled out too early open again.

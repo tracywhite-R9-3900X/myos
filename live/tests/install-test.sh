@@ -35,7 +35,7 @@ if [[ "$way" == windows ]]; then
     mkdir -p "$out/mnt"
     sudo mkfs.vfat -F32 -n SYSTEM "${loop}p1" >/dev/null; sudo mkfs.ntfs -Q -q -L Windows "${loop}p3" >/dev/null
     sudo mount "${loop}p1" "$out/mnt"; sudo mkdir -p "$out/mnt/EFI/Microsoft/Boot"
-    head -c 1500000 /dev/urandom | sudo tee "$out/mnt/EFI/Microsoft/Boot/bootmgfw.efi" >/dev/null
+    tests/pretend-windows.sh program "$out/windows.efi"; sudo cp "$out/windows.efi" "$out/mnt/EFI/Microsoft/Boot/bootmgfw.efi"
     windows_start=$(sudo sha256sum <"$out/mnt/EFI/Microsoft/Boot/bootmgfw.efi"); sudo umount "$out/mnt"
     sudo mount -t ntfs-3g "${loop}p3" "$out/mnt"; sudo mkdir -p "$out/mnt/Windows/System32" "$out/mnt/Users/Me/Pictures"
     head -c 30000000 /dev/urandom | sudo tee "$out/mnt/Users/Me/Pictures/cat.jpg" >/dev/null; sudo umount "$out/mnt"
@@ -142,10 +142,21 @@ if [[ "$robot" == 0 ]]; then
     check "Installed: the version for a $card, and updates for it from our project" root "bootc status --json | tee /dev/stderr | jq -e '.spec.image.image | startswith(\"ghcr.io/\") and endswith(\":$version\")'"
     if [[ "$version" != latest ]]; then check "NVIDIA's driver is installed" root 'modinfo -F version nvidia | grep -Fxf /usr/share/myos/nvidia-version'; fi
     check "Protection between programs is on" root '[ "$(getenforce)" = Enforcing ]'
-    check "Everything has its right security label" root 'l=$(restorecon -nRv /etc /home /root /var/lib 2>/dev/null | head -20); echo "$l"; [ -z "$l" ]'
+    # What the login screen and the app downloads write gets its label from the running system, on every PC. The rest is ours.
+    check "Everything has its right security label" root 'l=$(restorecon -nRv -e /var/lib/greeter -e /var/lib/flatpak /etc /home /root /var/lib 2>/dev/null | head -20); echo "$l"; [ -z "$l" ]'
     check "Nothing failed to start" root 'f=$(systemctl --failed --no-legend --plain); echo "$f"; [ -z "$f" ]'
     check "Nothing of the try-out is left" root '! id live && ! rpm -q anaconda-live && ! test -e /usr/share/myos/live'
+    if [[ "$way" == windows ]]; then
+        check "Windows is in the start menu" root 'cat /run/myos/windows /boot/grub2/custom.cfg; grep -q bootmgfw.efi /boot/grub2/custom.cfg'
+    fi
     root 'bootc status; lsblk -f; cat /proc/cmdline; localectl; systemctl --failed --no-pager; df -h; efibootmgr; journalctl -b -p warning --no-pager | tail -40' >"$out/system.txt" 2>&1
+fi
+if [[ "$robot" == 0 && "$way" == windows ]]; then
+    root "systemctl reboot" >/dev/null 2>&1; wait_for 60 bash -c "! timeout 5 ssh -i $key -p $port -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null root@127.0.0.1 true"
+    for ((i = 0; i < 25; i++)); do keys end; done # stops the countdown, and goes to the last line
+    photo 5-start-menu; keys ret
+    check "Windows starts from there" wait_for 60 grep -aq "PRETEND WINDOWS HAS STARTED" "$out/stick-serial.log"
+    kill "$qemu" # there is nothing in the pretend one that could be shut down
 fi
 root "systemctl poweroff" >/dev/null 2>&1; wait_for 90 bash -c "! kill -0 $qemu 2>/dev/null"
 kill "$qemu" 2>/dev/null; sleep 1

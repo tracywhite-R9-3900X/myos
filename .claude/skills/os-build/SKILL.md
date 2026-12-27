@@ -154,8 +154,14 @@ first window (`live/files/usr/share/myos/live/`) offers install, just try, and t
 - niri follows keyboard changes from `localectl` while running.
 - `podman` on a live system needs `fuse-overlayfs`. Identical files are stored once in the ISO.
 - After installing, the first update downloads everything once: the layers in the ISO have other checksums.
-- GRUB does not list Windows next to us (no os-prober in the image way). Until that is solved, people pick it in the
-  PC's own boot menu. Needed before public release: "dual-boot safe" is a non-negotiable.
+- **Windows next to us:** `libexec/myos/windows-start` looks for it at every start. It writes `/boot/grub2/custom.cfg`, which
+  our ready-made start menu reads last, and "Restart to Windows" for the app menu, which sets the PC's own "next time" setting.
+  With BitLocker there is no line in the start menu: Windows sees that something else started first and asks for its 48-digit
+  recovery key. The app avoids that. Picking Windows gives the update counter its count back, or it would undo a good
+  update. Only tested with a pretend Windows (`tests/pretend-windows.sh`): never with a real one, Secure Boot or BitLocker.
+- The installer's own `restorecon` does nothing: inside the new system it thinks SELinux is off and quits silently. So our last
+  step runs `setfiles`. Without it, `localectl` was "Access denied". It also takes `/` out of `/etc/fstab`: that made
+  `systemd-remount-fs` fail at every start. Newer installers do that by themselves.
 - `live/vm.sh` is the one way to try it in a virtual machine: ISO plus a pretend drive that keeps everything.
   `live/try-in-vm.sh` is for the older separate files. Remove it, the installer job in `build.yml` and
   `tests/install-test.sh` once the owner uses the merged ISO and it passes its tests.
@@ -228,6 +234,12 @@ Ventoy, straight from a stick), and the right NVIDIA version is picked. Installi
 - Worst things on a daily PC: all four picked (a game does not start, an update breaks something, Wi-Fi/sound/Bluetooth
   drops out or does not come back after sleep, getting stuck). Not tested at all yet: sleep, and a real game.
 
+**While the owner slept (2026-12-27, until 17:00 their time), asked in their words:** go on with the bugs until done, then at
+least two hours of "quality of life", then at least an hour of only fixing, "no mistakes". That lifts "bugs only" for the
+things chosen above, not for the ones they turned down. Nothing on their real PCs, no decisions that are theirs.
+Order: bring my files over, fresh start button, "Windows files" folder, game mode with the gaming setup, small updates,
+Dark night, windows and animations. Each one tested in a VM before the next.
+
 **First try by the owner:** the plain live ISO in a virtual machine on A, with `live/try-in-vm.sh`. After
 that the Ventoy stick on B.
 
@@ -278,6 +290,12 @@ anti-cheat) and current Office or Adobe do not run on any Linux. Never promise t
 - umu-launcher asks GitHub's API for the newest Proton every time. That allows 60 questions an hour per
   internet address and failed our build once. `myos-run-exe` downloads one exact, tested version by
   checksum. To update it, change the name, size and checksum together. Existing programs keep theirs.
+- Proton does open `.msi`, `.lnk` and other files, and waits until every Windows program in the box has ended. It does not
+  tell our menu about installed programs. `share/myos/windows-menu.py` reads Windows' own shortcuts and makes the entries.
+  The shell's reader for the `Exec=` line breaks on an apostrophe, also inside quotes: never put someone else's text in it.
+- Text on a console can be in its memory (`/dev/vcs1`) without anyone seeing it. Write it to a console nobody used yet and
+  switch there (`chvt 8`), and in a test measure the picture, not the memory.
+- The screen stays on during films, in the video player and in Firefox. Checked, nothing to build.
 - Any command in a script for PCs with problems needs a time limit: `bluetoothctl` waits forever when
   there is no Bluetooth.
 - Automatic rollback, in order: at shutdown `arm-rollback` notes the new version and sets a start

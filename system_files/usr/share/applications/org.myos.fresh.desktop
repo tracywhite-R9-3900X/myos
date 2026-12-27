@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Fresh start
+Comment=Make the system and its settings like new. Your files stay.
+Exec=/usr/libexec/myos/welcome fresh
+Icon=org.myos.fresh
+Categories=Settings;
+Keywords=reset;factory;clean;reinstall;restore;default;settings;broken;repair;new;

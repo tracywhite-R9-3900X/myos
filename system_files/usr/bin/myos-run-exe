@@ -2,8 +2,8 @@
 # Opens a Windows program (.exe or .msi) in its own box.
 #
 # Wine is not a sandbox: normally a Windows program can read your whole home folder. So each
-# program gets a private, empty home of its own. It can see its own folder, the screen, sound and
-# the internet. It cannot see your files, saved logins or SSH keys.
+# program gets a private, empty home of its own. It can see its own folder, the folder "Windows files",
+# the screen, sound and the internet. It cannot see your other files, saved logins or SSH keys.
 set -euo pipefail
 
 title="Windows app"
@@ -77,6 +77,9 @@ master="$data/master"
 # Once per PC and Proton version: a clean master copy that every program starts from.
 make_master() {
     local file="$data/download/$proton.tar.gz" try
+    # Downloaded and unpacked it is about 2.5 GB.
+    (($(df --output=avail -k -- "$data" | tail -n 1) > 4000000)) ||
+        fail "Your drive is too full to get ready for Windows apps. Make 4 GB of room and try again."
     tell "Getting ready for Windows apps. Only once, takes a few minutes."
     mkdir -p -- "$data/download"
     for try in 1 2 3 4 5; do
@@ -103,16 +106,45 @@ make_master() {
 # First use of this program: copy the master. On our disk format the copy takes almost no space.
 # A program keeps the Proton it started with, so an update of the OS cannot break it.
 if [[ ! -e "$box/.ready" ]]; then
-    [[ "$(cat -- "$master/.ready" 2>/dev/null)" == "$proton" ]] || make_master
-    rm -rf -- "$box"
-    mkdir -p -- "$data/apps"
-    cp -a --reflink=auto -- "$master" "$box"
+    mkdir -p -- "$data/apps" "$data/locks"
+    # Getting ready takes a while, and people click again when nothing seems to happen. Two at once would break each
+    # other's files. The same program again: the first click opens it. Another program: wait, then open that too.
+    exec {this}>"$data/locks/${box##*/}" {setup}>"$data/locks/setup"
+    flock -n "$this" || { tell "Still getting ready. It opens by itself, no need to click again."; exit 0; }
+    flock -n "$setup" || { tell "Still getting ready. It opens by itself after that."; flock "$setup"; }
+    if [[ ! -e "$box/.ready" ]]; then
+        [[ "$(cat -- "$master/.ready" 2>/dev/null)" == "$proton" ]] || make_master
+        # Under another name until it is complete, in case the PC goes off halfway.
+        rm -rf -- "$box" "$box.new"
+        cp -a --reflink=auto -- "$master" "$box.new" || { rm -rf -- "$box.new"; fail "Your drive is too full to open this."; }
+        mv -- "$box.new" "$box"
+    fi
+    exec {this}>&- {setup}>&-
+fi
+
+# One folder that you and every Windows program can see. What a program saves in its "Documents" is there, instead of deep
+# inside its box.
+shared="$home/Windows files"
+if [[ ! -e "$shared" && ! -L "$shared" ]] && mkdir -- "$shared"; then
+    marks=${XDG_CONFIG_HOME:-$home/.config}/gtk-3.0/bookmarks # the left side of the file manager
+    mkdir -p -- "${marks%/*}"
+    jq -rn --arg path "$shared" '"file://" + ($path | split("/") | map(@uri) | join("/"))' >>"$marks" || true
+fi
+[[ -d "$shared" && ! -L "$shared" ]] || shared=""
+if [[ -n "$shared" ]]; then
+    for place in Documents Downloads Pictures Music Videos; do
+        inside="$box/prefix/drive_c/users/steamuser/$place"
+        [[ ! -L "$inside" ]] || continue
+        # A program that saved something there before this folder existed keeps what it has.
+        [[ -z "$(find "$inside" -type f -print -quit 2>/dev/null)" ]] || continue
+        rm -rf -- "$inside"; mkdir -p -- "${inside%/*}"; ln -s -- "$shared" "$inside"
+    done
 fi
 
 # Is this a folder full of your other things? The names differ by language: "Transferências" is the download folder.
 is_shared() {
     local kind
-    case "$1" in / | /tmp | /var | /var/tmp | /var/home | "$home") return 0 ;; esac
+    case "$1" in / | /tmp | /var | /var/tmp | /var/home | "$home" | "$shared") return 0 ;; esac
     for kind in DESKTOP DOWNLOAD DOCUMENTS MUSIC PICTURES VIDEOS PUBLICSHARE TEMPLATES; do
         [[ "$1" != "$(realpath -m -- "$(xdg-user-dir "$kind")")" ]] || return 0
     done
@@ -127,7 +159,36 @@ case "$exe_dir" in
     *) if is_shared "$exe_dir"; then extra=(--ro-bind "$exe" "$exe"); else extra=(--bind "$exe_dir" "$exe_dir"); fi ;;
 esac
 
+[[ -z "$shared" ]] || extra+=(--bind "$shared" "$shared")
+
+# Installers put shortcuts in Windows' start menu, inside the box, where nobody would find them. So they also go in the
+# app menu. Not only at the end: many installers finish by opening their program, and that can stay open for hours.
+menu() {
+    local new
+    new=$(/usr/bin/python3 -I /usr/share/myos/windows-menu.py "$box") || return 0
+    [[ -z "$new" ]] || tell "Now in the app menu: $new"
+}
+watch_menu() {
+    local seen="" now
+    while sleep 5; do
+        now=$(find "$box/prefix/drive_c/ProgramData/Microsoft/Windows/Start Menu" "$box"/prefix/drive_c/users/*/{Desktop,AppData/Roaming/Microsoft/Windows/"Start Menu"} \
+            -name '*.lnk' -printf '%p %s\n' 2>/dev/null) || true
+        [[ "$now" == "$seen" ]] || menu
+        seen=$now
+    done
+}
+if [[ "$exe" != "$home/prefix/"* ]]; then
+    watch_menu & watcher=$!
+    trap 'kill "$watcher" 2>/dev/null; menu' EXIT
+else
+    trap menu EXIT # an uninstaller, or a program that updates itself
+fi
+
+started=$SECONDS
 in_box "$box" "${extra[@]}" --chdir "$(dirname -- "$exe")" \
     --setenv WINEPREFIX "$home/prefix" --setenv GAMEID umu-default --setenv UMU_RUNTIME_UPDATE 0 \
     --setenv PROTONPATH "$(<"$box/.ready")" \
-    -- umu-run "$exe" "$@" || fail "$(basename -- "$exe") stopped with an error."
+    -- umu-run "$exe" "$@" || {
+    # Many programs also "fail" when they are simply closed. Only worth a message when it hardly started.
+    ((SECONDS - started >= 60)) || fail "$(basename -- "$exe") stopped with an error."
+}

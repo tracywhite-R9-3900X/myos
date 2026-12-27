@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+"""Draws our own icons, one look for all of them. Run it after a change: python3 art/icons.py
+
+Plain shapes only (no blur, no text), so every program draws them the same.
+"""
+import pathlib
+
+OUT = pathlib.Path(__file__).parent.parent / "system_files/usr/share/icons/hicolor/scalable/apps"
+
+
+def line(path, width=4):
+    return f'<path fill="none" stroke="#fff" stroke-width="{width}" stroke-linecap="round" stroke-linejoin="round" d="{path}"/>'
+
+
+def star(x, y, r, fill="#fff"):
+    k = r * 0.22
+    return f'<path fill="{fill}" d="M{x} {y - r}L{x + k:.1f} {y - k:.1f}L{x + r} {y}L{x + k:.1f} {y + k:.1f}L{x} {y + r}L{x - k:.1f} {y + k:.1f}L{x - r} {y}L{x - k:.1f} {y - k:.1f}Z"/>'
+
+
+MOON = "M40 15A19 19 0 1 0 50 40A16 16 0 0 1 40 15Z"
+WINDOW = '<rect x="13" y="16" width="38" height="32" rx="6" fill="#fff" fill-opacity=".16" stroke="#fff" stroke-width="3.5"/><path d="M14 25H50" stroke="#fff" stroke-width="3.5"/><circle cx="20" cy="20.600" r="1.600" fill="#fff"/><circle cx="25.500" cy="20.600" r="1.600" fill="#fff"/>'
+ICONS = {
+    "org.myos.welcome": f'<path fill="#fff" d="{MOON}"/>' + star(46, 22, 6, "#ffe9a8") + star(52, 34, 3.5, "#ffe9a8"),
+    "org.myos.bring": f'<path fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M12 24V46a4 4 0 0 0 4 4H48a4 4 0 0 0 4-4V24a4 4 0 0 0-4-4H42M12 24a4 4 0 0 1 4-4H22"/>{line("M32 12V37M23 29L32 38L41 29")}',
+    "org.myos.fresh": f'{line("M47 24A17 17 0 1 0 49 34")}{line("M48.500 13V24.500H37")}' + star(32, 32, 8, "#ffe9a8"),
+    "org.myos.games": f'<path fill="#fff" d="M22 20H42C51 20 55 30 55 39C55 47 48 48 44 42L42 39H22L20 42C16 48 9 47 9 39C9 30 13 20 22 20Z"/><path fill="none" stroke="#5a3fd0" stroke-width="3.500" stroke-linecap="round" d="M22 25V34M17.500 29.500H26.500"/><circle cx="39" cy="32" r="2.600" fill="#5a3fd0"/><circle cx="45" cy="27" r="2.600" fill="#5a3fd0"/>',
+    "org.myos.easier": f'<circle cx="32" cy="15.500" r="5" fill="#fff"/>{line("M15 24C26 28 38 28 49 24M32 27V36M32 36L24 51M32 36L40 51", 4.5)}',
+    "org.myos.look": WINDOW + star(41, 39, 10, "#ffe9a8") + star(26, 36, 5),
+    "org.myos.report": '<path fill="#fff" d="M18 13H46a7 7 0 0 1 7 7V37a7 7 0 0 1-7 7H33L22 53V44H18a7 7 0 0 1-7-7V20a7 7 0 0 1 7-7Z"/><path stroke="#5a3fd0" stroke-width="4.500" stroke-linecap="round" d="M32 20.500V29.500"/><circle cx="32" cy="36.500" r="2.700" fill="#5a3fd0"/>',
+    "org.myos.terminal": f'{line("M17 22L28 32L17 42M33 43H47", 5)}',
+    "org.myos.program": WINDOW + '<path fill="#fff" d="M27 30.500V43L38 36.700Z"/>',
+    "org.myos.restart-to-windows": f'{line("M12 32H30M23 24L31 32L23 40")}<rect x="36" y="17" width="17" height="30" rx="4" fill="#fff"/><path stroke="#5a3fd0" stroke-width="2.500" d="M44.500 17V47M36 32H53"/>',
+    "org.myos.waiting": f'{line("M32 15V36M23 28L32 37L41 28")}<path stroke="#fff" stroke-opacity=".45" stroke-width="4.5" stroke-linecap="round" d="M17 48H47"/><path stroke="#fff" stroke-width="4.5" stroke-linecap="round" d="M17 48H30"/>',
+    "org.myos.files": f'<path fill="#fff" d="M11 20a5 5 0 0 1 5-5H26L31 21H48a5 5 0 0 1 5 5V29H11Z" fill-opacity=".55"/><path fill="#fff" d="M11 28H53V44a5 5 0 0 1-5 5H16a5 5 0 0 1-5-5Z"/>',
+}
+BACK = '<defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8f74ff"/><stop offset="1" stop-color="#40278f"/></linearGradient></defs><rect x="2" y="2" width="60" height="60" rx="16" fill="url(#b)"/>'
+
+
+def save(name, inside, folder=OUT):
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / f"{name}.svg").write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">{inside}</svg>\n')
+
+
+for name, inside in ICONS.items():
+    save(name, BACK + inside)
+# For the app menu button in the dock: only the moon.
+save("moon", f'<path fill="#cbbcff" transform="translate(-9.600 -9.600) scale(1.300)" d="{MOON}"/>' + star(49, 15, 7, "#ffe9a8") + star(57, 31, 4, "#ffe9a8"),
+     OUT.parents[3] / "myos/look")

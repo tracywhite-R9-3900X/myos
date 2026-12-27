@@ -5,7 +5,7 @@ set -euo pipefail
 systemctl set-default graphical.target
 systemctl preset greetd.service bluetooth.service NetworkManager.service \
     power-profiles-daemon.service sshd.service sshd.socket \
-    systemd-oomd.service myos-first-boot.timer myos-auto-update.timer myos-update-apps.timer myos-check-picture.service \
+    systemd-oomd.service myos-first-boot.timer myos-auto-update.timer myos-update-apps.timer myos-check-picture.service myos-windows-start.service myos-fresh-start.service \
     greenboot-healthcheck.service greenboot-set-rollback-trigger.service
 systemctl preset cups.socket cups.path run-myos-desktop.mount
 systemctl is-enabled run-myos-desktop.mount
@@ -30,10 +30,10 @@ ln -s avahi-daemon.service /usr/lib/systemd/system/dbus-org.freedesktop.Avahi.se
 for unit in avahi-daemon.service avahi-daemon.socket; do
     if systemctl cat "$unit" >/dev/null 2>&1; then systemctl preset "$unit"; fi
 done
-systemctl --global preset dms.service pipewire.socket pipewire-pulse.socket wireplumber.service myos-update-notice.service myos-drive-notice.timer myos-welcome.service myos-keep-copied.service
+systemctl --global preset dms.service pipewire.socket pipewire-pulse.socket wireplumber.service myos-update-notice.service myos-drive-notice.timer myos-welcome.service myos-keep-copied.service myos-game-mode.path myos-new-apps.path myos-waiting-apps.service
 
 # "preset" says nothing about a name that is missing from our list in system-preset or user-preset: it stays off.
-for unit in /usr/lib/systemd/{system,user}/myos-*.{service,timer}; do
+for unit in /usr/lib/systemd/{system,user}/myos-*.{service,timer,path}; do
     grep -qs '^\[Install\]' "$unit" || continue
     ! grep -qx "disable ${unit##*/}" /usr/lib/systemd/{system,user}-preset/10-myos.preset || continue
     scope=--system; [[ "$unit" != */user/* ]] || scope=--global

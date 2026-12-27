@@ -31,7 +31,7 @@ jobs:
     name: Build the OS and test it in a virtual machine
     needs: check
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 160
     permissions:
       contents: read
       packages: write
@@ -48,7 +48,7 @@ jobs:
         run: |
           sudo apt-get update -q
           sudo apt-get install -qy --no-install-recommends qemu-system-x86 qemu-system-gui \
-            qemu-system-modules-opengl qemu-utils ovmf xvfb libgl1-mesa-dri libegl-mesa0 libglx-mesa0 imagemagick ffmpeg gcc-mingw-w64-x86-64 gcc-mingw-w64-i686 cups-ipp-utils samba exfatprogs ntfs-3g dosfstools
+            qemu-system-modules-opengl qemu-utils ovmf xvfb libgl1-mesa-dri libegl-mesa0 libglx-mesa0 imagemagick ffmpeg gcc-mingw-w64-x86-64 gcc-mingw-w64-i686 wixl cups-ipp-utils samba exfatprogs ntfs-3g dosfstools grub-efi-amd64-bin grub-common gdisk fdisk
           test -e /dev/kvm && sudo chmod 666 /dev/kvm
 
       # Before the long steps, so a problem here shows at once. Not in a container: it needs D-Bus.
@@ -64,13 +64,18 @@ jobs:
       - name: Build the OS image
         run: |
           sudo podman build --pull=newer -t localhost/myos:latest .
+          sudo build/split.sh localhost/myos:latest
           sudo podman images --digests | tee digests.txt
           sudo podman image inspect localhost/myos:latest --format '{{.Size}}' | numfmt --to=iec > image-size.txt
 
       - name: Turn the image into a test disk
         run: |
           mkdir -p results
-          x86_64-w64-mingw32-gcc -O2 -mwindows -o results/canary.exe tests/canary.c
+          convert -size 48x48 xc:orange -fill navy -draw 'circle 24,24 24,8' results/canary.ico
+          x86_64-w64-mingw32-windres -o results/icon.o tests/canary.rc
+          x86_64-w64-mingw32-gcc -O2 -mwindows -o results/canary.exe tests/canary.c results/icon.o
+          wixl -o results/installer.msi tests/installer.wxs
+          x86_64-w64-mingw32-gcc -O2 -Wall -mwindows -o results/controller.exe tests/controller.c
           x86_64-w64-mingw32-gcc -O2 -Wall -mwindows -o results/draw64.exe tests/draw3d.c -ld3d11 -ldxgi -ldxguid
           i686-w64-mingw32-gcc -O2 -Wall -mwindows -o results/draw32.exe tests/draw3d.c -ld3d11 -ldxgi -ldxguid
           tests/make-disk.sh localhost/myos:latest "$BUILDER"

@@ -1,0 +1,25 @@
+// Does what people choose in Games.qml, with /usr/libexec/myos/games.
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+Games {
+    id: view
+    readonly property string helper: "/usr/libexec/myos/games"
+    onInstall: app => { problem = ""; act.command = [helper, "get", app]; act.running = true }
+    onOpen: app => { Quickshell.execDetached(["gtk-launch", app === "steam" ? "com.valvesoftware.Steam" : "com.heroicgameslauncher.hgl"]); done() }
+    onChoose: (what, on) => { problem = ""; act.command = [helper, what, on ? "on" : "off"]; act.running = true }
+    Process {
+        id: look
+        running: true
+        command: [view.helper, "info"]
+        stdout: StdioCollector { onStreamFinished: { try { view.info = JSON.parse(text) } catch (e) { console.warn("Unknown what is there:", e) } } }
+    }
+    Process {
+        id: act
+        // Ask what is true afterwards, so this window always shows the truth.
+        onExited: code => { if (code !== 0) view.problem = "That did not work."; look.running = true }
+    }
+    // Something is being installed: look now and then whether it is done.
+    Timer { interval: 3000; repeat: true; running: view.info !== null && (view.info.steam === "coming" || view.info.heroic === "coming"); onTriggered: look.running = true }
+}

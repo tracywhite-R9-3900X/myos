@@ -21,5 +21,8 @@ include optional=true "myos-windows.kdl"
 // The folder for pictures of the screen, by its name in your language.
 include optional=true "myos-folders.kdl"
 
+// How windows look and open. Written by: Windows and animations
+include optional=true "myos-look.kdl"
+
 // 4. Yours. The OS never touches this file.
 include optional=true "user.kdl"

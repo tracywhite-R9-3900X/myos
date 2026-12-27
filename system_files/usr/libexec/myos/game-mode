@@ -1,0 +1,74 @@
+#!/usr/bin/bash
+# While a game runs: full speed, no messages, no downloads, and the screen stays on, also when someone plays with a
+# controller and touches no key. Everything is back as it was when the game is closed.
+# Runs only while an app for games is open (see myos-game-mode.path), so it costs nothing the rest of the time.
+set -u
+state=${XDG_STATE_HOME:-$HOME/.local/state}/myos
+playing=$XDG_RUNTIME_DIR/myos/playing # also read by may-download
+dms() { command dms ipc call "$@" 2>/dev/null; }
+
+launcher_open() {
+    flatpak ps --columns=application 2>/dev/null | grep -qxE 'com\.valvesoftware\.Steam|com\.heroicgameslauncher\.hgl|net\.lutris\.Lutris|com\.usebottles\.bottles|org\.prismlauncher\.PrismLauncher' ||
+        pgrep -u "$UID" -f '/usr/bin/umu-run ' >/dev/null
+}
+game_runs() {
+    # Steam starts every game this way, those for Linux and those for Windows.
+    pgrep -u "$UID" -f 'SteamLaunch AppId=[0-9]' >/dev/null && return 0
+    # From elsewhere: a Windows program that fills a whole screen, or Valve's window for games.
+    { niri msg --json outputs; niri msg --json windows; } 2>/dev/null | jq -es '
+        [.[0][] | .logical | select(. != null) | [.width, .height]] as $screens
+        | .[1] | any((.app_id // "") as $app | $app == "gamescope" or (($app | test("^steam_app_|^steam_proton")) and (.layout.window_size as $size | $screens | index([$size]) != null)))' >/dev/null
+}
+
+on="" hold="" quiet="" awake="" since=0
+quiet_and_awake() { # both end by themselves after three hours, in case this program does not live to end them
+    since=$SECONDS
+    if [[ -n "$quiet" || "$(dms notifications getDoNotDisturb)" == false ]]; then quiet=yes; dms notifications enableDoNotDisturbFor 180 >/dev/null; fi
+    if [[ -n "$awake" || "$(dms inhibit status)" == *disabled* ]]; then awake=yes; dms inhibit enableFor 180 >/dev/null; fi
+}
+on_battery() {
+    local supply
+    for supply in /sys/class/power_supply/*; do
+        if [[ "$(cat "$supply/type" 2>/dev/null)" == Mains && "$(cat "$supply/online" 2>/dev/null)" == 0 ]]; then return 0; fi
+    done
+    return 1
+}
+start() {
+    on=yes
+    mkdir -p "${playing%/*}"; touch "$playing"
+    if [[ ! -e "$state/told-game-mode" ]]; then
+        /usr/libexec/myos/tell Games "Game mode is on" "Full speed, no messages and no downloads until you close the game." && { mkdir -p "$state"; touch "$state/told-game-mode"; }
+        sleep 6
+    fi
+    # On battery the person chose between speed and time. Without a battery, or plugged in, speed.
+    if ! on_battery; then
+        powerprofilesctl launch --profile performance --reason "A game is running" --appid myos-game-mode sleep infinity 2>/dev/null & hold=$!
+    fi
+    quiet_and_awake
+    echo "Game mode is on."
+}
+stop() {
+    [[ -n "$on" ]] || return 0
+    on=""; rm -f "$playing"
+    [[ -z "$hold" ]] || kill "$hold" 2>/dev/null
+    [[ -z "$quiet" ]] || dms notifications disableDoNotDisturb >/dev/null
+    [[ -z "$awake" ]] || dms inhibit disable >/dev/null
+    hold="" quiet="" awake=""
+    echo "Game mode is off."
+}
+trap stop EXIT
+trap 'exit 0' TERM INT HUP
+
+# Just after the start of such an app, it is not in the list yet.
+sleep 3
+while launcher_open; do
+    for ((i = 0; i < 12; i++)); do
+        if [[ ! -e "$state/no-game-mode" ]] && game_runs; then
+            [[ -n "$on" ]] || start
+            ((SECONDS - since < 10000)) || quiet_and_awake
+        else
+            stop
+        fi
+        sleep 5
+    done
+done

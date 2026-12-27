@@ -11,7 +11,7 @@ root() { timeout 60 ssh -i "$key" -o StrictHostKeyChecking=no -o UserKnownHostsF
 wait_for() { local end=$((SECONDS + $1)); shift; until "$@" >/dev/null 2>&1; do ((SECONDS < end)) || return 1; sleep 3; done; }
 photo() { import -display "$screen" -window root "$out/$1.png" 2>/dev/null && convert "$out/$1.png" -trim +repage "$out/$1.png" 2>/dev/null; }
 # What is written on the screen, in one long line, so a line break in the middle does not matter
-says() { root '[ "$(cat /sys/class/tty/tty0/active)" = tty1 ] && tr -s " \n" " " </dev/vcs1' | tee /dev/stderr | grep -F "$1"; }
+says() { root '[ "$(cat /sys/class/tty/tty0/active)" = tty8 ] && tr -s " \n" " " </dev/vcs8' | tee /dev/stderr | grep -F "$1"; }
 
 cp /usr/share/OVMF/OVMF_VARS_4M.fd "$out/vars.fd"
 secret() { printf 'type=11,value=io.systemd.credential.binary:%s=%s' "$1" "$(base64 -w0)"; }
@@ -33,9 +33,13 @@ note "Starts" "✅ pass"
 check "A virtual machine: explains which switch is missing" wait_for 150 says 'Switch on "3D acceleration"'
 check "And that nothing was changed" says "Nothing was installed or changed."
 sleep 3; photo virtual-machine
+# The memory of the console can hold text that nobody sees. So measure the picture: several lines, not one.
+visible() { local h; h=$(identify -format %h "$out/$1.png"); echo "$1: $h pixels high"; ((h > 100)); }
+check "A virtual machine: that text is really on the screen" visible virtual-machine
 # The same once more, while it takes itself for a real PC
-root 'mount --bind /usr/bin/false /usr/bin/systemd-detect-virt; chvt 2; printf "\033c" >/dev/tty1; systemctl restart greetd.service; systemctl restart myos-check-picture.service' >>"$out/log.txt" 2>&1
+root 'mount --bind /usr/bin/false /usr/bin/systemd-detect-virt; chvt 1; printf "\033c" >/dev/tty8; systemctl restart greetd.service; systemctl restart myos-check-picture.service' >>"$out/log.txt" 2>&1
 check "A real PC: says that it will not work there" wait_for 150 says "will not work on this PC. Nothing was installed or changed."
 sleep 3; photo real-pc
+check "A real PC: that text is really on the screen" visible real-pc
 root "journalctl -b -u greetd -u myos-check-picture --no-pager | tail -40; lspci" >"$out/no-3d.txt" 2>&1
 exit $((failures > 0))

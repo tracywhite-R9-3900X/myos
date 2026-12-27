@@ -1,0 +1,35 @@
+// How windows open and close: fade. Chosen in "Windows and animations".
+animations {
+    window-open {
+        duration-ms 220
+        curve "linear"
+        custom-shader r"
+    // The window at a place. Around it there is nothing.
+    vec4 window(vec3 at) {
+        vec2 st = (niri_geo_to_tex * at).st;
+        if (st.x < 0.0 || st.y < 0.0 || st.x > 1.0 || st.y > 1.0) return vec4(0.0);
+        return texture2D(niri_tex, st);
+    }
+
+    vec4 open_color(vec3 at, vec3 size) {
+        return window(at) * smoothstep(0.0, 1.0, niri_clamped_progress);
+    }
+        "
+    }
+    window-close {
+        duration-ms 170
+        curve "linear"
+        custom-shader r"
+    // The window at a place. Around it there is nothing.
+    vec4 window(vec3 at) {
+        vec2 st = (niri_geo_to_tex * at).st;
+        if (st.x < 0.0 || st.y < 0.0 || st.x > 1.0 || st.y > 1.0) return vec4(0.0);
+        return texture2D(niri_tex, st);
+    }
+
+    vec4 close_color(vec3 at, vec3 size) {
+        return window(at) * (1.0 - smoothstep(0.0, 1.0, niri_clamped_progress));
+    }
+        "
+    }
+}

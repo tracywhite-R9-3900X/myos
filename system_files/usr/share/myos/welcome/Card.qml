@@ -9,13 +9,14 @@ Rectangle {
     property bool chosen: false
     property bool moving: true
     property real big: 1
+    property real most: 10000 // how high it may be. The words need their room, so the picture gets smaller
     signal picked
 
     implicitHeight: words.y + words.height + 22
     radius: 18
-    color: mouse.containsMouse || activeFocus ? "#2b2831" : "#211f26"
+    color: mouse.containsMouse || activeFocus ? "#25223f" : "#1b1930"
     border.width: chosen || activeFocus ? 3 : 1
-    border.color: chosen ? "#d0bcff" : activeFocus ? "#ffffff" : "#49454f"
+    border.color: chosen ? "#bba8ff" : activeFocus ? "#ffffff" : "#3b3852"
     activeFocusOnTab: true
     Accessible.role: Accessible.RadioButton
     Accessible.name: title
@@ -32,7 +33,7 @@ Rectangle {
     Rectangle {
         id: screen
         anchors { top: parent.top; left: parent.left; right: parent.right; margins: 18 }
-        height: width * 0.56 * (2 - card.big) // bigger text needs the room
+        height: Math.max(44, Math.min(width * 0.56, card.most - words.height - 54))
         radius: 10; color: "#0f0d13"; clip: true
         property real step: 2 // 0: one window. 1: two. 2: three
         readonly property real gap: 8
@@ -62,14 +63,14 @@ Rectangle {
             readonly property real unit: (width - screen.gap) / 2
             readonly property real scroll: screen.third * (unit + screen.gap)
             Win { tint: "#8fb7ff"; x: -parent.scroll; width: parent.unit; height: parent.height }
-            Win { tint: "#d0bcff"; x: parent.unit + screen.gap - parent.scroll; width: parent.unit; height: parent.height; opacity: screen.second }
+            Win { tint: "#bba8ff"; x: parent.unit + screen.gap - parent.scroll; width: parent.unit; height: parent.height; opacity: screen.second }
             Win { tint: "#9be0b4"; x: 2 * (parent.unit + screen.gap) - parent.scroll; width: parent.unit; height: parent.height; opacity: screen.third }
         }
         // Free: each new window opens on top of the others.
         Item {
             anchors.fill: parent; visible: !card.arranged
             Win { tint: "#8fb7ff"; x: parent.width * 0.07; y: parent.height * 0.09; width: parent.width * 0.52; height: parent.height * 0.58 }
-            Win { tint: "#d0bcff"; x: parent.width * 0.25; y: parent.height * 0.21; width: parent.width * 0.52; height: parent.height * 0.58; opacity: screen.second; scale: 0.8 + 0.2 * screen.second }
+            Win { tint: "#bba8ff"; x: parent.width * 0.25; y: parent.height * 0.21; width: parent.width * 0.52; height: parent.height * 0.58; opacity: screen.second; scale: 0.8 + 0.2 * screen.second }
             Win { tint: "#9be0b4"; x: parent.width * 0.43; y: parent.height * 0.34; width: parent.width * 0.5; height: parent.height * 0.56; opacity: screen.third; scale: 0.8 + 0.2 * screen.third }
         }
     }
@@ -78,6 +79,6 @@ Rectangle {
         anchors { top: screen.bottom; left: parent.left; right: parent.right; margins: 18; topMargin: 14 }
         spacing: 6
         Text { text: card.title; color: "#ffffff"; font.pixelSize: 21 * card.big; font.weight: Font.DemiBold }
-        Text { text: card.text; color: "#cac4d0"; font.pixelSize: 15 * card.big; width: parent.width; wrapMode: Text.WordWrap; lineHeight: 1.15 }
+        Text { text: card.text; color: "#c9c4dd"; font.pixelSize: 15 * card.big; width: parent.width; wrapMode: Text.WordWrap; lineHeight: 1.15 }
     }
 }

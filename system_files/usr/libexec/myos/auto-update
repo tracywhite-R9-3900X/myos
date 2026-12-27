@@ -18,7 +18,9 @@ newest=$(skopeo inspect --no-tags --format '{{.Digest}}' "docker://$image") || s
 
 have() { jq -r ".status.$1.image.imageDigest // empty" <<<"$status"; }
 [[ "$newest" != "$(have booted)" ]] || stop "This is the newest version."
-[[ "$newest" != "$(have staged)" ]] || stop "The newest version is ready. It is used after a restart."
+# Apps need the graphics driver of that version too. Without it, games would be slow or not start right after the restart.
+for_apps() { /usr/libexec/myos/nvidia-apps next || echo "The graphics driver for apps did not come. It is tried again after the restart."; }
+[[ "$newest" != "$(have staged)" ]] || { for_apps; stop "The newest version is ready. It is used after a restart."; }
 [[ "$newest" != "$(cat "$state/bad-version" 2>/dev/null)" ]] || stop "The newest version did not work on this PC. Waiting for the next one."
 # The owner went back by hand. Respect that until there is something newer.
 [[ "$newest" != "$(have rollback)" ]] || stop "The owner went back from the newest version. Waiting for the next one."
@@ -30,4 +32,5 @@ else
     echo "Downloading the version for the graphics card in this PC."
     bootc switch --quiet "$image" || exit 1
 fi
+for_apps
 echo "Done. It is used after a restart."

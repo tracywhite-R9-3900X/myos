@@ -1,0 +1,73 @@
+// How windows open and close: stardust. Chosen in "Windows and animations".
+animations {
+    window-open {
+        duration-ms 520
+        curve "linear"
+        custom-shader r"
+    // The window at a place. Around it there is nothing.
+    vec4 window(vec3 at) {
+        vec2 st = (niri_geo_to_tex * at).st;
+        if (st.x < 0.0 || st.y < 0.0 || st.x > 1.0 || st.y > 1.0) return vec4(0.0);
+        return texture2D(niri_tex, st);
+    }
+
+    float grain(vec2 p) {
+        return fract(sin(dot(p, vec2(12.9898, 78.233)) + niri_random_seed * 37.0) * 43758.5453);
+    }
+    float cloud(vec2 p) {
+        vec2 i = floor(p), f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(grain(i), grain(i + vec2(1.0, 0.0)), f.x), mix(grain(i + vec2(0.0, 1.0)), grain(i + vec2(1.0, 1.0)), f.x), f.y);
+    }
+    // Fine dust that glows where the window is just appearing. how: 0 is nothing, 1 the whole window.
+    vec4 dust(vec3 at, vec3 size, float how) {
+        vec2 px = at.xy * size.xy;
+        float order = 0.45 * cloud(px / 70.0) + 0.25 * cloud(px / 24.0) + 0.30 * grain(floor(px / 2.0));
+        float since = how * 1.55 - 0.28 * at.y - order;
+        vec4 color = window(at);
+        float glow = 1.0 - smoothstep(0.0, 0.24, since);
+        color.rgb = mix(color.rgb, vec3(0.70, 0.56, 1.0) * color.a, glow * 0.9);
+        return color * smoothstep(0.0, 0.03, since);
+    }
+
+    vec4 open_color(vec3 at, vec3 size) {
+        return dust(at, size, niri_clamped_progress);
+    }
+        "
+    }
+    window-close {
+        duration-ms 380
+        curve "linear"
+        custom-shader r"
+    // The window at a place. Around it there is nothing.
+    vec4 window(vec3 at) {
+        vec2 st = (niri_geo_to_tex * at).st;
+        if (st.x < 0.0 || st.y < 0.0 || st.x > 1.0 || st.y > 1.0) return vec4(0.0);
+        return texture2D(niri_tex, st);
+    }
+
+    float grain(vec2 p) {
+        return fract(sin(dot(p, vec2(12.9898, 78.233)) + niri_random_seed * 37.0) * 43758.5453);
+    }
+    float cloud(vec2 p) {
+        vec2 i = floor(p), f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(grain(i), grain(i + vec2(1.0, 0.0)), f.x), mix(grain(i + vec2(0.0, 1.0)), grain(i + vec2(1.0, 1.0)), f.x), f.y);
+    }
+    // Fine dust that glows where the window is just appearing. how: 0 is nothing, 1 the whole window.
+    vec4 dust(vec3 at, vec3 size, float how) {
+        vec2 px = at.xy * size.xy;
+        float order = 0.45 * cloud(px / 70.0) + 0.25 * cloud(px / 24.0) + 0.30 * grain(floor(px / 2.0));
+        float since = how * 1.55 - 0.28 * at.y - order;
+        vec4 color = window(at);
+        float glow = 1.0 - smoothstep(0.0, 0.24, since);
+        color.rgb = mix(color.rgb, vec3(0.70, 0.56, 1.0) * color.a, glow * 0.9);
+        return color * smoothstep(0.0, 0.03, since);
+    }
+
+    vec4 close_color(vec3 at, vec3 size) {
+        return dust(at, size, 1.0 - niri_clamped_progress);
+    }
+        "
+    }
+}

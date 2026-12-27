@@ -1,0 +1,76 @@
+#!/usr/bin/bash
+# What the window "Games" does.
+# games info                  what is there, as JSON
+# games get steam|heroic      install it in the background. A message says when it is done
+# games mode on|off           game mode by itself while a game runs, see game-mode
+# games drives on|off         may the game apps use other drives in this PC?
+# games install APP NAME      the part in the background
+set -uo pipefail
+state=${XDG_STATE_HOME:-$HOME/.local/state}/myos
+declare -A app=([steam]=com.valvesoftware.Steam [heroic]=com.heroicgameslauncher.hgl) name=([steam]=Steam [heroic]=Heroic)
+drives=(--filesystem=/run/media --filesystem=/var/mnt --filesystem=/mnt)
+
+there() { flatpak info "$1" >/dev/null 2>&1; }
+graphics() {
+    local card
+    card=$(lspci -mm | awk -F'"' '$2 ~ /VGA|3D|Display/ {print $4 "|" $6; exit}')
+    case "$card" in
+        NVIDIA*)
+            card=$(sed 's/.*\[\(.*\)\].*/\1/' <<<"${card#*|}")
+            if [[ -r /sys/module/nvidia/version ]]; then echo "$card. NVIDIA's own driver is running."
+            elif [[ "$(/usr/libexec/myos/which-graphics)" == latest ]]; then echo "$card. NVIDIA no longer makes drivers for this card that work here, so new games will be slow."
+            else echo "$card. NVIDIA's own driver is not running, so games will be slow. Get it with an update, then restart."; fi ;;
+        *Intel*) echo "Intel. The driver is part of the system." ;;
+        *AMD* | *ATI*) echo "AMD. The driver is part of the system." ;;
+        *) echo "" ;;
+    esac
+}
+
+case "${1:-}" in
+    info)
+        out='{}'
+        for one in steam heroic; do
+            is=no
+            if there "${app[$one]}"; then is=yes; elif systemctl --user --quiet is-active "myos-get-$one"; then is=coming; fi
+            out=$(jq -c --arg one "$one" --arg is "$is" '.[$one] = $is' <<<"$out")
+        done
+        mode=true other=false
+        [[ ! -e "$state/no-game-mode" ]] || mode=false
+        ! grep -qs '/run/media' "$HOME/.local/share/flatpak/overrides/${app[steam]}" || other=true
+        room=$(df --output=avail -B 1000000000 /var | tail -n 1)
+        jq -c --argjson mode "$mode" --argjson drives "$other" --arg graphics "$(graphics)" --argjson room "${room:-0}" \
+            '. + {mode: $mode, drives: $drives, graphics: $graphics, room: $room}' <<<"$out" ;;
+    get)
+        [[ -n "${app[${2:-}]:-}" ]] || exit 2
+        ! there "${app[$2]}" || exit 0
+        ! systemctl --user --quiet is-active "myos-get-$2" || exit 0
+        exec systemd-run --user --quiet --collect --unit="myos-get-$2" systemd-inhibit --what=sleep:idle --who="${name[$2]}" --why="It is being installed" \
+            /usr/libexec/myos/games install "$2" ;;
+    install)
+        [[ -n "${app[${2:-}]:-}" ]] || exit 2
+        for try in 1 2 3; do
+            flatpak install --system -y --noninteractive flathub "${app[$2]}" && break
+            sleep $((try * 10))
+        done
+        if there "${app[$2]}"; then /usr/libexec/myos/tell Games "${name[$2]} is ready" "You find it in the app menu."
+        else /usr/libexec/myos/tell Games "${name[$2]} could not be installed" "Check your internet and the free space on your drive, then try again."; exit 1; fi ;;
+    mode)
+        mkdir -p "$state"
+        case "${2:-}" in
+            on) rm -f "$state/no-game-mode" ;;
+            off) touch "$state/no-game-mode" ;;
+            *) exit 2 ;;
+        esac ;;
+    drives)
+        for one in steam heroic; do
+            case "${2:-}" in
+                on) flatpak override --user "${drives[@]}" "${app[$one]}" || exit 1 ;;
+                off) flatpak override --user "${drives[@]/--filesystem=/--nofilesystem=}" "${app[$one]}" || exit 1
+                    # Not "never", only "no longer by us".
+                    file=$HOME/.local/share/flatpak/overrides/${app[$one]}
+                    sed -i 's#!/run/media;\?##; s#!/var/mnt;\?##; s#!/mnt;\?##; /^filesystems=$/d' "$file"; [[ -n "$(grep -v '^\[' "$file" | tr -d '\n')" ]] || rm -f "$file" ;;
+                *) exit 2 ;;
+            esac
+        done ;;
+    *) exit 2 ;;
+esac

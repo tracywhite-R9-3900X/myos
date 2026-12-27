@@ -1,0 +1,10 @@
+[Unit]
+Description=Tell the bus about new apps, so files open with them right away
+# Many apps at once are not an error.
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+# Changes that come while this runs are not noticed again, so wait a moment first.
+ExecStart=/usr/bin/sleep 1
+ExecStart=/usr/bin/busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus ReloadConfig

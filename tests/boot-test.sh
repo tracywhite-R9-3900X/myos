@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Boots the finished OS in a virtual machine and checks one area of it, like a user would.
 # Usage: boot-test.sh AREA DISK.qcow2 SSH_KEY NEXT_VERSION_IMAGE
-# Areas: old-pc desktop everyday windows apps update rollback auto-update no-3d print easier, and nvidia (for the NVIDIA version only). Each gets a fresh copy of the disk.
+# Areas: old-pc desktop everyday windows apps update rollback auto-update no-3d print easier dual-boot bring fresh games look, and nvidia (for the NVIDIA version only). Each gets a fresh copy of the disk.
 # Needs: KVM, qemu, xvfb, imagemagick. Writes report.md, logs and pictures to ./results/AREA.
 set -uo pipefail
 
 area=$1 disk=$(realpath "$2") key=$3 next_image=$4
-declare -A numbers=([old-pc]=1 [desktop]=2 [windows]=3 [apps]=4 [update]=5 [nvidia]=6 [rollback]=7 [auto-update]=8 [no-3d]=9 [print]=10 [easier]=11 [everyday]=12)
+declare -A numbers=([old-pc]=1 [desktop]=2 [windows]=3 [apps]=4 [update]=5 [nvidia]=6 [rollback]=7 [auto-update]=8 [no-3d]=9 [print]=10 [easier]=11 [dual-boot]=15 [bring]=16 [fresh]=17 [games]=18 [look]=19 [everyday]=12)
 number=${numbers[$area]:?unknown area}
 port=$((2220 + number)) screen=:$((90 + number))
 out=results/$area; mkdir -p "$out"
@@ -42,7 +42,7 @@ qemu=
 sleep 2
 start_vm() { # extra qemu options...
     DISPLAY=$screen qemu-system-x86_64 -machine q35,accel=kvm -smp 2 -m 4096 "$@" \
-        -drive file="$out/disk.qcow2",if=virtio,format=qcow2 \
+        -drive file="$out/disk.qcow2",if=none,id=main,format=qcow2 -device "virtio-blk-pci,drive=main${first:-}" \
         -device "${graphics:-virtio-vga-gl}",xres=1280,yres=800 -display sdl,gl=on \
         -audiodev "${sound:-none},id=sound" -device intel-hda -device hda-duplex,audiodev=sound -usb -device usb-tablet \
         -nic user,id=net,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:"$port"-:22 \
@@ -128,6 +128,10 @@ print(max(map(abs, array.array("h", d[:len(d) // 2 * 2])), default=0))' "$out/so
     }
     heard() { (($(loudest "$1") > 300)); }
     check "Nothing of it is on by itself" easier '.text == 1 and ([.contrast, .calm, .keyboard, .reader] | any | not)'
+    mark=$(sound_now); desk "notify-send Test 'You have a message'"
+    check "A message makes a sound" wait_for 10 heard "$mark"
+    sleep 3; mark=$(sound_now); keys volumeup
+    check "The volume keys make a sound" wait_for 10 heard "$mark"
     check "No keyboard on the screen, no reading aloud by itself" vm '! pgrep -a "wvkbd|orca|speech-disp"'
     desk "niri msg action spawn -- gtk-launch org.myos.easier"
     check "Its page opens" wait_for 20 window_open "org.myos.welcome"
@@ -180,7 +184,9 @@ print(max(map(abs, array.array("h", d[:len(d) // 2 * 2])), default=0))' "$out/so
 }
 
 test_old_pc() { # BIOS mode and a 2008-era processor, like a Xeon X3460
-    start_vm -cpu Nehalem
+    tests/pretend-windows.sh old-drive "$out/windows.img"
+    # The BIOS has to start our drive first, as after installing next to Windows.
+    first=,bootindex=1 start_vm -cpu Nehalem -drive "file=$out/windows.img,if=ide,format=raw"
     check "Starts on an old PC (BIOS mode)" wait_for 240 vm "test ! -d /sys/firmware/efi"
     check "Login screen works on an old PC" login_ready
     no_background_downloads
@@ -189,6 +195,195 @@ test_old_pc() { # BIOS mode and a 2008-era processor, like a Xeon X3460
     keys t e s t e r ret
     check "Typing the password opens the desktop on an old PC" wait_for 90 vm "systemctl --user is-active niri.service && systemctl --user is-active dms.service"
     sleep 15; photo old-pc
+    check "Windows is in the start menu of an old PC" root 'journalctl -b -u myos-windows-start --no-pager; cat /boot/grub2/custom.cfg; grep -q "chainloader +1" /boot/grub2/custom.cfg'
+    pick_windows
+    check "Windows starts from there" wait_for 60 windows_started 1
+    power_cut; wait_for 240 vm true
+    root "systemctl start --no-block myos-restart-to-windows" >>"$out/log.txt" 2>&1
+    check "Restart to Windows works on an old PC" wait_for 120 windows_started 2
+    power_cut
+    check "The time after that, our own system starts again on an old PC" wait_for 240 vm true
+}
+
+windows_started() { [ "$(grep -ac "PRETEND WINDOWS HAS STARTED" "$out/serial.log")" = "$1" ]; }
+pick_windows() { # restart, and choose the last line of the start menu. Any key stops its countdown.
+    root "systemctl reboot" >/dev/null 2>&1
+    wait_for 60 bash -c "! timeout 5 ssh ${ssh_opts[*]} -p $port tester@127.0.0.1 true" || return 1
+    # It is still shutting down now, and the menu waits only five seconds. A key more does no harm in either.
+    for ((i = 0; i < 60; i++)); do keys end; sleep 0.7; done
+    photo start-menu; keys ret
+}
+
+test_dual_boot() { # Windows on another drive of the same PC
+    tests/pretend-windows.sh drive "$out/windows.img"
+    start_modern_vm -drive "file=$out/windows.img,if=virtio,format=raw"
+    login_ready; no_background_downloads
+    check "Windows is in the start menu" root 'journalctl -b -u myos-windows-start --no-pager; cat /run/myos/windows /boot/grub2/custom.cfg; grep -q /EFI/Microsoft/Boot/bootmgfw.efi /boot/grub2/custom.cfg'
+    check "Looking for it did not change that drive" root 'cat /sys/block/$(lsblk -no PKNAME "$(cat /run/myos/windows)")/stat | tee /dev/stderr | awk "{exit \$5 != 0}"'
+    check "Desktop starts next to Windows" log_in
+    check "The app menu can restart to Windows" vm 'cat ~/.local/share/applications/myos-restart-to-windows.desktop'
+    desk "niri msg action spawn -- /usr/libexec/myos/windows-start ask"; sleep 5; photo ask
+    check "It asks first" bash -c "! grep -aq 'PRETEND WINDOWS' $out/serial.log"
+    click 1055 176
+    check "Then Windows starts" wait_for 90 windows_started 1
+    power_cut
+    check "The time after that, our own system starts again" wait_for 240 vm true
+    pick_windows
+    check "Windows also starts from the start menu" wait_for 60 windows_started 2
+    power_cut
+    check "Without a choice, our own system starts" wait_for 240 vm true
+    # Someone removes that drive, or Windows.
+    root 'mkdir -p /mnt/w; mount "$(cat /run/myos/windows)" /mnt/w; rm -r /mnt/w/EFI/Microsoft; umount /mnt/w; systemctl restart myos-windows-start' >>"$out/log.txt" 2>&1
+    check "Without Windows, it leaves the start menu" root '! ls /boot/grub2/custom.cfg && ! ls /run/myos/windows'
+}
+
+test_bring() { # someone comes from Windows, and its drive is still in the PC
+    tests/pretend-windows.sh drive "$out/windows.img"
+    start_modern_vm -drive "file=$out/windows.img,if=virtio,format=raw"
+    login_ready
+    root "localectl set-locale LANG=pt_PT.UTF-8" # folders have other names then
+    check "Desktop starts next to a drive from Windows" log_in
+    check "Firefox is there for the bookmarks" wait_for 600 vm "test -e /var/lib/myos/first-boot-done"
+    vm 'mkdir -p "$(xdg-user-dir DOCUMENTS)"; echo mine >"$(xdg-user-dir DOCUMENTS)/already here.txt"'
+    desk "niri msg action spawn -- gtk-launch org.myos.bring"
+    check "The window for bringing files over opens" wait_for 20 window_open "org.myos.welcome"
+    sleep 5; photo bring-1-drives; keys down ret
+    sleep 4; photo bring-2-password; keys t e s t e r ret
+    sleep 6; photo bring-3-what; keys shift-tab; sleep 1; photo bring-4-ready; keys ret
+    sleep 1; photo bring-5-copying
+    bring() { [[ "$(vm "python3 -I /usr/share/myos/bring-files.py state" | tee /dev/stderr | jq -r .state)" == "done" ]]; }
+    check "Files and bookmarks come over" wait_for 200 bring
+    sleep 2; photo bring-6-done
+    save bring.txt vm 'python3 -I /usr/share/myos/bring-files.py state; find ~ -path ~/.var -prune -o -type f -not -path "*/.*" -printf "%P %s %TF\n"; cat ~/Files*; journalctl --user -b -u myos-bring-files --no-pager | tail -20; cat ~/.var/app/org.mozilla.firefox/*/mozilla/firefox/*/bookmarks.html ~/.var/app/org.mozilla.firefox/.mozilla/firefox/*/bookmarks.html'
+    check "They are in the folders with the right name, also in Portuguese" vm 'cd "$(xdg-user-dir DOCUMENTS)" && grep -q "Dear bank" "letter to the bank.txt" && grep -q Olá "Férias/programa ção.txt" && [ "$(stat -c %s "$(xdg-user-dir PICTURES)/2020/beach.jpg")" = 3000000 ] && [ ! -e desktop.ini ]'
+    check "A file that was here already is not replaced" vm 'cd "$(xdg-user-dir DOCUMENTS)" && cat already*; [ "$(cat "already here.txt")" = mine ] && grep -q "from Windows" "already here (from Windows).txt"'
+    check "Nothing is written to the drive from Windows" root 'awk "{print; exit \$5 != 0}" "/sys/block/$(lsblk -rno PKNAME,FSTYPE | awk "\$2 == \"ntfs\" {print \$1}")/stat"'
+    check "The drive is closed again afterwards" vm '! findmnt -n -t fuseblk,ntfs,ntfs3'
+    desk "niri msg action close-window; niri msg action spawn -- flatpak run org.mozilla.firefox"
+    in_firefox() { vm 'f=$(ls -t ~/.var/app/org.mozilla.firefox/*/mozilla/firefox/*/places.sqlite ~/.var/app/org.mozilla.firefox/.mozilla/firefox/*/places.sqlite 2>/dev/null | head -n 1); cp "$f" /tmp/p.sqlite; cp "$f-wal" /tmp/p.sqlite-wal; python3 -c "import sqlite3; print(*sqlite3.connect(\"/tmp/p.sqlite\").execute(\"SELECT p.url, b.title FROM moz_bookmarks b JOIN moz_places p ON p.id = b.fk\"), sep=\"\n\")"' | tee /dev/stderr | grep -c -E 'news.example|mail.example|recipes.example|games.example' | grep -x 4; }
+    check "The bookmarks are in Firefox" wait_for 60 in_firefox
+    sleep 5; photo bring-7-firefox
+    desk "flatpak kill org.mozilla.firefox"; sleep 3; desk "niri msg action spawn -- flatpak run org.mozilla.firefox"; sleep 20
+    check "They stay there, and come only once" in_firefox
+}
+
+test_fresh() { # someone broke things and does not know what
+    start_modern_vm
+    login_ready
+    check "Desktop starts before the fresh start" log_in
+    check "The apps are there before the fresh start" wait_for 600 vm "test -e /var/lib/myos/first-boot-done"
+    root "nmcli connection add type wifi con-name Home ssid Home wifi-sec.key-mgmt wpa-psk wifi-sec.psk 12345678; localectl set-keymap pt
+        echo 'kernel.printk = 1' >/etc/sysctl.d/99-broken.conf; echo broken >/etc/nsswitch.conf; rm /etc/greetd/config.toml; systemctl disable cups.socket" >>"$out/log.txt" 2>&1
+    vm 'echo "layout { gaps 60; }" >>~/.config/niri/user.kdl; echo broken >~/.config/dms/settings.json; echo mine >~/Documents/mine.txt; echo key >~/.ssh-key; mkdir -p ~/.var/app/org.example.Game; echo 100 >~/.var/app/org.example.Game/score'
+    desk "niri msg action spawn -- gtk-launch org.myos.fresh"
+    check "The window for a fresh start opens" wait_for 20 window_open "org.myos.welcome"
+    sleep 3; photo fresh-1; keys shift-tab ret
+    sleep 4; photo fresh-2-password; keys t e s t e r ret
+    restarted() { [ "$(vm "journalctl --list-boots -q | wc -l")" = "$1" ]; }
+    check "It restarts and is like new" wait_for 300 restarted 3
+    login_ready; photo fresh-3-login
+    save fresh.txt vm "journalctl -b -1 -u myos-fresh-start --no-pager; find ~/Old*"
+    check "What was broken in the system is whole again" root 'grep ^hosts: /etc/nsswitch.conf && ls /etc/greetd/config.toml && systemctl is-enabled cups.socket && [ ! -e /etc/sysctl.d/99-broken.conf ]'
+    check "The PC still knows where /boot is, and updates can come" root 'findmnt /boot && findmnt /boot/efi && systemctl cat boot.mount && bootc status && [ -z "$(systemctl --failed --no-legend --plain)" ]'
+    check "The old settings of the system are kept" root 'grep -r broken /var/lib/myos/old-settings'
+    check "Wi-Fi and keyboard stay" root 'nmcli -t -f NAME connection | grep -x Home && localectl | grep "Keymap: pt"'
+    check "The files have the right labels" root '! restorecon -Rnv /etc | grep .'
+    check "The same password opens the desktop" log_in
+    sleep 6; photo fresh-4-desktop
+    check "The desktop is like new" vm '! grep -s "gaps 60" ~/.config/niri/user.kdl; ! grep -x broken ~/.config/dms/settings.json && grep "gaps 60" ~/Old*/config/niri/user.kdl'
+    check "Files and what apps saved stay" vm 'grep mine ~/Documents/mine.txt && grep key ~/.ssh-key && grep 100 ~/.var/app/org.example.Game/score && flatpak info org.mozilla.firefox'
+    # Now with the apps. The window only passes on another word for that.
+    T=300 root "flatpak uninstall -y --noninteractive org.mozilla.firefox; flatpak install -y --noninteractive flathub org.gnome.Mines" >>"$out/log.txt" 2>&1
+    root "PKEXEC_UID=1000 /usr/libexec/myos/fresh-start ask apps" >>"$out/log.txt" 2>&1
+    check "It restarts, with the apps like new" wait_for 300 restarted 5
+    login_ready
+    save fresh-apps.txt vm "journalctl -b -1 -u myos-fresh-start --no-pager; find ~/Old* -maxdepth 4; flatpak list"
+    check "An added app is gone" vm '! flatpak info org.gnome.Mines'
+    check "What apps saved is in the old settings" vm 'grep 100 ~/Old*/var/app/org.example.Game/score && grep mine ~/Documents/mine.txt && grep key ~/.ssh-key'
+    check "The desktop starts after that" log_in
+    check "Firefox comes back" wait_for 300 vm 'flatpak info org.mozilla.firefox'
+    sleep 5; photo fresh-5-after
+}
+
+test_games() { # Steam with one click, and what happens while a game runs
+    start_modern_vm
+    login_ready; no_background_downloads
+    check "Desktop starts for the games test" log_in
+    desk "niri msg action spawn -- gtk-launch org.myos.games"
+    check "The window for games opens" wait_for 20 window_open "org.myos.welcome"
+    sleep 4; photo games-1; keys down; sleep 1; keys spc; sleep 5; photo games-2-installing
+    check "Steam installs with one click" wait_for 900 vm "flatpak info com.valvesoftware.Steam"
+    sleep 8; photo games-3-ready
+    save games.txt vm '/usr/libexec/myos/games info; journalctl --user -b --no-pager -u "myos-get-*" -u "myos-game-mode*" | tail -40'
+    check "The window knows that it is there" vm '/usr/libexec/myos/games info | tee /dev/stderr | jq -e ".steam == \"yes\" and .mode"'
+    check "Steam may use other drives only when asked" vm '! flatpak info --show-permissions com.valvesoftware.Steam | grep run/media && /usr/libexec/myos/games drives on && flatpak info --show-permissions com.valvesoftware.Steam | grep run/media && /usr/libexec/myos/games drives off && ! flatpak info --show-permissions com.valvesoftware.Steam | grep run/media'
+    desk "niri msg action close-window"
+    dms() { desk "dms ipc call $*"; }
+    quiet() { [[ "$(dms notifications getDoNotDisturb | tee /dev/stderr)" == "$1" ]]; }
+    check "Game mode is off without a game" bash -c "$(declare -f vm desk dms quiet); $(declare -p ssh_opts port); quiet false && ! vm 'ls /run/user/1000/myos/playing'"
+    # Steam starts each game with a program that has these words in its command.
+    vm 'cat >~/game.sh' <<<'exec -a "reaper SteamLaunch AppId=322170 -- game" sleep 60'
+    desk "niri msg action spawn -- flatpak run --filesystem=home --command=bash com.valvesoftware.Steam /var/home/tester/game.sh"
+    check "Game mode starts with a game" wait_for 40 vm "ls /run/user/1000/myos/playing"
+    sleep 10; photo games-4-playing
+    save game-mode.txt vm 'journalctl --user -b --no-pager -u myos-game-mode; powerprofilesctl; dms ipc call inhibit status; dms ipc call notifications getDoNotDisturb; /usr/libexec/myos/may-download; ps -eo rss,args | grep -E "game-mode|powerprof|sleep"'
+    check "No messages while playing" quiet true
+    check "The screen stays on while playing" bash -c "$(declare -f vm desk dms); $(declare -p ssh_opts port); dms inhibit status | grep enabled"
+    check "No downloads while playing" vm '! /usr/libexec/myos/may-download'
+    check "Game mode ends with the game" wait_for 90 vm "! ls /run/user/1000/myos/playing"
+    sleep 2
+    check "Messages come again" quiet false
+    check "Nothing of it keeps running" wait_for 90 vm '! pgrep -af "myos/game-mode|sleep infinity"'
+}
+
+test_look() { # "Windows and animations", with only the keyboard, and every way a window can open
+    start_modern_vm
+    login_ready; no_background_downloads
+    check "Desktop starts for the test of the look" log_in
+    sleep 12
+    now() { desk "/usr/libexec/myos/look info" | tee /dev/stderr; }
+    is() { now | jq -e "$1"; }
+    layout() { vm "cat ~/.config/niri/dms/layout.kdl" | tee /dev/stderr | grep -E "$1"; }
+    before=$(now 2>/dev/null); echo "at first: $before" >>"$out/log.txt"
+    check "It starts with the look that we chose" is '.gaps == 4 and .open == "grow" and .glow and .glass == 0 and .speed == 100 and .move == "smooth"'
+    desk "niri msg action spawn -- gtk-launch org.myos.look"
+    check "The window for it opens" wait_for 20 window_open "org.myos.welcome"
+    sleep 4; photo look-1; keys down right right right ret # Grow, Fade, Rise, Unfold
+    example() { desk "niri msg --json windows | jq -e 'any(.title == \"Example window\")'"; }
+    check "An example window shows the way it opens" wait_for 8 example
+    check "The keyboard stays on the page meanwhile" desk "niri msg --json focused-window | tee /dev/stderr | jq -e '.title == \"Windows and animations\"'"
+    photo look-2-example; sleep 3
+    check "It goes away by itself" wait_for 8 bash -c "$(declare -f vm desk example); $(declare -p ssh_opts port); ! example"
+    check "Another way to open is kept" vm "grep unfold ~/.config/niri/myos-look.kdl"
+    keys down down right right right right; sleep 2 # Stardust, Calm, Smooth, Bouncy, Speed, and one step faster
+    check "Faster" is '.speed == 125'
+    keys down end; sleep 2
+    check "Rounder corners, on the real desktop too" layout "corner-radius 24"
+    keys down home; sleep 2; keys down end; sleep 2; photo look-3-changed
+    check "No frame and much space" is '.frame == 0 and .gaps == 32'
+    keys ctrl-z; sleep 2
+    check "The last change can be taken back" is '.frame == 0 and .gaps == 4'
+    keys down right right right right; sleep 2; keys down spc; sleep 4; photo look-4-glass
+    check "See-through menus, and no glow" is '.glass > 0 and (.glow | not)'
+    desk "dms ipc call spotlight toggle"; sleep 3; photo look-5-menu; keys esc; sleep 1
+    keys tab ret; sleep 4; photo look-6-like-new
+    echo "after Like new: $(now 2>/dev/null)" >>"$out/log.txt"
+    check "Like new is like new" [ "$(now 2>/dev/null)" = "$before" ]
+    desk "niri msg action close-window"
+    # Slow enough to see something in the pictures.
+    desk "/usr/libexec/myos/look set speed 25"
+    local way id
+    for way in fade rise unfold stardust; do
+        desk "/usr/libexec/myos/look set open $way"; sleep 1
+        desk "niri msg action spawn -- foot"; sleep 1.3; photo "look-7-$way-opens"; sleep 2
+        id=$(desk "niri msg --json focused-window" | jq -r .id); desk "niri msg action close-window --id $id"; sleep 0.4; photo "look-7-$way-closes"; sleep 2
+    done
+    save look.txt vm "cat ~/.config/niri/config.kdl ~/.config/niri/myos-look.kdl ~/.config/niri/dms/*.kdl; journalctl --user -b --no-pager -u niri | tail -40"
+    check "The desktop understands every way" vm '! journalctl --user -b --no-pager -u niri | grep -i -E "shader|error (loading|parsing)|failed to (load|parse)" && niri validate -c ~/.config/niri/config.kdl'
+    # Someone from before this page existed.
+    vm "sed -i /myos-look/d ~/.config/niri/config.kdl"; desk "/usr/libexec/myos/look set glow off; /usr/libexec/myos/look set glow off"
+    check "It also works with older settings" vm 'grep -c "^include.*myos-look" ~/.config/niri/config.kdl | grep -x 1 && niri validate -c ~/.config/niri/config.kdl'
+    desk "/usr/libexec/myos/look reset"
 }
 
 test_everyday() { # what people do without thinking about it, on a PC in Portuguese
@@ -353,7 +548,9 @@ test_no_3d() { # a virtual machine without 3D graphics, which the desktop cannot
     no_background_downloads
     check "Without 3D graphics, the PC notices that there is no picture" wait_for 120 root 'journalctl -b -u myos-check-picture --no-pager | grep "No picture"'
     sleep 20; photo no-3d # long enough for something else to write over it
-    check "It explains that on the screen, instead of staying black" root 'cat /dev/vcs1 | fold -w "$(stty -F /dev/tty1 size | cut -d" " -f2)"; [ "$(cat /sys/class/tty/tty0/active)" = tty1 ] && grep -q "3D acceleration" /dev/vcs1'
+    check "It explains that on the screen, instead of staying black" root 'cat /dev/vcs8 | fold -w "$(stty -F /dev/tty8 size | cut -d" " -f2)"; [ "$(cat /sys/class/tty/tty0/active)" = tty8 ] && grep -q "3D acceleration" /dev/vcs8'
+    # The memory of the console can hold text that nobody sees. So measure the picture: several lines, not one.
+    check "That text can really be seen" bash -c 'h=$(identify -format %h "$1"); echo "$h pixels high"; ((h > 100))' - "$out/no-3d.png"
     save no-3d.txt root "journalctl -b -u greetd -u myos-check-picture --no-pager | tail -40; ls -l /dev/dri; grep . /sys/class/drm/*/status"
 }
 
@@ -491,20 +688,43 @@ test_windows() { # a Windows program, which also tries to steal a planted secret
     start_modern_vm
     login_ready; no_background_downloads
     check "Desktop starts for the Windows test" log_in
-    vm "mkdir -p ~/.ssh ~/Documents ~/Games/canary; echo SECRET > ~/.ssh/id_test; echo SECRET > ~/Documents/private.txt"
+    vm "mkdir -p ~/.ssh ~/Documents ~/Games/canary; echo SECRET > ~/.ssh/id_test; echo SECRET > ~/Documents/private.txt; mkdir -p ~/'Windows files'; echo hi > ~/'Windows files/for the program.txt'"
     scp "${ssh_opts[@]}" -P "$port" results/canary.exe tester@127.0.0.1:Games/canary/ >>"$out/log.txt" 2>&1
     desk "systemd-run --user --collect --unit=canary -E DISPLAY=\$DISPLAY -E WAYLAND_DISPLAY=\$WAYLAND_DISPLAY myos-run-exe ~/Games/canary/canary.exe" >>"$out/log.txt" 2>&1
+    # The first time takes minutes, so people click again.
+    sleep 6
+    check "Clicking again while it gets ready gives an answer, and does no harm" desk "systemd-run --user --wait --pipe --collect -E DISPLAY=\$DISPLAY -E WAYLAND_DISPLAY=\$WAYLAND_DISPLAY myos-run-exe ~/Games/canary/canary.exe 2>&1 | grep 'no need to click again'"
     # Wait until it worked, or until it gave up.
     wait_for 900 vm "grep -qs ran=yes ~/Games/canary/result.txt || ! systemctl --user is-active -q canary"
     check "A Windows program runs" vm "grep -q ran=yes ~/Games/canary/result.txt"
     sleep 5; photo windows-app
     vm "cat ~/Games/canary/result.txt" >"$out/canary.txt" 2>/dev/null
     check "It cannot read private files" bash -c "grep -q own_folder=readable $out/canary.txt && grep -q blocked $out/canary.txt && ! grep -q STOLEN $out/canary.txt"
+    check "What it saves is in the folder Windows files, and what is there it can open" bash -c "grep windows_files=readable $out/canary.txt && $(declare -f vm); $(declare -p ssh_opts port); vm \"grep saved ~/'Windows files/from the program.txt'\""
     # Its own folder, but not when that is the folder with all downloads. That has another name in every language.
     vm "mkdir -p ~/Transferências; echo 'XDG_DOWNLOAD_DIR=\"\$HOME/Transferências\"' >> ~/.config/user-dirs.dirs; xdg-user-dir DOWNLOAD; cp ~/Games/canary/canary.exe ~/Transferências/" >>"$out/log.txt" 2>&1
     T=300 desk "systemd-run --user --wait --collect --unit=download -E DISPLAY=\$DISPLAY -E WAYLAND_DISPLAY=\$WAYLAND_DISPLAY myos-run-exe ~/Transferências/canary.exe" >>"$out/log.txt" 2>&1
     save downloads.txt vm "journalctl --user -u download --no-pager -o cat | tail -40; ls -la ~/Transferências ~/.local/share/myos/windows/apps"
     check "It gets nothing of the download folder but itself" vm '[ "$(ls -d ~/.local/share/myos/windows/apps/canary-* | wc -l)" = 2 ] && [ "$(ls ~/Transferências)" = canary.exe ]'
+    # The other kind of installer that Windows has. Also with a space in its name.
+    vm "mkdir -p ~/'My installers'"; vm "cat > ~/'My installers/my installer.msi'" <results/installer.msi
+    T=300 desk "systemd-run --user --wait --collect --unit=msi -E DISPLAY=\$DISPLAY -E WAYLAND_DISPLAY=\$WAYLAND_DISPLAY myos-run-exe \"\$HOME/My installers/my installer.msi\"" >>"$out/log.txt" 2>&1
+    check "An .msi installer installs its program" vm 'journalctl --user -u msi --no-pager -o cat | tail -20; ls -la ~/.local/share/myos/windows/apps/my-installer-*/prefix/drive_c/"Program Files (x86)"/Canary/canary.exe'
+    # And then people look for it in the app menu, like any other app. The name has a sign in it that menus trip over.
+    check "It is in the app menu, with its own icon" vm 'cat ~/.local/share/applications/myos-windows-*; e=$(grep -lx "Name=Baldur.s Canary" ~/.local/share/applications/myos-windows-*.desktop) && test -s "$(sed -n "s/^Icon=//p" "$e")"'
+    desk "dms ipc call spotlight toggle"; sleep 3; keys b a l d u r; sleep 3; photo app-menu; keys ret
+    check "It opens from the app menu" wait_for 90 desk "niri msg --json windows | jq -e 'any(.title == \"Windows app test\")'"
+    photo from-app-menu; vm "pkill -f '[c]anary.exe'"; sleep 3
+    check "It leaves the app menu when it is uninstalled" vm 'cd ~/.local/share/myos/windows/apps/my-installer-*/ && find . -name "*.lnk" -delete && python3 -I /usr/share/myos/windows-menu.py "$PWD"; ! ls ~/.local/share/applications/myos-windows-*'
+    # An Xbox controller on a cable, and most others for PCs, which pretend to be one.
+    vm "cat > ~/pretend-controller.py" <tests/pretend-controller.py
+    root "modprobe vhci-hcd; systemd-run --collect --unit=controller python3 -I /var/home/tester/pretend-controller.py" >>"$out/log.txt" 2>&1
+    check "An Xbox controller works when it is plugged in" wait_for 20 vm 'for e in /dev/input/by-id/*Pretend*-event-joystick; do ls -laL "$e"; test -r "$e" && test -w "$e" && exit; done; exit 1'
+    check "Steam may use controllers" vm 'getfacl -p /dev/uinput; test -w /dev/uinput'
+    vm "cat > ~/Games/canary/controller.exe" <results/controller.exe
+    T=200 desk "systemd-run --user --wait --collect --unit=pad -E DISPLAY=\$DISPLAY -E WAYLAND_DISPLAY=\$WAYLAND_DISPLAY myos-run-exe ~/Games/canary/controller.exe controller.txt" >>"$out/log.txt" 2>&1
+    check "Windows games see the controller and its buttons" vm "cat ~/Games/canary/controller.txt; grep -q '^a=pressed' ~/Games/canary/controller.txt"
+    save controller.txt root "journalctl -b -k --no-pager | grep -i -E 'xpad|x-box|vhci' | tail; journalctl -b -u controller --no-pager | tail; grep -B1 -A8 -i x-box /proc/bus/input/devices; journalctl _SYSTEMD_USER_UNIT=pad.service --no-pager -o cat | tail -40"
     # A window is one thing. Drawing like a game goes through Vulkan, and needs a driver for that kind of program.
     for bits in 64 32; do
         scp "${ssh_opts[@]}" -P "$port" "results/draw$bits.exe" tester@127.0.0.1:Games/canary/ >>"$out/log.txt" 2>&1
@@ -522,7 +742,11 @@ test_apps() { # the web browser and app store that install on first start
     login_ready
     root "localectl set-locale LANG=pt_PT.UTF-8" # folders and apps have other names then
     check "Desktop starts for the apps test" log_in
+    check "Until Firefox is there, its place says so" vm "grep -x X-Myos-Waiting=true ~/.local/share/applications/org.mozilla.firefox.desktop"
+    desk "niri msg action close-window; niri msg action spawn -- gio launch ~/.local/share/applications/org.mozilla.firefox.desktop"; sleep 5; photo apps-on-their-way
     check "Firefox, the app store and the basic apps install by themselves" wait_for 600 vm "test -e /var/lib/myos/first-boot-done"
+    check "Then the real one takes that place" wait_for 20 vm "! ls ~/.local/share/applications | grep -E 'firefox|Bazaar'"
+    sleep 3; photo apps-are-there
     check "They come from Flathub, the only app source" vm '[ "$(flatpak remotes --columns=name | xargs)" = flathub ] && [ "$(flatpak info --show-origin org.mozilla.firefox)" = flathub ]'
     save flatpak.txt root "flatpak list; flatpak remotes --show-details; systemctl status myos-first-boot.service --no-pager; journalctl -u myos-first-boot.service --no-pager | tail -40; df -h /var"
     desk "niri msg action spawn -- flatpak run org.mozilla.firefox about:blank"
@@ -534,7 +758,8 @@ test_apps() { # the web browser and app store that install on first start
     # Open files the way a double-click does. The file names must reach the app, not just start it.
     vm "mkdir -p ~/Pictures ~/Documents; echo 'It opens.' > ~/Documents/my-note.txt; cd ~/Documents && python3 -m zipfile -c my-files.zip my-note.txt"
     convert -size 640x400 gradient:steelblue-orange png:- | vm "cat > ~/Pictures/my-photo.png"
-    double_click() { desk "niri msg action spawn -- xdg-open \"\$HOME/$1\""; }
+    # The file manager asks the app over the bus. "xdg-open" does not, so it also worked when a real double-click did not.
+    double_click() { desk "niri msg action spawn -- gio open \"\$HOME/$1\""; }
     title_is() { desk "niri msg --json windows | jq -e 'any((.app_id // \"\" | test(\"$1\")) and (.title // \"\" | test(\"$2\")))'"; }
     # A web page and a file on the build machine.
     local site="http://10.0.2.2:$((8200 + number))" web
@@ -559,7 +784,7 @@ test_apps() { # the web browser and app store that install on first start
     check "The calculator opens" wait_for 60 window_open Calculator
     check "The video player opens" wait_for 60 window_open Showtime
     # The kind of video and sound a phone makes. The picture is one colour, to find it back on the screen.
-    ffmpeg -loglevel error -f lavfi -i color=magenta:s=960x540:r=30 -f lavfi -i sine -t 60 -c:v libx264 -pix_fmt yuv420p -c:a aac "$out/my-video.mp4"
+    ffmpeg -loglevel error -f lavfi -i color=magenta:s=960x540:r=30 -f lavfi -i sine -t 150 -c:v libx264 -pix_fmt yuv420p -c:a aac "$out/my-video.mp4"
     ffmpeg -loglevel error -f lavfi -i sine -t 60 -c:a libmp3lame "$out/my-song.mp3"
     vm "cat > ~/Documents/my-video.mp4" <"$out/my-video.mp4"; vm "cat > ~/Documents/my-song.mp3" <"$out/my-song.mp3"; rm "$out"/my-*.mp?
     double_click Documents/my-song.mp3
@@ -570,8 +795,16 @@ test_apps() { # the web browser and app store that install on first start
     double_click Documents/my-video.mp4
     magenta() { photo video && convert "$out/video.png" -alpha off -fuzz 15% -fill black +opaque magenta -fill white -opaque magenta -format '%[fx:int(mean*100)]' info: | tee -a "$out/log.txt" | awk '{exit !($1 >= 8)}'; }
     check "An MP4 video really plays" wait_for 60 magenta
+    # With the shortest wait, instead of the ten minutes people have on battery.
+    screen_off_after() { vm "f=~/.config/dms/settings.json; jq .acMonitorTimeout=$1 \$f >/tmp/s && cat /tmp/s >\$f"; }
+    is_off() { photo screen-off; local h; h=$(identify -format %h "$out/screen-off.png"); echo "$h pixels high"; ((h < 100)); }
+    screen_off_after 15; sleep 40
+    check "The screen stays on during a film" magenta
     save open-apps.txt desk "niri msg --json windows | jq -r '.[] | [.app_id, .title] | @tsv'"
     sleep 5; photo basic-apps
+    desk "niri msg --json windows | jq -r '.[] | select(.app_id | test(\"Showtime\")) | .id' | xargs -n1 niri msg action close-window --id"
+    check "Without a film it goes off" wait_for 60 is_off
+    screen_off_after 0; keys esc; sleep 3
 
     # An app that is behind, as after some weeks. Its owner does nothing.
     behind='a=org.gnome.Calculator; new=$(flatpak remote-info --show-commit flathub $a); now=$(flatpak info --show-commit $a); echo "newest $new, here $now"'
@@ -715,6 +948,11 @@ test_auto_update() { # the whole way, as on a PC whose owner does nothing: a bro
     T=900 root "bootc switch 10.0.2.2:5000/${next_image%:*}:latest" >>"$out/log.txt" 2>&1
     T=900 look >>"$out/log.txt" 2>&1
     check "After putting in an NVIDIA card, the version for it is downloaded by itself" root "bootc status --json | tee /dev/stderr | jq -e '.status.staged.image.image.image | endswith(\":nvidia\")'"
+    # That pretend version has no driver, so say it has one: any that the app store offers.
+    T=400 root 'f=$(flatpak remote-ls --system --runtime --columns=application flathub | grep -oP "^org.freedesktop.Platform.GL.nvidia-\K[0-9-]+$" | sort -V | tail -n 1); echo "$f"
+        d=$(ls -d /ostree/deploy/*/deploy/"$(ostree admin status | grep -oP "[0-9a-f]{64}\.[0-9]+(?= \(staged\))")"); unshare -m bash -c "mount -o remount,rw /sysroot; chattr -i $d; mkdir -p $d/usr/share/myos; echo ${f//-/.} >$d/usr/share/myos/nvidia-version"
+        flatpak list --system --runtime | grep -q . || flatpak install --system -y --noninteractive flathub org.freedesktop.Platform//25.08; /usr/libexec/myos/nvidia-apps next; flatpak list --system --runtime --columns=application' >"$out/nvidia-apps.txt" 2>&1
+    check "The graphics driver for apps comes before the restart" bash -c "grep -E '^org.freedesktop.Platform.GL.nvidia-[0-9-]+$' $out/nvidia-apps.txt"
     save system.txt root "bootc status; journalctl -u myos-auto-update.service -u greenboot-healthcheck --no-pager | tail -80; systemctl list-timers --no-pager"
 }
 

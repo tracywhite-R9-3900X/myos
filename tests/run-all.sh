@@ -6,10 +6,10 @@ set -uo pipefail
 here=$(dirname "$0")
 lane() { local area; for area in "$@"; do "$here/boot-test.sh" "$area" "${options[@]}" >"results/$area.out" 2>&1; echo $? >"results/$area.exit"; done; }
 options=("$@")
-areas=(desktop everyday windows apps update rollback auto-update old-pc no-3d print easier)
+areas=(desktop everyday windows apps update rollback auto-update old-pc no-3d print easier dual-boot bring fresh games look)
 mkdir -p results
-lane windows rollback old-pc apps easier & first=$!
-lane desktop update auto-update no-3d print everyday & second=$!
+lane windows rollback old-pc dual-boot apps easier games & first=$!
+lane desktop update auto-update no-3d print everyday fresh bring look & second=$!
 wait "$first" "$second"
 
 failed=0

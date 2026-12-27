@@ -55,7 +55,7 @@ ShellRoot {
         title: start.installed ? "Installed" : "Welcome"
         implicitWidth: 960; implicitHeight: 640
         minimumSize: Qt.size(800, 560)
-        color: "#141218"
+        color: "#0f0e1c"
         onClosed: Qt.quit()
         Start {
             id: start

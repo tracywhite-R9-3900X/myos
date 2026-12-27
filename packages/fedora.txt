@@ -12,6 +12,7 @@ thunar-archive-plugin         # "Extract here" in the file manager
 adw-gtk3-theme                # dark (and light) look for older apps, like the file manager. The desktop asks for it by name
 tumbler                       # thumbnails in the file manager
 gvfs                          # trash and USB sticks in the file manager
+gvfs-fuse                     # apps can open files that are still on a phone or in a shared folder
 gvfs-mtp                      # Android phones in the file manager
 gvfs-afc                      # iPhones and iPads in the file manager
 usbmuxd                       # talks to iPhones. Starts when one is plugged in
@@ -37,8 +38,11 @@ adwaita-icon-theme            # app icons
 pipewire                      # sound system
 pipewire-pulseaudio           # sound for most apps
 pipewire-alsa                 # sound for older apps
+pipewire-utils                # plays the sounds of the desktop, for messages and the volume keys
 wireplumber                   # picks the right speaker or microphone
+steam-devices                 # lets the person at the PC use game controllers and VR headsets. Only small rules, not Steam
 alsa-ucm                      # sound card profiles
+alsa-utils                    # switches speakers and microphones on at the start. Newer laptops stay silent without it
 alsa-sof-firmware             # sound on newer laptops
 alsa-firmware                 # sound cards that need a file at every start, such as Sound Blaster Z
 
@@ -59,6 +63,7 @@ iwlwifi-mvm-firmware          # Intel Wi-Fi
 iwlwifi-dvm-firmware          # Intel Wi-Fi in laptops from about 2008 to 2012
 iwlegacy-firmware             # Intel Wi-Fi in laptops from before that
 bolt                          # Thunderbolt docks. Starts when there is such a port
+zd1211-firmware               # USB Wi-Fi sticks from about 2005
 brcmfmac-firmware             # Broadcom Wi-Fi
 amd-gpu-firmware              # AMD graphics
 intel-gpu-firmware            # Intel graphics

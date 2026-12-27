@@ -40,7 +40,10 @@ shell=$(dirname "${shell_files[0]}")
 echo "DMS_SHELL_DIR=/run/myos/desktop" >"$shell/myos.env"
 chmod -R u=rwX,go=rX "$shell"; find "$shell" -exec touch -h {} +
 dnf5 -y install --setopt=install_weak_deps=False erofs-utils
-mkfs.erofs --all-root -zlz4hc /usr/share/myos/desktop.erofs "$shell"
+# The same files must give the same packed file, or every update would bring it again. So the date comes from what is in
+# them: a real one, and another one after every change, because the desktop keeps prepared copies by date.
+date=$((1600000000 + 0x$(cd "$shell" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | head -c 7) / 2))
+mkfs.erofs --all-root --quiet -T"$date" -U 6d796f73-6465-736b-746f-700000000000 -zlz4hc /usr/share/myos/desktop.erofs "$shell"
 dnf5 -y remove erofs-utils
 rm -rf "$unpacked"
 
@@ -73,9 +76,38 @@ actions=/etc/xdg/Thunar/uca.xml
 sed -i 's|<command>exo-open .*TerminalEmulator</command>|<command>foot --working-directory=%f</command>|' "$actions"
 grep -qF '<command>foot --working-directory=%f</command>' "$actions"
 
-# The terminal draws its title bar in the colour of its text: white, on a dark desktop.
-printf '\n[csd]\ncolor=ff211f26\nbutton-color=ffe6e0e9\n' >>/etc/xdg/foot/foot.ini
-foot --check-config --config=/etc/xdg/foot/foot.ini
+# The terminal: letters of a normal size, some room around them, and the colours of the desktop, which writes them into
+# that file at every login. Its title bar would have the colour of the text: white, on a dark desktop.
+conf=/etc/xdg/foot/foot.ini
+sed -i '1i font=monospace:size=11\npad=10x8\ninclude=~/.config/foot/dank-colors.ini\n' "$conf"
+printf '\n[scrollback]\nlines=10000\n\n[csd]\ncolor=ff1b1930\nbutton-color=ffe7e3f5\n' >>"$conf"
+HOME=/etc/skel foot --check-config --config="$conf"
+
+# Names and icons that say what a program is for. Names in other languages stay as they are, and the old name can still be
+# searched for.
+entry() { # file, name, icon, words to find it with
+    local file=/usr/share/applications/$1.desktop old
+    old=$(grep -m1 '^Name=' "$file"); old=${old#Name=}
+    awk -v name="$2" -v icon="$3" -v words="$4;$old;" '
+        /^\[/ { main = ($0 == "[Desktop Entry]"); if (main) { print; print "Name=" name; print "Icon=" icon; print "Keywords=" words; next } }
+        main && /^(Name|Icon|Keywords)=/ { next }
+        { print }' "$file" >"$file.new"
+    cat "$file.new" >"$file"; rm "$file.new"
+    grep -qx "Name=$2" "$file"
+}
+entry foot Terminal org.myos.terminal "shell;prompt;command;commandline;console;bash"
+entry thunar Files org.myos.files "file;manager;explorer;folders;documents;browse"
+entry thunar-bulk-rename "Rename many files" org.myos.files "bulk;batch"
+entry org.gnome.FileRoller Archives org.gnome.FileRoller "zip;rar;7z;tar;unpack;extract;compress"
+# Programs look for icons in this list. Without a new one, ours would not be in it.
+gtk-update-icon-cache -q -f /usr/share/icons/hicolor
+# An entry without a picture shows as a letter in the app menu.
+for file in /usr/share/applications/*.desktop; do
+    ! grep -q '^NoDisplay=true' "$file" || continue
+    icon=$(sed -n 's/^Icon=//p' "$file" | head -n 1)
+    [[ -f "$icon" || -n "$(find /usr/share/icons/{hicolor,Adwaita} /usr/share/pixmaps -name "$icon.*" -print -quit)" ]] ||
+        { echo "$file has no picture: $icon" >&2; exit 1; }
+done
 
 # The print service stops after a minute without work, but only with these settings. No own web pages (Settings has a
 # printer page), no sharing of our printers with the network, and no copy of every printed document for a day.

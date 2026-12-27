@@ -1,5 +1,8 @@
 {
   "configVersion": 52,
+  "currentThemeName": "custom",
+  "currentThemeCategory": "custom",
+  "customThemeFile": "/usr/share/myos/look/dark-night.json",
   "barConfigs": [
     {
       "id": "default",
@@ -96,9 +99,145 @@
   "lockScreenShowWeather": false,
   "wellbeingEnabled": false,
   "audioVisualizerEnabled": false,
-  "soundsEnabled": false,
+  "soundsEnabled": true,
   "lockBeforeSuspend": true,
   "batteryNotifyLow": true,
   "batteryMonitorTimeout": 600,
-  "batterySuspendTimeout": 1800
+  "batterySuspendTimeout": 1800,
+  "terminalsAlwaysDark": true,
+  "controlCenterWidgets": [
+    {
+      "id": "user",
+      "enabled": true,
+      "w": 4,
+      "h": 1
+    },
+    {
+      "id": "settings",
+      "enabled": true,
+      "w": 1,
+      "h": 1,
+      "small": true
+    },
+    {
+      "id": "lock",
+      "enabled": true,
+      "w": 1,
+      "h": 1,
+      "small": true
+    },
+    {
+      "id": "power",
+      "enabled": true,
+      "w": 1,
+      "h": 1,
+      "small": true
+    },
+    {
+      "id": "brightnessSlider",
+      "enabled": true,
+      "w": 3.5,
+      "h": 1,
+      "small": true
+    },
+    {
+      "id": "volumeSlider",
+      "enabled": true,
+      "w": 3.5,
+      "h": 1,
+      "small": true
+    },
+    {
+      "id": "wifi",
+      "enabled": true,
+      "w": 3.5,
+      "h": 1
+    },
+    {
+      "id": "bluetooth",
+      "enabled": true,
+      "w": 3.5,
+      "h": 1
+    },
+    {
+      "id": "audioOutput",
+      "enabled": true,
+      "w": 3.5,
+      "h": 1
+    },
+    {
+      "id": "audioInput",
+      "enabled": true,
+      "w": 3.5,
+      "h": 1
+    },
+    {
+      "id": "airplaneMode",
+      "enabled": true,
+      "w": 3.5,
+      "h": 1
+    },
+    {
+      "id": "diskUsage",
+      "enabled": true,
+      "w": 3.5,
+      "h": 1,
+      "instanceId": "main",
+      "mountPath": "/var",
+      "showMountPath": false
+    },
+    {
+      "id": "doNotDisturb",
+      "enabled": true,
+      "w": 3.5,
+      "h": 1
+    },
+    {
+      "id": "idleInhibitor",
+      "enabled": true,
+      "w": 3.5,
+      "h": 1
+    },
+    {
+      "id": "nightMode",
+      "enabled": true,
+      "w": 3.5,
+      "h": 1
+    },
+    {
+      "id": "darkMode",
+      "enabled": true,
+      "w": 3.5,
+      "h": 1
+    },
+    {
+      "id": "runningApps",
+      "enabled": true,
+      "w": 5,
+      "h": 1,
+      "small": true
+    },
+    {
+      "id": "colorPicker",
+      "enabled": true,
+      "w": 1,
+      "h": 1,
+      "small": true
+    },
+    {
+      "id": "edit",
+      "enabled": true,
+      "w": 1,
+      "h": 1,
+      "small": true
+    }
+  ],
+  "dockConfigs": [
+    {
+      "id": "dock",
+      "name": "Dock",
+      "launcherLogoMode": "custom",
+      "launcherLogoCustomPath": "/usr/share/myos/look/moon.svg"
+    }
+  ]
 }

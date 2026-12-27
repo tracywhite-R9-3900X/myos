@@ -69,9 +69,13 @@ cat >>/usr/share/anaconda/interactive-defaults.ks <<KS
 
 bootc --source-imgref=containers-storage:$REPO:latest --target-imgref=$REPO:latest
 network --hostname=$DEFAULT_HOSTNAME
-# SELinux is off while running from the ISO, so put its own files right for the installed system.
 %post --erroronfail
-restorecon -R /etc/selinux
+# The installer lists / as a drive to mount again at every start. That cannot work on this kind of system, so
+# a service failed every time. Newer installers leave the line out by themselves.
+sed -i -E '/^[^#[:space:]]+[[:space:]]+\/[[:space:]]/d' /etc/fstab
+# Files made while installing have no valid security label, and then the system may not read its own keyboard
+# setting. The installer runs restorecon, but in here that thinks SELinux is off and quits without a word.
+setfiles -F /etc/selinux/targeted/contexts/files/file_contexts /etc /var
 %end
 # The last thing the installer does, and only when all went well. live-install looks for it.
 %post --nochroot --erroronfail
@@ -111,7 +115,7 @@ sed -i '/^rtcsync/d' /etc/chrony.conf
 
 # These belong to an installed system.
 for unit in myos-auto-update.timer myos-update-apps.timer bootloader-update.service bootc-fetch-apply-updates.service \
-    greenboot-healthcheck.service greenboot-set-rollback-trigger.service; do
+    greenboot-healthcheck.service greenboot-set-rollback-trigger.service myos-windows-start.service; do
     systemctl mask "$unit"
 done
 systemctl enable myos-live-space.service myos-live-graphics.service myos-nvidia-fallback.service

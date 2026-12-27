@@ -1,5 +1,6 @@
 // The pages of the welcome window. Only what people see: shell.qml does what they choose.
 import QtQuick
+import "keys.js" as Keyboard
 
 Rectangle {
     id: root
@@ -24,14 +25,16 @@ Rectangle {
     signal skipScreen
     signal done
     signal setEasier(string what, string value)
+    signal bringFiles
 
-    color: "#141218"
+    color: "#0f0e1c"
     focus: true
     function next() { page = order[Math.min(order.indexOf(page) + 1, order.length - 1)] }
     // No frame around anything until someone uses the keyboard: it would look like a choice we made for them.
     onPageChanged: { problem = ""; root.forceActiveFocus() }
     Keys.onPressed: event => {
-        if (![Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down, Qt.Key_Return, Qt.Key_Enter].includes(event.key) || !root.activeFocus) return
+        if (!root.activeFocus) { Keyboard.step(root, root.Window.activeFocusItem, event); return }
+        if (![Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down, Qt.Key_Return, Qt.Key_Enter].includes(event.key)) return
         (page === 0 ? free : page === 1 && screen !== null ? tries.itemAt(0) : page === 3 ? sizes.itemAt(0) : onward).forceActiveFocus()
         event.accepted = true
     }
@@ -40,11 +43,11 @@ Rectangle {
     onScreensChanged: if (page === 1) root.forceActiveFocus()
 
     component Title: Text { color: "#ffffff"; font.pixelSize: 30 * root.big; font.weight: Font.DemiBold; width: parent.width; wrapMode: Text.WordWrap }
-    component Body: Text { color: "#cac4d0"; font.pixelSize: 17 * root.big; width: parent.width; wrapMode: Text.WordWrap; lineHeight: 1.2 }
+    component Body: Text { color: "#c9c4dd"; font.pixelSize: 17 * root.big; width: parent.width; wrapMode: Text.WordWrap; lineHeight: 1.2 }
 
     // 1. How windows behave
     Item {
-        anchors { fill: parent; margins: 40; bottomMargin: 100 }
+        anchors { left: parent.left; right: parent.right; top: parent.top; bottom: ways.top; margins: 40; bottomMargin: 16 }
         visible: root.page === 0
         Column {
             id: head
@@ -53,12 +56,13 @@ Rectangle {
             Body { text: "Pick what feels right. Nothing breaks, and you can change it any time." }
         }
         Row {
+            id: cards
             anchors { top: head.bottom; topMargin: 26; left: parent.left; right: parent.right; bottom: parent.bottom }
             spacing: 24
             Card {
                 big: root.big
                 id: free
-                width: (parent.width - 24) / 2
+                width: (parent.width - 24) / 2; most: cards.height
                 title: "Freely"; text: "On top of each other, and you drag them where you want. Like Windows and Mac."
                 chosen: root.style === "floating"; moving: root.moving && root.page === 0; onPicked: root.pickStyle("floating")
                 KeyNavigation.right: side
@@ -66,7 +70,7 @@ Rectangle {
             Card {
                 big: root.big
                 id: side
-                width: (parent.width - 24) / 2
+                width: (parent.width - 24) / 2; most: cards.height
                 arranged: true
                 title: "Side by side"; text: "In a row, never covering each other. More than fit? The row scrolls. Quick with the keyboard."
                 chosen: root.style === "tiling"; moving: root.moving && root.page === 0; onPicked: root.pickStyle("tiling")
@@ -76,91 +80,103 @@ Rectangle {
     }
 
     // 2. The speed of the screen
-    Column {
-        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 40 }
-        visible: root.page === 1; spacing: 18
-        Title { text: root.seconds > 0 ? "Does the picture look good?" : root.screen ? "Your screen can be smoother" : "Your screen is at its best speed" }
-        Body {
-            text: root.seconds > 0 ? "If you do nothing, it goes back by itself in " + root.seconds + " seconds."
-                : root.screen ? (root.screen.label ? root.screen.label + ": " : "") + "it now shows " + root.screen.now + " pictures a second, and it can show more. The screen may go black for a moment. If it stays black, just wait: it comes back by itself."
-                : "Movement and games look as smooth as this screen allows."
-        }
-        Body {
-            visible: root.seconds === 0 && root.screen !== null && root.screen.options.some(o => o.size)
-            text: "A smaller picture size is less sharp, but it can be the better one for games."
-        }
-        Item { width: 1; height: 6 }
-        Row {
-            spacing: 14; visible: root.seconds === 0 && root.screen !== null
-            Repeater {
-                id: tries
-                model: root.screen ? root.screen.options : []
-                PushButton {
-                    big: root.big
-                    required property var modelData
-                    text: "Try " + modelData.hz + " Hz" + (modelData.size ? " at " + modelData.size : ""); strong: true
-                    onClicked: root.tryScreen(root.screen, modelData)
-                }
+    LongPage {
+        id: speed
+        anchors { left: parent.left; right: parent.right; top: parent.top; bottom: ways.top; margins: 40; rightMargin: 26; bottomMargin: 12 }
+        visible: root.page === 1
+        Column {
+            width: speed.room; spacing: 18
+            Title { text: root.seconds > 0 ? "Does the picture look good?" : root.screen ? "Your screen can be smoother" : "Your screen is at its best speed" }
+            Body {
+                text: root.seconds > 0 ? "If you do nothing, it goes back by itself in " + root.seconds + " seconds."
+                    : root.screen ? (root.screen.label ? root.screen.label + ": " : "") + "it now shows " + root.screen.now + " pictures a second, and it can show more. The screen may go black for a moment. If it stays black, just wait: it comes back by itself."
+                    : "Movement and games look as smooth as this screen allows."
             }
-            PushButton { big: root.big; text: "Leave it"; onClicked: root.skipScreen() }
-        }
-        Row {
-            spacing: 14; visible: root.seconds > 0
-            PushButton { big: root.big; id: keep; text: "Yes, keep it"; strong: true; onClicked: root.keepScreen() }
-            PushButton { big: root.big; id: back; text: "No, go back"; onClicked: root.undoScreen() }
+            Body {
+                visible: root.seconds === 0 && root.screen !== null && root.screen.options.some(o => o.size)
+                text: "A smaller picture size is less sharp, but it can be the better one for games."
+            }
+            Item { width: 1; height: 6 }
+            Row {
+                spacing: 14; visible: root.seconds === 0 && root.screen !== null
+                Repeater {
+                    id: tries
+                    model: root.screen ? root.screen.options : []
+                    PushButton {
+                        big: root.big
+                        required property var modelData
+                        text: "Try " + modelData.hz + " Hz" + (modelData.size ? " at " + modelData.size : ""); strong: true
+                        onClicked: root.tryScreen(root.screen, modelData)
+                    }
+                }
+                PushButton { big: root.big; text: "Leave it"; onClicked: root.skipScreen() }
+            }
+            Row {
+                spacing: 14; visible: root.seconds > 0
+                PushButton { big: root.big; id: keep; text: "Yes, keep it"; strong: true; onClicked: root.keepScreen() }
+                PushButton { big: root.big; id: back; text: "No, go back"; onClicked: root.undoScreen() }
+            }
         }
     }
 
     // 3. Good to know
-    Column {
-        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 40 }
-        visible: root.page === 2; spacing: 22
-        Title { text: "That's all. Good to know:" }
-        Repeater {
-            model: [["Windows key", "Press it with Space to find and open anything."],
-                ["Windows key + F1", "Shows all shortcuts. Everything also works with the mouse."],
-                ["Updates", "Come by themselves and are used at the next restart. A bad one is undone."],
-                ["Apps", root.appsComing ? "Firefox and the app store are being installed now. Give it a few minutes." : "Get more in the app store. It is called Bazaar."]]
-            Row {
-                required property var modelData
-                spacing: 20; width: parent.width
-                Text { text: parent.modelData[0]; color: "#d0bcff"; font.pixelSize: 17 * root.big; font.weight: Font.DemiBold; width: 180; wrapMode: Text.WordWrap }
-                Text { text: parent.modelData[1]; color: "#e6e0e9"; font.pixelSize: 17 * root.big; width: parent.width - 200; wrapMode: Text.WordWrap }
+    LongPage {
+        id: good
+        anchors { left: parent.left; right: parent.right; top: parent.top; bottom: ways.top; margins: 40; rightMargin: 26; bottomMargin: 12 }
+        visible: root.page === 2
+        Column {
+            width: good.room; spacing: 22
+            Title { text: "That's all. Good to know:" }
+            Repeater {
+                model: [["Windows key", "Press it with Space to find and open anything."],
+                    ["Windows key + F1", "Shows all shortcuts. Everything also works with the mouse."],
+                    ["Updates", "Come by themselves and are used at the next restart. A bad one is undone."],
+                    ["Apps", root.appsComing ? "Firefox and the app store are being installed now. Give it a few minutes." : "Get more in the app store. It is called Bazaar."]]
+                Row {
+                    required property var modelData
+                    spacing: 20; width: parent.width
+                    Text { text: parent.modelData[0]; color: "#bba8ff"; font.pixelSize: 17 * root.big; font.weight: Font.DemiBold; width: 180; wrapMode: Text.WordWrap }
+                    Text { text: parent.modelData[1]; color: "#e7e3f5"; font.pixelSize: 17 * root.big; width: parent.width - 200; wrapMode: Text.WordWrap }
+                }
             }
+            Body { text: "Want to see this again? Search for \"Welcome\"."; font.pixelSize: 15 * root.big }
         }
-        Body { text: "Want to see this again? Search for \"Welcome\"."; font.pixelSize: 15 * root.big }
     }
 
     // Easier to see and use
-    Column {
-        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 40; topMargin: 32 }
-        visible: root.page === 3; spacing: 4
-        Title { text: "Easier to see and use" }
-        Item { width: 1; height: 8 }
-        Row {
-            spacing: 12; leftPadding: 14; bottomPadding: 6
-            Text { text: "Text size"; color: "#ffffff"; font.pixelSize: 17 * root.big; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter; rightPadding: 12 }
-            Repeater {
-                id: sizes
-                model: [["Normal", 1], ["Bigger", 1.25], ["Biggest", 1.5]]
-                PushButton {
-                    required property var modelData
-                    big: root.big
-                    text: modelData[0]; strong: root.easier.text === modelData[1]
-                    onClicked: root.setEasier("text", modelData[1])
+    LongPage {
+        id: help
+        anchors { left: parent.left; right: parent.right; top: parent.top; bottom: ways.top; margins: 40; rightMargin: 26; topMargin: 32; bottomMargin: 12 }
+        visible: root.page === 3
+        Column {
+            width: help.room; spacing: 4
+            Title { text: "Easier to see and use" }
+            Item { width: 1; height: 8 }
+            Row {
+                spacing: 12; leftPadding: 14; bottomPadding: 6
+                Text { text: "Text size"; color: "#ffffff"; font.pixelSize: 17 * root.big; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter; rightPadding: 12 }
+                Repeater {
+                    id: sizes
+                    model: [["Normal", 1], ["Bigger", 1.25], ["Biggest", 1.5]]
+                    PushButton {
+                        required property var modelData
+                        big: root.big
+                        text: modelData[0]; strong: root.easier.text === modelData[1]
+                        onClicked: root.setEasier("text", modelData[1])
+                    }
                 }
             }
-        }
-        Repeater {
-            model: [["contrast", "Clearer contrast", "Stronger lines and colours in apps."],
-                ["calm", "Less movement", "Windows and menus appear without gliding."],
-                ["keyboard", "Keyboard on the screen", "Opens when you click a text field. Or press Windows key + Ctrl + O."],
-                ["reader", "Read the screen aloud", "Not finished: some apps and parts of the desktop stay silent. Windows key + Ctrl + Enter."]]
-            Toggle {
-                required property var modelData
-                width: parent.width; big: root.big
-                title: modelData[1]; text: modelData[2]; on: root.easier[modelData[0]] === true
-                onToggled: on => root.setEasier(modelData[0], on ? "on" : "off")
+            Repeater {
+                model: [["contrast", "Clearer contrast", "Stronger lines and colours in apps."],
+                    ["calm", "Less movement", "Windows and menus appear without gliding."],
+                    ["keyboard", "Keyboard on the screen", "Opens when you click a text field. Or press Windows key + Ctrl + O."],
+                    ["reader", "Read the screen aloud", "Not finished: some apps and parts of the desktop stay silent. Windows key + Ctrl + Enter."]]
+                Toggle {
+                    required property var modelData
+                    width: parent.width; big: root.big
+                    title: modelData[1]; text: modelData[2]; on: root.easier[modelData[0]] === true
+                    onToggled: on => root.setEasier(modelData[0], on ? "on" : "off")
+                }
             }
         }
     }
@@ -172,9 +188,11 @@ Rectangle {
 
     // The way on
     Row {
+        id: ways
         anchors { right: parent.right; bottom: parent.bottom; margins: 32 }
         spacing: 14
         PushButton { big: root.big; text: "Easier to see and use"; visible: root.page === 0; onClicked: root.page = 3 }
+        PushButton { big: root.big; text: "Bring my files over"; visible: root.page === 2; onClicked: root.bringFiles() }
         PushButton {
             id: onward
             big: root.big
@@ -187,6 +205,6 @@ Rectangle {
     Row {
         anchors { left: parent.left; bottom: parent.bottom; leftMargin: 40; bottomMargin: 50 }
         spacing: 8; visible: root.page !== 3
-        Repeater { model: root.order; Rectangle { required property int modelData; width: modelData === root.page ? 22 : 8; height: 8; radius: 4; color: modelData === root.page ? "#d0bcff" : "#49454f" } }
+        Repeater { model: root.order; Rectangle { required property int modelData; width: modelData === root.page ? 22 : 8; height: 8; radius: 4; color: modelData === root.page ? "#bba8ff" : "#3b3852" } }
     }
 }

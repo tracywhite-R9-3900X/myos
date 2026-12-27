@@ -15,6 +15,12 @@ tell() { # title, text, extra options for notify-send
     notify-send --app-name="Updates" --icon=dialog-information "${@:3}" "$1" "$2"
 }
 
+# --- A fresh start
+if [[ -s "$state/fresh-start-done" ]]; then
+    tell "Everything is like new" "Your files are where they were. Your old settings are in the folder \"$(<"$state/fresh-start-done")\"." --expire-time=30000 || exit 1
+    rm -f "$state/fresh-start-done"
+fi
+
 # --- An update was undone
 if [[ -s "$bad" ]] && ! cmp -s "$bad" "$state/told-about"; then
     tell "The last update was undone" \

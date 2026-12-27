@@ -35,4 +35,9 @@ need iwlwifi iwlwifi-6000g2a iwlwifi-1000 iwlwifi-7260 iwlwifi-cc-a0
 need iwl4965 iwlwifi-4965
 need snd-hda-codec-ca0132 ctefx.bin ctefx-desktop.bin
 
+# Controllers: Xbox and the many that pretend to be one, PlayStation, Switch, Logitech wheels
+for driver in xpad hid-playstation hid-sony hid-nintendo hid-steam hid-logitech; do need "$driver"; done
+found=$(modprobe -S "$kernel" -R 'usb:v045Ep028Ed0114dcFFdscFFdpFFicFFisc5Dip01in00' || true)
+[[ "$found" == xpad ]] || { echo "Nothing starts the driver when an Xbox controller is plugged in" >&2; missing=1; }
+
 exit "$missing"

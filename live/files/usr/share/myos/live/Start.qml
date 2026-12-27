@@ -16,7 +16,7 @@ Item {
     signal restart
     signal pickKeyboard(string code)
 
-    component Line: Text { width: parent.width; wrapMode: Text.WordWrap; color: "#cac4d0"; font.pixelSize: 18; lineHeight: 1.3 }
+    component Line: Text { width: parent.width; wrapMode: Text.WordWrap; color: "#c9c4dd"; font.pixelSize: 18; lineHeight: 1.3 }
 
     Column {
         visible: start.installed
@@ -60,7 +60,7 @@ Item {
         Keys.onEscapePressed: start.picking = false
         Text { color: "#ffffff"; font.pixelSize: 26; font.weight: Font.DemiBold; text: "Which keyboard do you have?" }
         Rectangle {
-            width: parent.width; height: 48; radius: 12; color: "#211f26"; border.width: search.activeFocus ? 2 : 1; border.color: search.activeFocus ? "#d0bcff" : "#79747e"
+            width: parent.width; height: 48; radius: 12; color: "#1b1930"; border.width: search.activeFocus ? 2 : 1; border.color: search.activeFocus ? "#bba8ff" : "#8a85a3"
             TextInput {
                 id: search
                 anchors { fill: parent; leftMargin: 16; rightMargin: 16 }
@@ -72,7 +72,7 @@ Item {
                 Keys.onDownPressed: list.incrementCurrentIndex()
                 Keys.onUpPressed: list.decrementCurrentIndex()
             }
-            Text { visible: search.text === ""; anchors { left: parent.left; leftMargin: 16; verticalCenter: parent.verticalCenter } color: "#cac4d0"; font.pixelSize: 18; text: "Type a language or country" }
+            Text { visible: search.text === ""; anchors { left: parent.left; leftMargin: 16; verticalCenter: parent.verticalCenter } color: "#c9c4dd"; font.pixelSize: 18; text: "Type a language or country" }
         }
         ListView {
             id: list
@@ -91,7 +91,7 @@ Item {
                 color: ListView.isCurrentItem ? "#4a4458" : row.containsMouse ? "#2b2930" : "transparent"
                 Accessible.role: Accessible.ListItem
                 Accessible.name: modelData.name
-                Text { anchors { left: parent.left; leftMargin: 16; verticalCenter: parent.verticalCenter } color: "#e6e0e9"; font.pixelSize: 17; text: parent.modelData.name }
+                Text { anchors { left: parent.left; leftMargin: 16; verticalCenter: parent.verticalCenter } color: "#e7e3f5"; font.pixelSize: 17; text: parent.modelData.name }
                 MouseArea { id: row; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: list.pick(parent.modelData) }
             }
         }

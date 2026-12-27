@@ -68,6 +68,7 @@ jobs:
           DRIVERS: ${{ steps.drivers.outputs.image }}
         run: |
           sudo podman build -f Containerfile.nvidia --build-arg "DRIVERS=$DRIVERS" -t localhost/myos:nvidia .
+          sudo build/split.sh localhost/myos:nvidia localhost/myos:latest
           sudo podman image inspect localhost/myos:latest localhost/myos:nvidia --format '{{.Size}}' | numfmt --to=iec
           sudo podman rmi -f "$DRIVERS" >/dev/null
 
@@ -75,7 +76,7 @@ jobs:
         run: |
           sudo apt-get update -q
           sudo apt-get install -qy --no-install-recommends qemu-system-x86 qemu-system-gui \
-            qemu-system-modules-opengl qemu-utils ovmf xvfb libgl1-mesa-dri libegl-mesa0 libglx-mesa0 imagemagick
+            qemu-system-modules-opengl qemu-utils ovmf xvfb libgl1-mesa-dri libegl-mesa0 libglx-mesa0 imagemagick ntfs-3g dosfstools grub-efi-amd64-bin grub-common gdisk fdisk
           sudo chmod 666 /dev/kvm
 
       - name: Turn the image into a test disk
