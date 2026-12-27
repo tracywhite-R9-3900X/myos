@@ -204,6 +204,11 @@ Ventoy, straight from a stick), and the right NVIDIA version is picked. Installi
 - It asked geoip.fedoraproject.org where the PC is. The switch is `geolocation_provider` under `[Timezone]`, not
   `use_geolocation`. Off now: the owner has not decided about sending data. The time zone comes from the keyboard.
 - An old BIOS in QEMU only tries the first drive. The test must start the stick first and take it out afterwards.
+- **Installing works since 2026-12-27, 18:45, in the VM in three ways** (modern, old BIOS PC, next to a pretend Windows): 142 checks
+  passed. Two failed only because that try-out installed an older version without our "Windows" entry in the start menu.
+- "FATAL: Module auto not found" while starting comes from dracut under Ventoy and is harmless. `live/files/usr/lib/modprobe.d/` hides it.
+- The PC's own start menu (F12) lists us as "Fedora", because that name comes from Fedora's signed start files. Look at it again when
+  the real name is chosen.
 
 **Asked and answered by the owner, 2026-12-27:**
 - Updates once public: the owner's PC gets a new version first, everyone else about a week later if nothing broke.
