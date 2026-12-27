@@ -47,6 +47,11 @@ shell=$(dirname "${shell_files[0]}")
 for texts in "$shell/translations/poexports" "$shell/DCommon/translations/poexports"; do
     python3 -I /ctx/build/portuguese.py "$texts"
 done
+# The app menu writes "Plugin" next to some lines, which says nothing to people. Labels that say something stay. If this does
+# not fit a newer desktop any more, the word is back and nothing else.
+row=$shell/Modals/DLauncherV2/Components/LauncherRow.qml
+sed -i 's/root\.item\.type !== "dmenu" \&\& !Live/root.item.type !== "dmenu" \&\& (root.item.type !== "plugin" || (root.item.badgeLabel ?? "") !== "") \&\& !Live/' "$row"
+grep -q '"plugin" || (root.item.badgeLabel' "$row" || echo "::warning::The word \"Plugin\" is back in the app menu: see build/80-our-files.sh"
 # Only there when the file could be opened. Otherwise the desktop does what it always did, and still starts.
 echo "DMS_SHELL_DIR=/run/myos/desktop" >"$shell/myos.env"
 chmod -R u=rwX,go=rX "$shell"; find "$shell" -exec touch -h {} +

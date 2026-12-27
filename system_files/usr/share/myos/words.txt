@@ -3109,11 +3109,11 @@ Captura guardada
 Capture d'écran enregistrée
 Bildschirmfoto gespeichert
 
-You can also paste it right away.
-Também a pode colar já.
-También puedes pegarla ya.
-Vous pouvez aussi la coller tout de suite.
-Sie können es auch gleich einfügen.
+Click here to open it. It can also be pasted right away.
+Clique aqui para a abrir. Também a pode colar já.
+Haz clic aquí para abrirla. También puedes pegarla ya.
+Cliquez ici pour l'ouvrir. Vous pouvez aussi la coller.
+Klicken Sie hier zum Öffnen. Oder gleich einfügen.
 
 Look further
 Procurar mais

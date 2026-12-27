@@ -1,5 +1,5 @@
 #!/usr/bin/bash
-# After a picture of the screen was taken: a message that shows it, with buttons to open it and to draw on it.
+# After a picture of the screen was taken: a message that shows it. A click opens it, and a button draws on it.
 # Usage: screenshot look         is there a new one? (started by myos-screenshot.path when the folder changes)
 #        screenshot tell FILE    the message
 #        screenshot draw FILE    opens the desktop's drawing tool with it
@@ -19,10 +19,10 @@ case "${1:-}" in
         # Apart, because this one has to end: only then is the folder watched again.
         systemd-run --user --quiet --collect --no-block "$0" tell "$(readlink -f "$folder")/${file##*/}" ;;
     tell)
-        choice=$(timeout --signal=INT 60 /usr/libexec/myos/tell "Screenshot" "Screenshot saved" "You can also paste it right away." \
-            --icon=org.myos.screenshot --hint="string:image-path:$2" --transient --action="open=$(/usr/libexec/myos/words "Open")" --action="draw=$(/usr/libexec/myos/words "Draw on it")")
+        choice=$(timeout --signal=INT 60 /usr/libexec/myos/tell "Screenshot" "Screenshot saved" "Click here to open it. It can also be pasted right away." \
+            --app-icon=org.myos.screenshot --hint="string:image-path:$2" --transient --expire-time=8000 --action=$'default=\u00a0' --action="draw=$(/usr/libexec/myos/words "Draw on it")")
         case "$choice" in
-            open) exec xdg-open "$2" ;;
+            default) exec xdg-open "$2" ;; # a click on the message itself. An action without a name gets no button
             draw) exec "$0" draw "$2" ;;
         esac ;;
     draw)
