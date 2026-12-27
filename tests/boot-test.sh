@@ -604,6 +604,19 @@ test_everyday() { # what people do without thinking about it, on a PC in Portugu
     vpn_files "$out/vpn" 10.0.2.15 >>"$out/log.txt" 2>&1
     tar -c -C "$out/vpn" . | vm "mkdir -p ~/vpn; tar -x -C ~/vpn; echo nonsense > ~/vpn/broken.ovpn"
     root "cp /var/home/tester/vpn/*.{crt,key,conf} /etc/openvpn/server/; systemctl start openvpn-server@server; sleep 2; systemctl is-active openvpn-server@server" >>"$out/log.txt" 2>&1
+    # Keys that only some keyboards have.
+    close_all; keys computer
+    check "The key for files opens them" wait_for 20 window_open thunar
+    close_all; desk "dms ipc call notifications clearAll" >/dev/null; keys mail
+    check "The key for mail says that there is no mail app yet" wait_for 20 vm "pgrep -af 'notify-send.*Thunderbird'"
+    sleep 3; photo everyday-1m-mail-key
+    desk "dms ipc call notifications clearAll" >/dev/null; sleep 1; desk "niri msg action spawn-sh -- 'gio open mailto:someone@example.org'"
+    check "So does a click on a mail address" wait_for 20 vm "pgrep -af 'notify-send.*Thunderbird'"
+    desk "dms ipc call notifications clearAll; /usr/libexec/myos/shortcut touchpad" >/dev/null 2>&1
+    check "The key for the touchpad switches it off" desk "niri validate && grep off ~/.config/niri/myos-touchpad.kdl"
+    desk "/usr/libexec/myos/shortcut touchpad" >/dev/null 2>&1
+    check "And on again" desk "niri validate && [ ! -e ~/.config/niri/myos-touchpad.kdl ]"
+    desk "dms ipc call notifications clearAll" >/dev/null
     vpn_on() { vm "nmcli -g NAME connection show --active | grep -x Trabalho && ip -4 addr | grep 10.99.0."; }
     desk "dms ipc call notifications clearAll" >/dev/null; desk "niri msg action spawn-sh -- 'gio open ~/vpn/Trabalho.ovpn'"
     check "A VPN file opens with a double-click" wait_for 20 vm "nmcli -g NAME,TYPE,AUTOCONNECT connection | grep -x Trabalho:vpn:no"

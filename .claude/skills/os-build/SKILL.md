@@ -455,6 +455,10 @@ instead of 914 MB when only our own files changed. rpm-ostree's own tool for thi
 - **People can empty the bar and the dock** with a right click. `repair bars` puts the bar, dock and their menus back from `/etc/skel` and
   leaves everything else. New bar or dock settings in `/etc/skel` are picked by name there (`^(bar|dock|controlCenter|...)`).
 - **A message with a button** needs `--expire-time`: 20 seconds or more. Without it, it is gone after 5.
+- **Switches in the desktop's Settings can only leave a niri flag out**, never say "off". A flag in our `defaults.kdl` that niri adds up
+  (`numlock`) makes such a switch useless. Set it through `/etc/skel/.config/dms/settings.json` instead. `touchpad` and `mouse` are replaced whole.
+- **Keys of some keyboards** (mail, calculator, touchpad, light under the keys) go to `libexec/myos/shortcut`. niri 26.04 cannot switch
+  a touchpad off with a key; `myos-touchpad.kdl` does it, and is removed at every login.
 - **The desktop asks for the time zone only when it starts**, so `my-account.py` starts it again after a change.
 - **Our windows** are never bigger than the smallest screen has room for, and every page must work at 920x460.
 - `check()` writes what a failed check said to `results/AREA/failed.txt`. Read that before guessing.
