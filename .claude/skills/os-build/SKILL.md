@@ -204,7 +204,6 @@ Ventoy, straight from a stick), and the right NVIDIA version is picked. Installi
 - It asked geoip.fedoraproject.org where the PC is. The switch is `geolocation_provider` under `[Timezone]`, not
   `use_geolocation`. Off now: the owner has not decided about sending data. The time zone comes from the keyboard.
 - An old BIOS in QEMU only tries the first drive. The test must start the stick first and take it out afterwards.
-- Idea, not built: next to Windows the clock can be wrong by some hours, because Windows keeps it in local time.
 
 **Asked and answered by the owner, 2026-12-27:**
 - Updates once public: the owner's PC gets a new version first, everyone else about a week later if nothing broke.
