@@ -6,7 +6,7 @@
 set -uo pipefail
 
 area=$1 disk=$(realpath "$2") key=$3 next_image=$4
-declare -A numbers=([old-pc]=1 [desktop]=2 [windows]=3 [apps]=4 [update]=5 [nvidia]=6 [rollback]=7 [auto-update]=8 [no-3d]=9 [print]=10 [easier]=11 [everyday]=12)
+declare -A numbers=([old-pc]=1 [desktop]=2 [windows]=3 [apps]=4 [update]=5 [nvidia]=6 [rollback]=7 [auto-update]=8 [no-3d]=9 [print]=10 [easier]=11 [everyday]=12 [probe]=13 [looks]=14)
 number=${numbers[$area]:?unknown area}
 port=$((2220 + number)) screen=:$((90 + number))
 out=results/$area; mkdir -p "$out"
@@ -421,6 +421,9 @@ test_desktop() {
     save windows.txt desk "niri msg windows"; photo 6-floating
     check "Switch back to tiling" desk "myos windows tiling && niri validate"
     check "Every entry in the app menu opens something" every_entry_opens
+    local before; before=$(window_ids); keys ctrl-alt-delete
+    check "Ctrl+Alt+Delete opens the task manager" wait_for 15 new_window "$before"
+    sleep 3; photo 6b-task-manager; keys ctrl-alt-delete
     in_documents() { vm 'for p in $(pgrep -u tester bash); do readlink "/proc/$p/cwd"; done | grep -x /var/home/tester/Documents'; }
     then_check=in_documents check "Open Terminal Here in the file manager" opens_window "$(vm "grep -o '<command>.*</command>' /etc/xdg/Thunar/uca.xml | head -n 1" | sed 's/<[^>]*>//g; s|%f|/var/home/tester/Documents|')"
     check "Status command works" root "myos status"
@@ -700,6 +703,26 @@ test_auto_update() { # the whole way, as on a PC whose owner does nothing: a bro
     T=900 look >>"$out/log.txt" 2>&1
     check "After putting in an NVIDIA card, the version for it is downloaded by itself" root "bootc status --json | tee /dev/stderr | jq -e '.status.staged.image.image.image | endswith(\":nvidia\")'"
     save system.txt root "bootc status; journalctl -u myos-auto-update.service -u greenboot-healthcheck --no-pager | tail -80; systemctl list-timers --no-pager"
+}
+
+test_probe() { # only on this branch: which program meets the read error at the start, and on which file?
+    local i
+    for i in 1 2 3 4 5; do
+        rm -f "$out/disk.qcow2"; qemu-img create -q -f qcow2 -F qcow2 -b "$disk" "$out/disk.qcow2"; cp /usr/share/OVMF/OVMF_VARS_4M.fd "$out/vars.fd"
+        sudo modprobe nbd max_part=8; sudo qemu-nbd -c /dev/nbd0 "$out/disk.qcow2"; sleep 3; mkdir -p "$out/m"
+        sudo mount /dev/nbd0p3 "$out/m"
+        sudo sed -i 's/^options .*/& trace_event=signal:signal_generate,printk:console,sched:sched_process_exec,sched:sched_process_exit trace_buf_size=40M/' "$out"/m/loader/entries/*.conf
+        sudo umount "$out/m"; sudo qemu-nbd -d /dev/nbd0; sleep 2; sudo chmod 666 "$out/disk.qcow2"
+        start_modern_vm; login_ready
+        save "boot$i.txt" root 'cat /proc/cmdline; dmesg | grep -i erofs; T=/sys/kernel/tracing/trace; wc -l $T
+            grep -n "failed to read" $T; n=$(grep -n "failed to read" $T | head -1 | cut -d: -f1); [ -n "$n" ] && sed -n "$((n>150?n-150:1)),$((n+30))p" $T
+            for nid in $(dmesg | grep "erofs.*failed" | grep -o "nid:* [0-9]*" | grep -o "[0-9]*" | sort -u); do
+                mkdir -p /run/e; for c in /sysroot/ostree/deploy/*/deploy/*.0/.ostree.cfs; do mount -t erofs -o ro "$c" /run/e; echo "looking for $nid"; find /run/e -xdev -inum "$nid" -exec ls -lid {} \; ; umount /run/e; done
+            done; journalctl -b -k --no-pager -o short-monotonic | grep -v audit | tail -20; journalctl -b --no-pager -o short-monotonic | grep -A12 -B25 "erofs.*failed" | cut -c1-230'
+        [ -s "$out/boot$i.txt" ] && grep "failed to read" "$out/boot$i.txt" | head -3
+        kill "$qemu"; wait "$qemu"; sleep 2
+    done
+    start_modern_vm
 }
 
 test_looks() { # only on this branch: which setting gives our own windows a dark title bar?
