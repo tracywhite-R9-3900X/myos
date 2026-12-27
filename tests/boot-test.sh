@@ -1629,61 +1629,40 @@ END
     save full.txt root "df -h /var; systemctl --failed --no-pager; journalctl -b -p warning --no-pager | grep -v 'not named after' | tail -50"
 }
 
-drag() { # x y ...: slowly, with a picture in the middle and one just before letting go. NAME first
-    local name=$1; shift
-    python3 - "$out/qmp" "$name" "$@" <<'PY' &
-import json, socket, sys, time
-s = socket.socket(socket.AF_UNIX); s.settimeout(10); s.connect(sys.argv[1]); f = s.makefile("rw"); f.readline()
-def do(what, **more):
-    f.write(json.dumps({"execute": what, "arguments": more}) + "\n"); f.flush()
-    while "return" not in f.readline(): pass
-do("qmp_capabilities")
-def move(x, y): do("input-send-event", events=[{"type": "abs", "data": {"axis": a, "value": int(n * 32767 / size)}} for a, n, size in (("x", x, 1280), ("y", y, 800))])
-def press(down): do("input-send-event", events=[{"type": "btn", "data": {"down": down, "button": "left"}}])
-p = [tuple(map(int, q)) for q in zip(sys.argv[3::2], sys.argv[4::2])]
-move(*p[0]); time.sleep(0.6); press(True); time.sleep(0.5)
-for a, b in zip(p, p[1:]):
-    for i in range(1, 26): move(a[0] + (b[0] - a[0]) * i / 25, a[1] + (b[1] - a[1]) * i / 25); time.sleep(0.05)
-    time.sleep(0.4)
-time.sleep(5); press(False); time.sleep(1)
-PY
-    sleep 4; photo "$name-middle"; wait $!; sleep 2; photo "$name-after"
-}
-test_probe() { # only on this branch: dragging a file into sealed apps
+test_probe() { # only on this branch: what hangs when an app does not open again
     start_modern_vm
     login_ready; check "The apps are there" wait_for 900 vm "test -e /var/lib/myos/first-boot-done && flatpak info org.mozilla.firefox && flatpak info io.github.kolunmi.Bazaar"; no_background_downloads; check "Desktop starts" log_in; sleep 10
     title_is() { desk "niri msg --json windows | jq -e 'any((.app_id // \"\" | test(\"$1\")) and (.title // \"\" | test(\"$2\")))'"; }
-    mkdir -p "$out/web"; cat >"$out/web/drop.html" <<'HTML'
-<title>Drop it here</title><body style="margin:0;height:100vh;background:navy;color:white;font:30px sans-serif"><pre id=l></pre><script>
-const say = t => l.textContent += t + "\n"; let over = 0;
-addEventListener("dragenter", e => say("enter " + [...e.dataTransfer.types].join(" ")));
-addEventListener("dragover", e => { e.preventDefault(); if (!over++) say("over " + e.dataTransfer.effectAllowed + " " + e.dataTransfer.dropEffect); });
-addEventListener("dragleave", e => say("leave"));
-addEventListener("drop", async e => { e.preventDefault(); say("drop " + e.dataTransfer.files.length); const f = e.dataTransfer.files[0];
-    try { document.title = f.name + " has " + (await f.arrayBuffer()).byteLength + " bytes"; } catch (error) { document.title = "Not readable: " + error; } say(document.title); });
-</script>
-HTML
-    python3 -m http.server 8204 --directory "$out/web" >"$out/web.log" 2>&1 & web=$!; sleep 2; curl -s -o /dev/null -w "page: %{http_code}\n" http://127.0.0.1:8204/drop.html | tee -a "$out/log.txt"
-    site=http://10.0.2.2:8204
-    convert -size 640x400 xc:magenta png:- | vm "mkdir -p ~/Pictures/drag; cat > ~/Pictures/drag/holiday.png"
-    desk "niri msg action spawn -- xdg-open $site/drop.html"; wait_for 90 window_open firefox; sleep 12; click 640 364; sleep 6; photo f-0; close_all; sleep 5
-    round() { # name, how thunar starts
-        close_all; sleep 2; desk "niri msg action spawn-sh -- '$2 thunar /var/home/tester/Pictures/drag >>/var/home/tester/$1.log 2>&1'"; wait_for 20 title_is "[Tt]hunar" drag
-        desk "niri msg action set-column-width 50%; niri msg action spawn -- xdg-open $site/drop.html"
-        wait_for 60 title_is firefox "Drop it here"; desk "niri msg action set-column-width 50%; niri msg action focus-column-left"; sleep 1; desk "niri msg action focus-column-right"; sleep 4; photo "$1-0"
-        read -r x y < <(convert "$out/$1-0.png" -alpha off -fuzz 15% -fill black +opaque magenta -trim -format '%[fx:int(page.x+w/2)] %[fx:int(page.y+h/2)]\n' info:); echo "It is at $x $y" >>"$out/log.txt"
-        drag "$1" "$x" "$y" 500 400 900 500 960 560
-        check "The picture arrives ($1)" wait_for 5 title_is firefox "holiday.png has $(vm 'stat -c %s ~/Pictures/drag/holiday.png') bytes"
-        vm "niri msg --json windows | jq -c '.[] | [.app_id, .title]'" | tee -a "$out/log.txt"
+    ffmpeg -loglevel error -f lavfi -i color=magenta:s=960x540:r=30 -f lavfi -i sine -t 150 -c:v libx264 -pix_fmt yuv420p -c:a aac "$out/my-video.mp4"
+    vm "mkdir -p ~/Documents; cat > ~/Documents/my-video.mp4" <"$out/my-video.mp4"
+    root "bootc usr-overlay; dnf5 -y --setopt=install_weak_deps=False install gdb-minimal 2>&1 | tail -4; command -v gdb gdb.minimal; sysctl kernel.yama.ptrace_scope; nproc" 2>&1 | tee -a "$out/again.txt"
+    vm 'cat >~/look.sh' <<'END'
+export XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus
+gdb=$(command -v gdb || command -v gdb.minimal)
+for p in $(pgrep -x bazaar; pgrep -x showtime); do echo "=== $p"; grep -E "lib(pango|fontconfig|glib|gtk-4|harfbuzz)[^/]*$" /proc/$p/maps | awk '{print $NF}' | sort -u
+ timeout 100 $gdb -nx -batch -iex "set auto-load safe-path /" -iex "set debuginfod enabled off" -ex "set sysroot /proc/$p/root" -ex "attach $p" -ex "info threads" -ex "thread apply all -s bt 40" -ex "thread 1" -ex "info registers" -ex "frame 2" -ex "x/90i \$pc-260" -ex "info registers" -ex "frame 3" -ex "x/90i \$pc-260" -ex "info registers" -ex "frame 4" -ex "x/60i \$pc-160" -ex "info registers" 2>&1 | grep -v -E "^warning|^Missing|debuginfo" ; done
+END
+    root "ls /var/lib/flatpak/runtime/; for r in /var/lib/flatpak/runtime/org.gnome.Platform/x86_64/*; do echo \$r; ls -l \$r/active/files/lib/x86_64-linux-gnu/ | grep -E 'fontconfig|libpangoft2|libglib-2|libgtk-4'; strings -a \$r/active/files/lib/x86_64-linux-gnu/libfontconfig.so.1 | grep -E '^2\.1[0-9]' ; done" 2>&1 | tee -a "$out/again.txt"
+    vm "flatpak info io.github.kolunmi.Bazaar | grep -E 'Runtime|Version'; flatpak info org.gnome.Showtime | grep -E 'Runtime|Version'; flatpak run --command=sh org.gnome.Showtime -c 'fc-cache --version; ls -la /run/host/fonts-cache | head -5; ls -la ~/.var/app/org.gnome.Showtime/cache/fontconfig | head; fc-list | wc -l'" 2>&1 | tee -a "$out/again.txt"
+    again() { # app id, pattern for the window, seconds it stays open, how to open it
+        local n opened gone t0 tag
+        for n in $(seq 1 "$5"); do
+            t0=$SECONDS; tag="$6-$n"
+            desk "niri msg action spawn-sh -- '$4'"
+            if wait_for 25 window_open "$2" >/dev/null 2>&1; then opened=$((SECONDS - t0)); else
+                opened=NEVER; root "bash /var/home/tester/look.sh" >"$out/stuck-$tag.txt" 2>&1
+                vm "flatpak kill $1"; sleep 2; fi
+            sleep "$3"; close_all; t0=$SECONDS
+            for _ in $(seq 24); do vm "! flatpak ps --columns=application | grep -x $1" >/dev/null && break; sleep 0.5; done
+            gone=$((SECONDS - t0)); echo "$tag: opened $opened s, process gone after $gone s" | tee -a "$out/again.txt"
+            if [[ $gone -ge 10 ]]; then root "bash /var/home/tester/look.sh" >"$out/stays-$tag.txt" 2>&1; vm "flatpak kill $1"; sleep 2; fi
+        done
     }
-    round plain ""
-    vm "thunar -q"; round debug "WAYLAND_DEBUG=1"
-    save debug.txt vm "grep -a -E 'data_device|data_source|data_offer|toplevel_drag|button|wl_keyboard.*enter' ~/debug.log | cut -c1-200 | tail -150"
-    vm "echo hello >~/Pictures/drag/a.txt"
-    close_all; desk "niri msg action spawn -- thunar /var/home/tester/Pictures/drag"; wait_for 20 title_is "[Tt]hunar" drag; desk "niri msg action set-column-width 50%; niri msg action spawn -- flatpak run org.gnome.TextEditor"; wait_for 40 window_open TextEditor
-    desk "niri msg action set-column-width 50%; niri msg action focus-column-left"; sleep 1; desk "niri msg action focus-column-right"; sleep 3; photo t-0; drag t 243 190 500 400 900 500 960 560
-    save warnings.txt vm "journalctl --user -b --no-pager -o cat | grep -v -E 'audit|not named after' | tail -120; ls -la /usr/lib64/thunarx-3; ls -laR /run/user/1000/doc | head -30"
-    kill "$web"
+    d=/var/home/tester/Documents
+    again io.github.kolunmi.Bazaar Bazaar 1 "gtk-launch io.github.kolunmi.Bazaar" 24 bazaar-plain
+    again org.gnome.Showtime Showtime 1 "gio open $d/my-video.mp4" 24 showtime-file
+    again org.gnome.TextEditor TextEditor 1 "gtk-launch org.gnome.TextEditor" 24 text-plain
+    check "Everything opens again" bash -c "cat $out/again.txt; ! grep NEVER $out/again.txt"
 }
 
 test_looks() { # only on this branch: how does it look?
