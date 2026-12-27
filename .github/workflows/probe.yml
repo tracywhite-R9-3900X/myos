@@ -17,14 +17,9 @@ jobs:
           podman login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<<"$TOKEN"
           podman pull -q "$image"
           cat > look.sh <<'SH'
-          cd /usr/share/applications
-          for f in $(find . -name "*.desktop" | sort); do
-            grep -q -i "^NoDisplay=true\|^Hidden=true" $f && { echo "hidden  $f"; continue; }
-            echo "SHOWN   $f | $(grep -m1 "^Name=" $f) | $(grep -m1 "^Exec=" $f) | $(grep -m1 "^OnlyShowIn=\|^NotShowIn=" $f) | terminal: $(grep -m1 "^Terminal=" $f) | $(rpm -qf --qf "%{NAME}" $PWD/$f 2>/dev/null)"
-            x=$(grep -m1 "^Exec=" $f | sed "s/^Exec=//; s/ .*//; s/\"//g"); command -v "$x" >/dev/null || echo "   ^^^ program missing: $x"
-          done
-          echo "--- starts with the desktop"; ls /etc/xdg/autostart; grep -L "^Hidden=true" /etc/xdg/autostart/*.desktop | while read -r f; do echo "$f | $(grep -m1 "^Exec=" $f) | $(grep "^OnlyShowIn=\|^NotShowIn=" $f | tr "\n" " ")"; done
-          echo "--- right click menus"; ls /usr/share/Thunar/sendto /etc/xdg/Thunar 2>/dev/null; cat /etc/xdg/Thunar/uca.xml 2>/dev/null
-          echo "--- qt look"; ls /usr/lib64/qt6/plugins/platformthemes /usr/lib64/qt6/plugins/wayland-decoration-client 2>/dev/null; rpm -qa | grep -i -E "^qt6-|qadw|qt6ct" | sort
+          echo "== thunar"; rpm -q thunar foot xfconf; grep -c misc-symbolic-icons-in-sidepane /usr/bin/thunar; ls -R /etc/xdg/xfce4 2>/dev/null; grep -n command /etc/xdg/Thunar/uca.xml
+          echo "== foot"; sed -n '/csd/,/^$/p' /etc/xdg/foot/foot.ini; ls -la /etc/xdg/foot /usr/share/foot 2>/dev/null
+          cp /etc/xdg/foot/foot.ini /tmp/f.ini; printf '\n[csd]\ncolor=ff211f26\nbutton-color=ffe6e0e9\n' >>/tmp/f.ini; foot --check-config -c /tmp/f.ini; echo "check: $?"
+          echo "== icons"; gsettings get org.gnome.desktop.interface icon-theme; find /usr/share/icons -name "user-home*" -o -name "document-open-recent*" | head -20; ls /usr/share/icons
           SH
           podman run --rm --shm-size 256m --tmpfs /tmp:size=900m -v ./look.sh:/look.sh:ro "$image" bash /look.sh
