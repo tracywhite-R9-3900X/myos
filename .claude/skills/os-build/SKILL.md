@@ -338,6 +338,10 @@ anti-cheat) and current Office or Adobe do not run on any Linux. Never promise t
   from the system's own update, so that neither can hold up the other.
 - **The clock in the PC.** Windows keeps local time in it, Linux UTC. `live-install` looks for Windows and then keeps
   local time too. On the stick `rtcsync` is off: otherwise only trying it already changes the clock.
+- **Drives from Windows.** The disk service prefers the driver `ntfs3`. It writes to a Windows that only sleeps ("Fast
+  startup"), which can damage it, and refuses a stick that was pulled out without "eject". `ntfs-3g` handles both, so
+  `/etc/udisks2/mount_options.conf` allows only that one. Never add `ntfs3` back as a second choice.
+- **Copied text belongs to the app it came from** and is gone when that app closes. `keep-copied` puts it back.
 - The test area `everyday` does what people do daily: sticks, lock, log out, a wrong password, keys, crashes. Add to it
   when something ordinary turns out to be broken.
 

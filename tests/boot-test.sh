@@ -171,17 +171,24 @@ test_old_pc() { # BIOS mode and a 2008-era processor, like a Xeon X3460
 }
 
 test_everyday() { # what people do without thinking about it, on a PC in Portuguese
-    local kind loop sticks=()
-    # USB sticks as they are sold (exFAT), from a Windows PC (NTFS), and small old ones (FAT).
-    for kind in exfat ntfs vfat; do
+    local kind fs loop sticks=()
+    # USB sticks as they are sold (exFAT), from a Windows PC (NTFS), small old ones (FAT), and one that somebody
+    # just pulled out of a Windows PC. Windows leaves a mark on it then, and Linux likes to refuse those.
+    # "asleep" is the drive of a Windows that did not really shut down. Writing to that one can damage it.
+    { printf HIBR; head -c 8188 /dev/zero; } >"$out/hiberfil.sys"
+    for kind in exfat ntfs vfat pulled asleep; do
         truncate -s 200M "$out/$kind.img"; echo 'start=2048, type=7' | sfdisk -q "$out/$kind.img"
         loop=$(sudo losetup -fP --show "$(realpath "$out/$kind.img")")
-        case "$kind" in ntfs) sudo mkfs.ntfs -Q -q -L from-windows "${loop}p1" ;; *) sudo "mkfs.$kind" "${loop}p1" ;; esac >>"$out/log.txt" 2>&1
+        case "$kind" in ntfs | pulled | asleep) sudo mkfs.ntfs -Q -q -L from-windows "${loop}p1" ;; *) sudo "mkfs.$kind" "${loop}p1" ;; esac >>"$out/log.txt" 2>&1
+        [[ $kind != asleep ]] || sudo ntfscp -q "${loop}p1" "$out/hiberfil.sys" hiberfil.sys
         sudo losetup -d "$loop"
+        [[ $kind != pulled ]] || python3 "$(dirname "$0")/pulled-out.py" "$out/$kind.img" $((2048 * 512))
         sticks+=(-drive "if=none,id=$kind,file=$out/$kind.img,format=raw")
     done
     start_modern_vm -device qemu-xhci,id=usb3 "${sticks[@]}"
     login_ready; no_background_downloads
+    check "The login screen asks nobody for the weather" root "ls -la /var/cache/dms-greeter; jq -e '.lockScreenShowWeather == false' /var/cache/dms-greeter/settings.json; ! journalctl -b --no-pager | grep -i open-meteo"
+    photo everyday-0-login
     # What the installer writes down.
     root "localectl set-locale LANG=pt_PT.UTF-8; localectl set-x11-keymap pt"
     check "Desktop starts for the everyday test" log_in
@@ -192,14 +199,17 @@ test_everyday() { # what people do without thinking about it, on a PC in Portugu
     close_all() { desk "niri msg --json windows | jq -r '.[].id' | xargs -r -n1 niri msg action close-window --id"; sleep 1; }
     close_all
 
-    for kind in exfat ntfs vfat; do
+    for kind in exfat ntfs vfat pulled asleep; do
+        case "$kind" in pulled | asleep) fs=ntfs ;; *) fs=$kind ;; esac
         monitor "device_add usb-storage,id=stick-$kind,drive=$kind,bus=usb3.0,removable=on"
         # The way the file manager does it: no password, and it lands where every app finds it.
-        stick="d=\$(lsblk -rno PATH,FSTYPE,HOTPLUG | awk '\$2 == \"$kind\" && \$3 == 1 {print \$1}'); echo \"drive: \$d\"; [ -b \"\$d\" ]"
+        stick="d=\$(lsblk -rno PATH,FSTYPE,RM | awk '\$2 == \"$fs\" && \$3 == 1 {print \$1}'); echo \"drive: \$d\"; [ -b \"\$d\" ]"
         folder="f=\$(findmnt -rno TARGET \"\$d\"); echo \"folder: \$f\"; [ -d \"\$f\" ]"
         check "A USB stick ($kind) opens" wait_for 40 vm "$stick && { gio mount -d \"\$d\"; $folder; }"
-        check "Files can be put on it, and it can be taken out" vm "$stick && $folder && cp ~/Documents/ação.txt \"\$f/\" && gio mount -e \"\$f\" && ! findmnt \"\$d\""
-        save "stick-$kind.txt" root "lsblk -o PATH,FSTYPE,HOTPLUG,RM,SIZE,MOUNTPOINTS; journalctl -b -k --no-pager | tail -25; journalctl -b -u udisks2 --no-pager | tail"
+        if [[ $kind == asleep ]]; then
+            check "Nothing gets written to a Windows that only sleeps" vm "$stick && $folder && ls \"\$f/hiberfil.sys\" && ! touch \"\$f/new\" && gio mount -e \"\$f\""
+        else check "Files can be put on it, and it can be taken out ($kind)" vm "$stick && $folder && cp ~/Documents/ação.txt \"\$f/\" && gio mount -e \"\$f\" && ! findmnt \"\$d\""; fi
+        save "stick-$kind.txt" root "lsblk -o PATH,FSTYPE,RM,SIZE,MOUNTPOINTS; findmnt -t fuseblk,exfat,vfat,ntfs3,ntfs; journalctl -b -k --no-pager | grep -v audit | tail -15; journalctl -b -u udisks2 --no-pager | tail"
         monitor "device_del stick-$kind"; sleep 2
     done
 
@@ -240,11 +250,6 @@ test_everyday() { # what people do without thinking about it, on a PC in Portugu
     keys t e s t e r ret
     check "And opens with it" wait_for 15 desk "$locked false"
 
-    desk "niri msg action spawn -- foot sh -c 'pkexec touch /root/allowed; echo ended with \$?; sleep 60'"; sleep 6; photo everyday-6-password
-    keys t e s t e r ret
-    check "A program that needs the password asks for it" wait_for 15 root "test -e /root/allowed"
-    save password.txt root "ls -l /usr/bin/pkexec; loginctl list-sessions; loginctl show-user tester -p Display; journalctl -b --no-pager | grep -i -E 'polkit|pkexec' | tail -30"
-
     # Programs crash. That must never leave someone in front of a black screen.
     root "pkill -9 -f 'dms qs -p /run/myos/desktop'"; sleep 2
     check "The bar comes back when it crashes" wait_for 40 desk "systemctl --user is-active dms.service && niri msg --json layers | jq -e 'any(.namespace | test(\"bar\"))'"
@@ -255,6 +260,11 @@ test_everyday() { # what people do without thinking about it, on a PC in Portugu
     check "Logging in again works" wait_for 60 vm "systemctl --user is-active niri.service && systemctl --user is-active dms.service"
     sleep 10; photo everyday-8-again
     check "Saved passwords of apps are open after logging in" vm "busctl --user get-property org.freedesktop.secrets /org/freedesktop/secrets/collection/login org.freedesktop.Secret.Collection Locked | grep -x 'b false'"
+    # Only now: this needs a login with the password, as people do it, and not the shortcut the tests take.
+    desk "niri msg action spawn -- foot sh -c 'pkexec touch /root/allowed; echo ended with \$?; sleep 60'"; sleep 6; photo everyday-6-password
+    keys t e s t e r ret
+    check "A program that needs the password asks for it" wait_for 15 root "test -e /root/allowed"
+    save password.txt root 'loginctl list-sessions; loginctl show-user tester -p Display; loginctl show-session "$(loginctl show-user tester -P Display)" -p Id -p Type -p Class -p State; journalctl -b --no-pager | grep -i -E "polkit|pkexec" | tail -30'
     root "pkill -9 -u tester -x niri"
     check "When the whole desktop crashes, the login screen comes back" wait_for 60 login_ready
     sleep 5; photo everyday-9-crashed
@@ -297,11 +307,16 @@ test_print() { # and other things around a PC: phones and shared folders. The bu
     desk "niri msg action spawn -- simple-scan"
     check "The scan app opens" wait_for 30 window_open "simple.?scan"
     sleep 3; photo scan
+    # The driver for HP scanners asks the print service for printers and never hangs up. So the service stays on as
+    # long as the scan app is open. A person closes the app when done.
+    save scan-connections.txt root "ss -xp; ss -tnp | grep 631"
+    desk "niri msg action close-window"
+    check "The scan app closes" wait_for 15 vm "! pgrep -x simple-scan"
     root "systemctl stop avahi-daemon.service"; desk "dms ipc call settings close"
     # It is needed until the printer says it is done, which takes longer than the paper coming out.
     check "What was printed is not kept on the PC" wait_for 60 root "lpstat -W completed -o | grep Test_printer; ! ls /var/spool/cups | grep '^d'"
     check "The print service stops again by itself" wait_for 240 vm "! systemctl is-active cups.service"
-    save print.txt root "lpstat -t; systemctl status cups.service cups.socket --no-pager; journalctl -b -u cups -u avahi-daemon --no-pager | tail -60; ls -la /etc/cups; ls /etc/cups/ppd"
+    save print.txt root "ss -xp | grep cups; ss -tnp | grep 631; lpstat -t; systemctl status cups.service cups.socket --no-pager; journalctl -b -u cups -u avahi-daemon --no-pager | tail -60; ls -la /etc/cups; ls /etc/cups/ppd"
 }
 
 test_no_3d() { # a virtual machine without 3D graphics, which the desktop cannot use
@@ -468,6 +483,8 @@ test_apps() { # the web browser and app store that install on first start
     desk "niri msg action spawn -- flatpak run org.mozilla.firefox about:blank"
     check "Firefox opens" wait_for 60 window_open firefox
     sleep 10; photo firefox
+    # Firefox greets people first. Until they press "Continue", everything else opens behind that.
+    click 640 387; sleep 4; photo firefox-greeted; keys esc; sleep 1
 
     # Open files the way a double-click does. The file names must reach the app, not just start it.
     vm "mkdir -p ~/Pictures ~/Documents; echo 'It opens.' > ~/Documents/my-note.txt; cd ~/Documents && python3 -m zipfile -c my-files.zip my-note.txt"
