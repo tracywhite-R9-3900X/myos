@@ -52,6 +52,10 @@ done
 row=$shell/Modals/DLauncherV2/Components/LauncherRow.qml
 sed -i 's/root\.item\.type !== "dmenu" \&\& !Live/root.item.type !== "dmenu" \&\& (root.item.type !== "plugin" || (root.item.badgeLabel ?? "") !== "") \&\& !Live/' "$row"
 grep -q '"plugin" || (root.item.badgeLabel' "$row" || echo "::warning::The word \"Plugin\" is back in the app menu: see build/80-our-files.sh"
+# One place for updates: ours.
+page=$shell/Modules/Settings/SoftwareUpdatesTab.qml
+test -f "$page" # or it has another name now
+cat /ctx/build/settings-updates.qml >"$page"
 # Only there when the file could be opened. Otherwise the desktop does what it always did, and still starts.
 echo "DMS_SHELL_DIR=/run/myos/desktop" >"$shell/myos.env"
 chmod -R u=rwX,go=rX "$shell"; find "$shell" -exec touch -h {} +
@@ -101,8 +105,8 @@ more=/etc/xdg/quickshell/dms-plugins/myosLook
 mkdir -p "$more/translations"
 for language in pt es fr de; do
     LANG=$language MYOS_WORDS_FILE=/usr/share/myos/words.txt /usr/libexec/myos/words list |
-        jq --rawfile page "$more/Look.qml" 'with_entries(select(.key as $text | $page | contains("\"\($text)\"")) | .value = {(.key): .value})' >"$more/translations/$language.json"
-    jq -e 'length == 4' "$more/translations/$language.json"
+        jq --rawfile menu "$more/Look.qml" --rawfile page /ctx/build/settings-updates.qml 'with_entries(select(.key as $text | $menu + $page | contains("trFor(\"myosLook\", \"\($text)\")")) | .value = {(.key): .value})' >"$more/translations/$language.json"
+    jq -e 'length == 6' "$more/translations/$language.json"
 done
 
 # The terminal: letters of a normal size, some room around them, and the colours of the desktop, which writes them into
