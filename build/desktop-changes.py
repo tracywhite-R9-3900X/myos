@@ -436,4 +436,11 @@ change("\"Password\" in the window that asks for it", "Modals/PolkitAuthContent.
        """(root.currentFlow?.inputPrompt ?? "").replace(/[\\s:]+$/, "")""",
        """(root.currentFlow?.inputPrompt ?? "").replace(/[\\s:]+$/, "").replace(/^Password$/, "")""")
 
+# The same for a selected file in a window that is not in front, see the theme adw-gtk3 in 80-our-files.sh.
+change("the colour of a selected file", "matugen/templates/gtk-colors.css", """@define-color theme_unfocused_selected_bg_color @accent_bg_color;
+@define-color theme_unfocused_selected_fg_color @accent_fg_color;
+""", """@define-color theme_unfocused_selected_bg_color @theme_selected_bg_color;
+@define-color theme_unfocused_selected_fg_color @theme_selected_fg_color;
+""")
+
 print(f"Changes to the desktop: {problems} did not fit.")

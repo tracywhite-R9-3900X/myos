@@ -1,8 +1,8 @@
 <!doctype html><title>call: waiting</title><body style="background:#fff;font:30px sans-serif">
 <!-- What a page for video calls does. The answer goes into the title, where the test can read it. -->
-<button id=s style="position:absolute;left:100px;top:100px;width:300px;height:100px">share</button>
-<button id=m style="position:absolute;left:500px;top:100px;width:300px;height:100px">microphone</button>
-<video id=v autoplay muted style="position:absolute;left:100px;top:260px;width:600px"></video><p id=p></p>
+<button id=s style="position:absolute;left:100px;top:20px;width:300px;height:300px">share</button>
+<button id=m style="position:absolute;left:500px;top:20px;width:300px;height:300px">microphone</button>
+<video id=v autoplay muted style="position:absolute;left:100px;top:340px;width:600px"></video><p id=p></p>
 <script>
 const say = t => { document.title = "call: " + t; p.textContent = t; };
 s.onclick = async () => { say("asking"); try {
