@@ -1325,6 +1325,10 @@ END
     check "\"Gestor de tarefas\" in the app menu opens the system monitor" wait_for 30 title_is dev.duxlabs.shell "[Mm]onitor"
     close_all; typed "control panel" control-panel
     check "\"Control panel\" opens Settings" wait_for 30 title_is dev.duxlabs.shell "Definições|Configurações|Settings"
+    close_all; typed "colunas" sound-settings; sleep 3; photo sound-settings
+    check "\"Colunas\" opens the page for sound in Settings" wait_for 30 title_is dev.duxlabs.shell "Definições|Configurações|Settings"
+    close_all; typed "desinstalar" uninstall-word
+    check "\"Desinstalar\" opens the app store" wait_for 60 window_open bazaar
     close_all; typed "sobre este" about-this-pc
     check "\"Sobre este PC\" shows what is in the PC" wait_for 30 title_is dev.duxlabs.shell "[Mm]onitor"
     sleep 5; photo about-this-pc
