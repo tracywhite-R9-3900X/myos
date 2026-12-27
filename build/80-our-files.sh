@@ -61,6 +61,17 @@ echo '/* The desktop puts its colours (dank-colors.css) into the theme adw-gtk3.
     >/etc/skel/.config/gtk-3.0/gtk.css
 du -sh /etc/skel/.local/share/themes
 
+# Entries of the app menu that do nothing here: helpers of the terminal, and settings of a desktop we do not have.
+for entry in foot-server footclient panel-preferences; do
+    file=/usr/share/applications/$entry.desktop
+    sed -i -e '/^NoDisplay=/d' -e '/^\[Desktop Entry\]/a NoDisplay=true' "$file"
+    grep -qx NoDisplay=true "$file"
+done
+# "Open Terminal Here" in the file manager asked a program that only comes with another desktop.
+actions=/etc/xdg/Thunar/uca.xml
+sed -i 's|<command>exo-open .*TerminalEmulator</command>|<command>foot --working-directory=%f</command>|' "$actions"
+grep -qF '<command>foot --working-directory=%f</command>' "$actions"
+
 # The print service stops after a minute without work, but only with these settings. No own web pages (Settings has a
 # printer page), no sharing of our printers with the network, and no copy of every printed document for a day.
 for setting in "IdleExitTimeout 60" "WebInterface No" "Browsing No" "PreserveJobFiles No"; do

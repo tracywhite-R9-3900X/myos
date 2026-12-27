@@ -87,6 +87,23 @@ log_in() { # skip the password from here on, and the welcome window too, unless 
     root "printf '\n[initial_session]\ncommand = \"niri-session\"\nuser = \"tester\"\n' >> /etc/greetd/config.toml; rm -f /run/greetd.run; systemctl restart greetd"
     wait_for 90 vm "systemctl --user is-active niri.service" && wait_for 90 vm "systemctl --user is-active dms.service"
 }
+window_ids() { desk "niri msg --json windows" | jq -r '.[].id' | sort; }
+new_window() { [[ -n "$(comm -13 <(echo "$1") <(window_ids))" ]]; }
+opens_window() { # command... : opens a window, which is then closed again
+    local before id result=0; before=$(window_ids)
+    desk "niri msg action spawn -- $*"
+    if wait_for 20 new_window "$before"; then echo "a window opens: $*"; else echo "NOTHING HAPPENS: $*"; result=1; fi
+    [[ -z "${then_check:-}" ]] || { sleep 1; "$then_check" || result=1; }
+    for id in $(comm -13 <(echo "$before") <(window_ids)); do desk "niri msg action close-window --id $id"; done; sleep 1
+    return $result
+}
+every_entry_opens() {
+    local entry result=0
+    for entry in $(vm 'grep -L -i -E "^(NoDisplay|Hidden)=true" /usr/share/applications/*.desktop'); do
+        opens_window gio launch "$entry" || result=1
+    done
+    return $result
+}
 window_open() { desk "niri msg --json windows | jq -e 'any(.app_id // \"\" | test(\"$1\"; \"i\"))'"; }
 
 test_easier() { # the page "Easier to see and use", with only the keyboard
@@ -403,6 +420,9 @@ test_desktop() {
     check "New windows really float" wait_for 20 desk "niri msg --json windows | jq -e 'any(.app_id == \"floaty\" and .is_floating)'"
     save windows.txt desk "niri msg windows"; photo 6-floating
     check "Switch back to tiling" desk "myos windows tiling && niri validate"
+    check "Every entry in the app menu opens something" every_entry_opens
+    in_documents() { vm 'for p in $(pgrep -u tester bash); do readlink "/proc/$p/cwd"; done | grep -x /var/home/tester/Documents'; }
+    then_check=in_documents check "Open Terminal Here in the file manager" opens_window "$(vm "grep -o '<command>.*</command>' /etc/xdg/Thunar/uca.xml | head -n 1" | sed 's/<[^>]*>//g; s|%f|/var/home/tester/Documents|')"
     check "Status command works" root "myos status"
     check "No update message at the very first login" vm "[ \"\$(cat ~/.local/state/myos/news-seen)\" = \"\$(grep -m1 -oE '^[0-9]+' /usr/share/myos/whats-new)\" ] && ! journalctl --user -u myos-update-notice --no-pager | grep -i fail"
     save system.txt root "bootc status; swapon --show; zramctl; sysctl vm.swappiness vm.page-cluster vm.dirty_ratio vm.max_map_count; head /sys/block/sd*/bdi/{strict_limit,max_bytes}"
@@ -680,6 +700,19 @@ test_auto_update() { # the whole way, as on a PC whose owner does nothing: a bro
     T=900 look >>"$out/log.txt" 2>&1
     check "After putting in an NVIDIA card, the version for it is downloaded by itself" root "bootc status --json | tee /dev/stderr | jq -e '.status.staged.image.image.image | endswith(\":nvidia\")'"
     save system.txt root "bootc status; journalctl -u myos-auto-update.service -u greenboot-healthcheck --no-pager | tail -80; systemctl list-timers --no-pager"
+}
+
+test_looks() { # only on this branch: which setting gives our own windows a dark title bar?
+    start_modern_vm; login_ready; no_background_downloads
+    check "Desktop starts" log_in
+    sleep 15; local way
+    for way in none QT_QPA_PLATFORMTHEME=gtk3 QT_QPA_PLATFORMTHEME=xdgdesktopportal QT_WAYLAND_DISABLE_WINDOWDECORATION=1; do
+        desk "niri msg action spawn -- env ${way/none/A=b} QS_APP_ID=org.myos.welcome dms qs -p /usr/share/myos/welcome"; sleep 8; photo "welcome-${way##*=}"
+        save "memory-${way##*=}.txt" root 'ps -eo rss,args | grep "[w]elcome"'
+        for id in $(window_ids); do desk "niri msg action close-window --id $id"; done; sleep 2
+    done
+    desk "dms ipc call launcher toggle || dms ipc call spotlight toggle"; sleep 4; photo menu
+    save env.txt vm "systemctl --user show-environment; gsettings get org.gnome.desktop.interface gtk-theme; ls -la ~/.local/share/themes ~/.config/gtk-3.0"
 }
 
 test_nvidia() { # no NVIDIA card in here, so this proves everything except the picture on a real one
