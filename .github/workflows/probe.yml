@@ -17,10 +17,10 @@ jobs:
           podman login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<<"$TOKEN"
           podman pull -q "$image"
           cat > look.sh <<'SH'
-          Q=/usr/share/myos/dms-shell
-          f=$(grep -rl 'lockBeforeSuspend: *{' $Q --include=*.js --include=*.qml | head -1); echo "$f"
-          grep -n -E '^ *(acMonitorTimeout|acLockTimeout|acSuspendTimeout|batteryMonitorTimeout|batteryLockTimeout|batterySuspendTimeout|batteryNotifyLow|batteryNotifyCritical|batteryLowThreshold|batteryCriticalThreshold|lockBeforeSuspend|loginctlLockIntegration|powerActionConfirm|lockAtStartup|clipboard[A-Za-z]*|updater[A-Za-z]*|notification[A-Za-z]*|gtkThemingEnabled|qtThemingEnabled|runDms[A-Za-z]*|matugen[A-Za-z]*|osd[A-Za-z]*):' $f | cut -c1-170
-          grep -v '^#' /etc/upower/UPower.conf 2>/dev/null | head -3; for t in dnf-makecache dnf5-makecache fwupd-refresh raid-check mdmonitor-oneshot; do echo "--- $t"; systemctl is-enabled $t.timer; grep -h -E 'Condition|On[A-Z]|Exec' /usr/lib/systemd/system/$t.{timer,service} 2>/dev/null; done
-          echo "=== keeps copied text"; grep -rn -i 'persist\|clearAtStartup' $Q/Services/ClipboardService.qml $Q/Services/DMSService.qml | head; dms clipboard --help 2>&1 | head -30
+          echo "=== pkexec"; ls -lZ /usr/bin/pkexec /usr/lib/polkit-1/ 2>&1; rpm -qa | grep -i polkit; rpm -qf /usr/bin/pkexec; getcap /usr/bin/pkexec; ls /usr/lib/systemd/system/polkit* /etc/pam.d/polkit* /usr/lib/pam.d/polkit* 2>&1
+          echo "=== quickshell polkit"; f=$(rpm -ql dux-qt-runtime 2>/dev/null | grep -i polkit; ls -d /usr/lib64/qt6/qml/Quickshell/Services/* 2>/dev/null); echo "$f"; strings -a /usr/lib64/libdux-qt-runtime.so* | grep -i -m8 polkit
+          echo "=== coreutils in Portuguese"; ls -la /usr/share/locale/pt/LC_MESSAGES/coreutils.mo /usr/share/locale/pt_PT/LC_MESSAGES 2>&1 | head; ls /usr/share/locale | wc -l; cat /etc/rpm/macros.image-language-conf /usr/lib/rpm/macros.d/*lang* 2>/dev/null | head -5; grep -a -o -i -m3 -E "(Uso|Utiliza[^:]{2,8}): %s" /usr/share/locale/pt/LC_MESSAGES/coreutils.mo | head -3
+          echo "=== wl-clipboard"; rpm -q wl-clipboard; wl-paste --help 2>&1 | grep -i -E "watch|sens"
+          echo "=== sticks"; cat /usr/lib/udev/rules.d/*udisks*.rules | grep -c .; rpm -q udisks2 usbguard util-linux; modinfo -n exfat ntfs3 uas usb_storage sd_mod vfat 2>&1; lsblk --version; grep -rn -i "usb" /usr/lib/modprobe.d /etc/modprobe.d /usr/lib/udev/rules.d/*myos* /usr/lib/sysctl.d/*myos* 2>/dev/null | head
           SH
           podman run --rm --shm-size 256m --tmpfs /tmp:size=900m -v ./look.sh:/look.sh:ro "$image" bash /look.sh
