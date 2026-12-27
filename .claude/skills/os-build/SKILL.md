@@ -452,6 +452,9 @@ instead of 914 MB when only our own files changed. rpm-ostree's own tool for thi
   memory, systemd ends all of them. `DMS_DEFAULT_LAUNCH_PREFIX` (dms.service.d) gives each its own scope (`app-dms-...`).
 - **Buttons of app windows** come from `button-layout` in `zz_myos.gschema.override` (`80-our-files.sh`), also for Flatpak apps.
   niri has no "minimize", so that one is not there.
+- **People can empty the bar and the dock** with a right click. `repair bars` puts the bar, dock and their menus back from `/etc/skel` and
+  leaves everything else. New bar or dock settings in `/etc/skel` are picked by name there (`^(bar|dock|controlCenter|...)`).
+- **A message with a button** needs `--expire-time`: 20 seconds or more. Without it, it is gone after 5.
 - **The desktop asks for the time zone only when it starts**, so `my-account.py` starts it again after a change.
 - **Our windows** are never bigger than the smallest screen has room for, and every page must work at 920x460.
 - `check()` writes what a failed check said to `results/AREA/failed.txt`. Read that before guessing.

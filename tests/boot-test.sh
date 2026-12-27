@@ -162,6 +162,12 @@ test_repair() { # "Fix a problem", with things that are really broken
         [[ -z "${4:-}" ]] || { sleep 3; monitor "$4"; sleep "${5:-0}"; monitor "$6"; }
         wait_for 150 vm "test -s /tmp/repair.json"; vm "cat /tmp/repair.err /tmp/repair.json; jq -e '.result == \"$2\"' /tmp/repair.json"
     }
+    # Everything thrown out of the bar, and the dock too. The colours are someone's own.
+    vm 'systemctl --user stop dms; cd ~/.config/dms; jq ".barConfigs[0] += {leftWidgets: [], centerWidgets: [], rightWidgets: []} | .dockConfigs[0].enabled = false | .controlCenterWidgets = [] | .fontScale = 1.1" settings.json >new; mv new settings.json; systemctl --user start dms' >>"$out/log.txt" 2>&1
+    sleep 12; photo repair-3b-empty-bar
+    check "A bar and a dock that someone emptied come back" repairs bars "done"
+    sleep 12; photo repair-3c-bar-is-back
+    check "With all that was in them, and nothing else is changed" vm "jq -c '[(.barConfigs[0].rightWidgets | length), (.controlCenterWidgets | length), .dockConfigs[0].enabled, .fontScale]' ~/.config/dms/settings.json | tee /dev/stderr | grep -E '^\[4,[1-9][0-9]*,(true|null),1.1\]$' && systemctl --user is-active dms.service"
     before=$(sound_now)
     check "The sound comes back" repairs sound played "wpctl set-mute @DEFAULT_AUDIO_SINK@ 1; systemctl --user stop wireplumber"
     check "The test can be heard" heard "$before"

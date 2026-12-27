@@ -8,6 +8,7 @@
 # repair windows             what is open: {"windows": [{"id": ..., "title": ...}]}
 # repair close ID            close this one, also when it does not answer
 # repair stuck               close Steam, Heroic and all Windows programs
+# repair bars                the bar, the dock and the menus in them as they came   {"result": "done" | "failed"}
 # repair report              write the problem report                    {"result": "saved" | "failed", "file": "..."}
 # Works on a PC with a problem, so nothing may wait forever.
 set -uo pipefail
@@ -122,6 +123,29 @@ close_game() { # every program that Steam started for this game
     done
 }
 
+# --- The bar at the top and the dock. Everyone can take things out of them with a few clicks, also by accident.
+bars() {
+    local came=/etc/skel settings=${XDG_CONFIG_HOME:-$HOME/.config}/dms/settings.json
+    local session=${XDG_STATE_HOME:-$HOME/.local/state}/dms/session.json
+    as_it_came() { # file, the same one in /etc/skel, jq program: $came is that one
+        mkdir -p "${1%/*}"
+        # Only what this is about. A file that nobody can read any more is of no use: then all of it.
+        if jq --slurpfile first "$2" "\$first[0] as \$came | $3" "$1" >"$1.new" 2>/dev/null && jq -e 'type == "object"' "$1.new" >/dev/null 2>&1; then mv "$1.new" "$1"
+        else rm -f "$1.new"; [[ ! -e "$1" ]] || mv "$1" "$1.broken"; cp "$2" "$1"; fi
+    }
+    # The desktop writes its settings when it likes, so not while it runs. Programs stay open.
+    limit 20 systemctl --user stop dms.service
+    as_it_came "$settings" "$came/.config/dms/settings.json" '
+        ("^(bar|dock|controlCenter|frame|dash|launcher|centeringMode|connectedFrame|showDock)") as $these
+        | with_entries(select(.key | test($these) | not)) + ($came | with_entries(select(.key | test($these))))' &&
+        # Apps that someone put in the dock stay there, after ours.
+        as_it_came "$session" "$came/.local/state/dms/session.json" '
+            .dockPins.dock = ($came.dockPins.dock + ((.dockPins.dock // []) - $came.dockPins.dock)) | .hiddenTrayIds = [] | del(.trayItemOrder)'
+    local ok=$?
+    limit 20 systemctl --user reset-failed dms.service; limit 30 systemctl --user start dms.service || ok=1
+    if ((ok == 0)); then answer "done"; else answer failed; fi
+}
+
 info() {
     # The version that would start after "go back": older than this one, or newer when someone went back before.
     local versions earlier
@@ -142,10 +166,11 @@ case "${1:-}" in
     windows) windows ;;
     close) close_it "${2:-}" ;;
     stuck) stuck ;;
+    bars) bars ;;
     report)
         if limit 180 /usr/libexec/myos/problem-report >/dev/null; then
             folder=$(xdg-user-dir DOCUMENTS 2>/dev/null); [[ -d "$folder" ]] || folder=$HOME
             answer saved --arg file "$folder/myos-problem-report.txt"
         else answer failed; fi ;;
-    *) sed -n '2,12p' "$0" >&2; exit 2 ;;
+    *) sed -n '2,13p' "$0" >&2; exit 2 ;;
 esac

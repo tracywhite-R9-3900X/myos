@@ -2,10 +2,17 @@
 # Firefox and the app store are downloaded after the first start. Until then their places in the dock and the app menu
 # say so, instead of a click that does nothing.
 # waiting-apps         keeps those places, until the apps are there
-# waiting-apps NAME    someone clicked on one
+# waiting-apps NAME [LINK]   someone clicked on one, or on a link that opens in it
 set -u
 words() { /usr/libexec/myos/words "$@"; }
+there=/var/lib/flatpak/exports/share/applications
+apps=("org.mozilla.firefox Firefox web;browser;internet;" "io.github.kolunmi.Bazaar Bazaar app;store;install;software;")
 if [[ -n "${1:-}" ]]; then
+    # Just came: open it, instead of saying that it comes.
+    for app in "${apps[@]}"; do
+        read -r id name _ <<<"$app"
+        if [[ "$name" == "$1" && -e "$there/$id.desktop" ]]; then exec gio launch "$there/$id.desktop" "${@:2:1}"; fi
+    done
     title="%1 is being installed" text="Ready in a few minutes. It then opens from here."
     if grep -qw rd.live.image /proc/cmdline && (($(awk '/^MemTotal/ { print $2 }' /proc/meminfo) < 11000000)); then
         title="%1 is not here yet" text="Too little memory for it here. It comes by itself once installed."
@@ -19,11 +26,11 @@ folder=$HOME/.local/share/applications
 mkdir -p "$folder"
 while :; do
     waiting=no
-    for app in "org.mozilla.firefox Firefox web;browser;internet;" "io.github.kolunmi.Bazaar Bazaar app;store;install;software;"; do
+    for app in "${apps[@]}"; do
         read -r id name find <<<"$app"
         place=$folder/$id.desktop
         # The second file is there once all apps came. If one is missing after that, someone removed it.
-        if [[ -e /var/lib/flatpak/exports/share/applications/$id.desktop || -e /var/lib/myos/first-boot-done ]]; then
+        if [[ -e $there/$id.desktop || -e /var/lib/myos/first-boot-done ]]; then
             if grep -qs '^X-Myos-Waiting=true$' "$place"; then rm -f "$place"; fi
             continue
         fi
@@ -31,7 +38,7 @@ while :; do
         [[ -e "$place" ]] || printf '%s\n' "[Desktop Entry]" Type=Application "Name=$name" \
             "Comment=$(words "Is being installed. This takes a few minutes.")" Icon=org.myos.waiting \
             "Keywords=$find$(words "$find")" \
-            "Exec=/usr/libexec/myos/waiting-apps $name" Terminal=false X-Myos-Waiting=true >"$place"
+            "Exec=/usr/libexec/myos/waiting-apps $name %u" Terminal=false X-Myos-Waiting=true >"$place"
     done
     [[ "$waiting" == yes ]] || exit 0
     sleep 3

@@ -2221,6 +2221,24 @@ Reinicia el PC con la versión anterior. Tus archivos, aplicaciones y ajustes se
 Redémarre le PC avec la version d'avant. Vos fichiers, applications et réglages restent tels quels.
 Startet den PC mit der Version von vorher. Ihre Dateien, Apps und Einstellungen bleiben, wie sie sind.
 
+The bar or the dock looks wrong
+A barra ou a doca está estranha
+La barra o el dock se ve mal
+La barre ou le dock a l'air bizarre
+Die Leiste oder das Dock sieht falsch aus
+
+Puts the bar, the dock and their menus back as they came. Colours, wallpaper and your own apps in the dock stay.
+Põe a barra, a doca e os menus delas como vieram. As cores, o fundo e as suas aplicações na doca ficam.
+Deja la barra, el dock y sus menús como venían. Los colores, el fondo y tus aplicaciones del dock se quedan.
+Remet la barre, le dock et leurs menus comme au début. Les couleurs, le fond et vos applications du dock restent.
+Stellt die Leiste, das Dock und ihre Menüs wieder her, wie sie waren. Farben, Hintergrund und Ihre Apps im Dock bleiben.
+
+They are back.
+Já voltaram.
+Ya están de vuelta.
+Les voilà de retour.
+Sie sind wieder da.
+
 Something else
 Outra coisa
 Otra cosa

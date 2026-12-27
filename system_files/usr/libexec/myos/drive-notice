@@ -3,7 +3,7 @@
 # It only reads. udisks, which already runs for USB sticks, asks the drives how they feel every ten minutes.
 set -u
 if [[ "${1:-}" == message ]]; then
-    choice=$(timeout --signal=INT 900 /usr/libexec/myos/tell "Drives" "$2" "$3" --icon=drive-harddisk --action=room="$(/usr/libexec/myos/words "Make room")" "${@:4}")
+    choice=$(timeout --signal=INT 900 /usr/libexec/myos/tell "Drives" "$2" "$3" --icon=drive-harddisk --expire-time=30000 --action=room="$(/usr/libexec/myos/words "Make room")" "${@:4}")
     if [[ "$choice" == room ]]; then exec niri msg action spawn -- /usr/libexec/myos/welcome room; fi
     exit 0
 fi
