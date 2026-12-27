@@ -57,6 +57,7 @@ ShellRoot {
     }
 
     FloatingWindow {
+        id: window // "parent" of what is inside is not the window itself
         title: only === "bring" ? "Bring my files over" : only === "fresh" ? "Fresh start" : only === "games" ? "Games" : "Welcome"
         readonly property string only: ["bring", "fresh", "games"].find(page => page === Quickshell.env("MYOS_PAGE")) || ""
         implicitWidth: 960; implicitHeight: 640
@@ -65,23 +66,23 @@ ShellRoot {
         onClosed: Qt.quit() // not "visible": that also changes when the window moves to another screen
         Loader {
             anchors.fill: parent
-            active: parent.only === "bring"; focus: active
+            active: window.only === "bring"; focus: active
             sourceComponent: BringShell { big: pages.big; onDone: Qt.quit() }
         }
         Loader {
             anchors.fill: parent
-            active: parent.only === "fresh"; focus: active
+            active: window.only === "fresh"; focus: active
             sourceComponent: FreshShell { big: pages.big; onDone: Qt.quit() }
         }
         Loader {
             anchors.fill: parent
-            active: parent.only === "games"; focus: active
+            active: window.only === "games"; focus: active
             sourceComponent: GamesShell { big: pages.big; onDone: Qt.quit() }
         }
         Pages {
             id: pages
             anchors.fill: parent
-            visible: parent.only === ""; enabled: visible
+            visible: window.only === ""; enabled: visible
             onPickStyle: style => { if (!windows.running) { windows.wanted = style; windows.running = true } }
             onTryScreen: (screen, option) => { trying.command = [shell.helper, "try-screen", screen.name, option.mode]; trying.running = true }
             onKeepScreen: { trying.kept = true; trying.write("keep\n") }
