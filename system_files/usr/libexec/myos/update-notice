@@ -1,5 +1,5 @@
 #!/usr/bin/bash
-# After login: says once, in plain words, that an update was undone, or what a new version changed.
+# After login: says once, in plain words, that an update was undone, what a new version changed, or which settings had a mistake.
 set -u
 state="${XDG_STATE_HOME:-$HOME/.local/state}/myos"
 bad=/var/lib/myos/bad-version list=/usr/share/myos/whats-new
@@ -20,6 +20,13 @@ tell() { # title, text, extra options for notify-send
 if [[ -s "$state/fresh-start-done" ]]; then
     tell "$(words "Everything is like new")" "$(words "Your files are where they were. Your old settings are in the folder \"%1\"." "$(<"$state/fresh-start-done")")" --expire-time=30000 || exit 1
     rm -f "$state/fresh-start-done"
+fi
+
+# --- Settings of the windows that could not be read: see window-settings
+if [[ -s "$state/set-aside" ]]; then
+    names=$(sed 's|.*/||' "$state/set-aside" | sort -u | paste -sd ' ')
+    tell "$(words "A mistake in your window settings")" "$(words "This could not be read, so it is not used any more: %1. Everything else stays." "$names")" --expire-time=60000 || exit 1
+    rm -f "$state/set-aside"
 fi
 
 # --- An update was undone

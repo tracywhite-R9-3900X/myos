@@ -1279,6 +1279,18 @@ Jetzt im App-Menü: %1
 %1 s'est arrêté avec une erreur.
 %1 wurde mit einem Fehler beendet.
 
+A mistake in your window settings
+Um erro nas definições das janelas
+Un error en los ajustes de las ventanas
+Une erreur dans les réglages des fenêtres
+Ein Fehler in den Fenster-Einstellungen
+
+This could not be read, so it is not used any more: %1. Everything else stays.
+Isto não pôde ser lido, por isso já não é usado: %1. Tudo o resto fica como está.
+Esto no se pudo leer, así que ya no se usa: %1. Todo lo demás queda igual.
+Ceci n'a pas pu être lu et n'est donc plus utilisé : %1. Tout le reste ne change pas.
+Das konnte nicht gelesen werden und wird nicht mehr benutzt: %1. Alles andere bleibt.
+
 The last update was undone
 A última atualização foi desfeita
 Se ha deshecho la última actualización

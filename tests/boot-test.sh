@@ -529,6 +529,14 @@ test_look() { # "Windows and animations", with only the keyboard, and every way 
     vm "sed -i /myos-look/d ~/.config/niri/config.kdl"; desk "/usr/libexec/myos/look set glow off; /usr/libexec/myos/look set glow off"
     check "It also works with older settings" vm 'grep -c "^include.*myos-look" ~/.config/niri/config.kdl | grep -x 1 && niri validate -c ~/.config/niri/config.kdl'
     desk "/usr/libexec/myos/look reset"
+
+    # A mistake in one of the files. Without help, niri would use none of them after the next login.
+    vm "echo 'layout { gaps 33; }' >~/.config/niri/user.kdl; echo 'binds { Mod+T {' >~/.config/niri/dms/binds.kdl; ! niri validate"
+    root "rm -f /run/greetd.run; systemctl restart greetd"
+    check "The desktop starts with a mistake in the window settings" wait_for 90 vm "ls ~/.config/niri/dms/binds.kdl.mistake && systemctl --user is-active dms.service && niri validate"
+    check "Only that file is set aside" vm "grep 'gaps 33' ~/.config/niri/user.kdl && [ \$(find ~/.config/niri -name '*.mistake' | wc -l) = 1 ]"
+    check "A message says so" wait_for 30 vm "grep -rhoE --include=notification_history.json 'not used any more: binds.kdl.mistake' ~/.cache"
+    sleep 2; photo look-8-mistake
 }
 
 test_everyday() { # what people do without thinking about it, on a PC in Portuguese
@@ -1478,41 +1486,36 @@ test_auto_update() { # the whole way, as on a PC whose owner does nothing: a bro
     save system.txt root "bootc status; journalctl -u myos-auto-update.service -u greenboot-healthcheck --no-pager | tail -80; systemctl list-timers --no-pager"
 }
 
-test_probe() { # only on this branch: a drive that is full to the last byte
+test_probe() { # only on this branch: apps that are opened again right after they were closed
     start_modern_vm
-    login_ready; no_background_downloads; keys t e s t e r ret
-    check "Desktop starts" wait_for 60 vm "systemctl --user is-active dms.service"
-    vm "mkdir -p ~/.local/state/myos; touch ~/.local/state/myos/welcomed"; sleep 15; close_all; photo full-0
-    vm 'cat >~/fill.sh' <<'END'
-mkdir -p ~/small
-free=$(df --output=avail -BM ~ | tail -1 | tr -d ' M'); fallocate -l $((free - 200))M ~/big
-for n in 1 2 3; do dd if=/dev/zero of=~/big$n bs=1M status=none; sync; done
-end=$((SECONDS + 60)) i=0
-while ((SECONDS < end)) && head -c 1500 /dev/urandom >~/small/$i; do i=$((i + 1)); done
-for n in 1 2 3; do cat /dev/zero >~/rest$n; sync; done
-echo "$i small ones"; df -h ~; df --output=avail ~; btrfs filesystem usage ~ 2>/dev/null
-echo hello >~/hello; ls -la ~/hello; cat ~/hello
+    login_ready; check "Desktop starts" log_in
+    wait_for 900 vm "test -e /var/lib/myos/first-boot-done"; sleep 10
+    ffmpeg -loglevel error -f lavfi -i color=magenta:s=960x540:r=30 -f lavfi -i sine -t 150 -c:v libx264 -pix_fmt yuv420p -c:a aac "$out/my-video.mp4"
+    vm "mkdir -p ~/Documents; cat > ~/Documents/my-video.mp4" <"$out/my-video.mp4"
+    vm 'cat >~/look.sh' <<'END'
+app=$1; date +%T.%N; flatpak ps; busctl --user list --no-pager | grep -i -E "bazaar|showtime|loupe|texteditor|calculator"
+for p in $(pgrep -f "$app"); do echo "--- $p $(tr '\0' ' ' </proc/$p/cmdline | cut -c1-150)"; ps -o pid,ppid,stat,wchan:30,etimes,comm -p $p | tail -1
+for t in /proc/$p/task/*; do echo "$(cat $t/comm): $(cat $t/wchan) $(cut -d' ' -f1-3 $t/syscall 2>/dev/null)"; done | sort | uniq -c; ls -la /proc/$p/fd 2>/dev/null | awk '{print $NF}' | sort | uniq -c | sort -rn | head -20; done
 END
-    save fill.txt vm 'bash ~/fill.sh 2>&1'; root "echo x >/var/lib/x" >>"$out/log.txt" 2>&1
-    before=$(vm "jq -cS . ~/.config/dms/settings.json | md5sum")
-    save set.txt desk 'dms ipc call settings set fontScale 1.2; dms ipc call theme light; sleep 4; ls -la ~/.config/dms ~/.local/state/dms; jq .fontScale ~/.config/dms/settings.json'
-    check "The settings are not lost while the drive is full" vm "jq -e '.barConfigs | length > 0' ~/.config/dms/settings.json && jq -e .wallpaperPath ~/.local/state/dms/session.json"
-    vm "systemctl --user start myos-drive-notice.service"; sleep 5; photo full-1-notice
-    save notice.txt vm "journalctl --user -b -u myos-drive-notice --no-pager | tail; ls ~/.local/state/myos/drives"
-    boot=$(vm "cat /proc/sys/kernel/random/boot_id"); root "systemctl reboot" >/dev/null 2>&1
-    check "It starts again with a full drive" wait_for 300 vm "[ \"\$(cat /proc/sys/kernel/random/boot_id)\" != '$boot' ]"
-    check "The login screen is there" login_ready
-    sleep 5; photo full-2-login; keys t e s t e r ret
-    check "Logging in works" wait_for 90 vm "systemctl --user is-active dms.service"
-    sleep 20; photo full-3-desktop
-    save boot.txt root "systemctl --failed --no-pager; bootc status; journalctl -b -p warning --no-pager | grep -v 'not named after' | tail -60; df -h /var"
-    check "The settings are still there" vm "jq -e '.barConfigs | length > 0' ~/.config/dms/settings.json && jq -e .wallpaperPath ~/.local/state/dms/session.json"
-    keys ctrl-alt-delete; sleep 5; photo full-4-help; close_all
-    desk "niri msg action spawn -- /usr/libexec/myos/welcome room"; sleep 12; photo full-5-room
-    keys tab ret; sleep 2; photo full-6-asks; keys ret; sleep 6; photo full-7-deleted
-    keys ret; sleep 2; keys ret; sleep 8; photo full-8-after; close_all
-    save after.txt vm "df -h ~; ls -la ~ ~/.local/share/Trash/files | head -40; python3 -I /usr/share/myos/make-room.py delete ~/big3; ls -la ~/big3 ~/.local/share/Trash/files | head; gio trash ~/big2; ls -la ~/big2"
-    desk "niri msg action spawn -- firefox"; desk "niri msg action spawn -- gtk-launch org.mozilla.firefox"; sleep 25; photo full-9-firefox
+    again() { # app id, pattern for the window, how to open it
+        local n opened gone t0
+        for n in 1 2 3 4 5 6 7 8; do
+            t0=$SECONDS
+            desk "niri msg action spawn-sh -- '$3'"
+            if wait_for 40 window_open "$2" >/dev/null 2>&1; then opened=$((SECONDS - t0)); else
+                opened=NEVER; photo "again-$2-$n"; root "bash /var/home/tester/look.sh $1; journalctl -b -n 60 --no-pager | grep -v -E 'audit|sshd|sudo|session'" >"$out/stuck-$2-$n.txt" 2>&1; fi
+            sleep "$4"; close_all; t0=$SECONDS
+            for _ in $(seq 30); do vm "! flatpak ps --columns=application | grep -x $1" >/dev/null && break; sleep 0.5; done
+            gone=$((SECONDS - t0)); echo "$2 $n: opened $opened s, process gone after $gone s" | tee -a "$out/again.txt"
+            [[ $gone -lt 12 ]] || root "bash /var/home/tester/look.sh $1" >>"$out/stays-$2-$n.txt" 2>&1
+        done
+    }
+    again io.github.kolunmi.Bazaar Bazaar "gio open appstream://com.valvesoftware.Steam" 3
+    again io.github.kolunmi.Bazaar Bazaar "gio open appstream://com.valvesoftware.Steam" 12
+    again org.gnome.Showtime Showtime "gio open /var/home/tester/Documents/my-video.mp4" 4
+    again org.gnome.Calculator Calculator "gtk-launch org.gnome.Calculator" 2
+    again org.gnome.TextEditor TextEditor "gtk-launch org.gnome.TextEditor" 2
+    check "Everything opens again" bash -c "cat $out/again.txt; ! grep NEVER $out/again.txt"
 }
 
 test_looks() { # only on this branch: how does it look?
