@@ -706,6 +706,16 @@ test_everyday() { # what people do without thinking about it, on a PC in Portugu
     check "A broken VPN file says so" wait_for 20 vm "grep -rhoE --include=notification_history.json 'VPN não funciona' ~/.cache"
     save vpn.txt root "journalctl -b --no-pager -o cat -u NetworkManager -u openvpn-server@server | grep -i vpn | tail -60; ls -laZ /var/home/tester/.local/share/networkmanagement/certificates; journalctl -b --no-pager | grep -i 'avc.*denied' | tail"
     root "systemctl stop openvpn-server@server" >>"$out/log.txt" 2>&1; close_all
+    # Sharing the internet, as the hotspot does it. There is no Wi-Fi in here, so the other device hangs on a pretend cable.
+    vm "cat >/tmp/share.sh" <<'END'
+ip link add share0 type veth peer name guest0; ip netns add guest; ip link set guest0 netns guest; mkdir -p /etc/netns/guest; echo nameserver 10.42.0.1 >/etc/netns/guest/resolv.conf
+nmcli device set share0 managed yes; nmcli connection show share >/dev/null 2>&1 || nmcli connection add type ethernet ifname share0 con-name share ipv4.method shared ipv6.method ignore
+nmcli connection up share || exit 1
+ip -n guest link set guest0 up; ip -n guest address add 10.42.0.50/24 dev guest0; ip -n guest route add default via 10.42.0.1
+pgrep -a dnsmasq; ip netns exec guest curl -sS -m 20 -o /dev/null -w '%{http_code}\n' https://flathub.org/ | tee /dev/stderr | grep -x 200
+END
+    check "Another device gets the internet from this PC" wait_for 60 root "bash /tmp/share.sh"
+    root "nmcli connection delete share; ip netns delete guest; rm -r /etc/netns/guest; journalctl -b --no-pager -u NetworkManager | grep -i -E 'dnsmasq|share' | tail -15" >>"$out/log.txt" 2>&1
     loud="wpctl get-volume @DEFAULT_AUDIO_SINK@"
     desk "wpctl set-mute @DEFAULT_AUDIO_SINK@ 0; wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.5"; keys volumeup; sleep 1; photo everyday-2-louder
     check "The volume keys work" desk "$loud; $loud | grep -x 'Volume: 0.55'"
@@ -1291,11 +1301,36 @@ END
     double_click Documents/letter.docx
     check "With an office app, it opens there" wait_for 10 vm "cat /tmp/office; grep letter.docx /tmp/office"
 
+    # A video call. Firefox speaks English here, so its questions have the size that the clicks below need.
+    close_all; vm "mkdir -p ~/call; cat >~/call/index.html" <tests/call.html
+    vm "systemd-run --user --unit=call --working-directory=/var/home/tester/call python3 -m http.server 8124" >>"$out/log.txt" 2>&1
+    desk "systemd-run --user --collect -E DISPLAY=\$DISPLAY -E WAYLAND_DISPLAY=\$WAYLAND_DISPLAY flatpak run --env=LC_ALL=en_US.UTF-8 org.mozilla.firefox http://localhost:8124/" >>"$out/log.txt" 2>&1
+    wait_for 60 title_is firefox "call: waiting"; sleep 6; keys esc; sleep 1; photo call-1
+    click 250 230; sleep 6; photo call-2-firefox-asks; click 684 251; sleep 6; photo call-3-which-screen; click 930 190
+    check "Sharing the screen in a video call shows the screen, and not a black picture" wait_for 30 title_is firefox "call: screen [0-9]+x[0-9]+ ([5-9]|[0-9][0-9]+) colours"
+    photo call-4-shared; click 650 230; sleep 5; photo call-5-microphone; click 740 251
+    check "The call hears the microphone" wait_for 20 title_is firefox "call: microphone (?!error)"
+    photo call-6-both; close_all; vm "systemctl --user stop call" >>"$out/log.txt" 2>&1
+
     # The name of a file typed into the app menu, as on Windows. No app has such a name, so Enter opens the file.
     close_all; vm 'mkdir -p ~/Documents/Casa; cp ~/Pictures/my-photo.png "$HOME/Documents/Casa/Férias #1 na praia.png"'
     desk "dms ipc call spotlight toggle"; sleep 3; keys f e r i a s spc p r a i a; sleep 4; photo app-menu-file; keys ret
     check "The app menu finds a file by its name, and opens it" wait_for 60 title_is Loupe "na praia"
     close_all; photo app-menu-file-open; keys meta_l; sleep 2; keys slash c a s a; sleep 4; photo app-menu-files; keys esc; sleep 1; keys esc
+
+    # What people from Windows type. The desktop's own names for these things are others.
+    typed() { local key words=(); for ((key = 0; key < ${#1}; key++)); do words+=("${1:key:1}"); done; words=("${words[@]/ /spc}")
+        desk "dms ipc call spotlight toggle"; sleep 3; keys "${words[@]}"; sleep 4; photo "app-menu-$2"; keys ret; }
+    typed "gestor de tar" task-manager
+    check "\"Gestor de tarefas\" in the app menu opens the system monitor" wait_for 30 title_is dev.duxlabs.shell "[Mm]onitor"
+    close_all; typed "control panel" control-panel
+    check "\"Control panel\" opens Settings" wait_for 30 title_is dev.duxlabs.shell "Definições|Configurações|Settings"
+    close_all; vm "ls ~/.local/state/myos/screenshots/ | wc -l >~/pictures-before"; typed "snipping" snipping
+    sleep 4; photo snipping-tool; keys ret
+    check "\"Snipping\" takes a picture of the screen" wait_for 30 vm 'test "$(ls ~/.local/state/myos/screenshots/ | wc -l)" -gt "$(cat ~/pictures-before)"'
+    typed "desligar" shut-down
+    check "\"Desligar\" does not switch the PC off by itself, but opens the power menu" wait_for 20 desk "niri msg layers | grep dms:power-menu"
+    sleep 2; photo shut-down-asks; keys esc; sleep 2; close_all
 
     # The photo app asks the system to set the wallpaper, and that part writes a file nobody here reads by itself.
     close_all; desk "niri msg action spawn-sh -- 'gio open ~/Pictures/my-photo.png'"; wait_for 60 title_is Loupe my-photo; sleep 4
@@ -1582,6 +1617,8 @@ test_nvidia() { # no NVIDIA card in here, so this proves everything except the p
     check "The driver loads and looks for a card" wait_for 20 root 'dmesg | grep -i "NVRM: No NVIDIA.*found"'
     check "The basic driver does not get in the way" root 'grep -q modprobe.blacklist=nouveau /proc/cmdline && ! grep -q "^nouveau " /proc/modules'
     check "The safety fallback is switched on" root 'systemctl is-active myos-nvidia-fallback.service'
+    # A laptop with two chips cannot be pretended here, only its answer: no second card, so no line in the menu.
+    check "Without a second card, nothing offers to start apps on it" vm "test -x /usr/bin/prime-run && ! /usr/libexec/myos/second-nvidia"
     check "The basic driver can still be loaded when needed" root 'modprobe nouveau && grep "^nouveau " /proc/modules'
     check "The NVIDIA command says there is no card" vm "myos nvidia | grep -q 'no NVIDIA graphics card'"
     save nvidia.txt root 'cat /usr/share/myos/nvidia-version /proc/cmdline; dmesg | grep -i -E "nvrm|nvidia|nouveau"; systemctl list-unit-files "*nvidia*" --no-pager; cat /usr/lib/modprobe.d/*nvidia*; df -h /boot; ls -la /boot/ostree/*; flatpak list'

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Screenshot
+Comment=Take a picture of the screen, or of a part of it
+Exec=/usr/libexec/myos/shortcut picture
+Icon=org.myos.screenshot
+Categories=Utility;
+Keywords=screenshot;snip;snipping;tool;capture;print;screen;picture;photo;

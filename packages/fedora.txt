@@ -52,6 +52,7 @@ alsa-firmware                 # sound cards that need a file at every start, suc
 # --- Hardware
 NetworkManager-wifi           # Wi-Fi
 NetworkManager-openvpn        # VPN files (.ovpn) from work, schools and VPN companies. The other kind, WireGuard, is built in
+dnsmasq                       # gives addresses to other devices when this PC shares its internet: Settings, Hotspot. NetworkManager starts it only then
 wpa_supplicant                # Wi-Fi passwords
 usb_modeswitch                # USB Wi-Fi sticks that first appear as a fake CD drive
 bluez                         # Bluetooth

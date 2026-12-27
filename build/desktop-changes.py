@@ -122,4 +122,116 @@ change("a found file is the first choice", "Modals/DLauncherV2/Controller.qml",
        'var restoreSelection = preserveSelectionAfterUpdate(searchMode === "files");\n        var fileSections = [];',
        'var restoreSelection = preserveSelectionAfterUpdate(searchMode === "files" || (fileItems.length > 0 && /^myos-(app|web)$/.test(selectedItem?.id || "")));\n        var fileSections = [];')
 
+# The health of a drive in the task manager. It names a program for people who test drives by hand. Our own warnings do not need it.
+change("the missing program for drives", "Modules/ProcessList/DriveCard.qml",
+       'visible: DriveService.smartctlPath === "" && DriveService.installCommand === ""', "visible: false")
+change("the button for that program", "Modules/ProcessList/DriveCard.qml",
+       'visible: DriveService.smartctlPath === "" && DriveService.installCommand !== ""', "visible: false")
+
+# Laptops with two graphics chips: a line in the menu of an app starts it on the NVIDIA one. Only where that makes a difference.
+change("the fast graphics card", "Services/SessionService.qml", "nvidia=; command -v prime-run >/dev/null 2>&1 && nvidia=prime-run\n",
+       "nvidia=; [ -x /usr/libexec/myos/second-nvidia ] && /usr/libexec/myos/second-nvidia && nvidia=prime-run\n")
+for file in ("Modules/Dock/DockContextMenu.qml", "Modals/DLauncherV2/ActionPanel.qml", "Modals/DLauncherV2/LauncherContextMenu.qml"):
+    change("its name", file, 'I18n.tr("Launch on dGPU")', 'I18n.trFor("myosLook", "Start on the fast graphics card")')
+
+# The lock screen page: two cards that can only say "not available, install fprintd" on a PC without the parts for them.
+change("videos on the lock screen", "Modules/Settings/LockScreenTab.qml", """        SettingsDeferred {
+            SettingsCard {
+                width: parent.width
+                iconName: "movie"
+""", """        SettingsDeferred {
+            when: MultimediaService.available
+            SettingsCard {
+                width: parent.width
+                iconName: "movie"
+""")
+change("fingerprint and security key", "Modules/Settings/LockScreenTab.qml", """        SettingsDeferred {
+            SettingsCard {
+                width: parent.width
+                iconName: "key"
+""", """        SettingsDeferred {
+            when: root.lockFprintToggleAvailable || root.lockU2fToggleAvailable
+            SettingsCard {
+                width: parent.width
+                iconName: "key"
+""")
+gone = {"videoScreensaver", "lockScreenVideoEnabled", "lockScreenVideoCycling", "lockAuthSource", "lockPamPath", "enableFprint", "enableU2f", "lockU2fPamPath",
+        "u2fMode", "lockScreenSecurityKeyShortcutEnabled", "lockPamExternallyManaged"}
+lines = json.loads(index.read_text(encoding="utf-8")) if index.is_file() else []
+if len(gone & {line.get("section") for line in lines}) == len(gone):
+    index.write_text(json.dumps([line for line in lines if line.get("section") not in gone], ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+else:
+    warn("the search in Settings, for the lock screen")
+
+# The words people know from Windows find nothing in the app menu, only the desktop's own names for things do.
+# In all our languages at once: many people type the English word anyway.
+WORDS = {
+    "dms_settings": "control panel;preferences;options;configuration;painel de controlo;definições;preferências;opções;configurações;"
+                    "panel de control;configuración;preferencias;opciones;panneau de configuration;préférences;réglages;options;"
+                    "systemsteuerung;einstellungen;optionen;konfiguration;settings",
+    "dms_sysmon": "task manager;processes;performance;cpu;ram;memory;gestor de tarefas;processos;desempenho;memória;"
+                  "administrador de tareas;procesos;rendimiento;memoria;gestionnaire des tâches;processus;performances;mémoire;"
+                  "task-manager;taskmanager;prozesse;leistung;arbeitsspeicher",
+    "dms_notepad": "notes;text;sticky;bloco de notas;notas;texto;bloc de notas;bloc-notes;texte;editor;notizen;notizblock",
+    "dms_colorpicker": "eyedropper;colour;color;pipette;conta-gotas;cor;cuentagotas;color;pipette;couleur;farbe",
+}
+for name, words in WORDS.items():
+    change(f"words that find {name}", "Services/AppSearchService.qml", f'                id: "{name}",\n',
+           f'                id: "{name}",\n                keywords: {json.dumps(sorted(set(words.split(";"))), ensure_ascii=False)},\n')
+change("words that find the desktop's own windows", "Services/AppSearchService.qml", "                comment: plugin.comment,\n                action: plugin.action,\n",
+       "                comment: plugin.comment,\n                keywords: plugin.keywords || [],\n                action: plugin.action,\n")
+change("searching for those words", "Services/AppSearchService.qml", "|| app.comment.toLowerCase().includes(lowerQuery));",
+       "|| (lowerQuery.trim().length > 1 && app.keywords.some(word => word.startsWith(lowerQuery.trim()))));")
+change("counting those words", "Modals/DLauncherV2/ItemTransformers.js", """        subtitle: app.comment || "",
+        icon: iconName,
+        iconType: iconType,
+        section: "apps",
+        data: app,
+        isCore: true,
+""", """        subtitle: "",
+        keywords: app.keywords || [],
+        icon: iconName,
+        iconType: iconType,
+        section: "apps",
+        data: app,
+        isCore: true,
+""")
+POWER = {
+    'lock: ["lock"]': 'lock: ["lock", "bloquear", "verrouiller", "sperren"]',
+    'logout: ["logout", "exit", "sign out"]': 'logout: ["logout", "log out", "log off", "exit", "sign out", "terminar sessão", "sair", "cerrar sesión", "salir", "se déconnecter", "déconnexion", "abmelden"]',
+    'suspend: ["suspend", "sleep"]': 'suspend: ["suspend", "sleep", "standby", "suspender", "dormir", "mettre en veille", "veille", "energie sparen", "bereitschaft", "schlafen"]',
+    'reboot: ["reboot", "restart"]': 'reboot: ["reboot", "restart", "reiniciar", "redémarrer", "neu starten", "neustart"]',
+    'poweroff: ["poweroff", "shutdown", "halt"]': 'poweroff: ["poweroff", "power off", "shutdown", "shut down", "turn off", "switch off", "halt", "desligar", "encerrar", "éteindre", "arrêter", "herunterfahren", "ausschalten"]',
+}
+for old, new in POWER.items():
+    change(f"words for {old[:8]}", "Services/AppSearchService.qml", old, new)
+# From the app menu these happened at once: a few letters and Enter, and everything that was open is gone. Now it opens the
+# power menu with that button chosen, and there it has to be held, as everywhere else. Two lines were only for experts.
+change("asking before the PC goes off", "Services/AppSearchService.qml", """            return true;
+        }
+        return SessionService.executePowerAction(action);
+""", """            return true;
+        }
+        if (action !== "suspend" && SettingsData.powerActionConfirm && SettingsData.powerMenuActions.includes(action)) {
+            SessionService.chosenPowerAction = action;
+            Qt.callLater(() => PopoutService.openPowerMenu());
+            return true;
+        }
+        return SessionService.executePowerAction(action);
+""")
+change("lines about power that only experts know", "Services/AppSearchService.qml",
+       'const ids = ["lock", "logout", "suspend", "hibernate", "reboot", "softreboot", "poweroff", "restart"];',
+       'const ids = ["lock", "logout", "suspend", "hibernate", "reboot", "poweroff"];')
+change("the button that was chosen", "Services/SessionService.qml", "    function getPowerActionData(action) {\n",
+       '    property string chosenPowerAction: ""\n\n    function getPowerActionData(action) {\n')
+change("the power menu starts at that button", "Modules/PowerMenu/PowerMenuContent.qml", """        const defaultAction = SettingsData.powerMenuDefaultAction || "logout";
+""", """        const defaultAction = SessionService.chosenPowerAction || SettingsData.powerMenuDefaultAction || "logout";
+""")
+change("and only this once", "Modals/PowerMenuModal.qml", """    onDialogClosed: () => {
+        contentLoader.item?.cancelHold();
+""", """    onDialogClosed: () => {
+        contentLoader.item?.cancelHold();
+        SessionService.chosenPowerAction = "";
+""")
+
 print(f"Changes to the desktop: {problems} did not fit.")

@@ -90,6 +90,8 @@ done
 test -e /etc/xdg/Thunar/uca.xml # or it reads them from another place now
 # Its own "Set as wallpaper" does nothing here: it only knows two other desktops. Ours is in file-menu.py.
 rm /usr/lib64/thunarx-3/thunar-wallpaper-plugin.so
+# "Send to: Mail Recipient" starts a mail program through a part of Xfce that is not here, so it could only show an error.
+rm /usr/share/Thunar/sendto/thunar-sendto-email.desktop
 # The cities of "Password, time zone and keyboard"
 python3 -I /ctx/build/places.py /usr/share/myos/places.json
 python3 -I /ctx/build/file-menu.py /usr/share/myos/words.txt /etc/xdg/Thunar/uca.xml
@@ -98,8 +100,8 @@ more=/etc/xdg/quickshell/dms-plugins/myosLook
 mkdir -p "$more/translations"
 for language in pt es fr de; do
     LANG=$language MYOS_WORDS_FILE=/usr/share/myos/words.txt /usr/libexec/myos/words list |
-        jq --rawfile menu "$more/Look.qml" --rawfile page <(cat /ctx/build/settings-*.qml) 'with_entries(select(.key as $text | $menu + $page | contains("trFor(\"myosLook\", \"\($text)\")")) | .value = {(.key): .value})' >"$more/translations/$language.json"
-    jq -e 'length == 8' "$more/translations/$language.json"
+        jq --rawfile menu "$more/Look.qml" --rawfile page <(cat /ctx/build/settings-*.qml /ctx/build/desktop-changes.py) 'with_entries(select(.key as $text | $menu + $page | contains("trFor(\"myosLook\", \"\($text)\")")) | .value = {(.key): .value})' >"$more/translations/$language.json"
+    jq -e 'length == 9' "$more/translations/$language.json"
 done
 
 # The terminal: letters of a normal size, some room around them, and the colours of the desktop, which writes them into
