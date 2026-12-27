@@ -506,6 +506,8 @@ These projects change monthly. Before relying on a detail, read the source in a 
 - Pages of Settings can be looked at one by one: `dms ipc call settings openWith PAGE`. 71 were, on 2026-12-27.
 - Names of layers: the app menu and other things that open from the bar are `dms:popout`, a right-click menu is `dms:context-menu`.
 - `build/share-dragged-files.c` is a small addition to the file manager, so that files can be dragged onto sealed apps (Firefox).
+  It also repairs a fault of GTK 3: when the window that is dragged from was not in front, GTK names the wrong click (it takes the
+  number of the last event, `gdkdnd-wayland.c`) and niri refuses the drag. Every GTK 3 app has it, sealed ones cannot be helped.
 - `glycin-thumbnailer` may only write in `~/.cache` and `/tmp` (SELinux, `thumb_t`). Elsewhere it fails without a word.
 - A message with a big picture (`--hint=string:image-path:`) needs `--app-icon=` for its small icon, `--icon=` does nothing then.
 - The keyboard is a setting of the system (`localectl`), niri follows it at once unless one was typed into the desktop's Settings.
