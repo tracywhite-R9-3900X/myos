@@ -28,7 +28,7 @@ for file in ROOT.rglob("*"):
     text = file.read_text(encoding="utf-8", errors="replace")
     found = []
     if file.suffix == ".qml":
-        found = re.findall(r"L\.t\(" + quoted, text)
+        found = re.findall(r"L\.t\(" + quoted, text) + re.findall(r'I18n\.trFor\("myosLook", ' + quoted, text)
     elif file.suffix == ".desktop":
         found = re.findall(r"^(?:Name|Comment|Keywords)=(.*)$", text, re.M)
     elif file.name == "defaults.kdl":

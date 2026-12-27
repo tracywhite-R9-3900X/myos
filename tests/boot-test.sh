@@ -508,6 +508,8 @@ test_everyday() { # what people do without thinking about it, on a PC in Portugu
     sleep 3; photo everyday-1c-shortcuts; keys meta_l-f1; sleep 2
     check "The same keys close them" desk "niri msg --json windows | jq -e 'all(.title != \"Atalhos\")'"
     desk "dms ipc call spotlight toggle"; sleep 2; keys j o g o s; sleep 2; photo everyday-1d-menu; keys esc; sleep 1; close_all
+    keys meta_l; sleep 2; keys 1 2 x 3 comma 5; sleep 3; photo everyday-1d-sum; keys ret; sleep 2
+    check "The app menu does sums" desk "timeout 5 wl-paste -n | tee /dev/stderr | grep -x 42"
 
     for kind in exfat ntfs vfat pulled asleep; do
         case "$kind" in pulled | asleep) fs=ntfs ;; *) fs=$kind ;; esac
@@ -1091,6 +1093,12 @@ test_apps() { # the web browser and app store that install on first start
     check "A Word document does not open as a zip file" vm "pgrep -af '[n]o-app.*letter.docx'"
     click 1054 159; check "The message leads to an app that opens it" wait_for 60 window_open Bazaar
     sleep 15; photo no-app-2
+    # Something that is not on this PC, typed in the app menu.
+    close_all; keys meta_l; sleep 3; keys k r i t a; sleep 3; photo menu-more; keys ret
+    check "The app menu looks for an app in the store" wait_for 60 window_open Bazaar
+    sleep 15; photo menu-store; close_all; keys meta_l; sleep 3; keys k r i t a; sleep 3; keys down ret
+    check "And it searches the web" wait_for 60 title_is firefox "[Kk]rita"
+    sleep 5; photo menu-web
     # As soon as there is an office app, it gets the file.
     vm 'cat >~/office.sh' <<<'echo "$1" >/tmp/office'
     vm 'mkdir -p ~/.local/share/applications; cd ~/.local/share/applications; cat >office.desktop; update-desktop-database .' <<'END'
