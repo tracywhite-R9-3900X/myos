@@ -109,7 +109,7 @@ photo 3-installer-end
 check "Installing works" [ "$robot" = 0 ]
 check "It knows the keyboard chosen on the desktop" grep -qE "Keyboard: .*(pt|Portuguese)" "$out/robot.txt"
 check "It guesses the time zone from the keyboard" grep -q "Timezone Europe/Lisbon" "$out/robot.txt"
-check "It does not ask a website where the PC is" root 'grep "skipping because no provider was set" /tmp/anaconda.log'
+check "It does not ask a website where the PC is" root 'l=$(cat /tmp/anaconda.log; journalctl -b --no-pager); l=$(grep Geoloc <<<"$l"); echo "$l"; grep -q "skipping because no provider was set" <<<"$l" && ! grep -q "starting lookup" <<<"$l"'
 check "No warnings that a person cannot do anything about" bash -c '! grep "^Warned" "$1"' - "$out/robot.txt"
 check "With two drives, it does not pick one by itself" grep -qE "Chosen by itself: *$" "$out/robot.txt"
 check "It does not offer the USB stick as a place to install" bash -c 'line=$(grep "^Offered:" "$1") && ! grep -q sda <<<"$line"' - "$out/robot.txt"
