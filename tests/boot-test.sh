@@ -781,33 +781,37 @@ test_auto_update() { # the whole way, as on a PC whose owner does nothing: a bro
     save system.txt root "bootc status; journalctl -u myos-auto-update.service -u greenboot-healthcheck --no-pager | tail -80; systemctl list-timers --no-pager"
 }
 
-test_probe() { # only on this branch: does the screen stay on during a film?
+test_probe() { # only on this branch: Steam, and real Windows installers
     start_modern_vm
-    login_ready
-    vm 'f=~/.config/dms/settings.json; ls -la $f; jq ".acMonitorTimeout=15" $f >/tmp/s && cat /tmp/s >$f; jq .acMonitorTimeout $f'
+    login_ready; no_background_downloads
     check "Desktop starts" log_in
-    check "Apps are there" wait_for 600 vm "test -e /var/lib/myos/first-boot-done"
-    lit() { photo "$1"; local v; v=$(convert "$out/$1.png" -colorspace Gray -format "%[fx:mean]" info:); echo "$1: brightness $v"; awk -v v="$v" 'BEGIN {exit !(v > 0.12)}'; }
-    keys esc; sleep 2; check "Screen is on" lit on
-    sleep 35; check "Without a video it goes off after 15 s" bash -c "! $(declare -f photo lit | sed 's/^/ /'); screen=$screen out=$out; ! lit off"
-    keys esc; sleep 4; check "And on again after a key" lit on-again
-    save who-before.txt root 'journalctl -b --no-pager | grep -i -E "inhibit|dpms|idle" | tail -30'
-    ffmpeg -loglevel error -f lavfi -i color=magenta:s=960x540:r=30 -f lavfi -i sine -t 300 -c:v libx264 -pix_fmt yuv420p -c:a aac "$out/my-video.mp4"
-    vm "mkdir -p ~/Documents; cat > ~/Documents/my-video.mp4" <"$out/my-video.mp4"
-    magenta() { photo "$1" && convert "$out/$1.png" -alpha off -fuzz 15% -fill black +opaque magenta -fill white -opaque magenta -format '%[fx:int(mean*100)]' info: | tee -a "$out/log.txt" | awk '{exit !($1 >= 8)}'; }
-    desk "niri msg action spawn -- xdg-open \"\$HOME/Documents/my-video.mp4\""
-    check "The film plays" wait_for 60 magenta film
-    sleep 50; check "THE SCREEN STAYS ON DURING A FILM" magenta film-later
-    save who-film.txt root 'journalctl -b --no-pager | grep -i -E "inhibit|dpms|idle" | tail -30; flatpak ps; flatpak list --columns=application,version,runtime | grep -i showtime'
-    keys esc; sleep 2; desk "niri msg --json windows | jq -r '.[] | .id' | xargs -n1 niri msg action close-window --id"; sleep 3
-    mkdir -p "$out/web"; mv "$out/my-video.mp4" "$out/web/"; echo '<title>Film</title><body style="margin:0"><video src="my-video.mp4" autoplay muted loop style="width:100%"></video>' >"$out/web/film.html"
-    (cd "$out/web" && exec python3 -m http.server $((8200 + number))) >"$out/web.log" 2>&1 & web=$!
-    desk "niri msg action spawn -- flatpak run org.mozilla.firefox http://10.0.2.2:$((8200 + number))/film.html"
-    wait_for 60 window_open firefox; sleep 12; click 640 387; sleep 5
-    check "The film plays in Firefox" wait_for 60 magenta firefox-film
-    sleep 50; check "THE SCREEN STAYS ON DURING A FILM IN FIREFOX" magenta firefox-later
-    save who-firefox.txt root 'journalctl -b --no-pager | grep -i -E "inhibit|dpms|idle" | tail -30; flatpak ps'
-    kill "$web"; rm -rf "$out/web"
+    vm "mkdir -p ~/Transfers"
+    for u in https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download/v8.7.5/npp.8.7.5.Installer.x64.exe https://github.com/ip7z/7zip/releases/download/24.09/7z2409-x64.exe https://github.com/ip7z/7zip/releases/download/24.09/7z2409-x64.msi; do
+        T=200 vm "curl -fsSL -o ~/Transfers/$(basename $u) $u; ls -la ~/Transfers | tail -1"
+    done
+    exe() { local unit=$1; shift; desk "systemd-run --user --collect --unit=$unit -E DISPLAY=\$DISPLAY -E WAYLAND_DISPLAY=\$WAYLAND_DISPLAY myos-run-exe $*"; }
+    titles() { desk "niri msg --json windows | jq -r '.[] | [.app_id, .title, (.is_floating|tostring), (.layout.window_size|tostring)] | @tsv'"; }
+    exe seven '~/Transfers/7z2409-x64.exe'
+    check "The installer of 7-Zip opens" wait_for 900 bash -c "$(declare -f desk vm titles); $(declare -p ssh_opts port); titles | grep -i 7-zip"
+    titles; sleep 3; photo 7zip-1; keys ret; sleep 12; photo 7zip-2; keys ret
+    check "7-Zip is in the app menu" wait_for 60 vm 'grep -h -E "^(Name|Icon)" ~/.local/share/applications/myos-windows-*.desktop | tee /dev/stderr | grep 7-Zip'
+    sleep 3; photo 7zip-3
+    desk "dms ipc call spotlight toggle"; sleep 3; keys 7 minus z i p; sleep 3; photo 7zip-4; keys ret; sleep 15; photo 7zip-5; titles
+    save seven.log vm "journalctl --user -u seven --no-pager -o cat | tail -40"
+    exe npp '~/Transfers/npp.8.7.5.Installer.x64.exe /S'
+    check "Notepad++ is in the app menu" wait_for 200 vm 'grep -h -E "^(Name|Icon)" ~/.local/share/applications/myos-windows-*.desktop | tee /dev/stderr | grep "Notepad++"'
+    desk "dms ipc call spotlight toggle"; sleep 3; keys n o t e p a d; sleep 3; photo npp-1; keys ret; sleep 20; photo npp-2; titles
+    keys h e l l o; sleep 1; photo npp-3
+    save npp.log vm "journalctl --user -u npp --no-pager -o cat | tail -40; ls -la ~/.local/share/myos/windows/menu"
+    desk "niri msg --json windows | jq -r '.[] | .id' | xargs -n1 niri msg action close-window --id"; sleep 3; photo closed; keys ret; sleep 2
+    exe msi7 '~/Transfers/7z2409-x64.msi'; sleep 25; photo msi-1; titles; keys ret; sleep 4; photo msi-2
+    T=1500 root "flatpak install -y --noninteractive flathub com.valvesoftware.Steam; flatpak list --columns=application,version,size" 2>&1 | tail -30 | tee -a "$out/log.txt"
+    check "Steam is installed" vm "flatpak info com.valvesoftware.Steam"
+    desk "systemd-run --user --collect --unit=steam -E DISPLAY=\$DISPLAY -E WAYLAND_DISPLAY=\$WAYLAND_DISPLAY flatpak run com.valvesoftware.Steam"
+    sleep 30; photo steam-1; titles; sleep 60; photo steam-2; titles
+    check "Steam asks to sign in" wait_for 420 bash -c "$(declare -f desk vm titles); $(declare -p ssh_opts port); titles | grep -i 'sign in'"
+    titles; sleep 15; photo steam-3
+    save steam.log vm "journalctl --user -u steam --no-pager -o cat | tail -150"
 }
 
 test_looks() { # only on this branch: why does our own window sometimes open at the edge, right after the first login?
