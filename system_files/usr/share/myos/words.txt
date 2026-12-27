@@ -3744,3 +3744,9 @@ especificações;características;hardware;propriedades;sistema;informação;ver
 especificaciones;características;hardware;propiedades;sistema;información;versión;procesador;tarjeta gráfica;memoria;
 caractéristiques;matériel;propriétés;système;informations;version;processeur;carte graphique;mémoire;
 technische daten;hardware;eigenschaften;system;info;version;prozessor;grafikkarte;arbeitsspeicher;speicher;
+
+%1 (without a window)
+%1 (sem janela)
+%1 (sin ventana)
+%1 (sans fenêtre)
+%1 (ohne Fenster)

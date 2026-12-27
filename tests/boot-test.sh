@@ -1388,6 +1388,11 @@ EOF
     T=300 check "The PC updates its apps by itself" root "$behind"'; systemctl is-active myos-update-apps.timer && systemctl start myos-update-apps.service; journalctl -b -u myos-update-apps.service -o cat --no-pager | tail -20; now=$(flatpak info --show-commit $a); echo "after: $now"; [ "$now" = "$new" ]'
     check "Firefox and the other apps are still there" root 'for a in org.mozilla.firefox org.gnome.Loupe org.gnome.TextEditor org.gnome.Showtime; do flatpak info $a >/dev/null || exit 1; done'
 
+    # An app can hang before it shows a window. Then a click on it does nothing, and nobody can see why.
+    close_all; desk "niri msg action spawn -- flatpak run --command=sleep org.gnome.TextEditor 500; niri msg action spawn -- flatpak run org.gnome.Loupe"; wait_for 40 window_open Loupe; sleep 2
+    check "\"Fix a problem\" shows an app that hangs without a window" desk "/usr/libexec/myos/repair windows | tee /dev/stderr | jq -e '(.windows | map(.id)) as \$ids | (\$ids | index(\"app:org.gnome.TextEditor\")) != null and (\$ids | index(\"app:org.gnome.Loupe\")) == null and (\$ids | length) == 2'"
+    check "And closes it" desk "/usr/libexec/myos/repair close app:org.gnome.TextEditor | jq -e '.windows | length == 1' && ! flatpak ps --columns=application | grep TextEditor"
+
     # Its owner removes the calculator: a right click on it in the app menu, and "Uninstall...".
     close_all; desk "dms ipc call spotlight toggle"; sleep 3; keys c a l c u l a d; sleep 4; photo uninstall-1-found
     button=right click 600 224; sleep 2; photo uninstall-2-menu; click 683 498; sleep 4; photo uninstall-3-asks
