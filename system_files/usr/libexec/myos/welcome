@@ -12,6 +12,7 @@
 # welcome updates               "Updates"
 # welcome erase                 "Erase a USB drive"
 # welcome room                  "Make room"
+# welcome shortcuts             all shortcuts, or close it when it is open
 # welcome emoji                 "Emoji", or close it when it is open
 # welcome info                  what the window needs to know, as JSON
 # welcome try-screen NAME MODE  switch a screen for a moment. Back by itself, unless it reads "keep"
@@ -52,10 +53,10 @@ case "${1:-}" in
         # Only now: after a crash or a restart in the middle, it comes again at the next login.
         touch "$HOME/.local/state/myos/welcomed" ;;
     easier | bring | fresh | games | look | store | updates | erase | room) MYOS_PAGE=$1 QS_APP_ID=org.myos.welcome exec dms qs -p /usr/share/myos/welcome ;;
-    emoji)
-        open=$(ours Emoji) # the same keys close it again
+    emoji | shortcuts)
+        open=$(ours "$([[ "$1" == emoji ]] && echo Emoji || echo Shortcuts)") # the same keys close it again
         if [[ -n "$open" ]]; then exec niri msg action close-window --id "$open"; fi
-        MYOS_PAGE=emoji QS_APP_ID=org.myos.welcome exec dms qs -p /usr/share/myos/welcome ;;
+        MYOS_PAGE=$1 QS_APP_ID=org.myos.welcome exec dms qs -p /usr/share/myos/welcome ;;
     repair)
         open=$(ours "Fix a problem") # pressing Ctrl + Alt + Delete again should not open it again
         if [[ -n "$open" ]]; then exec niri msg action focus-window --id "$open"; fi

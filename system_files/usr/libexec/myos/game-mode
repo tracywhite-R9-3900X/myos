@@ -37,7 +37,7 @@ start() {
     on=yes
     mkdir -p "${playing%/*}"; touch "$playing"
     if [[ ! -e "$state/told-game-mode" ]]; then
-        /usr/libexec/myos/tell Games "Game mode is on" "Full speed, no messages and no downloads until you close the game." && { mkdir -p "$state"; touch "$state/told-game-mode"; }
+        /usr/libexec/myos/tell Games "Game mode is on" "Full speed, no messages and no downloads until you close the game." --icon=org.myos.games && { mkdir -p "$state"; touch "$state/told-game-mode"; }
         sleep 6
     fi
     # On battery the person chose between speed and time. Without a battery, or plugged in, speed.

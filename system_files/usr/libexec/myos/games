@@ -53,8 +53,8 @@ case "${1:-}" in
             flatpak install --system -y --noninteractive flathub "${app[$2]}" && break
             sleep $((try * 10))
         done
-        if there "${app[$2]}"; then /usr/libexec/myos/tell Games "$(words "%1 is ready" "${name[$2]}")" "You find it in the app menu."
-        else /usr/libexec/myos/tell Games "$(words "%1 could not be installed" "${name[$2]}")" "Check your internet and the free space on your drive, then try again."; exit 1; fi ;;
+        if there "${app[$2]}"; then /usr/libexec/myos/tell Games "$(words "%1 is ready" "${name[$2]}")" "You find it in the app menu." --icon=org.myos.games
+        else /usr/libexec/myos/tell Games "$(words "%1 could not be installed" "${name[$2]}")" "Check your internet and the free space on your drive, then try again." --icon=org.myos.games; exit 1; fi ;;
     mode)
         mkdir -p "$state"
         case "${2:-}" in

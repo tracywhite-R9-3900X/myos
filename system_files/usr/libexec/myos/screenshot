@@ -1,0 +1,45 @@
+#!/usr/bin/bash
+# After a picture of the screen was taken: a message that shows it, with buttons to open it and to draw on it.
+# Usage: screenshot look         is there a new one? (started by myos-screenshot.path when the folder changes)
+#        screenshot tell FILE    the message
+#        screenshot draw FILE    opens the desktop's drawing tool with it
+# The compositor's own message is always English and has no buttons, so a rule in the desktop's settings leaves it out.
+set -uo pipefail
+folder=${XDG_STATE_HOME:-$HOME/.local/state}/myos/screenshots # A link, made by screenshot-folder at login.
+seen=${folder%/*}/screenshots-seen
+
+case "${1:-}" in
+    look)
+        since=(-newermt "15 seconds ago"); if [[ -e "$seen" ]]; then since+=(-newer "$seen"); fi
+        file=$(find "$folder/" -maxdepth 1 -type f -name '*.png' "${since[@]}" -printf '%T@ %p\n' 2>/dev/null | sort -n | tail -n 1 | cut -d' ' -f2-)
+        [[ -n "$file" ]] || exit 0
+        # It may still be written. Every finished PNG ends with this word.
+        for ((i = 0; i < 50; i++)); do tail -c 12 "$file" | grep -qa IEND && break; sleep 0.2; done
+        touch -r "$file" "$seen"
+        # Apart, because this one has to end: only then is the folder watched again.
+        systemd-run --user --quiet --collect --no-block "$0" tell "$(readlink -f "$folder")/${file##*/}" ;;
+    tell)
+        choice=$(timeout --signal=INT 60 /usr/libexec/myos/tell "Screenshot" "Screenshot saved" "You can also paste it right away." \
+            --icon="$2" --transient --action="open=$(/usr/libexec/myos/words "Open")" --action="draw=$(/usr/libexec/myos/words "Draw on it")")
+        case "$choice" in
+            open) exec xdg-open "$2" ;;
+            draw) exec "$0" draw "$2" ;;
+        esac ;;
+    draw)
+        # The tool deletes the file it is given, and it wants this old format. So it gets a copy, in memory.
+        copy=$(mktemp --suffix=.ppm "${XDG_RUNTIME_DIR:?}/myos-draw-XXXXXX") || exit 1
+        size=$(python3 -I -c 'import sys
+from PIL import Image
+picture = Image.open(sys.argv[1]).convert("RGB")
+picture.save(sys.argv[2], "PPM")
+print(*picture.size, sep=",")' "$2" "$copy") || { rm -f "$copy"; exit 1; }
+        # The drawn one is saved next to the first one, which stays as it was.
+        name=${2##*/} name=${name%.png} n=2
+        while [[ -e "${2%/*}/$name ($n).png" ]]; do n=$((n + 1)); done
+        answer=$(dms ipc call screenshot drawImage "$(jq -nc --arg image "$copy" --arg dir "${2%/*}" --arg name "$name ($n).png" --arg size "$size" \
+            '{cursor: false, image: $image, finish: ["--format=png", "--quality=90", "--dir=\($dir)", "--filename=\($name)", "--no-file=false",
+            "--no-clipboard=false", "--clipboard-file=false", "--no-notify=true", "--size=\($size)"]}')")
+        echo "$answer"
+        [[ "$answer" == *DRAW_OPENED* ]] || { rm -f "$copy"; exit 1; } ;;
+    *) exit 2 ;;
+esac

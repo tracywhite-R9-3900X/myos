@@ -531,7 +531,7 @@ def copy(home, keys):
         "full": ("This drive is full", "Not everything came over. Nothing is lost: it is still on the old drive."),
         "gone": ("The old drive is gone", "Plug it in again and start over. What is here already is skipped."),
     }[end]
-    subprocess.run(["/usr/libexec/myos/tell", "Bring my files over", title, text], timeout=90, check=False)
+    subprocess.run(["/usr/libexec/myos/tell", "Bring my files over", title, text, "--icon=org.myos.bring"], timeout=90, check=False)
     # Close the drive again, so it can be pulled out.
     place = subprocess.run(["findmnt", "-no", "SOURCE", "--target", home], capture_output=True, text=True, timeout=30, check=False).stdout.strip()
     if place.startswith("/dev/") and home.startswith("/run/media/"):

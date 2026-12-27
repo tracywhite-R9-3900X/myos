@@ -1441,11 +1441,11 @@ Archive
 %1. Le pilote de NVIDIA lui-même n'est pas actif, les jeux seront donc lents. Obtenez-le par une mise à jour, puis redémarrez.
 %1. NVIDIAs eigener Treiber läuft nicht, Spiele werden also langsam sein. Holen Sie ihn mit einem Update und starten Sie neu.
 
-Open an app
-Abrir uma aplicação
-Abrir una aplicación
-Ouvrir une application
-App öffnen
+Find and open anything
+Procurar e abrir qualquer coisa
+Buscar y abrir cualquier cosa
+Chercher et ouvrir n'importe quoi
+Alles finden und öffnen
 
 Settings
 Definições
@@ -2934,3 +2934,117 @@ Disco cheio? Procure "Libertar espaço". Mostra o que ocupa o espaço.
 ¿Unidad llena? Busca "Liberar espacio". Muestra lo que ocupa el espacio.
 Disque plein ? Cherchez « Faire de la place ». Il montre ce qui prend la place.
 Laufwerk voll? Suchen Sie nach "Platz schaffen". Es zeigt, was den Platz braucht.
+
+Find and open
+Procurar e abrir
+Buscar y abrir
+Chercher et ouvrir
+Finden und öffnen
+
+Windows and desktops
+Janelas e ambientes de trabalho
+Ventanas y escritorios
+Fenêtres et bureaux
+Fenster und Arbeitsflächen
+
+When you need help
+Quando precisa de ajuda
+Cuando necesitas ayuda
+Quand vous avez besoin d'aide
+Wenn Sie Hilfe brauchen
+
+Your own
+Os seus
+Los tuyos
+Les vôtres
+Ihre eigenen
+
+Shift
+Shift
+Mayús
+Maj
+Umschalt
+
+Ctrl
+Ctrl
+Ctrl
+Ctrl
+Strg
+
+Del
+Del
+Supr
+Suppr
+Entf
+
+Print Screen
+Print Screen
+Impr Pant
+Impr. écran
+Druck
+
+Space
+Espaço
+Espacio
+Espace
+Leertaste
+
+Mouse wheel
+Roda do rato
+Rueda del ratón
+Molette
+Mausrad
+
+Shortcuts
+Atalhos
+Atajos
+Raccourcis
+Tastenkürzel
+
+Handy, but never needed: everything also works with the mouse.
+Dão jeito, mas nunca são precisos: tudo funciona também com o rato.
+Son prácticos, pero nunca necesarios: todo funciona también con el ratón.
+Pratiques, mais jamais obligatoires : tout marche aussi à la souris.
+Praktisch, aber nie nötig: Alles geht auch mit der Maus.
+
+Next desktop
+Ambiente de trabalho seguinte
+Escritorio siguiente
+Bureau suivant
+Nächste Arbeitsfläche
+
+Move window to the next desktop
+Mover a janela para o ambiente seguinte
+Mover la ventana al escritorio siguiente
+Déplacer la fenêtre vers le bureau suivant
+Fenster auf die nächste Arbeitsfläche schieben
+
+Screenshot saved
+Captura de ecrã guardada
+Captura guardada
+Capture d'écran enregistrée
+Bildschirmfoto gespeichert
+
+You can also paste it right away.
+Também a pode colar já.
+También puedes pegarla ya.
+Vous pouvez aussi la coller tout de suite.
+Sie können es auch gleich einfügen.
+
+Draw on it
+Desenhar nela
+Dibujar en ella
+Dessiner dessus
+Hineinzeichnen
+
+Windows key + F1 shows all shortcuts, with the names that are on your keys.
+Tecla Windows + F1 mostra todos os atalhos, com os nomes que estão nas teclas.
+La tecla Windows + F1 muestra todos los atajos, con los nombres que hay en las teclas.
+Touche Windows + F1 : tous les raccourcis, avec les noms écrits sur les touches.
+Windows-Taste + F1 zeigt alle Tastenkürzel, mit den Namen, die auf den Tasten stehen.
+
+You can draw on a screenshot: click the button in its message.
+Pode desenhar numa captura de ecrã: carregue no botão da mensagem.
+Puedes dibujar en una captura: pulsa el botón de su mensaje.
+Vous pouvez dessiner sur une capture : cliquez sur le bouton du message.
+Sie können in ein Bildschirmfoto zeichnen: Klicken Sie auf den Knopf in der Meldung.

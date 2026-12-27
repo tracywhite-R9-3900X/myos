@@ -8,7 +8,7 @@ file=${1:?} name=${file##*/}
 kind=$(gio info -a standard::content-type -- "$file" 2>/dev/null | sed -n 's/^ *standard::content-type: //p')
 words() { /usr/libexec/myos/words "$@"; }
 ask() { # title, text, button : did they press it?
-    [[ "$(timeout --signal=INT 300 /usr/libexec/myos/tell "Files" "$1" "$2" --icon=dialog-information --expire-time=20000 --action=yes="$(words "$3")")" == yes ]]
+    [[ "$(timeout --signal=INT 300 /usr/libexec/myos/tell "Files" "$1" "$2" --icon=org.myos.files --expire-time=20000 --action=yes="$(words "$3")")" == yes ]]
 }
 short=${name:0:24}
 

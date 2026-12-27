@@ -1,5 +1,5 @@
 #!/usr/bin/bash
-# Three things of the desktop that differ between PCs and languages, written down at every login.
+# Four things of the desktop that differ between PCs and languages, written down at every login.
 # Pictures of the screen belong in the folder for pictures. Its name differs by language ("Imagens"), and the desktop's
 # settings only take a fixed name.
 set -eu
@@ -26,6 +26,10 @@ fi
 
 xdg-user-dirs-update || true # makes the folders at the very first login
 folder=$(xdg-user-dir PICTURES | sed -e 's/%/%%/g' -e 's/[\\"]/\\&/g')
+# Watched by myos-screenshot.path, which shows a message for every new picture.
+pictures=$(xdg-user-dir PICTURES)/Screenshots link=${XDG_STATE_HOME:-$HOME/.local/state}/myos/screenshots
+mkdir -p "$pictures" "${link%/*}"
+[[ "$(readlink "$link")" == "$pictures" ]] || ln -sfn "$pictures" "$link"
 line="screenshot-path \"$folder/Screenshots/Screenshot from %Y-%m-%d %H-%M-%S.png\""
 [[ "$(cat "$settings" 2>/dev/null)" != "$line" ]] || exit 0
 echo "$line" >"$settings.new"

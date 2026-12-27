@@ -1,0 +1,9 @@
+[Unit]
+Description=Show the new picture of the screen
+PartOf=graphical-session.target
+# Many pictures quickly are not an error.
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/myos/screenshot look

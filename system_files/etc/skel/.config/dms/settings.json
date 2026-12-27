@@ -1,5 +1,23 @@
 {
   "configVersion": 52,
+  "notificationRules": [
+    {
+      "enabled": true,
+      "field": "appName",
+      "pattern": "niri",
+      "matchType": "exact",
+      "conditions": [
+        {
+          "field": "summary",
+          "pattern": "Screenshot captured",
+          "matchType": "exact"
+        }
+      ],
+      "action": "ignore",
+      "urgency": "default",
+      "bypassDnd": false
+    }
+  ],
   "currentThemeName": "custom",
   "currentThemeCategory": "custom",
   "customThemeFile": "/usr/share/myos/look/dark-night.json",

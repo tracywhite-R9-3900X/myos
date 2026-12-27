@@ -35,7 +35,7 @@ ln -s avahi-daemon.service /usr/lib/systemd/system/dbus-org.freedesktop.Avahi.se
 for unit in avahi-daemon.service avahi-daemon.socket; do
     if systemctl cat "$unit" >/dev/null 2>&1; then systemctl preset "$unit"; fi
 done
-systemctl --global preset dms.service pipewire.socket pipewire-pulse.socket wireplumber.service myos-update-notice.service myos-drive-notice.timer myos-welcome.service myos-keep-copied.service myos-game-mode.path myos-new-apps.path myos-waiting-apps.service
+systemctl --global preset dms.service pipewire.socket pipewire-pulse.socket wireplumber.service myos-update-notice.service myos-drive-notice.timer myos-welcome.service myos-keep-copied.service myos-game-mode.path myos-new-apps.path myos-screenshot.path myos-waiting-apps.service
 
 # "preset" says nothing about a name that is missing from our list in system-preset or user-preset: it stays off.
 for unit in /usr/lib/systemd/{system,user}/myos-*.{service,timer,path}; do
