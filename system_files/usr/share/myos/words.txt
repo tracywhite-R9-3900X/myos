@@ -2563,11 +2563,11 @@ Los dispositivos a tu alrededor
 Les appareils autour de vous
 Die Geräte in der Nähe
 
-Look for new versions of the system and the apps, or switch that off
-Procurar versões novas do sistema e das aplicações, ou desligar isso
-Buscar versiones nuevas del sistema y de las aplicaciones, o desactivarlo
-Chercher de nouvelles versions du système et des applications, ou couper cela
-Nach neuen Versionen des Systems und der Apps suchen oder das ausschalten
+Look for new versions of the system and the apps, and see what changed
+Procurar versões novas do sistema e das aplicações, e ver o que mudou
+Buscar versiones nuevas del sistema y de las aplicaciones, y ver qué ha cambiado
+Chercher de nouvelles versions du système et des applications, et voir ce qui a changé
+Nach neuen Versionen des Systems und der Apps suchen und sehen, was neu ist
 
 update;upgrade;version;new;security;
 atualização;atualizar;versão;novo;segurança;

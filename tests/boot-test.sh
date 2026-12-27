@@ -205,6 +205,7 @@ test_repair() { # "Fix a problem", with things that are really broken
     # A program with much memory crashes, like a big game.
     vm "python3 -c 'import os; much = os.urandom(1000000) * 1600; os.abort()'" >>"$out/log.txt" 2>&1
     check "The crash of a big program does not fill the drive" wait_for 60 root "coredumpctl info --no-pager -1 python3 | tee /dev/stderr | grep -i 'truncated' && ls -la /var/lib/systemd/coredump"
+    root "coredumpctl list --no-pager --no-legend -q -1 python3 | awk '{print \$5}'" >"$out/crashed-on-purpose"
 }
 test_easier() { # the page "Easier to see and use", with only the keyboard
     sound=wav,path=$out/sound.wav # writes down what a person would hear
@@ -405,7 +406,7 @@ test_games() { # Steam with one click, what happens while a game runs, and the d
     truncate -s 7G "$out/drive.img"
     printf 'label: gpt\nsize=6500M, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7\ntype=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7\n' | sfdisk -q "$out/drive.img"
     loop=$(sudo losetup -Pf --show "$out/drive.img")
-    { sudo mkfs.ntfs -Q -q -L "My Games" "${loop}p1"; sudo mkfs.ntfs -Q -q -L Windows "${loop}p2"; } >>"$out/log.txt" 2>&1; sudo losetup -d "$loop"
+    { sudo mkfs.ntfs -Q -q -L "My Games" "${loop}p1"; sleep 2; sudo mkfs.ntfs -Q -q -L Windows "${loop}p2"; } >>"$out/log.txt" 2>&1; sudo losetup -d "$loop"
     start_modern_vm -drive "file=$out/drive.img,if=virtio,format=raw"
     login_ready; no_background_downloads
     check "Desktop starts for the games test" log_in
@@ -712,7 +713,7 @@ ip link add share0 type veth peer name guest0; ip netns add guest; ip link set g
 nmcli device set share0 managed yes; nmcli connection show share >/dev/null 2>&1 || nmcli connection add type ethernet ifname share0 con-name share ipv4.method shared ipv6.method ignore
 nmcli connection up share || exit 1
 ip -n guest link set guest0 up; ip -n guest address add 10.42.0.50/24 dev guest0; ip -n guest route add default via 10.42.0.1
-pgrep -a dnsmasq; ip netns exec guest curl -sS -m 20 -o /dev/null -w '%{http_code}\n' https://flathub.org/ | tee /dev/stderr | grep -x 200
+pgrep -a dnsmasq; ip netns exec guest curl -sSL -m 20 -o /dev/null -w '%{http_code}\n' https://flathub.org/ | tee /dev/stderr | grep -x 200
 END
     check "Another device gets the internet from this PC" wait_for 60 root "bash /tmp/share.sh"
     root "nmcli connection delete share; ip netns delete guest; rm -r /etc/netns/guest; journalctl -b --no-pager -u NetworkManager | grep -i -E 'dnsmasq|share' | tail -15" >>"$out/log.txt" 2>&1
@@ -1305,7 +1306,7 @@ END
     close_all; vm "mkdir -p ~/call; cat >~/call/index.html" <tests/call.html
     vm "systemd-run --user --unit=call --working-directory=/var/home/tester/call python3 -m http.server 8124" >>"$out/log.txt" 2>&1
     desk "systemd-run --user --collect -E DISPLAY=\$DISPLAY -E WAYLAND_DISPLAY=\$WAYLAND_DISPLAY flatpak run --env=LC_ALL=en_US.UTF-8 org.mozilla.firefox http://localhost:8124/" >>"$out/log.txt" 2>&1
-    wait_for 60 title_is firefox "call: waiting"; sleep 6; keys esc; sleep 1; photo call-1
+    wait_for 60 title_is firefox "call: waiting"; desk "niri msg action set-column-width 100%"; sleep 6; keys esc; sleep 1; photo call-1
     click 250 230; sleep 6; photo call-2-firefox-asks; click 684 251; sleep 6; photo call-3-which-screen; click 930 190
     check "Sharing the screen in a video call shows the screen, and not a black picture" wait_for 30 title_is firefox "call: screen [0-9]+x[0-9]+ ([5-9]|[0-9][0-9]+) colours"
     photo call-4-shared; click 650 230; sleep 5; photo call-5-microphone; click 740 251
@@ -1592,48 +1593,61 @@ END
     save full.txt root "df -h /var; systemctl --failed --no-pager; journalctl -b -p warning --no-pager | grep -v 'not named after' | tail -50"
 }
 
-test_probe() { # only on this branch: what hangs when an app does not open again
+drag() { # x y ...: slowly, with a picture in the middle and one just before letting go. NAME first
+    local name=$1; shift
+    python3 - "$out/qmp" "$name" "$@" <<'PY' &
+import json, socket, sys, time
+s = socket.socket(socket.AF_UNIX); s.settimeout(10); s.connect(sys.argv[1]); f = s.makefile("rw"); f.readline()
+def do(what, **more):
+    f.write(json.dumps({"execute": what, "arguments": more}) + "\n"); f.flush()
+    while "return" not in f.readline(): pass
+do("qmp_capabilities")
+def move(x, y): do("input-send-event", events=[{"type": "abs", "data": {"axis": a, "value": int(n * 32767 / size)}} for a, n, size in (("x", x, 1280), ("y", y, 800))])
+def press(down): do("input-send-event", events=[{"type": "btn", "data": {"down": down, "button": "left"}}])
+p = [tuple(map(int, q)) for q in zip(sys.argv[3::2], sys.argv[4::2])]
+move(*p[0]); time.sleep(0.6); press(True); time.sleep(0.5)
+for a, b in zip(p, p[1:]):
+    for i in range(1, 26): move(a[0] + (b[0] - a[0]) * i / 25, a[1] + (b[1] - a[1]) * i / 25); time.sleep(0.05)
+    time.sleep(0.4)
+time.sleep(5); press(False); time.sleep(1)
+PY
+    sleep 4; photo "$name-middle"; wait $!; sleep 2; photo "$name-after"
+}
+test_probe() { # only on this branch: dragging a file into sealed apps
     start_modern_vm
     login_ready; no_background_downloads; check "Desktop starts" log_in
     wait_for 900 vm "test -e /var/lib/myos/first-boot-done"; sleep 10
-    ffmpeg -loglevel error -f lavfi -i color=magenta:s=960x540:r=30 -f lavfi -i sine -t 150 -c:v libx264 -pix_fmt yuv420p -c:a aac "$out/my-video.mp4"
-    vm "mkdir -p ~/Documents; cat > ~/Documents/my-video.mp4" <"$out/my-video.mp4"
-    vm 'cat >~/look.sh' <<'END'
-export XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus
-u() { runuser -u tester -- env XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR DBUS_SESSION_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS "$@"; }
-date +%T.%N; u flatpak ps --columns=instance,pid,child-pid,application,active,background; u busctl --user list --no-pager | grep -i -E "bazaar|showtime|gnome|portal"
-for top in $(u flatpak ps --columns=pid | grep -E '^[0-9]+$'); do pstree -apl "$top" | cut -c1-200
- for p in $(pstree -p "$top" | grep -oE '\([0-9]+\)' | tr -d '()' | sort -un); do [ -d /proc/$p ] && [ "$(cat /proc/$p/comm)" ] || continue
-  echo "--- $p $(tr '\0' ' ' </proc/$p/cmdline 2>/dev/null | cut -c1-200)"; ls /proc/$p/task >/dev/null 2>&1 || continue
-  for t in /proc/$p/task/*; do echo "[$(cat $t/comm)] $(cat $t/wchan) sys=$(cut -d' ' -f1 $t/syscall 2>/dev/null) | $(tr '\n' ' ' <$t/stack 2>/dev/null | cut -c1-240)"; done | sort | uniq -c
-  ls -la /proc/$p/fd 2>/dev/null | awk '{print $NF}' | sort | uniq -c | sort -rn | head -25; done; done
-END
-    root "command -v pstree gdb strace; ls -l /dev/dri"
-    again() { # app id, pattern for the window, seconds it stays open, how to open it
-        local n opened gone t0 tag
-        for n in $(seq 1 "$5"); do
-            t0=$SECONDS; tag="$6-$n"
-            desk "niri msg action spawn-sh -- '$4'"
-            if wait_for 25 window_open "$2" >/dev/null 2>&1; then opened=$((SECONDS - t0)); else
-                opened=NEVER; root "bash /var/home/tester/look.sh" >"$out/stuck-$tag.txt" 2>&1
-                save "journal-$tag.txt" root "journalctl -b -n 250 --no-pager | grep -v -E 'audit|sshd|sudo|session'"; save "dmesg-$tag.txt" root "dmesg | tail -30"
-                vm "flatpak kill $1"; sleep 2; fi
-            sleep "$3"; close_all; t0=$SECONDS
-            for _ in $(seq 24); do vm "! flatpak ps --columns=application | grep -x $1" >/dev/null && break; sleep 0.5; done
-            gone=$((SECONDS - t0)); echo "$tag: opened $opened s, process gone after $gone s" | tee -a "$out/again.txt"
-            if [[ $gone -ge 10 ]]; then root "bash /var/home/tester/look.sh" >"$out/stays-$tag.txt" 2>&1; vm "flatpak kill $1"; sleep 2; fi
-        done
+    mkdir -p "$out/web"; cat >"$out/web/drop.html" <<'HTML'
+<title>Drop it here</title><body style="margin:0;height:100vh;background:navy;color:white;font:30px sans-serif"><pre id=l></pre><script>
+const say = t => l.textContent += t + "\n"; let over = 0;
+addEventListener("dragenter", e => say("enter " + [...e.dataTransfer.types].join(" ")));
+addEventListener("dragover", e => { e.preventDefault(); if (!over++) say("over " + e.dataTransfer.effectAllowed + " " + e.dataTransfer.dropEffect); });
+addEventListener("dragleave", e => say("leave"));
+addEventListener("drop", async e => { e.preventDefault(); say("drop " + e.dataTransfer.files.length); const f = e.dataTransfer.files[0];
+    try { document.title = f.name + " has " + (await f.arrayBuffer()).byteLength + " bytes"; } catch (error) { document.title = "Not readable: " + error; } say(document.title); });
+</script>
+HTML
+    (cd "$out/web" && exec python3 -m http.server 8204 >"$out/web.log" 2>&1) & web=$!
+    site=http://10.0.2.2:8204
+    convert -size 640x400 xc:magenta png:- | vm "mkdir -p ~/Pictures/drag; cat > ~/Pictures/drag/holiday.png"
+    desk "niri msg action spawn -- xdg-open $site/drop.html"; wait_for 90 window_open firefox; sleep 12; click 640 364; sleep 6; photo f-0; close_all; sleep 5
+    round() { # name, how thunar starts
+        close_all; sleep 2; desk "niri msg action spawn-sh -- '$2 thunar /var/home/tester/Pictures/drag >>/var/home/tester/$1.log 2>&1'"; wait_for 20 title_is "[Tt]hunar" drag
+        desk "niri msg action set-column-width 50%; niri msg action spawn -- xdg-open $site/drop.html"
+        wait_for 60 title_is firefox "Drop it here"; desk "niri msg action set-column-width 50%; niri msg action focus-column-left"; sleep 1; desk "niri msg action focus-column-right"; sleep 4; photo "$1-0"
+        read -r x y < <(convert "$out/$1-0.png" -alpha off -fuzz 15% -fill black +opaque magenta -trim -format '%[fx:int(page.x+w/2)] %[fx:int(page.y+h/2)]\n' info:); echo "It is at $x $y" >>"$out/log.txt"
+        drag "$1" "$x" "$y" 500 400 900 500 960 560
+        check "The picture arrives ($1)" wait_for 5 title_is firefox "holiday.png has $(vm 'stat -c %s ~/Pictures/drag/holiday.png') bytes"
+        vm "niri msg --json windows | jq -c '.[] | [.app_id, .title]'" | tee -a "$out/log.txt"
     }
-    d=/var/home/tester/Documents
-    again org.gnome.Showtime Showtime 4 "gio open $d/my-video.mp4" 10 showtime-file
-    again org.gnome.Showtime Showtime 4 "gtk-launch org.gnome.Showtime" 6 showtime-plain
-    again io.github.kolunmi.Bazaar Bazaar 3 "gio open appstream://com.valvesoftware.Steam" 8 bazaar-link
-    again io.github.kolunmi.Bazaar Bazaar 8 "gtk-launch io.github.kolunmi.Bazaar" 6 bazaar-plain
-    vm "echo hello >$d/a.txt; cp ~/look.sh $d/b.txt"
-    again org.gnome.TextEditor TextEditor 3 "gio open $d/a.txt" 6 text-file
-    again org.gnome.Showtime Showtime 4 "flatpak run --env=WAYLAND_DEBUG=1 --env=G_MESSAGES_DEBUG=all --file-forwarding org.gnome.Showtime @@u $d/my-video.mp4 @@ >>$d/show.log 2>&1" 8 showtime-debug
-    save show.log vm "tail -c 50000 $d/show.log"
-    check "Everything opens again" bash -c "cat $out/again.txt; ! grep NEVER $out/again.txt"
+    round plain ""
+    vm "thunar -q"; round debug "WAYLAND_DEBUG=1"
+    save debug.txt vm "grep -a -E 'data_device|data_source|data_offer|toplevel_drag' ~/debug.log | cut -c1-200 | tail -150"
+    vm "echo hello >~/Pictures/drag/a.txt"
+    close_all; desk "niri msg action spawn -- thunar /var/home/tester/Pictures/drag"; wait_for 20 title_is "[Tt]hunar" drag; desk "niri msg action set-column-width 50%; niri msg action spawn -- flatpak run org.gnome.TextEditor"; wait_for 40 window_open TextEditor
+    desk "niri msg action set-column-width 50%; niri msg action focus-column-left"; sleep 1; desk "niri msg action focus-column-right"; sleep 3; photo t-0; drag t 243 190 500 400 900 500 960 560
+    save warnings.txt vm "journalctl --user -b --no-pager -o cat | grep -v -E 'audit|not named after' | tail -120; ls -la /usr/lib64/thunarx-3; ls -laR /run/user/1000/doc | head -30"
+    kill "$web"
 }
 
 test_looks() { # only on this branch: how does it look?
@@ -1670,6 +1684,7 @@ test_nvidia() { # no NVIDIA card in here, so this proves everything except the p
 
 "test_${area//-/_}"
 save crashes.txt root "coredumpctl list --no-pager; for p in \$(coredumpctl list --no-pager --no-legend -q | awk '{print \$5}' | sort -u | head -5); do coredumpctl info --no-pager \$p | cut -c1-200 | head -60; done; journalctl -b --no-pager -o short-precise | grep -B40 'dumped core' | cut -c1-220 | tail -90"
-check "No program crashed" root "[ -z \"\$(coredumpctl list --no-pager --no-legend -q 2>/dev/null)\" ]"
+on_purpose=$(cat "$out/crashed-on-purpose" 2>/dev/null || true)
+check "No program crashed" root "coredumpctl list --no-pager --no-legend -q 2>/dev/null | awk '\$5 != \"${on_purpose:-none}\"' | (! grep .)"
 [[ "$area" == old-pc ]] || save warnings.log root "journalctl -b -p warning --no-pager | tail -150"
 exit $((failures > 0))
