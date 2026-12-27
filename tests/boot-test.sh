@@ -779,6 +779,11 @@ END
     desk "niri msg action quit -s" # what "Log out" in the menu does
     check "Logging out leads to the login screen" login_ready
     sleep 6; photo everyday-7-logged-out
+    ours() { root "pgrep -af '[-]p /run/myos/desktop/login-screen'"; }
+    check "The login screen speaks the Portuguese of Portugal" eval 'ours && vm "grep -h \"Palavra-passe\\.\\.\\.\" /run/myos/desktop/login-screen/translations/poexports/pt_PT.json"'
+    root "umount -l /run/myos/desktop; systemctl restart greetd"; sleep 5
+    check "Without our copy of its files, the login screen comes with its own" eval 'login_ready && ! ours && root "pgrep -af dms-greeter-shell"'
+    root "systemctl start run-myos-desktop.mount; systemctl restart greetd"; sleep 5; login_ready; sleep 6; photo everyday-7-login-screen
     keys t e s t e r ret
     check "Logging in again works" wait_for 60 vm "systemctl --user is-active niri.service && systemctl --user is-active dms.service"
     sleep 10; photo everyday-8-again

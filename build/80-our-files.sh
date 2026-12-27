@@ -43,8 +43,15 @@ setpriv --reuid=nobody --regid=nobody --clear-groups env XDG_RUNTIME_DIR="$unpac
 shell_files=("$unpacked"/dms-shell/*/shell.qml)
 [[ ${#shell_files[@]} == 1 && -f "${shell_files[0]}" ]] || { echo "The desktop did not unpack its files." >&2; exit 1; }
 shell=$(dirname "${shell_files[0]}")
-# Its Portuguese is the one of Brazil. This adds the one of Portugal.
-for texts in "$shell/translations/poexports" "$shell/DCommon/translations/poexports"; do
+# The login screen does the same. It unpacks its files, and then stops here, because "none" is not a desktop.
+mkdir "$unpacked/login"; chown nobody: "$unpacked/login"
+setpriv --reuid=nobody --regid=nobody --clear-groups env XDG_RUNTIME_DIR="$unpacked" HOME="$unpacked" timeout 60 \
+    dms-greeter --command none --cache-dir "$unpacked/login" >/dev/null 2>&1 || true
+login_files=("$unpacked"/login/.cache/dms-greeter-shell/*/shell.qml)
+[[ ${#login_files[@]} == 1 && -f "${login_files[0]}" ]] || { echo "The login screen did not unpack its files." >&2; exit 1; }
+mv "$(dirname "${login_files[0]}")" "$shell/login-screen" # used by libexec/myos/login-screen
+# Their Portuguese is the one of Brazil. This adds the one of Portugal.
+for texts in "$shell"/{,login-screen/}{,DCommon/}translations/poexports; do
     python3 -I /ctx/build/portuguese.py "$texts"
 done
 # Pages and words that do not fit here
