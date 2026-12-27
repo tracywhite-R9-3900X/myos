@@ -1,31 +1,39 @@
-// "Password and time zone". Only what people see: AccountShell.qml does the work.
+// "Password, time zone and keyboard". Only what people see: AccountShell.qml does the work.
 import QtQuick
 import "words.js" as L
 import "keys.js" as Keyboard
 
 Rectangle {
     id: root
-    property string step: "start" // start, password, zone, working, done
+    property string step: "start" // start, password, zone, keyboard, try, working, done
     property string zone // Europe/Lisbon
     property var zones: [] // [[Europe/Lisbon, Lisbon, Portugal, 10:14, other words], ...], from my-account.py
+    property string keyboard // pt: or us:intl
+    property var keyboards: [] // [["us:intl", its name, "", "", other words], ...]
     property string problem
     property real big: 1
     signal change(string old, string fresh)
     signal choose(string zone)
+    signal pick(string keyboard)
     signal done
 
+    readonly property bool listing: step === "zone" || step === "keyboard"
+    readonly property var all: step === "keyboard" ? keyboards : zones
+    readonly property string chosen: step === "keyboard" ? keyboard : zone
+    function take(one) { if (one) { if (step === "keyboard") pick(one[0]); else choose(one[0]) } }
+    readonly property var typing: keyboards.find(one => one[0] === keyboard) || null
     readonly property var here: zones.find(one => one[0] === zone) || null
     function plain(text) { return text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "") } // "sao paulo" finds "São Paulo"
-    readonly property var known: zones.map(one => [one, " " + plain(one[1]), " " + plain(one[2] + " " + one[4])])
+    readonly property var known: all.map(one => [one, " " + plain(one[1]).replace(/[()]/g, " "), " " + plain(one[2] + " " + one[4]).replace(/[()]/g, " ")])
     readonly property var shown: {
         const words = plain(search.text).split(/\s+/).filter(word => word)
-        if (!words.length) return zones
-        const cities = [], rest = []
+        if (!words.length) return all
+        const first = [], names = [], rest = [] // what starts with it comes first: "portug" is Portuguese, and not Esperanto (Portugal)
         for (const [one, city, more] of known) {
-            if (words.every(word => city.includes(" " + word))) cities.push(one)
+            if (words.every(word => city.includes(" " + word))) (city.startsWith(" " + words[0]) ? first : names).push(one)
             else if (words.every(word => city.includes(" " + word) || more.includes(" " + word))) rest.push(one)
         }
-        return cities.concat(rest)
+        return first.concat(names, rest)
     }
     onShownChanged: { list.currentIndex = 0; list.positionViewAtBeginning() }
 
@@ -35,11 +43,13 @@ Rectangle {
         problem = ""; root.forceActiveFocus()
         if (step !== "working" && !wrong) { now.text = ""; fresh.text = ""; again.text = "" }
         if (step === "password") now.take()
-        if (step === "zone") { search.text = ""; search.forceActiveFocus(); list.currentIndex = Math.max(0, zones.findIndex(one => one[0] === zone)); list.positionViewAtIndex(list.currentIndex, ListView.Center) }
+        if (step === "try") { trial.text = ""; trial.forceActiveFocus() }
     }
+    // Not in onStepChanged: there, the list is still the one from before.
+    onListingChanged: if (listing) Qt.callLater(() => { search.text = ""; search.forceActiveFocus(); list.currentIndex = Math.max(0, all.findIndex(one => one[0] === chosen)); list.positionViewAtIndex(list.currentIndex, ListView.Center) })
     onProblemChanged: if (problem && step === "password") now.take()
     Keys.onPressed: event => Keyboard.step(root, root.Window.activeFocusItem, event)
-    Keys.onEscapePressed: if (step === "start" || step === "done") root.done(); else if (step !== "working") root.step = "start"
+    Keys.onEscapePressed: if (step === "start" || step === "done") root.done(); else if (step !== "working") root.step = step === "try" ? "keyboard" : "start"
     // It was not changed. Only what has to be typed again is gone: one typo must not cost all three.
     property bool wrong: false
     function refuse(text, newOne) {
@@ -107,17 +117,18 @@ Rectangle {
 
     LongPage {
         id: scroll
-        visible: root.step !== "zone"
+        visible: !root.listing
         anchors { left: parent.left; right: parent.right; top: parent.top; bottom: buttons.top; margins: 40; rightMargin: 26; bottomMargin: 16 }
         Column {
             width: scroll.room; spacing: 14
-            Title { visible: root.step === "start"; text: L.t("Password and time zone") }
+            Title { visible: root.step === "start"; text: L.t("Password, time zone and keyboard") }
             Choice { visible: root.step === "start"; title: L.t("Change your password"); text: L.t("The one for logging in, unlocking the screen and changing the system."); onClicked: root.step = "password" }
             Choice {
                 visible: root.step === "start"; title: L.t("Time zone")
                 text: root.here ? L.t("%1. It is %2 there.", root.here[1] + (root.here[2] ? ", " + root.here[2] : ""), root.here[3]) : root.zone
                 onClicked: root.step = "zone"
             }
+            Choice { visible: root.step === "start" && root.keyboards.length > 0; title: L.t("Keyboard"); text: root.typing ? root.typing[1] : root.keyboard; onClicked: root.step = "keyboard" }
 
             Title { visible: root.step === "password" || root.step === "working"; text: L.t("Change your password") }
             Body { visible: root.step === "password"; color: root.problem ? "#ffb4ab" : "#c9c4dd"; text: root.problem || L.t("At least 8 characters. A few words in a row are easy to remember and hard to guess.") }
@@ -127,15 +138,33 @@ Rectangle {
             Secret { id: again; visible: root.step === "password"; title: L.t("The new one again"); onEnter: root.send() }
             Toggle { id: open; visible: root.step === "password"; big: root.big; width: Math.min(440 * root.big, parent.width); title: L.t("Show what I type"); text: ""; onToggled: value => on = value }
 
+            Title { visible: root.step === "try"; text: root.typing ? root.typing[1] : "" }
+            Body { visible: root.step === "try"; text: L.t("Try it here. Also the keys you use for a password, and letters with accents. If they are wrong, go back and pick another one.") }
+            Rectangle {
+                visible: root.step === "try"
+                width: Math.min(440 * root.big, parent.width); height: 44 * root.big; radius: height / 2; color: "#1b1930"; border.width: trial.activeFocus ? 2 : 1; border.color: trial.activeFocus ? "#bba8ff" : "#8a85a3"
+                TextInput {
+                    id: trial
+                    anchors { fill: parent; leftMargin: 20; rightMargin: 20 }
+                    activeFocusOnTab: visible
+                    verticalAlignment: TextInput.AlignVCenter; clip: true; maximumLength: 200; selectByMouse: true
+                    color: "#ffffff"; selectionColor: "#6750d0"; font.pixelSize: 17 * root.big
+                    Accessible.role: Accessible.EditableText; Accessible.name: L.t("Keyboard")
+                    Keys.onReturnPressed: root.step = "start"
+                    Keys.onEnterPressed: root.step = "start"
+                }
+            }
+
             Title { visible: root.step === "done"; text: L.t("Your password is changed") }
             Body { visible: root.step === "done"; text: L.t("Use the new one from now on.") }
         }
     }
     Item {
         id: places
-        visible: root.step === "zone"
+        visible: root.listing
+        readonly property string hint: root.step === "keyboard" ? L.t("Search a language or country") : L.t("Search a city or country")
         anchors { left: parent.left; right: parent.right; top: parent.top; bottom: buttons.top; margins: 40; bottomMargin: 16 }
-        Title { id: heading; text: L.t("Which big city is near you?") }
+        Title { id: heading; text: root.step === "keyboard" ? L.t("Which keyboard do you have?") : L.t("Which big city is near you?") }
         Rectangle {
             id: line
             anchors { left: parent.left; right: parent.right; top: heading.bottom; topMargin: 14 }
@@ -146,15 +175,15 @@ Rectangle {
                 activeFocusOnTab: visible
                 verticalAlignment: TextInput.AlignVCenter; clip: true; maximumLength: 60; selectByMouse: true
                 color: "#ffffff"; selectionColor: "#6750d0"; font.pixelSize: 17 * root.big
-                Accessible.role: Accessible.EditableText; Accessible.name: L.t("Search a city or country")
+                Accessible.role: Accessible.EditableText; Accessible.name: places.hint
                 Keys.onDownPressed: list.incrementCurrentIndex()
                 Keys.onUpPressed: list.decrementCurrentIndex()
-                Keys.onReturnPressed: if (root.shown[list.currentIndex]) root.choose(root.shown[list.currentIndex][0])
-                Keys.onEnterPressed: if (root.shown[list.currentIndex]) root.choose(root.shown[list.currentIndex][0])
-                Text { anchors.fill: parent; verticalAlignment: Text.AlignVCenter; visible: !search.text; text: L.t("Search a city or country"); color: "#a7a2bd"; font: search.font }
+                Keys.onReturnPressed: root.take(root.shown[list.currentIndex])
+                Keys.onEnterPressed: root.take(root.shown[list.currentIndex])
+                Text { anchors.fill: parent; verticalAlignment: Text.AlignVCenter; visible: !search.text; text: places.hint; color: "#a7a2bd"; font: search.font }
             }
         }
-        Body { anchors { top: line.bottom; topMargin: 14 } visible: root.problem !== "" || root.shown.length === 0; color: root.problem ? "#ffb4ab" : "#c9c4dd"; text: root.problem || L.t("Not found. Try a bigger city, or the country.") }
+        Body { anchors { top: line.bottom; topMargin: 14 } visible: root.problem !== "" || root.shown.length === 0; color: root.problem ? "#ffb4ab" : "#c9c4dd"; text: root.problem || (root.step === "keyboard" ? L.t("Not found. Try the language, or the country.") : L.t("Not found. Try a bigger city, or the country.")) }
         ListView {
             id: list
             anchors { left: parent.left; right: parent.right; top: line.bottom; bottom: parent.bottom; topMargin: root.problem ? 50 * root.big : 12 }
@@ -165,7 +194,7 @@ Rectangle {
                 required property int index
                 width: ListView.view.width; height: 44 * root.big; radius: 12
                 color: ListView.isCurrentItem ? "#2f2a52" : over.containsMouse ? "#25223f" : "transparent"
-                Accessible.role: Accessible.ListItem; Accessible.name: modelData[1] + ", " + modelData[2] + ", " + modelData[3]; Accessible.onPressAction: root.choose(modelData[0])
+                Accessible.role: Accessible.ListItem; Accessible.name: modelData.slice(1, 4).filter(word => word).join(", "); Accessible.onPressAction: root.take(modelData)
                 Row {
                     anchors { left: parent.left; leftMargin: 16; right: clock.left; rightMargin: 16; verticalCenter: parent.verticalCenter }
                     spacing: 12
@@ -173,7 +202,7 @@ Rectangle {
                     Text { anchors.baseline: city.baseline; width: Math.max(0, parent.width - city.width - 12); elide: Text.ElideRight; text: place.modelData[2]; color: "#c9c4dd"; font.pixelSize: 15 * root.big; textFormat: Text.PlainText }
                 }
                 Text { id: clock; anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter } text: place.modelData[3]; color: "#c9c4dd"; font.pixelSize: 16 * root.big }
-                MouseArea { id: over; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.choose(place.modelData[0]) }
+                MouseArea { id: over; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.take(place.modelData) }
             }
         }
     }
@@ -181,7 +210,8 @@ Rectangle {
         id: buttons
         anchors { right: parent.right; bottom: parent.bottom; margins: 32 }
         spacing: 14
-        PushButton { visible: root.step === "password" || root.step === "zone"; big: root.big; text: L.t("Back"); onClicked: root.step = "start" }
+        PushButton { visible: root.step === "password" || root.step === "try" || root.listing; big: root.big; text: L.t("Back"); onClicked: root.step = root.step === "try" ? "keyboard" : "start" }
+        PushButton { visible: root.step === "try"; big: root.big; strong: true; text: L.t("It is right"); onClicked: root.step = "start" }
         PushButton { visible: root.step === "password"; big: root.big; strong: true; opacity: now.text && fresh.text && again.text ? 1 : 0.4; text: L.t("Change it"); onClicked: root.send() }
         PushButton { visible: root.step === "start" || root.step === "done"; big: root.big; text: L.t("Close"); onClicked: root.done() }
     }

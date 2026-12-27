@@ -11,6 +11,13 @@ Account {
     // Through a pipe: what is in a command line, every program on the PC can read.
     onChange: (old, fresh) => { step = "working"; changing.secret = JSON.stringify([old, fresh]) + "\n"; changing.running = true }
     onChoose: zone => { setting.command = [...helper, "zone", zone]; setting.running = true }
+    onPick: keyboard => { setting.command = [...helper, "keyboard", keyboard]; setting.running = true }
+    Process {
+        id: looking
+        running: true
+        command: [...view.helper, "keyboards"]
+        stdout: StdioCollector { onStreamFinished: { try { const said = JSON.parse(text); view.keyboards = said.keyboards; view.keyboard = said.keyboard } catch (e) { console.warn("Unknown which keyboards there are:", e) } } }
+    }
     Process {
         id: listing
         running: true
@@ -27,6 +34,6 @@ Account {
     }
     Process {
         id: setting
-        onExited: code => { if (code === 0) { view.step = "start"; listing.running = true } else { view.problem = ""; view.problem = L.t("That did not work. Nothing was changed.") } }
+        onExited: code => { if (code === 0) { if (view.step === "keyboard") { view.keyboard = command[command.length - 1]; view.step = "try" } else { view.step = "start"; listing.running = true } } else { view.problem = ""; view.problem = L.t("That did not work. Nothing was changed.") } }
     }
 }

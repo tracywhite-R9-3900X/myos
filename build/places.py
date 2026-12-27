@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Makes the list of cities for "Password and time zone": every time zone with its city and country in our five languages.
+"""Makes the list of cities for "Password, time zone and keyboard": every time zone with its city and country in our five languages.
 
 The places are from tzdata (zone.tab), the names from ICU, the library that knows how languages call things. Both are in the
 image already. places.py OUTPUT

@@ -1,5 +1,5 @@
 // Takes the place of the page "Software updates" in the desktop's own Settings. That one starts another kind of update, which
-// wants a password and knows nothing about undoing one. This one leads to our window. See 80-our-files.sh.
+// wants a password and knows nothing about undoing one. This one leads to our window. See desktop-changes.py.
 import QtQuick
 import Quickshell
 import qs.Common

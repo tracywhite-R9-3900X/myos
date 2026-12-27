@@ -693,14 +693,23 @@ test_everyday() { # what people do without thinking about it, on a PC in Portugu
     keys t e s t e r ret
     check "A program that needs the password asks for it" wait_for 15 root "test -e /root/allowed"
     save password.txt root 'loginctl list-sessions; loginctl show-user tester -p Display; loginctl show-session "$(loginctl show-user tester -P Display)" -p Id -p Type -p Class -p State; journalctl -b --no-pager | grep -i -E "polkit|pkexec" | tail -30'
-    # "Password and time zone", with only the keyboard. "toquio" must find "Tóquio".
+    # "Password, time zone and keyboard", with only the keyboard. "toquio" must find "Tóquio".
     close_all; before=$(vm "readlink /etc/localtime")
     desk "niri msg action spawn -- /usr/libexec/myos/welcome account"; sleep 6; photo everyday-8a-account
     keys down down ret; sleep 2; keys t o q u i o; sleep 2; photo everyday-8b-time-zone; keys ret
     check "Another time zone, without a password" wait_for 15 vm "readlink /etc/localtime | grep Asia/Tokyo"
     sleep 4; photo everyday-8c-time-in-tokyo
     root "ln -sfn $before /etc/localtime; systemctl try-restart systemd-timedated"
-    keys up ret; sleep 1; keys w r o n g ret c a s a spc a z u l spc p e q u e n a ret c a s a spc a z u l spc p e q u e n a ret; sleep 6; photo everyday-8d-wrong-password
+    # Another keyboard: the German one has Y and Z in each other's place.
+    keys down down down ret; sleep 2; keys a l e m; sleep 2; photo everyday-8c-keyboards; keys ret
+    layout_is() { desk "niri msg --json keyboard-layouts | tee /dev/stderr | jq -e '.names[.current_idx] | test(\"$1\")'"; }
+    check "Another keyboard works right away, without a password" wait_for 15 layout_is "^German$"
+    sleep 1; keys y z; sleep 1; photo everyday-8c-try-the-keyboard; keys esc; sleep 1
+    check "It is there for the login screen too" vm "localectl status; busctl get-property org.freedesktop.locale1 /org/freedesktop/locale1 org.freedesktop.locale1 X11Layout | grep -x 's \"de\"'"
+    keys i n g l spc u s; sleep 2; photo everyday-8c-keyboard-back; keys ret
+    check "And back again" wait_for 15 layout_is "^English .US.$"
+    keys ret; sleep 1
+    keys down ret; sleep 1; keys w r o n g ret c a s a spc a z u l spc p e q u e n a ret c a s a spc a z u l spc p e q u e n a ret; sleep 6; photo everyday-8d-wrong-password
     check "With the wrong password it stays as it was" vm "echo tester | sudo -k -S -p '' true"
     keys t e s t e r ret; sleep 1; keys ret; sleep 1; keys ret; sleep 8; photo everyday-8e-password-changed
     new() { vm "echo 'casa azul pequena' | sudo -k -S -p '' $*"; }
@@ -1103,6 +1112,14 @@ test_apps() { # the web browser and app store that install on first start
     desk "niri msg action spawn -- xdg-open $site/my-download.zip"
     check "A download lands in the download folder" wait_for 40 vm 'f=$(xdg-user-dir DOWNLOAD)/my-download.zip; ls -la "$f"; [ "$(stat -c %s "$f")" = 123456 ]'
     photo downloaded
+    # "Show in folder" in the list of downloads. Browsers and other apps ask for it this way.
+    vm "cat > /tmp/show.sh" <<'SH'
+gdbus call --session --dest org.freedesktop.FileManager1 --object-path /org/freedesktop/FileManager1 --method org.freedesktop.FileManager1.ShowItems \
+    "['$(python3 -c 'import pathlib, sys; print(pathlib.Path(sys.argv[1]).as_uri())' "$(xdg-user-dir DOWNLOAD)/my-download.zip")']" ""
+SH
+    close_all; desk "bash /tmp/show.sh"
+    check "\"Show in folder\" opens the folder of a download" wait_for 20 title_is "[Tt]hunar" "$(vm 'basename "$(xdg-user-dir DOWNLOAD)"')"
+    sleep 1; photo show-in-folder
     # Dragging a picture from the file manager onto a web page. Firefox is sealed: it can only read what it is really given.
     convert -size 640x400 xc:magenta png:- | vm "mkdir -p ~/Pictures/drag; cat > ~/Pictures/drag/holiday.png"
     cat >"$out/web/drop.html" <<'HTML'

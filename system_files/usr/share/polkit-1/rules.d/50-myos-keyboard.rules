@@ -1,0 +1,8 @@
+// "Password, time zone and keyboard": another keyboard needs no password, for the owner who sits at the PC. With the wrong
+// one it may not be possible to type a password at all. The same permission covers nothing else.
+polkit.addRule(function (action, subject) {
+    if (action.id == "org.freedesktop.locale1.set-keyboard" &&
+        subject.active && subject.local && subject.isInGroup("wheel")) {
+        return polkit.Result.YES;
+    }
+});
