@@ -73,6 +73,10 @@ start_modern_vm() { # extra qemu options...
 login_ready() { # not just running, but drawn on the screen. Before that, nobody could log in.
     wait_for 90 root 'systemctl is-active greetd && pid=$(pgrep -u greeter -x niri) && s=$(ls /run/user/*/niri.*."$pid".sock) && NIRI_SOCKET=$s niri msg --json layers | jq -e "length > 0"'
 }
+idle_memory() { # what the task manager calls "used". Measured while nobody is connected, because the connection of this test takes memory too
+    root "systemd-run --on-active=15 --timer-property=AccuracySec=1s cp /proc/meminfo /run/idle" >>"$out/log.txt" 2>&1
+    sleep 22; vm "cat /run/idle" | tee "$out/meminfo.txt" | awk '/MemTotal/{t=$2} /MemAvailable/{a=$2} END{print int((t-a)/1024)}' >"$out/ram.txt"
+}
 no_background_downloads() { root "systemctl stop myos-first-boot.timer myos-first-boot.service myos-update-apps.timer myos-update-apps.service" || true; }
 keys() { monitor "$(printf 'sendkey %s\n' "$@")"; }
 click() { # x y [x y]... : with the mouse, on the 1280x800 screen. With more places it draws a line to them. button=right for that one
@@ -996,10 +1000,7 @@ test_desktop() {
     save desktop-settings.txt vm "ls -laR ~/.config/niri ~/.config/dms; cat ~/.config/niri/config.kdl"
     sleep 60; photo 2-desktop
 
-    # Measured while nobody is connected, because the connection of this test takes memory too.
-    root "systemd-run --on-active=15 --timer-property=AccuracySec=1s cp /proc/meminfo /run/idle" >>"$out/log.txt" 2>&1
-    sleep 22; vm "cat /run/idle" | awk '/MemTotal/{t=$2} /MemAvailable/{a=$2} END{print int((t-a)/1024)}' >"$out/ram.txt"
-    note "Memory in use with nothing open (limit: 750 MB)" "$(cat "$out/ram.txt") MB"
+    idle_memory; note "Memory in use with nothing open (limit: 750 MB)" "$(cat "$out/ram.txt") MB"
     check "With nothing open it needs less than 750 MB" test "$(cat "$out/ram.txt")" -lt 750
     save ram-by-program.txt root "free -m; for p in /proc/[0-9]*; do awk -v n=\$(tr '\0' ' ' < \$p/cmdline 2>/dev/null | cut -c1-60 | tr ' ' '_') '/^Pss:/{print int(\$2/1024), n}' \$p/smaps_rollup 2>/dev/null; done | sort -rn | head -40; grep -E 'Slab|SUnreclaim|Shmem:|PageTables|KernelStack|Percpu|AnonPages|VmallocUsed|MemFree|MemAvailable|Cached' /proc/meminfo; df -h -t tmpfs; du -xh --max-depth=2 /run /run/user/1000 /tmp /dev/shm | sort -h | tail -20; cat /proc/zoneinfo | grep -E 'Node|min |low |high |managed|protection'; ls /sys/kernel/debug/dri 2>/dev/null"
 
@@ -1218,6 +1219,10 @@ test_apps() { # the web browser and app store that install on first start
     check "Firefox, the app store and the basic apps install by themselves" wait_for 600 vm "test -e /var/lib/myos/first-boot-done"
     check "Then the real one takes that place" wait_for 20 vm "! ls ~/.local/share/applications | grep -E 'firefox|Bazaar'"
     sleep 3; photo apps-are-there
+    # The worst moment of all: the first day, right after more than a gigabyte of apps was written.
+    close_all; sleep 20; idle_memory
+    note "Memory in use on the first day, after the apps came (limit: 750 MB)" "$(cat "$out/ram.txt") MB"
+    check "On the first day it needs less than 750 MB too" test "$(cat "$out/ram.txt")" -lt 750
     check "They come from Flathub, the only app source" vm '[ "$(flatpak remotes --columns=name | xargs)" = flathub ] && [ "$(flatpak info --show-origin org.mozilla.firefox)" = flathub ]'
     save flatpak.txt root "flatpak list; flatpak remotes --show-details; systemctl status myos-first-boot.service --no-pager; journalctl -u myos-first-boot.service --no-pager | tail -40; df -h /var"
     desk "niri msg action spawn -- flatpak run org.mozilla.firefox about:blank"
@@ -1664,20 +1669,18 @@ END
 
 test_probe() { # only on this branch: what does a budget for the background jobs do to the memory and to their speed
     start_modern_vm
-    login_ready; sleep 10; no_background_downloads
-    check "Desktop starts" log_in; sleep 20
-    root "systemctl reboot" >/dev/null 2>&1; sleep 25; wait_for 180 vm "systemctl --user is-active dms.service"; no_background_downloads; sleep 45
-    say() { root "echo 1 > /dev/null; systemd-run --on-active=8 --timer-property=AccuracySec=1s cp /proc/meminfo /run/idle" >/dev/null 2>&1; sleep 14
+    login_ready; root "systemctl mask --now myos-first-boot.timer myos-first-boot.service myos-update-apps.timer" >/dev/null 2>&1
+    check "Desktop starts" log_in; sleep 40
+    say() { root "systemd-run --on-active=8 --timer-property=AccuracySec=1s cp /proc/meminfo /run/idle" >/dev/null 2>&1; sleep 14
         echo "$1: $(vm "cat /run/idle" | awk '/MemTotal/{t=$2} /MemAvailable/{a=$2} /^SReclaimable/{r=$2} /^SUnreclaim/{u=$2} /^Cached/{c=$2} END{print int((t-a)/1024) " MB used, cached files " int(c/1024) ", kernel " int(u/1024) "+" int(r/1024)}')" | tee -a "$out/numbers.txt"; }
-    say "before"
+    local apps="org.mozilla.firefox io.github.kolunmi.Bazaar org.gnome.Loupe org.gnome.Showtime org.gnome.TextEditor org.gnome.Calculator org.gnome.Decibels"
     for budget in infinity 300M 200M infinity 300M 200M; do
-        root "flatpak uninstall --system --all -y --noninteractive; rm -f /var/lib/myos/first-boot-done; rm -rf /var/lib/flatpak/repo/tmp/cache/* /var/lib/flatpak/appstream; ostree --repo=/var/lib/flatpak/repo prune --refs-only --depth=0; mkdir -p /run/systemd/system/myos-first-boot.service.d; printf '[Service]\nMemoryHigh=$budget\n' > /run/systemd/system/myos-first-boot.service.d/x.conf; systemctl daemon-reload; sync; echo 3 > /proc/sys/vm/drop_caches; flatpak list --system" >>"$out/log.txt" 2>&1
+        root "flatpak uninstall --system --all -y --noninteractive; flatpak repair --system; ostree --repo=/var/lib/flatpak/repo prune --refs-only --depth=0; rm -rf /var/lib/flatpak/repo/tmp/cache; sync; echo 3 > /proc/sys/vm/drop_caches" >>"$out/log.txt" 2>&1
         say "budget $budget, before the apps"
-        root "systemctl start myos-first-boot.service" >>"$out/log.txt" 2>&1
-        echo "   $(root "journalctl -b --no-pager -o cat -u myos-first-boot.service | grep Consumed | tail -1"), apps: $(root "flatpak list --system --app | wc -l")" | tee -a "$out/numbers.txt"
+        T=600 root "s=\$(date +%s); systemd-run --wait --collect --unit=job -p MemoryHigh=$budget flatpak install --system -y --noninteractive flathub $apps; echo \"   took \$((\$(date +%s) - s)) s, apps: \$(flatpak list --system --app | wc -l), \$(journalctl -b --no-pager -o cat -u job | grep Consumed | tail -1)\"" 2>&1 | grep "took" | tee -a "$out/numbers.txt"
         sleep 15; say "budget $budget, after the apps"
     done
-    save jobs.txt root "journalctl -b --no-pager -u myos-first-boot.service | tail -60"
+    save jobs.txt root "journalctl -b --no-pager -u job | tail -60"
     check "The numbers" cat "$out/numbers.txt"
 }
 

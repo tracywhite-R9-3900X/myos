@@ -14,5 +14,7 @@ ExecStart=/usr/libexec/myos/auto-update
 Nice=19
 CPUWeight=idle
 IOSchedulingClass=idle
+# Not all memory for files it is done with. See myos-first-boot.service.
+MemoryHigh=400M
 # Shutting down in the middle is not an error. What was downloaded is kept.
 SuccessExitStatus=SIGTERM
