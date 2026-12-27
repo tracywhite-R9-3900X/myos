@@ -355,6 +355,24 @@ work). Long pages use `LongPage`. Inside a `FloatingWindow` the `parent` of a ch
 `id`. The focus starts on the harmless button. A stand-in for Quickshell (PySide6) shows a page here within seconds: only
 for looks and keys, the VM decides.
 
+Pages so far: first start, Easier, Bring my files over, Fresh start, Games, Windows and animations, Check for malware,
+the store's question, Fix a problem (Ctrl+Alt+Delete), Updates, Emoji (Windows key + "."), Erase a USB drive, Make room,
+Shortcuts (Windows key + F1, reads the lines of `niri/defaults.kdl` that have a title). `WindowBar` draws their buttons.
+Whatever cannot be undone asks first, starts on "Not now", and says what is lost. A list that is drawn again takes the
+keyboard's place away: call `forceActiveFocus()` on the page.
+
+**The Windows key alone:** niri cannot use a key that others are combined with. `build/windows-key.c` watches for a short tap
+and presses F18 ("Launch9"), which niri knows. It gets no network and no files.
+
+**Erasing drives** (`erase-drive.py`): only drives on USB, cards and removable ones, never one with something of the system
+on it. The number of the plugging-in (`diskseq`) has to match, so a swapped stick is refused. udisks does the work with its own rules.
+
+**Desktop in Portuguese (Portugal):** `build/portuguese.py` changes the Brazilian words of dms. The login screen checks its
+files with a hash, so "Senha" stays there.
+
+**NVIDIA, not proven on real cards:** `SYSTEMD_SLEEP_FREEZE_USER_SESSIONS=false` for both, `QS_DISABLE_DMABUF=1` for driver 580
+(egl-wayland issue 196). Driver 580 on GTX 750 to 900 cards can hang when it sleeps while a CUDA program runs: not ours to fix.
+
 **Texts** are English in the code. `words.txt` has the other four languages, `tests/check-words.py` stops a build when one
 is missing. Portuguese is for Portugal; the owner checks it, the others need a native speaker before the release.
 
@@ -392,6 +410,18 @@ instead of 914 MB when only our own files changed. rpm-ostree's own tool for thi
 - The start menu in a test: look for it on the screen before a key is pressed (`pick_windows`). Blind keys come too early.
 - Black icons on the dark file manager, white title bars, menu entries that do nothing: nobody reports these, the
   pictures show them. Enlarge the pictures of a run, also in places that are not being worked on.
+- **`mimeinfo.cache` is made when packages are installed**, so our own `.desktop` files were not on it and a Word file opened
+  as an archive (GLib goes: default, exact type, then the parent type, which is zip). `90-finish.sh` makes it again.
+- **Words of commands change with the language.** `nmcli`, `flatpak`, `gio` and `udisksctl` answer in Portuguese on a
+  Portuguese PC. A script that looks at their words needs `LC_ALL=C` in front of them.
+- **`root()` in the tests gives the password through stdin**, so nothing else can be piped into it.
+- **Polkit only trusts the person at the PC.** Over ssh, the disk service and flatpak refuse what a click may do. Start such a
+  command with `niri msg action spawn-sh` and read what it wrote.
+- **A test that wakes the PC from sleep needs `libegl1`** on GitHub's machine, or QEMU crashes and it looks like our fault.
+- `check()` writes what a failed check said to `results/AREA/failed.txt`. Read that before guessing.
+- The desktop's disk tile shows each drive once, under the first place it is mounted. `screenshot-folder` corrects that.
+- The older kind of high contrast (GTK 3) is always white. `themes/HighContrast/gtk-3.0/gtk-dark.css` is its dark side.
+- The dock takes the picture of a window by its app name. All Windows programs are called `steam_app_default`.
 - "failed to read inode meta block (nid N): -5" from erofs, about 8 s after the start, is harmless: systemd stops `loadkeys`
   and starts it again while it reads a file (seen with kernel tracing).
 

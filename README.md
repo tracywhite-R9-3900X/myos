@@ -24,18 +24,21 @@ to see results and screenshots.
 
 ## Shortcuts
 
-`Super` is the Windows key.
+Everything also works with the mouse.
 
 | Keys | Does |
 |---|---|
-| Super + Space | Open an app |
-| Super + E / Super + I | Files / Settings |
-| Super + Tab | See all windows |
-| Super + Left / Right | Move between windows |
-| Super + Shift + S | Screenshot |
-| Super + L | Lock |
+| Windows key | Find and open anything |
+| Windows key + F1 | Show all shortcuts |
+| Windows key + E / I | Files / Settings |
+| Windows key + D | Show the desktop |
+| Windows key + Tab | See all windows |
+| Windows key + Left / Right | Move between windows |
+| Windows key + V / . | What you copied / Emoji |
+| Print Screen, or Windows key + Shift + S | Screenshot |
+| Windows key + L | Lock |
 | Alt + F4 | Close window |
-| Super + F1 | Show all shortcuts |
+| Ctrl + Alt + Delete | Fix a problem |
 
 ## Not done yet
 
