@@ -363,7 +363,15 @@ test_games() { # Steam with one click, and what happens while a game runs
     sleep 8; photo games-3-ready
     save games.txt vm '/usr/libexec/myos/games info; journalctl --user -b --no-pager -u "myos-get-*" -u "myos-game-mode*" | tail -40'
     check "The window knows that it is there" vm '/usr/libexec/myos/games info | tee /dev/stderr | jq -e ".steam == \"yes\" and .mode"'
-    check "Steam may use other drives only when asked" vm '! flatpak info --show-permissions com.valvesoftware.Steam | grep run/media && /usr/libexec/myos/games drives on && flatpak info --show-permissions com.valvesoftware.Steam | grep run/media && /usr/libexec/myos/games drives off && ! flatpak info --show-permissions com.valvesoftware.Steam | grep run/media'
+    # Asked inside the app, not read from a list: is the folder with the other drives there?
+    vm 'cat >/tmp/drives.sh' <<'END'
+other() { flatpak run --command=ls com.valvesoftware.Steam -d /run/media 2>/dev/null; }
+says() { /usr/libexec/myos/games info | jq -e ".drives == $1"; }
+set -x
+other && says true && /usr/libexec/myos/games drives off && ! other && says false && /usr/libexec/myos/games drives on && other && says true
+END
+    root "mkdir -p /run/media" >/dev/null 2>&1
+    check "The switch for other drives says what is true for Steam, and works" vm 'bash /tmp/drives.sh'
     desk "niri msg action close-window"
     dms() { desk "dms ipc call $*"; }
     quiet() { [[ "$(dms notifications getDoNotDisturb | tee /dev/stderr)" == "$1" ]]; }
@@ -380,7 +388,7 @@ test_games() { # Steam with one click, and what happens while a game runs
     check "Game mode ends with the game" wait_for 90 vm "! ls /run/user/1000/myos/playing"
     sleep 2
     check "Messages come again" quiet false
-    check "Nothing of it keeps running" wait_for 90 vm '! pgrep -af "myos/game-mode|sleep infinity"'
+    check "Nothing of it keeps running" wait_for 90 vm '! pgrep -af "[m]yos/game-mode|[s]leep infinity"'
 }
 
 test_look() { # "Windows and animations", with only the keyboard, and every way a window can open
