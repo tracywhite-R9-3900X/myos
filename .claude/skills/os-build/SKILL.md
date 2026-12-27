@@ -119,7 +119,9 @@ not finished.
 8. Small updates (split the image into layers). 9. Game mode. 10. One-click gaming setup.
 
 **App store:** warn first. Apps confirmed by their makers install with one click. For the others, say who
-packed it and what it can reach, then let the person decide. Never hide them: Steam is one of them.
+packed it and what it can reach, then let the person decide. Never hide them: Steam is one of them. Built: Bazaar has
+"hooks" (`/etc/bazaar/bazaar.yaml`), which start `store-ask` on the host. A no works only as "ok" first and "deny" later.
+On 2026-12-27, 2666 of 4904 entries on Flathub were confirmed. Bazaar's own "install several" list does not ask.
 
 **"What changed" after an update:** yes. One short message, once, from `system_files/usr/share/myos/whats-new`.
 Add a line there with every change people can notice. Nothing to notice means no message.
@@ -348,6 +350,17 @@ anti-cheat) and current Office or Adobe do not run on any Linux. Never promise t
   nouveau before the login screen. `myos nvidia` explains and enrols the key. Tested with fake
   hardware only. Laptops with two graphics chips are not handled.
 
+**Our windows** (`share/myos/welcome/`, QML): each page is `Name.qml` (only what people see) and `NameShell.qml` (does the
+work). Long pages use `LongPage`. Inside a `FloatingWindow` the `parent` of a child is not the window: give the window an
+`id`. The focus starts on the harmless button. A stand-in for Quickshell (PySide6) shows a page here within seconds: only
+for looks and keys, the VM decides.
+
+**Texts** are English in the code. `words.txt` has the other four languages, `tests/check-words.py` stops a build when one
+is missing. Portuguese is for Portugal; the owner checks it, the others need a native speaker before the release.
+
+**Small updates:** `build/split-layers.py` cuts the image into about 128 layers that stay the same between builds: 33 MB
+instead of 914 MB when only our own files changed. rpm-ostree's own tool for this crashes on our image.
+
 ## Easily missed (found in December 2026, after 20 builds)
 
 - **No languages.** The base has only `C`. The installer writes `LANG=pt_PT.UTF-8`, nothing knows it, and everything
@@ -369,6 +382,14 @@ anti-cheat) and current Office or Adobe do not run on any Linux. Never promise t
 - A check that a thing is NOT in the log proves nothing on its own: `sudo` writes every command of the tests into that same
   log (so it finds itself), and what went well often leaves no trace. Look at the thing itself. For "does it contact
   anyone", qemu records all traffic and `tests/asked-names.py` lists the names that were looked up.
+- **A new unit needs two lines:** in the preset file and in `90-finish.sh`. The build stops when one is missing.
+- **`dms ipc call settings set KEY -1`** fails: it reads -1 as an option. Write `-- -1`.
+- **A broken `/etc/nsswitch.conf` cuts every ssh connection**, because our users are in `/usr/lib/passwd`. Tests that break
+  things on purpose must leave that one alone.
+- dbus-broker reads service files again only in folders that existed when it started. `myos-new-apps` tells it.
+- What udev should start on the desktop: `SYSTEMD_USER_WANTS` in a rule (`90-myos-stick.rules`). Nothing has to wait for it.
+- Files that no app opens go to `no-app`. Its line in `/usr/share/applications` loses against any installed app.
+- The start menu in a test: look for it on the screen before a key is pressed (`pick_windows`). Blind keys come too early.
 - Black icons on the dark file manager, white title bars, menu entries that do nothing: nobody reports these, the
   pictures show them. Enlarge the pictures of a run, also in places that are not being worked on.
 - "failed to read inode meta block (nid N): -5" from erofs, about 8 s after the start, is harmless: systemd stops `loadkeys`

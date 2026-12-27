@@ -36,11 +36,20 @@ and asks. Never auto-correct a name into an install.
 
 A passing scan means "nothing known was found". Never show the word "safe".
 
-## Checker for downloaded programs (decided 2026-12-27, not built)
+## Checker for downloaded programs (built 2026-12-27)
 
 Runs when a program is opened, never in the background. Known malware: block, say why, "open anyway" after two more
 clicks. Odd: warn. The list is downloaded and compared on the PC; no file, name or fingerprint is ever sent. The sealed
 box stays the real protection: a file that passes still gets no access to the user's files.
+
+- `share/myos/malware.py`, called by `myos-run-exe` before a box is made. It runs `yara` in its own box without internet.
+- The list: YARA Forge, core rules, from GitHub. Every rule names its licence; rules without one are left out. DRL 1.1
+  wants the author's name next to a match, so the window shows it. A new list replaces the old one only when it finds
+  nothing in our own system. The signature of the download is only HTTPS: whoever controls that GitHub project can make
+  the checker miss things or cry wolf, but cannot run code with it.
+- Not used: ClamAV (1 GB of memory or more), MalwareBazaar (a personal key for every download).
+- Only Windows programs are checked. AppImages do not open at all here; when that changes, check them first.
+- It finds what others have found before. Say "Nothing known was found", never more.
 
 ## Things that look like sandboxes and are not
 
