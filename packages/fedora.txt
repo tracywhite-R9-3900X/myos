@@ -38,6 +38,7 @@ pipewire                      # sound system
 pipewire-pulseaudio           # sound for most apps
 pipewire-alsa                 # sound for older apps
 wireplumber                   # picks the right speaker or microphone
+steam-devices                 # lets the person at the PC use game controllers and VR headsets. Only small rules, not Steam
 alsa-ucm                      # sound card profiles
 alsa-sof-firmware             # sound on newer laptops
 alsa-firmware                 # sound cards that need a file at every start, such as Sound Blaster Z
@@ -59,6 +60,7 @@ iwlwifi-mvm-firmware          # Intel Wi-Fi
 iwlwifi-dvm-firmware          # Intel Wi-Fi in laptops from about 2008 to 2012
 iwlegacy-firmware             # Intel Wi-Fi in laptops from before that
 bolt                          # Thunderbolt docks. Starts when there is such a port
+zd1211-firmware               # USB Wi-Fi sticks from about 2005
 brcmfmac-firmware             # Broadcom Wi-Fi
 amd-gpu-firmware              # AMD graphics
 intel-gpu-firmware            # Intel graphics

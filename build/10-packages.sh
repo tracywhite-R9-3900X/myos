@@ -21,6 +21,9 @@ fi
 # No "weak" dependencies: only what we listed and what it cannot run without.
 dnf5 -y install --setopt=install_weak_deps=False "${wanted[@]}"
 
+# Some drivers are in an extra package that nothing asks for, the one for Xbox controllers too. It must fit the kernel exactly.
+dnf5 -y install --setopt=install_weak_deps=False "kernel-modules-extra-$(ls /usr/lib/modules)"
+
 # Did everything arrive, and not only its 32-bit version? The first 20 builds had no 64-bit Vulkan driver that way.
 for pkg in "${wanted[@]}"; do
     case $pkg in
