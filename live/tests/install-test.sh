@@ -86,11 +86,13 @@ trap 'kill $qemu $xvfb $tunnel 2>/dev/null; rm -f "${out:?}/target.raw" "${out:?
 wait_for 420 root "test -d /run/initramfs/live" || { photo stuck; note "Starts" "❌ FAIL"; tail -30 "$out/stick-serial.log"; exit 1; }
 check "Asks whether to try or install" wait_for 120 window "org.myos.welcome"
 sleep 8; photo 1-try-or-install
+check "That window opens in the middle, not at the edge" live "niri msg --json windows | jq -e 'any(.app_id == \"org.myos.welcome\" and .is_floating)'"
 check "It picks the driver for a $card" root "grep -qx $version /run/myos/graphics"
 if [[ "$version" != latest ]]; then
     check "NVIDIA's driver is ready while trying it" root 'modinfo nvidia-drm && ldconfig -p | grep libEGL_nvidia && grep -q "blacklist nouveau" /run/modprobe.d/myos-live-graphics.conf'
 fi
 check "Nothing failed to start while trying it" root 'f=$(systemctl --failed --no-legend --plain); echo "$f"; [ -z "$f" ]'
+check "Trying it does not change the clock in the PC" root 'systemctl is-active chronyd && ! grep -r ^rtcsync /etc/chrony.conf /etc/chrony.d /run/chrony-dhcp 2>/dev/null'
 root "/usr/libexec/myos/live-keyboard set pt" # what the keyboard button in that window does
 keys ret
 sleep 4; photo 2-opening
@@ -108,12 +110,13 @@ photo 3-installer-end
 check "Installing works" [ "$robot" = 0 ]
 check "It knows the keyboard chosen on the desktop" grep -qE "Keyboard: .*(pt|Portuguese)" "$out/robot.txt"
 check "It guesses the time zone from the keyboard" grep -q "Timezone Europe/Lisbon" "$out/robot.txt"
-check "It does not ask a website where the PC is" root 'grep "skipping because no provider was set" /tmp/anaconda.log'
+check "It does not ask a website where the PC is" root 'l=$(cat /tmp/anaconda.log; journalctl -b --no-pager); l=$(grep Geoloc <<<"$l"); echo "$l"; grep -q "skipping because no provider was set" <<<"$l" && ! grep -q "starting lookup" <<<"$l"'
 check "No warnings that a person cannot do anything about" bash -c '! grep "^Warned" "$1"' - "$out/robot.txt"
 check "With two drives, it does not pick one by itself" grep -qE "Chosen by itself: *$" "$out/robot.txt"
 check "It does not offer the USB stick as a place to install" bash -c 'line=$(grep "^Offered:" "$1") && ! grep -q sda <<<"$line"' - "$out/robot.txt"
 root 'journalctl -b --no-pager -t liveinst -t anaconda | tail -150; tail -n 150 /tmp/anaconda.log; tail -n 60 /tmp/storage.log; tail -n 80 /tmp/program.log; free -m; df -h' >"$out/installer.txt" 2>&1
 
+sleep 5; photo 3-after-closing; root 'ls /run/user/*/niri.*.sock; systemctl --user -M live@ status myos-install.service --no-pager; mount | grep -E "mnt|sysroot"; date; systemctl reboot' >"$out/closing.txt" 2>&1
 if [[ "$robot" == 0 && "$way" == old-pc ]]; then
     check "The restart button restarts" wait_for 120 bash -c "! kill -0 $qemu 2>/dev/null"
     kill "$tunnel" 2>/dev/null
@@ -124,7 +127,10 @@ if [[ "$robot" == 0 ]]; then
     sleep 20; photo 4-installed
     if [[ "$way" == old-pc ]]; then check "It really used BIOS mode" root "test ! -d /sys/firmware/efi"
     else check "It really used UEFI mode" root "test -d /sys/firmware/efi"; fi
+    check "The language chosen in the installer exists" root '. /etc/locale.conf; echo "$LANG: $(LANG=$LANG locale charmap 2>&1)"; [ -n "$LANG" ] && locale -a | grep -ix "${LANG/UTF-8/utf8}"'
     check "Keyboard is kept" root "localectl | grep -q 'X11 Layout: pt'"
+    if [[ "$way" == windows ]]; then check "Both show the right time: the clock in the PC is kept as Windows keeps it" root "timedatectl; timedatectl show -p LocalRTC | grep -x LocalRTC=yes"
+    else check "The clock in the PC is kept in UTC" root "timedatectl; timedatectl show -p LocalRTC | grep -x LocalRTC=no"; fi
     check "The PC has our name" root '. /etc/os-release; echo "$(uname -n), expected $DEFAULT_HOSTNAME"; [ "$(uname -n)" = "$DEFAULT_HOSTNAME" ]'
     check "Our desktop settings are in the new home" root "grep -q /usr/share/myos ~tester/.config/niri/config.kdl && test -f ~tester/.config/dms/settings.json"
     check "The person can use sudo" root "id -nG tester | grep -qw wheel"

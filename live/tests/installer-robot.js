@@ -23,7 +23,10 @@ const say = text => console.log(text.replace(/\s+/g, ' ').trim());
             if (at === 'language') {
                 await page.waitForSelector(ready);
                 // Must be the keyboard that was chosen on the desktop.
-                say('Keyboard: ' + await page.innerText('#anaconda-screen-language-selected-keyboards'));
+                // Read from what is on the screen: the part itself has no fixed name in every version of the installer.
+                const change = page.getByText('Change system keyboard layout');
+                await change.waitFor();
+                say('Keyboard: ' + (await change.locator('../..').innerText()).replace(/\s+/g, ' '));
             } else if (at === 'method') {
                 await page.waitForSelector('#anaconda-screen-method-change-destination-button, [id^=anaconda-screen-method-target-disk-]');
                 say('Chosen by itself: ' + (await page.locator('[id^=anaconda-screen-method-target-disk-]').allInnerTexts()).join(' + '));
@@ -68,8 +71,9 @@ const say = text => console.log(text.replace(/\s+/g, ' ').trim());
         await picture('end');
         if (await page.locator(broken).count()) throw new Error('The installer stopped: ' + await page.locator(broken).first().innerText());
         say(await page.innerText(done));
-        await page.click(`${done} button:has-text("Reboot")`);
-        say('--- restarting');
+        // Started from a desktop, this is its only button. It closes the installer, and this page with it.
+        await page.click(`${done} button:has-text("Exit to live desktop")`);
+        say('--- closed');
         await page.waitForTimeout(3000);
     } catch (error) {
         await picture('stuck').catch(() => {});

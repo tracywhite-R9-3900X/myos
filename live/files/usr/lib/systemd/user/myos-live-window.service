@@ -6,6 +6,8 @@ After=graphical-session.target dms.service
 [Service]
 # The same name as the welcome window of an installed system, so it gets the same size and place.
 Environment=QS_APP_ID=org.myos.welcome
+# Or the title bar is white, also on a dark desktop.
+Environment=QT_QPA_PLATFORMTHEME=xdgdesktopportal
 ExecStart=/usr/bin/dms qs -p /usr/share/myos/live
 
 [Install]

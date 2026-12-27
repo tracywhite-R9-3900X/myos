@@ -19,8 +19,15 @@ case "$layout" in
     au) zone=Australia/Sydney ;; br) zone=America/Sao_Paulo ;; ca) zone=America/Toronto ;; ru) zone=Europe/Moscow ;; ua) zone=Europe/Kyiv ;;
     *) zone=$(awk -v country="${layout^^}" '$1 == country {print $3; exit}' /usr/share/zoneinfo/zone.tab) ;;
 esac
+# Windows sets the clock in the PC to the local time, Linux to UTC. Next to Windows, do as Windows does. Otherwise each
+# of them shows a wrong time after the other one ran. This looks for the partition that only Windows makes, or on
+# old PCs for a Windows partition that the PC starts from. Never on something that is plugged in.
+clock=--utc drives=$(lsblk -rno HOTPLUG,PARTTYPE,PARTFLAGS)
+if grep -qiE '^0 (e3c9e316-0b5c-4db8-817d-f92df00215ae|0x7 0x80)' <<<"$drives"; then clock=; fi
 sudo sed -i '/^timezone /d' "$answers"
-[[ ! -f "/usr/share/zoneinfo/${zone:-none}" ]] || echo "timezone $zone --utc" | sudo tee -a "$answers" >/dev/null
+# The installer's own first guess. Without a line here it would also take the clock for local time.
+[[ -f "/usr/share/zoneinfo/${zone:-none}" ]] || zone=America/New_York
+echo "timezone $zone $clock" | sudo tee -a "$answers" >/dev/null
 
 systemd-run --user --collect --quiet --unit=myos-install /usr/bin/liveinst
 if [[ "${1:-}" == menu ]]; then notify-send --app-name="Installer" "Opening the installer" "This can take a minute." || true; fi

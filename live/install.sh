@@ -101,8 +101,12 @@ rm /mnt && mkdir /mnt
 cp /usr/share/myos/welcome/PushButton.qml /usr/share/myos/live/
 sed -i "s/@NAME@/$NAME/" /usr/share/applications/org.myos.install.desktop
 
+# Trying it must not change the clock in the PC. Windows would show a wrong time afterwards.
+grep -q '^rtcsync' /etc/chrony.conf
+sed -i '/^rtcsync/d' /etc/chrony.conf
+
 # These belong to an installed system.
-for unit in myos-auto-update.timer bootloader-update.service bootc-fetch-apply-updates.service \
+for unit in myos-auto-update.timer myos-update-apps.timer bootloader-update.service bootc-fetch-apply-updates.service \
     greenboot-healthcheck.service greenboot-set-rollback-trigger.service; do
     systemctl mask "$unit"
 done
