@@ -1676,25 +1676,38 @@ END
     save full.txt root "df -h /var; systemctl --failed --no-pager; journalctl -b -p warning --no-pager | grep -v 'not named after' | tail -50"
 }
 
-test_probe() { # only on this branch: when, and how much, should the system let go of after the first apps came
-    start_modern_vm
-    login_ready; root "systemctl mask --now myos-first-boot.timer myos-first-boot.service myos-update-apps.timer" >/dev/null 2>&1
-    sed 's/^((given < 500)).*$/(eval "$HOW")/' tests/give-memory-back >"$out/give"
-    scp "${ssh_opts[@]}" -P "$port" "$out/give" tester@127.0.0.1:/tmp/give >/dev/null 2>&1; root "install -m755 /tmp/give /var/lib/myos/give; chcon -t bin_t /var/lib/myos/give; grep -c HOW /var/lib/myos/give" | tee "$out/give.txt"
-    check "Desktop starts" log_in; sleep 40
-    say() { root "systemd-run --on-active=6 --timer-property=AccuracySec=1s cp /proc/meminfo /run/idle" >/dev/null 2>&1; sleep 11
-        echo "$1: $(vm "cat /run/idle" | awk '/MemTotal/{t=$2} /MemAvailable/{a=$2} /^SReclaimable/{r=$2} /^SUnreclaim/{u=$2} /^Cached/{c=$2} END{print int((t-a)/1024) " MB used, cached files " int(c/1024) ", kernel " int(u/1024) "+" int(r/1024)}')" | tee -a "$out/numbers.txt"; }
-    notes() { root "slabtop -o -s c | awk '/btrfs_inode |dentry|btrfs_delayed_node|radix_tree/{printf \"%s %d of %d, %d MB; \", \$8, \$2, \$1, \$7/1024}'" | sed 's/^/      /' | tee -a "$out/numbers.txt"; echo >>"$out/numbers.txt"; }
-    local n=0 apps="org.mozilla.firefox io.github.kolunmi.Bazaar org.gnome.Loupe org.gnome.Showtime org.gnome.TextEditor org.gnome.Calculator org.gnome.Decibels"
-    local two="echo 2 >/proc/sys/vm/drop_caches" three="echo 3 >/proc/sys/vm/drop_caches"
-    for how in "$two" "sleep 10; sync; $two" "sleep 10; sync; $three" "sleep 10; sync; $two" "sleep 10; sync; $three" "sleep 35; $two"; do
-        n=$((n + 1))
-        root "flatpak uninstall --system --all -y --noninteractive; flatpak repair --system; ostree --repo=/var/lib/flatpak/repo prune --refs-only --depth=0; rm -rf /var/lib/flatpak/repo/tmp/cache; sync; echo 3 > /proc/sys/vm/drop_caches" >>"$out/log.txt" 2>&1
-        say "$n before"
-        T=600 root "systemd-run --wait --collect --unit=job$n --service-type=oneshot -p TimeoutStopSec=5min --setenv='HOW=$how' -p ExecStopPost=/var/lib/myos/give flatpak install --system -y --noninteractive flathub $apps" >>"$out/log.txt" 2>&1
-        say "$n after, with [$how]"; notes
-    done
-    save jobs.txt root "journalctl -b --no-pager | grep -E 'give\[|drop_caches' | tail -40"
+test_probe() { # only on this branch: why does niri crash with a full drive, and does no-room-start prevent it
+    start_modern_vm; login_ready; root "systemctl mask --now myos-first-boot.timer myos-first-boot.service myos-update-apps.timer" >/dev/null 2>&1
+    sleep 4; keys t e s t e r ret; wait_for 90 vm "systemctl --user is-active dms.service"; vm "mkdir -p ~/.local/state/myos; touch ~/.local/state/myos/welcomed"; sleep 15
+    save maps.txt root 'for p in $(pgrep -x niri) $(pgrep -x dms) $(pgrep -f "[d]ms qs"); do echo "== $p $(cat /proc/$p/comm) of $(stat -c %U /proc/$p)"; grep -E " .w.s " /proc/$p/maps | grep -v "/dev/\|/memfd\|/run\|dmabuf" | awk "{print \$2, \$6}" | sort | uniq -c; done; ls -la /home/tester/.cache/mesa_shader_cache /var/cache/dms-greeter/.cache/mesa_shader_cache 2>&1 | head -20'
+    scp "${ssh_opts[@]}" -P "$port" tests/no-room-start tester@127.0.0.1:/tmp/nrs >/dev/null 2>&1; root "install -m755 /tmp/nrs /var/lib/myos/nrs; chcon -t bin_t /var/lib/myos/nrs; mount -t tmpfs -o size=700M tmpfs /var/lib/systemd/coredump"
+    vm 'cat >~/fill.sh' <<'END'
+free=$(df --output=avail -BM ~ | tail -1 | tr -d ' M'); fallocate -l $((free - 200))M ~/big
+for n in 1 2 3; do dd if=/dev/zero of=~/big$n bs=1M status=none; sync; done
+mkdir -p ~/small; end=$((SECONDS + 40)) i=0
+while ((SECONDS < end)) && head -c 1500 /dev/urandom >~/small/$i; do i=$((i + 1)); done
+END
+    vm 'cat >~/last.sh' <<'END'
+for n in $(seq 12); do cat /dev/zero >/var/lib/myos/rest$RANDOM; sync; [ "$(df --output=avail -k /var | tail -1)" -gt 0 ] || break; sleep 0.5; done 2>/dev/null
+df -k /var | tail -1; btrfs filesystem df /var | tr '\n' ' '
+END
+    again() { # what: log in once more, on a drive that is full, and say what came of it
+        T=100 root "systemctl stop greetd; loginctl terminate-user tester greeter; sleep 3; $2; bash /home/tester/last.sh; systemctl start greetd" 2>&1 | tail -3 | sed "s/^/   /" | tee -a "$out/numbers.txt"
+        local screen=no login=no; if wait_for 40 login_ready >/dev/null; then screen=yes; fi
+        sleep 4; keys t e s t e r ret; if wait_for 40 vm "systemctl --user is-active dms.service" >/dev/null; then login=yes; fi
+        echo "$1: login screen $screen, login $login, crashes: $(root "coredumpctl list --no-pager --no-legend -q | awk '{print \$7, \$9}' | sort | uniq -c | tr '\n' ' '"), free $(vm 'df --output=avail -k /var | tail -1') KB" | tee -a "$out/numbers.txt"
+    }
+    save fill.txt vm 'bash ~/fill.sh 2>&1; df -k /var'
+    local old='rm -rf /home/tester/.cache/mesa_shader_cache/??/ /var/cache/dms-greeter/.cache/mesa_shader_cache/??/'
+    again "1 nothing changed" true
+    again "2 the driver must make its pieces again, as after an update" "$old"
+    again "3 once more" "$old"
+    save core.txt root "coredumpctl info --no-pager | grep -v 'Module\|metadata' | head -150"
+    vm 'mkdir -p ~/.config/systemd/user/niri.service.d; printf "[Service]\nExecStartPre=-/var/lib/myos/nrs\n" > ~/.config/systemd/user/niri.service.d/z.conf' || true
+    save dropin.txt vm "cat ~/.config/systemd/user/niri.service.d/z.conf"
+    again "4 with the fix for the desktop" "$old"
+    again "5 with it once more" "$old"
+    save user.txt root "journalctl -b --no-pager | grep -i 'left on the drive\|SIGBUS\|/BUS\|dumped' | tail -30; df -k /var"
     check "The numbers" cat "$out/numbers.txt"
 }
 

@@ -1,0 +1,23 @@
+#!/usr/bin/bash
+# The graphics driver keeps finished pieces of its work in a file, and writes to it as if it were memory. When the drive has no room
+# for that, Linux cannot answer "no" to such a write. It ends the program (SIGBUS). For niri that means: no login, with a password that
+# is right, until somebody makes room. And nobody can make room without logging in.
+# So with less than 64 MB left, the driver works without that file until the next login. It is a bit slower, and it starts.
+#   no-room-start print FOLDER   the settings as NAME=VALUE, or nothing when there is room (login screen)
+#   no-room-start                for everything that this person starts from now on (before niri starts)
+set -u
+settings=(MESA_SHADER_CACHE_DISABLE=true __GL_SHADER_DISK_CACHE=0) # Mesa, and NVIDIA's own driver
+folder=${2:-$HOME}
+left=$(df --output=avail -k -- "$folder" 2>/dev/null | tail -n 1 | tr -d ' ')
+full=no; if [[ "$left" =~ ^[0-9]+$ ]] && ((left < 65536)); then full=yes; fi
+if [[ "${1:-}" == print ]]; then
+    [[ $full == no ]] || printf '%s\n' "${settings[@]}"
+    exit 0
+fi
+mark=$XDG_RUNTIME_DIR/myos-no-room # this lives in memory, so it works with a full drive
+if [[ $full == yes ]]; then
+    systemctl --user set-environment "${settings[@]}" && : >"$mark"
+    echo "Only $((left / 1024)) MB left on the drive. The graphics driver works without its files on the drive."
+elif [[ -e "$mark" ]]; then
+    systemctl --user unset-environment "${settings[@]%%=*}" && rm -f "$mark"
+fi
