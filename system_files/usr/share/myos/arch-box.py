@@ -634,12 +634,17 @@ def work(what, name=""):
                     "/usr/bin/python3", "-I", os.path.realpath(__file__), "do", what, *([name] if name else [])], check=True)
 
 
+def tell(title, text):
+    subprocess.run(["notify-send", f"--app-name={words('Arch box')}", "--icon=org.myos.arch", title, text], check=False, capture_output=True)
+
+
 def do(what, name=""):
     end = {"what": what, "name": name}
     try:
         if what == "set-up":
             set_up()
             end["result"] = "done"
+            tell(words("%1 is ready", words("Arch box")), words("You find it in the app menu."))
         elif what == "look":
             end.update(plan={k: v for k, v in look(name).items() if k != "parts"}, result="looked")
         elif what == "add":
@@ -648,13 +653,15 @@ def do(what, name=""):
             finally:
                 tidy()
             end.update(result="added", title=title)
-            subprocess.run(["notify-send", f"--app-name={words('Arch box')}", "--icon=org.myos.arch", words("%1 is ready", title), words("You find it in the app menu.")], check=False, capture_output=True)
+            tell(words("%1 is ready", title), words("You find it in the app menu."))
     except Stop as e:
         end.update(result="stopped", text=words(*map(str, e.args)))
     except (subprocess.SubprocessError, OSError, KeyError, ValueError) as e:
         log(repr(e))
         end.update(result="stopped", text=words("That did not work."))
     now(**{"name": name, "end": end})
+    if end["result"] == "stopped" and what != "look":  # the window may be closed by now
+        tell(words("%1 was not installed", name or words("Arch box")), end["text"])
 
 
 def main():
