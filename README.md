@@ -65,5 +65,6 @@ Everything above is tested in virtual machines only. On real PCs, nobody has che
 
 ## Not done yet
 
-- Signed updates and a sandbox for community apps
+- Signed updates: built, waiting for the keys (`signing/`)
+- The box for programs from the AUR: built, being tested
 - A name, a logo and a license

@@ -44,10 +44,11 @@ CACHE = Path(os.environ.get("XDG_CACHE_HOME") or HOME / ".cache") / "myos/arch"
 MENU = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share") / "applications"
 AUR = os.environ.get("MYOS_AUR", "https://aur.archlinux.org").rstrip("/")  # the tests have their own
 BASE = "localhost/myos-arch/base"
+BUILD = "localhost/myos-arch/build:now"
 STATE = DATA / "now.json"
 JOB = "myos-arch-work.service"
 STEPS = {"set-up": 1, "read": 2, "get": 3, "build": 4, "check": 5, "box": 6}
-SEALED = ["--cap-drop=all", "--security-opt=no-new-privileges", "--userns=keep-id:uid=1000,gid=1000", "--user=1000:1000", "--hostname=arch-box", "--pids-limit=8192"]
+SEALED = ["--cap-drop=all", "--security-opt=no-new-privileges", "--userns=keep-id:uid=1000,gid=1000", "--user=1000:1000", "--hostname=arch-box", "--pids-limit=8192", "--log-driver=none"]
 
 
 class Stop(Exception):
@@ -89,6 +90,13 @@ def image_of(name):
 
 def box_of(name):
     return "myos-" + image_of(name).rsplit("/", 1)[1]
+
+
+def label_of(name):
+    """A mark of its own for SELinux, so that one box cannot open the files of another. Always the same one: otherwise all files get marked anew each time."""
+    number = int(hashlib.sha256(name.encode()).hexdigest(), 16) % (1023 * 512)
+    one, two = divmod(number, 1023)
+    return f"--security-opt=label=level:s0:c{one},c{one + 1 + two % (1023 - one)}"
 
 
 def write(place, data):
@@ -199,7 +207,8 @@ def get_recipe(base, info, before):
     if done.returncode or not srcinfo["pkgnames"]:
         return {"found": [("stop", "broken")], "version": info.get("Version", "?"), "when": chosen["when"]}
     files = files_in(folder / "recipe")
-    found = rules.about_people(info, history, moment, before) + rules.about_recipe(srcinfo, files, before)
+    # What was changed after this state does not count against it: this is the one from before that.
+    found = rules.about_people(info, history[history.index(chosen):], moment, before) + rules.about_recipe(srcinfo, files, before)
     return {"found": found, "version": srcinfo["version"], "when": chosen["when"], "id": chosen["id"], "srcinfo": srcinfo, "servers": rules.servers(srcinfo),
             "fetchers": rules.fetchers(files), "maintainer": info.get("Maintainer"), "newer": info.get("Version") if history[0]["id"] != chosen["id"] else None}
 
@@ -239,10 +248,9 @@ def look(name):
         part = get_recipe(base, info, installed.get("parts", {}).get(base))
         parts.append({"base": base, "names": [this], **part})
         found += [[*one, "" if this == name else this] for one in part["found"]]
+        src = parts[-1].pop("srcinfo", None)
         if rules.worst(part["found"]) == "stop":
             continue
-        src = part.pop("srcinfo")
-        parts[-1].pop("srcinfo")
         wanted = {n for key in ("depends", "makedepends") for n in rules.each(src, key)}
         missing = not_from_arch(sorted(w for w in wanted if re.split(r"[<>=]", w)[0] not in src["pkgnames"]))
         parts[-1]["needs"] = sorted(wanted - set(missing))
@@ -268,7 +276,7 @@ def look(name):
 def as_root(image, new, script, *args, internet=False, mounts=()):
     """Changes the small Arch itself (as its own "root", who is nobody outside) and keeps the result as a new image."""
     podman("rm", "-f", "--ignore", "myos-arch-change")
-    podman("run", "--init", "--name=myos-arch-change", "--security-opt=no-new-privileges", "--network=" + ("pasta" if internet else "none"), *mounts, image, "bash", "-euc", script, "_", *args)
+    podman("run", "--init", "--name=myos-arch-change", "--log-driver=none", "--security-opt=no-new-privileges", "--network=" + ("pasta" if internet else "none"), *mounts, image, "bash", "-euc", script, "_", *args)
     podman("commit", "-q", "--change", "LABEL org.myos.arch=app", "myos-arch-change", new)
     podman("rm", "-f", "--ignore", "myos-arch-change")
 
@@ -280,7 +288,7 @@ def build(part, made, work):
     """One recipe. made: folder with the finished packages of the ones before it."""
     base, folder = part["base"], CACHE / "recipes" / part["base"]
     now("get", work, part=base)
-    image = f"localhost/myos-arch/build:{os.getpid()}"
+    image = BUILD
     as_root(BASE, image, INSTALL, "base-devel", *part["needs"], internet=True)
     if any(made.iterdir()):
         as_root(image, image, "pacman -U --noconfirm --asdeps /made/*.pkg.tar", mounts=["-v", f"{made}:/made:ro,z"])
@@ -302,7 +310,6 @@ def build(part, made, work):
     done = in_box(folder, "cd recipe; makepkg --noextract --nodeps --nocheck --holdver --noconfirm; ls /work/out", image=image, check=False)
     if done.returncode:
         raise Stop("Building %1 did not work. Many recipes want the internet for that, and here they do not get it.", base)
-    podman("rmi", "-f", image, check=False)
     names = in_box(folder, 'cd out; for f in *.pkg.tar; do [ -f "$f" ] && printf "%s\\t%s\\n" "$(pacman -Qpq "$f")" "$f"; done').stdout
     built = dict(line.split("\t", 1) for line in names.split("\n") if "\t" in line)
     for name in part["names"]:
@@ -427,6 +434,15 @@ def take_out_of_menu(name):
         old.unlink(missing_ok=True)
 
 
+def tidy():
+    """What is only needed while something is made. Also after it went wrong or was stopped: it can be more than a gigabyte."""
+    podman("rm", "-f", "--ignore", "-t", "1", "myos-arch-work", "myos-arch-change", check=False)
+    podman("rmi", "-f", BUILD, check=False)
+    podman("image", "prune", "-f", "--filter", "label=org.myos.arch", check=False)
+    for old in ("made", "menu", "recipes", "unpacked", "plans"):  # without its recipe, a plan is worth nothing
+        shutil.rmtree(CACHE / old, ignore_errors=True)
+
+
 def add(name):
     if not rules.NAME.fullmatch(name):
         raise Stop("There is no program with exactly this name.")
@@ -469,9 +485,6 @@ def add(name):
     write(app / "info.json", {"name": name, "version": version, "when": plan.get("when") or int(time.time()), "id": plan["parts"][0]["id"] if plan["parts"] else "", "arch": plan["arch"], "entries": entries,
                               "about": plan.get("about", ""), "parts": {p["base"]: {k: p[k] for k in ("maintainer", "servers", "fetchers", "id")} for p in plan["parts"]}, "added": int(time.time())})
     put_in_menu(name, entries)
-    podman("image", "prune", "-f", "--filter", "label=org.myos.arch", check=False)
-    for old in ("made", "menu", "recipes"):
-        shutil.rmtree(CACHE / old, ignore_errors=True)
     return entries[0]["title"]
 
 
@@ -537,13 +550,13 @@ def open_app(name, number=0):
         if not os.path.lexists(home / place):
             os.symlink("Files", home / place)
     (home / "Files").mkdir(exist_ok=True)
-    args = ["run", "--rm", "--init", f"--name={box}", *talk, *SEALED, f"--security-opt=seccomp={seccomp()}", "--read-only", "--tmpfs=/tmp:rw,mode=1777", "--shm-size=1g", "--network=pasta",
-            "--log-driver=none", "-v", f"{home}:/home/user:Z", "-v", f"{shared}:/home/user/Files:Z", "-v", f"{door}:/run/myos:Z", "-w", "/home/user"]
+    args = ["run", "--rm", "--init", f"--name={box}", *talk, *SEALED, label_of(name), f"--security-opt=seccomp={seccomp()}", "--read-only", "--tmpfs=/tmp:rw,mode=1777", "--shm-size=1g", "--network=pasta",
+            "-v", f"{home}:/home/user:Z", "-v", f"{shared}:/home/user/Files:Z", "-v", f"{door}:/run/myos:Z", "-w", "/home/user"]
     env = {"HOME": "/home/user", "USER": "user", "LANG": os.environ.get("LANG", "C.UTF-8"), "XDG_RUNTIME_DIR": "/run/myos", "WAYLAND_DISPLAY": "wayland-0", "XDG_SESSION_TYPE": "wayland",
            "XDG_CURRENT_DESKTOP": "niri", "ELECTRON_OZONE_PLATFORM_HINT": "auto", "MOZ_ENABLE_WAYLAND": "1", "GSETTINGS_BACKEND": "keyfile", "GTK_USE_PORTAL": "0"}
     if (runtime / "pulse/native").exists():
-        args += ["-v", f"{runtime}/pulse/native:/run/myos-sound"]
-        env["PULSE_SERVER"] = "unix:/run/myos-sound"
+        sealed_door.sound(str(door / "sound"), str(runtime / "pulse/native"))
+        env["PULSE_SERVER"] = "unix:/run/myos/sound"
     if time.tzname[0] and os.path.exists("/etc/localtime"):
         args += ["--tz=local"]
     for card in sorted(Path("/dev/dri").glob("renderD*")) if os.path.isdir("/dev/dri") else []:
@@ -580,6 +593,11 @@ def remove(name):
             pass
 
 
+def images_from_arch():
+    """The images from Arch itself that a small Arch was made of, also the ones of earlier versions of this system."""
+    return podman("images", "-q", "--filter", "reference=ghcr.io/archlinux/archlinux", check=False).stdout.split()
+
+
 def remove_all():
     for app in sorted((DATA / "apps").glob("*")):
         remove(app.name)
@@ -587,6 +605,8 @@ def remove_all():
     if images:
         podman("rmi", "-f", *images, check=False)
     podman("image", "prune", "-f", "--filter", "label=org.myos.arch", check=False)
+    start = re.search(r"^FROM (\S+)", Path(HERE, "arch/Containerfile").read_text(encoding="utf-8"), re.M)
+    podman("rmi", "-f", *{start[1], *(images_from_arch())}, check=False)
     podman("unshare", "rm", "-rf", "--", str(DATA), str(CACHE), check=False)
 
 
@@ -623,7 +643,10 @@ def do(what, name=""):
         elif what == "look":
             end.update(plan={k: v for k, v in look(name).items() if k != "parts"}, result="looked")
         elif what == "add":
-            title = add(name)
+            try:
+                title = add(name)
+            finally:
+                tidy()
             end.update(result="added", title=title)
             subprocess.run(["notify-send", f"--app-name={words('Arch box')}", "--icon=org.myos.arch", words("%1 is ready", title), words("You find it in the app menu.")], check=False, capture_output=True)
     except Stop as e:
@@ -643,7 +666,7 @@ def main():
         work(*rest[:2])
     elif what == "stop":
         subprocess.run(["systemctl", "--user", "stop", JOB], check=False)
-        podman("rm", "-f", "--ignore", "myos-arch-work", "myos-arch-change", check=False)
+        tidy()
         now()
     elif what == "do" and rest:
         do(*rest[:2])
@@ -664,7 +687,10 @@ def main():
                 elif what == "look" and rest:
                     print(json.dumps(look(rest[0]), ensure_ascii=False))
                 elif what == "add" and rest:
-                    add(rest[0])
+                    try:
+                        add(rest[0])
+                    finally:
+                        tidy()
                 elif what == "remove" and rest:
                     remove(rest[0])
                 elif what == "remove-all":

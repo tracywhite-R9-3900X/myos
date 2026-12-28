@@ -42,7 +42,8 @@ cmd_status() {
 }
 
 no_update() { # the same once more without its progress bar, to read why. Being refused takes a second.
-    if [[ "$(as_admin env LC_ALL=C bootc "$1" --quiet "${@:2}" 2>&1)" == *"image rejected"* ]]; then
+    # The same words as in libexec/myos/auto-update.
+    if [[ "$(as_admin env LC_ALL=C bootc "$1" --quiet "${@:2}" 2>&1)" =~ (image rejected|signature verification failed|signature was required|signatures were accepted|ignature for identity) ]]; then
         fail "This update is not signed by the makers of this system, so it was refused. Nothing was changed."
     fi
     fail "The update did not work. Nothing was changed. Check your internet and try again."

@@ -1,6 +1,7 @@
 # What people see once, after an update. Newest first, one line per change they can notice.
 # Each line: the next number, a space, then plain words. No < > or &.
 # Only small or invisible changes? Add nothing, and nobody gets a message.
+50 A program that only the AUR has? Search for "AUR": each one gets a closed box, away from your files.
 49 NVIDIA card and Secure Boot? The PC now tells you the one step that is missing for fast games.
 48 Drive completely full? You can still log in and delete things: the PC keeps a little room for that.
 47 Another Linux on this PC? You can pick it when the PC starts, like Windows.

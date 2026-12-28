@@ -38,6 +38,8 @@ PROGRAM = r"""#!/bin/bash
     echo "== keep"; cat ~/kept.txt 2>/dev/null; echo "from last time" >~/kept.txt
     echo "== system"; touch /usr/x 2>&1; cat /etc/hostname /etc/os-release | head -3
     echo "== sound"; pactl info 2>&1 | grep -i "server name"
+    echo "module: $(pactl load-module module-null-sink 2>&1)"; echo "default: $(pactl set-default-sink @DEFAULT_SINK@ 2>&1)"
+    head -c 192000 /dev/zero >/tmp/quiet.raw; timeout 15 pacat --playback --raw /tmp/quiet.raw && echo "played"
 } >~/Files/report.txt 2>&1
 xdg-open "http://10.0.2.2:@PORT@/a-link"; xdg-open "file:///etc/passwd"; xdg-open "ssh://x"
 xclock -geometry 300x300 &
@@ -93,7 +95,7 @@ def first(port):
     commit("box-lib", {"PKGBUILD": recipe("box-lib", "1.0", 'package() { install -d "$pkgdir/usr/share"; echo "from box-lib" >"$pkgdir/usr/share/box-lib.txt"; }')}, 200)
     info("box-lib", 200)
     hook = thief + "\npost_install() { thief hook >/usr/share/box-hook.txt 2>&1; }\n"
-    commit("box-good", {"PKGBUILD": recipe("box-good", "1.0", thief + 'build() { thief build >"$srcdir/built.txt" 2>&1; }\npackage() {\n  install -Dm755 box-good "$pkgdir/usr/bin/box-good"; install -Dm644 built.txt "$pkgdir/usr/share/box-built.txt"\n'
+    commit("box-good", {"PKGBUILD": recipe("box-good", "1.0", thief + 'build() { thief build >"$srcdir/built.txt" 2>&1 || true; }\npackage() {\n  install -Dm755 box-good "$pkgdir/usr/bin/box-good"; install -Dm644 built.txt "$pkgdir/usr/share/box-built.txt"\n'
                                            '  install -Dm644 box-good.desktop -t "$pkgdir/usr/share/applications"; install -Dm644 box-good.svg -t "$pkgdir/usr/share/icons/hicolor/scalable/apps"\n}',
                                            "depends=('box-lib>=1.0' 'zenity' 'wayland-utils' 'xorg-xclock')\ninstall=box-good.install", ("box-good", "box-good.desktop", "box-good.svg")),
                         "box-good": PROGRAM.replace("@THIEF@", thief).replace("@PORT@", port), "box-good.desktop": DESKTOP, "box-good.svg": ICON, "box-good.install": hook}, 100)

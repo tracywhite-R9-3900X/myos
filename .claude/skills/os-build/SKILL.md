@@ -267,7 +267,8 @@ Ventoy, straight from a stick), and the right NVIDIA version is picked. Installi
   Compares with a list of known malware that the PC downloads (nothing about the user's files is sent; still to do: find
   a list whose licence allows this). Known malware is blocked, with the reason in plain words and an "open anyway" two
   clicks away. Files that only look odd get a warning. No antivirus that is always on. Rules in `os-security`.
-- AUR: later, for people who look for it, only in a sealed Arch box with the checker in front. Never the normal way.
+- AUR: only for people who look for it, only in a sealed Arch box with the checker in front. Never the normal way. Asked for on 2026-12-28 together with
+  signed updates; both are described in `os-security`.
 - Memory: the desktop stays (bar, menus, Settings: about 220 MB). The goal is now "never above 750 MB with nothing open"
   instead of 450 to 600. Build 19 measured 755, so it still has to go down a little. No light mode.
 - **A drive that is full to the last byte (2026-12-28):** programs that write to a file through memory (mmap) crash (SIGBUS: niri with Mesa's
@@ -420,7 +421,7 @@ for looks and keys, the VM decides.
 
 Pages so far: first start, Easier, Bring my files over, Fresh start, Games, Windows and animations, Check for malware,
 the store's question, Fix a problem (Ctrl+Alt+Delete), Updates, Emoji (Windows key + "."), Erase a USB drive, Make room,
-Shortcuts (Windows key + F1, reads the lines of `niri/defaults.kdl` that have a title). `WindowBar` draws their buttons.
+Shortcuts (Windows key + F1, reads the lines of `niri/defaults.kdl` that have a title), Arch box (programs from the AUR). `WindowBar` draws their buttons.
 Whatever cannot be undone asks first, starts on "Not now", and says what is lost. A list that is drawn again takes the
 keyboard's place away: call `forceActiveFocus()` on the page.
 
@@ -621,3 +622,12 @@ These projects change monthly. Before relying on a detail, read the source in a 
   the width of its window from earlier checks, so set it to 100% before clicking at fixed places.
 - **Two NTFS drives made in the same second get the same number (UUID)**, in tests and with cloned drives.
 - **`coredumpctl` in a test:** a crash made on purpose is written to `$out/crashed-on-purpose`, so that "No program crashed" skips only that one.
+
+## Arch box and signed updates: how to test
+
+- Areas `arch` and `signed` of `boot-test.sh`. `tests/pretend-aur.py` is an AUR with recipes that attack; the PC sees it at 10.0.2.2. No real AUR in the tests.
+- Everything except the windows also runs on a plain machine at GitHub within two minutes (Ubuntu with podman): the branch `probe` has `arch-run`
+  for that. It needs `ip addr add 10.0.2.2/32 dev lo`, or the box cannot reach the pretend AUR on the same machine.
+- `survey.py` on `probe` runs our rules over 130 popular real recipes. Do that after every change of a rule: a rule that stops ordinary programs
+  ("kwallet" as an optional part of Google Chrome did) makes people click warnings away.
+- The rules files need `umask 022`: with 700 on `registries.d`, `skopeo` without root fails with "permission denied".

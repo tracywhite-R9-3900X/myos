@@ -51,6 +51,41 @@ box stays the real protection: a file that passes still gets no access to the us
 - Only Windows programs are checked. AppImages do not open at all here; when that changes, check them first.
 - It finds what others have found before. Say "Nothing known was found", never more.
 
+## Signed updates (built 2026-12-28)
+
+- PCs follow `/etc/containers/policy.json`: for our image only versions signed with a key in `share/myos/keys/*.pub`, everything else as before.
+  bootc uses it too, also on PCs that were installed before. `signing/trust.sh` writes it during the build. **No `*.pub` there: no rule, and nothing
+  is signed.** So the keys come first, then a full build.
+- Two keys, made by the owner in a browser page (`signing/make-keys.html`, nothing leaves it). "Current" is the GitHub secret `SIGNING_KEY`.
+  "Backup" is only on the owner's USB stick. Never ask for either in the chat. Claude gets only the open halves.
+- Signing is a job of its own (`publish`) on a machine that ran none of the build. It uploads under a dated name, signs that exact version, checks it with
+  the rules PCs have, and only then moves `latest`, `nvidia`, `nvidia-lts`. No `cosign`: podman's own signing, with `wrap-key.py` for the format of the key.
+- **Current key lost or stolen:** put the backup key in as `SIGNING_KEY`, make two new ones, add their open halves, build. PCs that were off for months know
+  the backup key, so they still take it. Never take a key out of `keys/` in the same version that is the first signed with another one.
+- Known gap: someone who controls the server can offer an older version that we did sign. PCs do not compare dates.
+- `tests/check-signing.sh` proves it with a pretend server (stranger's key, none, moved name, backup). The test area `signed` does it on a running PC.
+- `keyPaths` (several keys) needs a newer podman than GitHub's machines have. There, try one key after the other.
+
+## Arch box (built 2026-12-28): programs from the AUR
+
+`share/myos/arch-box.py` does it, `arch_rules.py` judges the recipes, `sealed_door.py` gives a window without powers, `arch/` is the small Arch. Window: `Arch.qml`.
+Each program has an image and an empty home of its own.
+- **14 days:** takes the newest version that is at least that old, or popular programs that change weekly could never be installed. Dates and names inside a
+  recipe can be made up, so for the newest one the AUR's own clock counts. Older ones can still lie about who made them.
+- Stops: nobody looks after it, someone new took over, reaches for keys, hides something, runs something straight from the internet, and after an update
+  a new source such as npm. Asks: few votes, unchecked files, newest code. A clever thief gets past all that (`box-good` in the tests does), so the box has to hold.
+- Building has no internet. Many recipes that want npm or cargo at that moment fail, on purpose.
+- The menu entry is ours: only the checked name and a number are in its command. Icons are drawn again by glycin.
+- **Sound was a way out:** the sound service loads modules on request, and one kind (LADSPA) is a file with code that then runs outside every box. A program
+  could put such a file into its shared folder. So `sealed_door.py` passes on only the commands for playing and recording, and
+  `pipewire-pulse.conf.d/60-myos.conf` forbids modules for everyone, because Windows programs have the plain sound socket. Known gap: a program that
+  may record can also record what other programs play.
+- SELinux: programs in a box are `container_t` and may only talk to sockets with that label. `listen()` gives it to ours. Taking the label back needs a
+  real write of nothing (`os.write(f, b"")`); Python's `f.write("")` does not write at all.
+- Wayland only through `wp_security_context`: no pictures of the screen, no typing, no reading of what was copied. Without it the program does not open.
+- What a program in there can still do: use the internet, sound and the microphone, use the processor, and show a window that lies.
+- NVIDIA's driver is not in the box, so there programs draw slowly. AMD and Intel are quick.
+
 ## Things that look like sandboxes and are not
 
 - **Distrobox / Toolbx:** share the real home folder by default.

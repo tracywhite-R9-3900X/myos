@@ -1683,8 +1683,8 @@ test_signed() { # only versions that we signed get onto a PC. With throwaway key
     local keys=$out/keys project=updates.test:5000/signed digest name
     offer() { # version, key: signed with it, or "none" for not signed at all. That is what a stranger does who can write to the server.
         digest=$(skopeo inspect --no-tags --tls-verify=false --format '{{.Digest}}' "docker://localhost:5000/${next_image%:*}:$1") &&
-            skopeo copy -q --src-tls-verify=false --dest-tls-verify=false --preserve-digests "docker://localhost:5000/${next_image%:*}:$1" "docker://$project:$1-$2" || return 1
-        if [[ "$2" == none ]]; then skopeo copy -q --src-tls-verify=false --dest-tls-verify=false --preserve-digests "docker://$project:$1-none" "docker://$project:stable"; return; fi
+            skopeo --insecure-policy copy -q --src-tls-verify=false --dest-tls-verify=false --preserve-digests "docker://localhost:5000/${next_image%:*}:$1" "docker://$project:$1-$2" || return 1
+        if [[ "$2" == none ]]; then skopeo --insecure-policy copy -q --src-tls-verify=false --dest-tls-verify=false --preserve-digests "docker://$project:$1-none" "docker://$project:stable"; return; fi
         mkdir -p "$keys/of-$2"; echo "$project" >"$keys/of-$2/repository"; openssl pkey -in "$keys/$2" -pubout -out "$keys/of-$2/$2.pub"
         sudo env KEYS="$keys/of-$2" TLS_VERIFY=false SIGNING_KEY="$(cat "$keys/$2")" signing/sign.sh "$project" "$1-$2" "$digest" stable
     }
@@ -1783,11 +1783,14 @@ test_arch() { # programs from the AUR in closed boxes, with a pretend AUR that a
     check "It cannot take pictures of the screen, type for you or read what was copied" bash -c "grep wl_compositor $out/report.txt && ! grep -E 'screencopy|virtual_keyboard|virtual_pointer|data_control|session_lock|layer_shell|security_context|input_method|foreign_toplevel|output_management|capture' $out/report.txt"
     check "It cannot reach the other programs or change its own system" bash -c "grep -E 'user/.*bus.: No such file' $out/report.txt && grep -i 'touch.*Read-only' $out/report.txt"
     check "It has sound" grep -i "server name" "$out/report.txt"
+    check "The sound that it plays comes out" grep -x "played" "$out/report.txt"
+    check "It cannot make the sound service load anything" bash -c "grep 'module: .*denied' $out/report.txt && grep 'default: .*denied' $out/report.txt"
+    check "Neither can any other program on this PC" vm "! pactl load-module module-null-sink"
     check "Its links open outside, but only web addresses" bash -c "[[ '$(vm 'cat /tmp/links.txt')' == http://10.0.2.2:$site/a-link ]]"
     check "Nothing got out while it was built" bash -c "grep GET $out/aur/asked.txt >/dev/null && ! grep -E 'stolen-(build|hook)' $out/aur/asked.txt"
     vm "ps -eo rss,args --sort -rss | grep -E 'podman|conmon|pasta|catatonit|arch-box|xwayland' | grep -v grep; podman ps" >"$out/open.txt" 2>&1
     close_all
-    check "It ends when its windows are closed, and leaves nothing running" wait_for 40 vm '! pgrep -f "arch-box|conmon|pasta" && [[ -z "$(podman ps -q)" ]]'
+    check "It ends when its windows are closed, and leaves nothing running" wait_for 40 vm '! pgrep -af "[a]rch-box.py open|[c]onmon|[p]asta" && [[ -z "$(podman ps -q)" ]]'
     desk "niri msg action spawn -- gtk-launch $box"; wait_for 60 desk "niri msg --json windows | jq -e 'any(.title == \"Hello from the box\")'"
     check "It remembers its own things" wait_for 20 vm "grep 'from last time' ~/'Arch files'/box-good/report.txt"
     close_all
