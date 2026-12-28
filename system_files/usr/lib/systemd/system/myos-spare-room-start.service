@@ -8,7 +8,7 @@ Conflicts=shutdown.target
 
 [Service]
 Type=oneshot
-ExecStart=/usr/libexec/myos/spare-room
+ExecStart=/usr/libexec/myos/spare-room early
 TimeoutStartSec=2min
 
 [Install]

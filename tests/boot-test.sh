@@ -1663,6 +1663,9 @@ END
     # On 2026-12-28 niri crashed after this login, and in another run the whole PC stopped: its log waited for room.
     has_room() { root "df --output=avail -BM /var | tail -1 | tee /dev/stderr | awk '{exit !(\$1 + 0 >= 100)}'"; }
     check "The system gave itself room, and nothing of the person is gone" eval 'has_room && root "! ls /var/lib/myos/spare-room/1" && vm "ls ~/big ~/big1"'
+    # On 2026-12-28 there were 257 MB for files and nothing for names: no service could start. So the names count as well.
+    save full-stores.txt root "btrfs filesystem usage /var; journalctl -b -u myos-spare-room-start --no-pager"
+    check "Small files can be saved again, too" vm 'for i in $(seq 200); do head -c 1500 /dev/urandom >~/small/again$i || exit 1; done; sync'
     sleep 4; keys t e s t e r ret
     check "Logging in works" wait_for 90 vm "systemctl --user is-active dms.service"
     check "The settings are still there after that" settings
