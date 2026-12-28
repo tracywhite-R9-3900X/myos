@@ -17,9 +17,9 @@ jobs:
           podman login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<<"$TOKEN"
           podman pull -q "$image"
           cat > look.sh <<'SH'
-          echo "== thunar"; rpm -q thunar foot xfconf; grep -c misc-symbolic-icons-in-sidepane /usr/bin/thunar; ls -R /etc/xdg/xfce4 2>/dev/null; grep -n command /etc/xdg/Thunar/uca.xml
-          echo "== foot"; sed -n '/csd/,/^$/p' /etc/xdg/foot/foot.ini; ls -la /etc/xdg/foot /usr/share/foot 2>/dev/null
-          cp /etc/xdg/foot/foot.ini /tmp/f.ini; printf '\n[csd]\ncolor=ff211f26\nbutton-color=ffe6e0e9\n' >>/tmp/f.ini; foot --check-config -c /tmp/f.ini; echo "check: $?"
-          echo "== icons"; gsettings get org.gnome.desktop.interface icon-theme; find /usr/share/icons -name "user-home*" -o -name "document-open-recent*" | head -20; ls /usr/share/icons
+          echo "== versions"; rpm -q skopeo containers-common containers-common-extra podman crun passt slirp4netns fuse-overlayfs bootc rpm-ostree buildah netavark aardvark-dns bubblewrap distrobox toolbox shadow-utils openssl jq xdg-dbus-proxy
+          echo "== policy"; ls -laR /etc/containers /usr/share/containers | head -70; cat /etc/containers/policy.json /usr/share/containers/policy.json; cat /etc/containers/registries.d/*.yaml /usr/share/containers/registries.d/*.yaml
+          echo "== strings"; for f in /usr/bin/skopeo /usr/bin/podman; do strings -a $f 2>/dev/null | grep -c keyPaths; grep -c keyPaths $f; done; grep -ao "share/containers/policy.json" /usr/bin/bootc /usr/bin/rpm-ostree /usr/bin/skopeo /usr/bin/podman | sort | uniq -c
+          echo "== sizes"; du -sh /usr/bin/podman; rpm -qa --queryformat "%{SIZE} %{NAME}\n" | grep -E "podman|crun|netavark|passt|aardvark|conmon" ; cat /etc/subuid /etc/subgid; sysctl -n kernel.unprivileged_userns_clone user.max_user_namespaces
           SH
           podman run --rm --shm-size 256m --tmpfs /tmp:size=900m -v ./look.sh:/look.sh:ro "$image" bash /look.sh
