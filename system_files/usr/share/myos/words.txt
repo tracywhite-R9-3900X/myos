@@ -949,6 +949,12 @@ Ihr Laufwerk ist fast voll: %1 GB frei.
 %1 est prêt
 %1 ist bereit
 
+Type one of these and press Enter: %1
+Escreva um destes e prima Enter: %1
+Escribe uno de estos y pulsa Intro: %1
+Tapez l'un de ceux-ci et appuyez sur Entrée : %1
+Geben Sie eines davon ein und drücken Sie die Eingabetaste: %1
+
 You find it in the app menu.
 Está no menu de aplicações.
 Está en el menú de aplicaciones.
