@@ -234,6 +234,9 @@ Ventoy, straight from a stick), and the right NVIDIA version is picked. Installi
 - AUR: later, for people who look for it, only in a sealed Arch box with the checker in front. Never the normal way.
 - Memory: the desktop stays (bar, menus, Settings: about 220 MB). The goal is now "never above 750 MB with nothing open"
   instead of 450 to 600. Build 19 measured 755, so it still has to go down a little. No light mode.
+- **A drive without a single KB left (2026-12-28):** niri crashed at login (SIGBUS) because Mesa writes to its shader cache through memory
+  (`disk_cache_mmap_cache_index`). `no-room-start` switches that cache off for the login screen and the desktop when less than 64 MB is left.
+  The test fills the drive to 0 KB right before the login. With a few KB left it worked by luck in three builds.
 - **Memory, decided by the owner on 2026-12-27:** 750 MB for the standard version, 850 MB for the two with NVIDIA's driver. Checked with
   nothing open, and on the first day right after the apps came. Do not raise either without asking. What was measured that day:
   - All programs together hold about 240 MB. The rest is the kernel, its notes about files, and what it keeps free on purpose
