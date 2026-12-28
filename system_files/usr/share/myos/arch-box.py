@@ -44,6 +44,7 @@ CACHE = Path(os.environ.get("XDG_CACHE_HOME") or HOME / ".cache") / "myos/arch"
 MENU = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share") / "applications"
 AUR = os.environ.get("MYOS_AUR", "https://aur.archlinux.org").rstrip("/")  # the tests have their own
 BASE = "localhost/myos-arch/base"
+BUILD = "localhost/myos-arch/build:now"
 STATE = DATA / "now.json"
 JOB = "myos-arch-work.service"
 STEPS = {"set-up": 1, "read": 2, "get": 3, "build": 4, "check": 5, "box": 6}
@@ -206,7 +207,8 @@ def get_recipe(base, info, before):
     if done.returncode or not srcinfo["pkgnames"]:
         return {"found": [("stop", "broken")], "version": info.get("Version", "?"), "when": chosen["when"]}
     files = files_in(folder / "recipe")
-    found = rules.about_people(info, history, moment, before) + rules.about_recipe(srcinfo, files, before)
+    # What was changed after this state does not count against it: this is the one from before that.
+    found = rules.about_people(info, history[history.index(chosen):], moment, before) + rules.about_recipe(srcinfo, files, before)
     return {"found": found, "version": srcinfo["version"], "when": chosen["when"], "id": chosen["id"], "srcinfo": srcinfo, "servers": rules.servers(srcinfo),
             "fetchers": rules.fetchers(files), "maintainer": info.get("Maintainer"), "newer": info.get("Version") if history[0]["id"] != chosen["id"] else None}
 
@@ -286,7 +288,7 @@ def build(part, made, work):
     """One recipe. made: folder with the finished packages of the ones before it."""
     base, folder = part["base"], CACHE / "recipes" / part["base"]
     now("get", work, part=base)
-    image = f"localhost/myos-arch/build:{os.getpid()}"
+    image = BUILD
     as_root(BASE, image, INSTALL, "base-devel", *part["needs"], internet=True)
     if any(made.iterdir()):
         as_root(image, image, "pacman -U --noconfirm --asdeps /made/*.pkg.tar", mounts=["-v", f"{made}:/made:ro,z"])
@@ -308,7 +310,6 @@ def build(part, made, work):
     done = in_box(folder, "cd recipe; makepkg --noextract --nodeps --nocheck --holdver --noconfirm; ls /work/out", image=image, check=False)
     if done.returncode:
         raise Stop("Building %1 did not work. Many recipes want the internet for that, and here they do not get it.", base)
-    podman("rmi", "-f", image, check=False)
     names = in_box(folder, 'cd out; for f in *.pkg.tar; do [ -f "$f" ] && printf "%s\\t%s\\n" "$(pacman -Qpq "$f")" "$f"; done').stdout
     built = dict(line.split("\t", 1) for line in names.split("\n") if "\t" in line)
     for name in part["names"]:
@@ -433,6 +434,15 @@ def take_out_of_menu(name):
         old.unlink(missing_ok=True)
 
 
+def tidy():
+    """What is only needed while something is made. Also after it went wrong or was stopped: it can be more than a gigabyte."""
+    podman("rm", "-f", "--ignore", "-t", "1", "myos-arch-work", "myos-arch-change", check=False)
+    podman("rmi", "-f", BUILD, check=False)
+    podman("image", "prune", "-f", "--filter", "label=org.myos.arch", check=False)
+    for old in ("made", "menu", "recipes", "unpacked"):
+        shutil.rmtree(CACHE / old, ignore_errors=True)
+
+
 def add(name):
     if not rules.NAME.fullmatch(name):
         raise Stop("There is no program with exactly this name.")
@@ -475,9 +485,6 @@ def add(name):
     write(app / "info.json", {"name": name, "version": version, "when": plan.get("when") or int(time.time()), "id": plan["parts"][0]["id"] if plan["parts"] else "", "arch": plan["arch"], "entries": entries,
                               "about": plan.get("about", ""), "parts": {p["base"]: {k: p[k] for k in ("maintainer", "servers", "fetchers", "id")} for p in plan["parts"]}, "added": int(time.time())})
     put_in_menu(name, entries)
-    podman("image", "prune", "-f", "--filter", "label=org.myos.arch", check=False)
-    for old in ("made", "menu", "recipes"):
-        shutil.rmtree(CACHE / old, ignore_errors=True)
     return entries[0]["title"]
 
 
@@ -636,7 +643,10 @@ def do(what, name=""):
         elif what == "look":
             end.update(plan={k: v for k, v in look(name).items() if k != "parts"}, result="looked")
         elif what == "add":
-            title = add(name)
+            try:
+                title = add(name)
+            finally:
+                tidy()
             end.update(result="added", title=title)
             subprocess.run(["notify-send", f"--app-name={words('Arch box')}", "--icon=org.myos.arch", words("%1 is ready", title), words("You find it in the app menu.")], check=False, capture_output=True)
     except Stop as e:
@@ -656,7 +666,7 @@ def main():
         work(*rest[:2])
     elif what == "stop":
         subprocess.run(["systemctl", "--user", "stop", JOB], check=False)
-        podman("rm", "-f", "--ignore", "myos-arch-work", "myos-arch-change", check=False)
+        tidy()
         now()
     elif what == "do" and rest:
         do(*rest[:2])
@@ -677,7 +687,10 @@ def main():
                 elif what == "look" and rest:
                     print(json.dumps(look(rest[0]), ensure_ascii=False))
                 elif what == "add" and rest:
-                    add(rest[0])
+                    try:
+                        add(rest[0])
+                    finally:
+                        tidy()
                 elif what == "remove" and rest:
                     remove(rest[0])
                 elif what == "remove-all":

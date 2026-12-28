@@ -17,8 +17,9 @@ for p in box-goo box-orphan box-young box-backdated box-taken box-steals box-goo
 echo "== add box-good"; time arch add box-good >~/add.txt 2>&1; echo "status $?"; said ~/add.txt 60
 image=$(podman images --format '{{.Repository}}:{{.Tag}}' | grep app-box-good)
 for f in box-built box-hook box-lib; do echo "-- $f"; podman run --rm --network=none "$image" cat "/usr/share/$f.txt"; done
-ls -la ~/.local/share/applications ~/.local/share/myos/arch/apps/*; cat ~/.local/share/applications/myos-arch-*.desktop; cat ~/.local/share/myos/arch/apps/*/info.json; echo; podman images; grep GET ~/aur/asked.txt | sort | uniq -c
+ls -la ~/.local/share/applications ~/.local/share/myos/arch/apps/*; cat ~/.local/share/applications/myos-arch-*.desktop; cat ~/.local/share/myos/arch/apps/*/info.json; echo; podman images; grep GET ~/aur/asked.txt | grep -v objects | sort | uniq -c
 for p in box-swapped box-online; do echo "== $p"; arch look $p 2>/dev/null | cut -c1-300; arch add $p 2>&1 | tail -4 | cut -c1-600; done
-python3 tests/pretend-aur.py ~/aur update; echo "== update"; arch look box-good 2>/dev/null | cut -c1-600
+python3 tests/pretend-aur.py ~/aur update; echo "== update"; arch look box-good 2>~/look.txt | cut -c1-600; said ~/look.txt 12
+echo "== real"; for p in spotify; do time (MYOS_AUR=https://aur.archlinux.org arch look $p 2>/dev/null | cut -c1-200; MYOS_AUR=https://aur.archlinux.org arch add $p 2>&1 | tail -3 | cut -c1-300); done; podman images
 echo "== remove"; arch remove box-good 2>&1 | tail -3 | cut -c1-300; podman images
 echo "== remove-all"; arch remove-all 2>&1 | tail -5 | cut -c1-300; podman images -a; ls -la ~/.local/share/myos ~/.cache/myos ~/.local/share/applications; du -sm ~/.local/share/containers
