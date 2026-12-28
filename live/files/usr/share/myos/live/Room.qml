@@ -9,6 +9,7 @@ FocusScope { // so that the button with "focus" really has the keyboard when the
     readonly property bool possible: parts.some(one => !one.problem)
     property string start // "uefi" or "bios" when the other system starts in that way, and this stick did not
     property string working // the partition that gets smaller right now
+    property string made // and which one it was
     property real progress: 0
     property real free: 0 // when it is done: how much
     property string problem
@@ -41,6 +42,7 @@ FocusScope { // so that the button with "focus" really has the keyboard when the
         spacing: 20
         Title { text: page.free > 0 ? page.gb(page.free) + " are free now" : "Making room..." }
         Line { font.pixelSize: 18; visible: page.free > 0; text: "Your other system and its files are where they were. In the installer, pick \"Share disk with other operating systems\"." }
+        Line { font.pixelSize: 18; visible: page.free > 0 && page.parts.some(one => one.part === page.made && one.kind === "ntfs"); text: "The next time Windows starts, it checks its drive. That is normal, just let it finish." }
         Line { font.pixelSize: 18; visible: page.free === 0; text: "Leave the PC on until this is done. It takes a minute, or up to an hour when the drive is slow and full." }
         Rectangle {
             visible: page.free === 0
