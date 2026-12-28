@@ -12,9 +12,10 @@ arch() { python3 -I /usr/share/myos/arch-box.py "$@"; }
 echo "== set-up"; arch set-up >~/set-up.txt 2>&1; echo "status $?"; podman run --rm localhost/myos-arch/base bash -c 'pacman -Q gcc-libs libatomic libgcc libstdc++; ls /usr/lib/libatomic*'; podman images
 for p in "$@"; do
     echo "== $p"; arch look "$p" 2>/dev/null | cut -c1-260; arch add "$p" >~/add.txt 2>&1; echo "status $?"; image=$(podman images --format '{{.Repository}}:{{.Tag}}' | grep "app-$p-" | head -1)
-    [ -n "$image" ] || { tail -3 ~/add.txt | cut -c1-300; continue; }
+    [ -n "$image" ] || { tail -40 ~/add.txt | cut -c1-900; continue; }
     podman run --rm --network=none "$image" bash -c 'pacman -Qlq "$1" | while read -r f; do [ -f "$f" ] && [ ! -L "$f" ] && head -c4 "$f" 2>/dev/null | grep -q ELF && { d=$(dirname "$f"); LD_LIBRARY_PATH=$d ldd "$f" 2>/dev/null | grep "not found" | sed "s|^|$f:|"; }; done | sort -u | head -12' _ "$p"
     jq -c '[.entries[]|{title,command,terminal,icon}]' ~/.local/share/myos/arch/apps/"$p"/info.json | cut -c1-300
     arch remove "$p" >/dev/null 2>&1
 done
 # 180618
+# 181736
