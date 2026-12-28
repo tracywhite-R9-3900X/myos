@@ -791,7 +791,9 @@ END
     check "Another device gets the internet from this PC" wait_for 60 root "bash /tmp/share.sh"
     root "nmcli connection delete share; ip netns delete guest; rm -r /etc/netns/guest; journalctl -b --no-pager -u NetworkManager | grep -i -E 'dnsmasq|share' | tail -15" >>"$out/log.txt" 2>&1
     loud="wpctl get-volume @DEFAULT_AUDIO_SINK@"
-    desk "wpctl set-mute @DEFAULT_AUDIO_SINK@ 0; wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.5"; keys volumeup; sleep 1; photo everyday-2-louder
+    desk "wpctl set-mute @DEFAULT_AUDIO_SINK@ 0; wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.5"
+    wait_for 15 desk "dms ipc call audio status | tee /dev/stderr | grep 'Output: 50%'" >>"$out/log.txt" 2>&1 # the desktop has to notice that first, it counts from what it knows
+    keys volumeup; sleep 1; photo everyday-2-louder
     check "The volume keys work" desk "$loud; $loud | grep -x 'Volume: 0.55'"
     keys audiomute; sleep 1
     check "The mute key works" desk "$loud | grep MUTED"; keys audiomute
@@ -1804,7 +1806,7 @@ test_arch() { # programs from the AUR in closed boxes, with a pretend AUR that a
     # Discord and others hide in the bar when their window is closed. From a box they cannot get there, so nobody would see them again.
     vm "touch ~/'Arch files'/box-good/hide"
     desk "niri msg action spawn -- gtk-launch $box"; wait_for 60 desk "niri msg --json windows | jq -e 'any(.title == \"Hello from the box\")'"
-    sleep 12; close_all; sleep 45
+    sleep 25; close_all; sleep 45
     check "One that hides without a window may finish what it does" vm '[[ -n "$(podman ps -q)" ]]'
     check "Then it is ended, and asked nicely first" wait_for 90 vm '[[ -z "$(podman ps -q)" ]] && ! pgrep -af "[a]rch-box.py open|[c]onmon" && grep -x "asked nicely" ~/"Arch files"/box-good/ended.txt'
     vm "rm -f ~/'Arch files'/box-good/{hide,ended.txt}"
