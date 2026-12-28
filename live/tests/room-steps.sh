@@ -5,6 +5,14 @@ if true; then # the ISO is older than the page: put it in
     root 'cat >/usr/share/myos/other-linux.py' <system_files/usr/share/myos/other-linux.py
     root 'cat >/usr/libexec/myos/live-install' <live/files/usr/libexec/myos/live-install
     root 'cat >/usr/libexec/myos/live-language; chmod 755 /usr/libexec/myos/live-language' <live/files/usr/libexec/myos/live-language
+    sed -n '/^%post --nochroot$/,/^%end$/p' live/install.sh | sed 's/\\\$/$/g' >new.ks; cat new.ks >>"$out/log.txt"
+    root 'cat >/run/new.ks' <new.ks; root 'python3 -' <<'PATCH' >>"$out/log.txt" 2>&1
+f = "/usr/share/anaconda/interactive-defaults.ks"
+t = open(f).read()
+if "%post --nochroot\n" not in t:
+    t = t.replace("%post --erroronfail\n", open("/run/new.ks").read() + "%post --erroronfail\n", 1); open(f, "w").write(t)
+print(t)
+PATCH
     root 'ls -la /usr/share/myos/live; python3 -I /usr/share/myos/live/room.py info; systemctl --user -M live@ restart myos-live-window; sleep 6; systemctl --user -M live@ status myos-live-window --no-pager | tail -20' >>"$out/log.txt" 2>&1
     wait_for 60 window "org.myos.welcome"
 fi
