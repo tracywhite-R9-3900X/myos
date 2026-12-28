@@ -1637,6 +1637,8 @@ test_full() { # a drive that is full to the last byte. On Windows and on many Li
     login_ready; no_background_downloads; keys t e s t e r ret
     check "Desktop starts for the full-drive test" wait_for 60 vm "systemctl --user is-active dms.service"
     vm "mkdir -p ~/.local/state/myos; touch ~/.local/state/myos/welcomed"; sleep 10; close_all
+    check "Some room is set aside for the day the drive is full" wait_for 90 root "ls /var/lib/myos/spare-room/{1,2,3}"
+    root "systemctl stop myos-spare-room.timer" # first without its help while the PC runs
     vm 'cat >~/fill.sh' <<'END'
 free=$(df --output=avail -BM ~ | tail -1 | tr -d ' M'); fallocate -l $((free - 200))M ~/big
 for n in 1 2 3; do dd if=/dev/zero of=~/big$n bs=1M status=none; sync; done
@@ -1658,11 +1660,9 @@ END
     boot=$(vm "cat /proc/sys/kernel/random/boot_id"); root "systemctl reboot" >/dev/null 2>&1
     check "It starts with a full drive" wait_for 300 vm "[ \"\$(cat /proc/sys/kernel/random/boot_id)\" != '$boot' ]"
     check "The login screen is there" login_ready
-    # The start itself frees or fills a few KB, and with those it could work by luck. On 2026-12-28 niri crashed here (SIGBUS).
-    # So once more to the last byte, for the login screen and for the desktop.
-    save full-fill-again.txt root 'for n in $(seq 20); do cat /dev/zero >/var/rest$n; sync; sleep 1; (($(df --output=avail -k /var | tail -1) > 0)) || break; done; df -k /var; systemctl restart greetd'
-    check "Not a single KB is left" awk 'END {print; exit !($4 == 0)}' "$out/full-fill-again.txt"
-    check "The login screen comes back without a single byte left" login_ready
+    # On 2026-12-28 niri crashed after this login, and in another run the whole PC stopped: its log waited for room.
+    has_room() { root "df --output=avail -BM /var | tail -1 | tee /dev/stderr | awk '{exit !(\$1 + 0 >= 100)}'"; }
+    check "The system gave itself room, and nothing of the person is gone" eval 'has_room && root "! ls /var/lib/myos/spare-room/1" && vm "ls ~/big ~/big1"'
     sleep 4; keys t e s t e r ret
     check "Logging in works" wait_for 90 vm "systemctl --user is-active dms.service"
     check "The settings are still there after that" settings
@@ -1673,6 +1673,10 @@ END
     keys tab ret; sleep 2; photo full-3-asks; keys ret
     check "Emptying the bin makes room" wait_for 60 vm "sync; df --output=avail -BG ~ | tail -1 | tee /dev/stderr | awk '{exit !(\$1 + 0 >= 2)}'"
     sleep 4; photo full-4-room
+    check "The spare room comes back" wait_for 120 root "ls /var/lib/myos/spare-room/{1,2,3}"
+    # The same while the PC is running, as when a game downloads.
+    vm 'free=$(df --output=avail -BM ~ | tail -1 | tr -d " M"); fallocate -l $((free - 50))M ~/again; cat /dev/zero >~/again1; df -BK ~ | tail -1' >>"$out/log.txt" 2>&1
+    check "While it runs, it gives itself room within about a minute" wait_for 150 has_room
     save full.txt root "df -h /var; systemctl --failed --no-pager; journalctl -b -p warning --no-pager | grep -v 'not named after' | tail -50"
 }
 

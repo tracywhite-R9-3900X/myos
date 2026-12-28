@@ -6,6 +6,7 @@ systemctl set-default graphical.target
 systemctl preset greetd.service bluetooth.service NetworkManager.service \
     power-profiles-daemon.service sshd.service sshd.socket \
     systemd-oomd.service myos-first-boot.timer myos-auto-update.timer myos-update-apps.timer myos-malware-list.timer myos-check-picture.service myos-windows-start.service myos-fresh-start.service myos-windows-key.service \
+    myos-spare-room-start.service myos-spare-room.timer \
     greenboot-healthcheck.service greenboot-set-rollback-trigger.service
 systemctl preset cups.socket cups.path run-myos-desktop.mount
 systemctl is-enabled run-myos-desktop.mount

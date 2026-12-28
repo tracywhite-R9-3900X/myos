@@ -1,0 +1,15 @@
+[Unit]
+Description=Give the system room when the drive is completely full
+# Before the log goes to the drive, because that is what gets stuck.
+DefaultDependencies=no
+RequiresMountsFor=/var/lib/myos
+Before=systemd-journal-flush.service sysinit.target greetd.service shutdown.target
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/myos/spare-room
+TimeoutStartSec=2min
+
+[Install]
+WantedBy=sysinit.target
