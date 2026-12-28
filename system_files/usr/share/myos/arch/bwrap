@@ -1,0 +1,24 @@
+#!/bin/bash
+# Inside the box, in front of the real bwrap. Some programs lock up a part of themselves with it, GTK does so with everything that reads pictures.
+# The "/dev" that bwrap makes has a terminal of its own, and SELinux refuses that one in a box. Then no icon loads, and programs such as
+# Spotify crash. So here it gets the same "/dev" without the terminal. Everything else stays as closed as the program asked for.
+args=()
+while (($#)); do
+    case "$1" in
+        --dev)
+            (($# > 1)) || break
+            args+=(--tmpfs "$2")
+            for one in null zero full random urandom; do args+=(--dev-bind "/dev/$one" "$2/$one"); done
+            args+=(--symlink /proc/self/fd "$2/fd" --dir "$2/shm")
+            shift 2; continue ;;
+        # How many words belong to each option. After the last option comes the program, and its words are its own.
+        --unshare-* | --share-net | --disable-userns | --assert-userns-disabled | --clearenv | --new-session | --die-with-parent | --as-pid-1 | --level-prefix) words=1 ;;
+        --setenv | --bind | --bind-try | --dev-bind | --dev-bind-try | --ro-bind | --ro-bind-try | --bind-fd | --ro-bind-fd | --symlink | --file | --bind-data | --ro-bind-data | --chmod) words=3 ;;
+        --overlay) words=4 ;;
+        --args | --argv0 | --userns | --userns2 | --pidns | --uid | --gid | --hostname | --chdir | --unsetenv | --lock-file | --sync-fd | --remount-ro | --exec-label | --file-label | --proc | --tmpfs | --mqueue | --dir | --seccomp | --add-seccomp-fd | --block-fd | --userns-block-fd | --info-fd | --json-status-fd | --cap-add | --cap-drop | --perms | --size | --overlay-src | --tmp-overlay | --ro-overlay) words=2 ;;
+        *) break ;;
+    esac
+    (($# >= words)) || break
+    args+=("${@:1:words}"); shift "$words"
+done
+exec /usr/bin/bwrap "${args[@]}" "$@"

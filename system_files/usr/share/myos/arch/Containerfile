@@ -14,5 +14,5 @@ RUN sed -i '/^NoExtract/{/locale\|i18n/d}' /etc/pacman.conf \
  && useradd --uid 1000 --user-group --no-create-home --home-dir /home/user user && mkdir -p /home/user /run/myos /work \
  && printf '%s\n' "OPTIONS=(strip docs !libtool !staticlibs emptydirs zipman purge !debug lto)" "MAKEFLAGS=-j$(nproc)" "PKGEXT=.pkg.tar" "PKGDEST=/work/out" "SRCDEST=/work/files" >/etc/makepkg.conf.d/myos.conf \
  && rm -rf /var/cache/pacman/pkg/*
-COPY start open-link /usr/local/bin/
-RUN chmod 755 /usr/local/bin/start /usr/local/bin/open-link && ln -sf /usr/local/bin/open-link /usr/bin/xdg-open
+COPY start open-link bwrap /usr/local/bin/
+RUN chmod 755 /usr/local/bin/start /usr/local/bin/open-link /usr/local/bin/bwrap && ln -sf /usr/local/bin/open-link /usr/bin/xdg-open

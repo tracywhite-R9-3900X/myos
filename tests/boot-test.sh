@@ -1788,6 +1788,7 @@ test_arch() { # programs from the AUR in closed boxes, with a pretend AUR that a
     vm 'cd $XDG_RUNTIME_DIR; echo "this is mine" >mine; for way in "" --security-opt=label=disable; do echo "way: $way"
         podman run --rm --network=none $way -v $PWD/mine:/mine localhost/myos-arch/base sh -c "cat /mine; echo changed >>/mine && echo wrote"; done; cat mine' >"$out/closed.txt" 2>&1
     check "A file of yours stays closed, even if it got in by mistake" bash -c "cat $out/closed.txt; [[ \$(grep -c 'Permission denied' $out/closed.txt) == 2 && \$(grep -cx wrote $out/closed.txt) == 1 ]] && sed '/way: --/,\$d' $out/closed.txt | grep -c 'this is mine' | grep -x 0"
+    check "It can read pictures" grep -x "pictures work" "$out/report.txt" # GTK locks up what reads them, and SELinux used to refuse that
     check "It has sound" grep -i "server name" "$out/report.txt"
     check "The sound that it plays comes out" grep -x "played" "$out/report.txt"
     check "It cannot make the sound service load anything" bash -c "grep 'module: .*denied' $out/report.txt && grep 'default: .*denied' $out/report.txt"
