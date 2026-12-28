@@ -12,11 +12,23 @@ arch() { python3 -I /usr/share/myos/arch-box.py "$@"; }
 if [ "$1" = pretend ]; then
     shift; sed -i 's/127.0.0.1/0.0.0.0/' tests/pretend-aur.py; mkdir -p ~/aur; (python3 tests/pretend-aur.py ~/aur 8140 >~/aur.log 2>&1 &); sleep 4; export MYOS_AUR=http://10.0.2.2:8140
 fi
+why="" ; [ "$1" != why ] || { why=yes; shift; sudo timeout 200 apt-get install -qy xvfb strace >/dev/null 2>&1; (Xvfb :77 -screen 0 1280x720x24 -ac >/dev/null 2>&1 &); }
 arch set-up >~/set-up.txt 2>&1; echo "set-up: $?"
 for p in "$@"; do
     echo "== $p"; arch look "$p" 2>/dev/null | jq -c '{result, found, parts: [.parts[]|{base, names, after, run}]}' | cut -c1-900; arch add "$p" >~/add.txt 2>&1; echo "added: $?"; image=$(podman images --format '{{.Repository}}:{{.Tag}}' | grep "app-$p-" | head -1)
     [ -n "$image" ] || { tail -40 ~/add.txt | cut -c1-500; continue; }
+    if [ "$why" ]; then
+        c=$(jq -r '.entries[0].command|join(" ")' ~/.local/share/myos/arch/apps/"$p"/info.json); mkdir -p ~/h-$p; chmod 777 ~/h-$p
+        for extra in "" "xcb-util-cursor xcb-util-image xcb-util-keysyms xcb-util-renderutil xcb-util-wm strace"; do
+            use=$image; if [ "$extra" ]; then podman rm -f plus >/dev/null 2>&1; podman run --name plus --user 0 "$image" pacman -Sy --noconfirm $extra 2>&1 | tail -2; podman commit -q plus plus:now >/dev/null; use=localhost/plus:now; fi
+            echo "== $p with: $extra"
+            podman run --rm --user 0 -e HOME=/root -e DISPLAY=:77 -e QT_DEBUG_PLUGINS=1 -v /tmp/.X11-unix:/tmp/.X11-unix "$use" timeout 40 $c 2>&1 | grep -v "^$" | grep -i "cannot load\|cannot open\|error\|could not\|failed\|MessageBox\|not found" | cut -c1-300 | sort | uniq -c | head -20
+        done
+        podman run --rm --user 0 --cap-add=SYS_PTRACE -e HOME=/root -e DISPLAY=:77 -v /tmp/.X11-unix:/tmp/.X11-unix localhost/plus:now timeout 40 strace -f -s 160 -e trace=connect,openat,execve,mkdir,sendto,sendmmsg $c 2>&1 | grep -v "/usr/share/icons\|/usr/lib/locale\|/usr/share/fonts\|\.mo\"\|/proc/" >~/trace.txt
+        grep -c . ~/trace.txt; grep "ENOENT\|EACCES\|EPERM\|connect(" ~/trace.txt | grep -i "ssl\|cert\|connect\|minecraft\|resolv\|nss\|hosts\|curl\|\.so" | grep -v "glibc-hwcaps" | cut -c1-220 | tail -60
+        continue
+    fi
     podman run --rm --network=none "$image" bash -c 'cat /usr/share/box-*.txt 2>/dev/null | head -5; ls -l /usr/bin/tree; for f in $(pacman -Qlq "$1" | grep "^/usr/bin/."); do ls -l $f; done'  _ "$p"
     jq -c '[.entries[]|{title,command,commands}]' ~/.local/share/myos/arch/apps/"$p"/info.json | cut -c1-300
 done
-# 183446
+# 193302
