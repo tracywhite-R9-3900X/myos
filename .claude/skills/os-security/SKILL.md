@@ -87,6 +87,11 @@ Each program has an image and an empty home of its own.
   writing: picture formats and the keyboard layout. Without the rule they get lost on the way and no window opens. Every program may already read what it is handed.
   The test puts a file of the user into a box on purpose and checks that it stays closed.
 - `bwrap` inside a box may not mount (`devpts`), so Flatpak-like tools in there do not work. Chrome and VS Code lock up their own pages without it.
+- **`bwrap` inside a box** is ours (`arch/bwrap`, first in the PATH): it gives the inner lock a `/dev` without a terminal, because SELinux refuses
+  `container_t` a `devpts` of its own. Without it GTK reads no picture and Spotify crashes. It is there so that programs run, not to protect: a
+  program in the box can go around it, and wins nothing by that. Do not solve it with an SELinux rule.
+- **An AUR program that needs other AUR programs:** `in_order` builds the needed ones first, and what those need from Arch is fetched before the
+  part without internet. Recipes that download while they build (Go programs such as yay) fail on purpose.
 - SELinux: programs in a box are `container_t` and may only talk to sockets with that label. `listen()` gives it to ours. Taking the label back needs a
   real write of nothing (`os.write(f, b"")`); Python's `f.write("")` does not write at all.
 - Wayland only through `wp_security_context`: no pictures of the screen, no typing, no reading of what was copied. Without it the program does not open.
