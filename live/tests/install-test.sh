@@ -33,7 +33,7 @@ keys() { printf 'sendkey %s\n' "$@" | timeout 10 socat - "unix-connect:$out/moni
 # --- Two drives
 truncate -s 50G "$out/target.raw"
 if [[ "$way" == windows ]]; then
-    sudo sgdisk -n1:0:+260M -t1:ef00 -n2:0:+16M -t2:0c01 -n3:0:+12G -t3:0700 "$out/target.raw" >/dev/null
+    sudo sgdisk -n1:0:+260M -t1:ef00 -n2:0:+16M -t2:0c01 -n3:0:0 -t3:0700 "$out/target.raw" >/dev/null
     loop=$(sudo losetup -fP --show "$(realpath "$out/target.raw")")
     mkdir -p "$out/mnt"
     sudo mkfs.vfat -F32 -n SYSTEM "${loop}p1" >/dev/null; sudo mkfs.ntfs -Q -q -L Windows "${loop}p3" >/dev/null
@@ -53,7 +53,7 @@ case "$way" in
     linux) tests/pretend-linux.sh modern "$out/target.raw" 50G 12G >/dev/null; linux_files=$(linux_files) ;;
     old-linux) tests/pretend-linux.sh old "$out/target.raw" 50G 12G >/dev/null; linux_files=$(linux_files) ;;
 esac
-truncate -s 1G "$out/other.raw"; mkfs.ext4 -q -L MY-FILES "$out/other.raw"
+tests/pretend-linux.sh modern "$out/other.raw" 40G 39G >/dev/null
 other=$(sha256sum <"$out/other.raw")
 
 machine=(-cpu Nehalem)
@@ -127,6 +127,8 @@ sleep 15; photo 2-installer
 ssh -i "$key" -p "$port" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR \
     -N -L "127.0.0.1:$web:127.0.0.1:80" root@127.0.0.1 & tunnel=$!
 sleep 3
+root "for t in ntfsresize ntfsfix resize2fs btrfs sfdisk parted sgdisk ntfsclone; do echo \: \; done; free -m; lsblk -f; uname -r; rpm -qa | grep -i -E ntfs\|btrfs\|parted" >"$out/tools.txt" 2>&1
+node live/tests/explore.js "http://127.0.0.1:$web/cockpit/@localhost/anaconda-webui/index.html" "$out" | tee "$out/explore.txt"; exit 0
 node live/tests/installer-robot.js "http://127.0.0.1:$web/cockpit/@localhost/anaconda-webui/index.html" "$out" "$how" vda | tee "$out/robot.txt"
 robot=${PIPESTATUS[0]}
 photo 3-installer-end
