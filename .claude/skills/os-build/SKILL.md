@@ -182,6 +182,12 @@ first window (`live/files/usr/share/myos/live/`) offers install, just try, and t
   the installer puts them into `/var/lib/myos/before` of the new system. On an old PC our start menu overwrites the old one, so without
   this nobody could go back. There is no button for going back yet; writing the first 440 bytes and the sectors up to the first partition
   back is enough on MBR drives (never the partition list in between: it has changed).
+- **Languages of the stick's pages:** `live/files/usr/share/myos/live/words.txt` has its own texts, because the ISO holds an older system than
+  the pages. `t("text %1", what)` in the QML files, `live-language` picks and remembers. `tests/check-words.py` checks both lists. The installer
+  asks for its language itself; that one is for the installed system.
+- **Ventoy:** `tests/ventoy-stick.sh` makes a pretend Ventoy stick. Two of the six installations use one: `windows` (UEFI) and `old-full-linux` (BIOS).
+- A pretend system that reports on the serial port with a real kernel must silence the kernel first (`/proc/sys/kernel/printk`). Otherwise
+  a kernel line lands in the middle of the word the test waits for. This looked like "Limine does not start" for a whole night.
 - The installer's own `restorecon` does nothing: inside the new system it thinks SELinux is off and quits silently. So our last
   step runs `setfiles`. Without it, `localectl` was "Access denied". It also takes `/` out of `/etc/fstab`: that made
   `systemd-remount-fs` fail at every start. Newer installers do that by themselves.
