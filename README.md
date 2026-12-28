@@ -44,7 +44,9 @@ Everything also works with the mouse.
 
 ## Trying it in a virtual machine
 
-On a Linux PC with QEMU, and with the ISO from the **Actions** tab ("The ISO") in the Downloads folder:
+1. Sign in to GitHub and download [the ISO of 28 December 2026](https://github.com/tracywhite-R9-3900X/myos/actions/runs/52250692857/artifacts/18031687564)
+   (4 GB, there until 11 January 2027). Leave it in the Downloads folder. It can stay a zip file.
+2. On a Linux PC with QEMU, run:
 
 ```bash
 bash -c 'curl -fsSL https://raw.githubusercontent.com/tracywhite-R9-3900X/myos/main/live/vm.sh -o /tmp/vm.sh && bash /tmp/vm.sh "$@"' vm

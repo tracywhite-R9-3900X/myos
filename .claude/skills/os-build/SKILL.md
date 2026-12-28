@@ -190,6 +190,9 @@ first window (`live/files/usr/share/myos/live/`) offers install, just try, and t
   a kernel line lands in the middle of the word the test waits for. This looked like "Limine does not start" for a whole night.
 - A pretend system on an old PC with a **GPT** must not write its start program from byte 512 on: the list of partitions is there. The
   installer then sees an empty drive without free space, asks to "reclaim space", and the test hangs. It goes into the BIOS boot partition.
+- **An ISO whose job failed only because of a test** does not need 90 minutes again: `finish.yml` on the branch `probe` (push `finish-run` with
+  the id of the run) checks that its installations passed, runs what the job skipped, and only then gives the same file its real name. Used for
+  the ISO of 2026-12-28 (run 52236525281, finished in 52250692857). First prove that the ISO itself is not at fault.
 - **udev can keep "nothing in there" for a partition that a test has just formatted**, most often with btrfs: it looks while mkfs is still
   busy and misses the end. `lsblk` then shows no file system, `blkid -p` does. This failed in 7 of 9 runs of `tests/check-room.sh` and cost
   one ISO its name. After formatting: `udevadm trigger --action=change --settle PARTITION`. On a real PC the drive was formatted long before.
