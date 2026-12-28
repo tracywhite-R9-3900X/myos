@@ -1800,7 +1800,14 @@ test_arch() { # programs from the AUR in closed boxes, with a pretend AUR that a
     check "It ends when its windows are closed, and leaves nothing running" wait_for 40 vm '! pgrep -af "[a]rch-box.py open|[c]onmon|[p]asta" && [[ -z "$(podman ps -q)" ]]'
     desk "niri msg action spawn -- gtk-launch $box"; wait_for 60 desk "niri msg --json windows | jq -e 'any(.title == \"Hello from the box\")'"
     check "It remembers its own things" wait_for 20 vm "grep 'from last time' ~/'Arch files'/box-good/report.txt"
-    close_all
+    close_all; wait_for 40 vm '[[ -z "$(podman ps -q)" ]]'
+    # Discord and others hide in the bar when their window is closed. From a box they cannot get there, so nobody would see them again.
+    vm "touch ~/'Arch files'/box-good/hide"
+    desk "niri msg action spawn -- gtk-launch $box"; wait_for 60 desk "niri msg --json windows | jq -e 'any(.title == \"Hello from the box\")'"
+    sleep 12; close_all; sleep 45
+    check "One that hides without a window may finish what it does" vm '[[ -n "$(podman ps -q)" ]]'
+    check "Then it is ended, and asked nicely first" wait_for 90 vm '[[ -z "$(podman ps -q)" ]] && ! pgrep -af "[a]rch-box.py open|[c]onmon" && grep -x "asked nicely" ~/"Arch files"/box-good/ended.txt'
+    vm "rm -f ~/'Arch files'/box-good/{hide,ended.txt}"
 
     # A program for the terminal has no window of its own. It says what to type, and closing the terminal closes the box.
     vm "$arch look box-lib && $arch add box-lib" >"$out/tool.txt" 2>&1

@@ -1,5 +1,23 @@
 #!/bin/bash
 # Inside the box: starts a program and waits until its last window is gone. Some only wake up another part of themselves and end at once.
+helpers=" catatonit start bash sleep xwayland-satell Xwayland dbus-daemon dbus-broker dbus-broker-lau dbus-run-sessio dconf-service gpg-agent keyboxd at-spi-bus-laun at-spi2-registr gvfsd gvfsd-fuse xdg-desktop-por xdg-document-po xdg-permission- "
+others() { # is there anything else than what a box needs for itself? With a signal, each of them gets it.
+    local file name found=1
+    for file in /proc/[0-9]*/comm; do
+        [[ "$file" != /proc/1/comm ]] || continue # what Podman puts first in every box
+        read -r name 2>/dev/null <"$file" || continue
+        [[ "$helpers" != *" $name "* ]] || continue
+        found=0; [[ -n "$1" ]] || break
+        file=${file#/proc/}; kill "$1" "${file%/comm}" 2>/dev/null
+    done
+    return $found
+}
+if [[ "$1" == --end ]]; then # its windows are gone and nobody can reach it any more: first asked nicely
+    others -TERM
+    for _ in {1..20}; do others || exit 0; sleep 0.5; done
+    others -KILL
+    exit 0
+fi
 # Is something in this box open already? Then the program talks to that one, over the same bus.
 if [[ "$1" != --plain && -s /tmp/.bus ]]; then
     export DISPLAY=:0 DBUS_SESSION_BUS_ADDRESS; DBUS_SESSION_BUS_ADDRESS=$(</tmp/.bus)
@@ -17,15 +35,5 @@ if [[ "$1" != --plain ]]; then
 fi
 shift; printf '%s' "$DBUS_SESSION_BUS_ADDRESS" >/tmp/.bus
 "$@"; code=$?
-helpers=" catatonit start bash sleep xwayland-satell Xwayland dbus-daemon dbus-broker dbus-broker-lau dbus-run-sessio dconf-service gpg-agent keyboxd at-spi-bus-laun at-spi2-registr gvfsd gvfsd-fuse xdg-desktop-por xdg-document-po xdg-permission- "
-others() {
-    local file name
-    for file in /proc/[0-9]*/comm; do
-        [[ "$file" != /proc/1/comm ]] || continue # what Podman puts first in every box
-        read -r name 2>/dev/null <"$file" || continue
-        [[ "$helpers" == *" $name "* ]] || return 0
-    done
-    return 1
-}
 while others; do sleep 2; done
 exit "$code"

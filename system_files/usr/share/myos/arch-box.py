@@ -23,6 +23,7 @@ import re
 import shlex
 import shutil
 import signal
+import socket
 import stat
 import subprocess
 import sys
@@ -542,6 +543,47 @@ def links(pipe):
             return
 
 
+def windows_in(group):
+    """How many windows the programs in this group have. None: the desktop does not say."""
+    try:
+        with socket.socket(socket.AF_UNIX) as ask:
+            ask.settimeout(5)
+            ask.connect(os.environ["NIRI_SOCKET"])
+            ask.sendall(b'"Windows"\n')
+            windows = json.loads(ask.makefile("rb").readline())["Ok"]["Windows"]
+    except (OSError, KeyError, TypeError, ValueError):
+        return None
+    found = 0
+    for window in windows:
+        try:
+            found += f"{group}/" in Path(f"/proc/{int(window['pid'])}/cgroup").read_text(encoding="ascii").replace("\n", "/")
+        except (OSError, KeyError, TypeError, ValueError):
+            pass  # closed just now
+    return found
+
+
+def end_when_hidden(box, wait=10, times=3):
+    """Some programs hide in a corner of the bar when their window is closed. A box has no such corner, so nobody would see them again.
+    One that still does something, such as a call or a game that loads, may go on."""
+    group, seen, quiet, before = "", False, 0, None
+    while True:
+        time.sleep(wait)
+        if not group:
+            group = podman("inspect", "-f", "{{.State.CgroupPath}}", box, check=False, quiet=True).stdout.strip()
+            continue
+        count = windows_in(group)
+        try:
+            used = int(re.search(r"^usage_usec (\d+)", Path("/sys/fs/cgroup", group.lstrip("/"), "cpu.stat").read_text(encoding="ascii"), re.M)[1])
+        except (OSError, TypeError):
+            return  # it has ended by itself
+        busy, before = before is None or used - before > wait * 50_000, used  # 5 % of one core
+        seen = seen or bool(count)
+        quiet = quiet + 1 if seen and count == 0 and not busy else 0
+        if quiet >= times:
+            podman("exec", box, "start", "--end", check=False, quiet=True)
+            return
+
+
 def open_app(name, number=0):
     info = rules.NAME.fullmatch(name) and read(DATA / "apps" / name / "info.json")
     if not info or not 0 <= number < len(info["entries"]):
@@ -589,6 +631,8 @@ def open_app(name, number=0):
     for key, value in env.items():
         args += ["-e", f"{key}={value}"]
     threading.Thread(target=links, args=(door / "links",), daemon=True).start()
+    if not talk:
+        threading.Thread(target=end_when_hidden, args=(box,), daemon=True).start()
     if talk:
         # Closing the window of the terminal ends Podman's own part here, but not the box. So this one has to outlive the window for a moment.
         signal.signal(signal.SIGHUP, lambda *_: None)
