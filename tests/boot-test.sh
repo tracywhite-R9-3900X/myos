@@ -1925,7 +1925,10 @@ test_probe() { # only on this branch: updates from the real server with the real
     check "Restarts into it" reboot_vm; login_ready
     check "The signed version runs" [ "$(running)" = "$new" ]
     check "Now it has the rule and the keys" root "jq -e '.transports.docker[\"$ours\"][0].keyPaths | length == 2' /etc/containers/policy.json && ls /etc/containers/registries.d/myos.yaml /usr/share/myos/keys/*.pub"
-    check "From now on the old one is refused there too" root "! bootc switch $ours@$old"
+    root "bootc switch $ours@sha256:3a5fdf2f8d4becf9a942c0ce077d761c95a8a0ca6e05e9412d380d9c1babea68" >"$out/e-other.txt" 2>&1
+    check "From now on an unsigned one is refused there too" bash -c "grep -i 'signature' $out/e-other.txt && [ '$(waiting)' = nothing ]"
+    root "bootc switch $ours:20261228-39e9302" >"$out/e-other2.txt" 2>&1
+    check "By its name as well" bash -c "grep -i 'signature' $out/e-other2.txt && [ '$(waiting)' = nothing ]"
     look >"$out/e-look.txt" 2>&1
     check "Looking for updates says: newest version" grep -E 'newest$' "$out/e-look.txt"
     check "Desktop still starts" log_in; sleep 20; photo after
