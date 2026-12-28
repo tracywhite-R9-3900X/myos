@@ -1,6 +1,7 @@
 #!/usr/bin/bash
 # When Windows is on this PC too: an entry in the start menu, and "Restart to Windows" in the app menu.
-#   windows-start look      as root, at every start: looks for Windows and writes the entry for the start menu
+# Another Linux (other-linux.py finds it) gets an entry in the start menu as well.
+#   windows-start look      as root, at every start: looks for both, and writes the entries for the start menu
 #   windows-start restart   as root: restarts, and starts Windows once
 #   windows-start menu      as the person, at login: shows or hides the app
 #   windows-start ask       what that app does
@@ -23,8 +24,23 @@ has_file() {
     return $ok
 }
 
+# menu_entry NAME ID LINES
+menu_entry() {
+    echo "menuentry \"$1\" --id $2 {
+    # After an update, the start menu counts the starts of the new version. Starting another system is not one of those.
+    if [ \"\${boot_counter}\" = \"0\" ]; then
+        set boot_counter=1
+        save_env boot_counter
+    elif [ \"\${boot_counter}\" = \"-1\" ]; then
+        set boot_counter=0
+        save_env boot_counter
+    fi
+$3
+}"
+}
+
 look() {
-    local path removable type uuid list entry="" bitlocker=""
+    local path removable type uuid list entry="" bitlocker="" all="" name line lines n=0
     list=$(lsblk -rno PATH,RM,PARTTYPE,UUID)
     # Windows on a locked drive (BitLocker) notices when something else started first, and then asks for a recovery key
     # of 48 digits. So no entry in the start menu then. "Restart to Windows" goes through the PC itself, like always.
@@ -59,23 +75,17 @@ look() {
 
     # Someone's own file: leave it.
     if [[ -e "$menu" ]] && ! grep -qxF "$sign" "$menu"; then return; fi
-    if [[ -z "$entry" || ( -n "$bitlocker" && -d /sys/firmware/efi ) ]]; then
+    while IFS= read -r name; do
+        lines=""; while IFS= read -r line && [[ -n "$line" ]]; do lines+="$line"$'\n'; done
+        n=$((n + 1)); all+="$(menu_entry "$name" "linux-$n" "${lines%$'\n'}")"$'\n'
+    done < <(/usr/bin/python3 -I /usr/share/myos/other-linux.py || true)
+    if [[ -n "$entry" && ! ( -n "$bitlocker" && -d /sys/firmware/efi ) ]]; then all+="$(menu_entry Windows windows "$entry")"$'\n'; fi
+    if [[ -z "$all" ]]; then
         [[ ! -e "$menu" ]] || { open_boot; rm "$menu"; }
         return
     fi
     entry="$sign
-menuentry \"Windows\" --id windows {
-    # After an update, the start menu counts the starts of the new version. Starting Windows is not one of those.
-    if [ \"\${boot_counter}\" = \"0\" ]; then
-        set boot_counter=1
-        save_env boot_counter
-    elif [ \"\${boot_counter}\" = \"-1\" ]; then
-        set boot_counter=0
-        save_env boot_counter
-    fi
-$entry
-}
-# Time to choose. Unless something else already asked for more.
+$all# Time to choose. Unless something else already asked for more.
 if [ \"\${timeout}\" = \"1\" ]; then set timeout=5; fi
 # \"Restart to Windows\" on an old PC.
 if [ \"\${next_entry}\" = \"windows\" ]; then

@@ -301,9 +301,9 @@ test_easier() { # the page "Easier to see and use", with only the keyboard
 }
 
 test_old_pc() { # BIOS mode and a 2008-era processor, like a Xeon X3460
-    tests/pretend-windows.sh old-drive "$out/windows.img"
+    tests/pretend-windows.sh old-drive "$out/windows.img"; tests/pretend-linux.sh old "$out/linux.img" 2G 1500M
     # The BIOS has to start our drive first, as after installing next to Windows.
-    first=,bootindex=1 start_vm -cpu Nehalem -drive "file=$out/windows.img,if=ide,format=raw"
+    first=,bootindex=1 start_vm -cpu Nehalem -drive "file=$out/windows.img,if=ide,format=raw" -drive "file=$out/linux.img,if=ide,format=raw"
     check "Starts on an old PC (BIOS mode)" wait_for 240 vm "test ! -d /sys/firmware/efi"
     check "Login screen works on an old PC" login_ready
     no_background_downloads
@@ -315,6 +315,11 @@ test_old_pc() { # BIOS mode and a 2008-era processor, like a Xeon X3460
     check "Windows is in the start menu of an old PC" root 'journalctl -b -u myos-windows-start --no-pager; cat /boot/grub2/custom.cfg; grep -q "chainloader +1" /boot/grub2/custom.cfg'
     pick_windows
     check "Windows starts from there" wait_for 60 windows_started 1
+    power_cut; wait_for 240 vm true
+    check "The other Linux is in the start menu of an old PC, with its name" root 'grep -F "menuentry \"Arch Linux\"" /boot/grub2/custom.cfg'
+    check "Looking for it did not change its drive" other_linux_untouched
+    pick_linux
+    check "The other Linux starts from the start menu of an old PC, with its own settings" wait_for 60 linux_started 1
     power_cut; wait_for 240 vm true
     root "systemctl start --no-block myos-restart-to-windows" >>"$out/log.txt" 2>&1
     check "Restart to Windows works on an old PC" wait_for 120 windows_started 2
@@ -329,20 +334,27 @@ menu_on_screen() { # white letters on black, and one line that is light all the 
         convert "$out/now.png" -colorspace Gray -resize '20x60!' -threshold 30% txt:- 2>/dev/null |
         awk -F'[,:]' '/#FFFFFF|gray\(255\)|white/ {n[$2]++} END {for (line in n) if (n[line] >= 18) found = 1; exit !found}'
 }
-pick_windows() { # restart, and choose the last line of the start menu the way a person does: see it, press one key, look, press Enter
+linux_started() { [ "$(grep -ac "PRETEND LINUX HAS STARTED" "$out/serial.log")" = "$1" ]; }
+pick_windows() { pick_line end; } # the last line
+pick_linux() { pick_line end up; } # the one before that
+pick_line() { # restart, and choose a line of the start menu the way a person does: see it, press a key, look, press Enter
     root "systemctl reboot" >>"$out/log.txt" 2>&1
     local i
     for ((i = 0; i < 300; i++)); do if menu_on_screen; then break; fi; sleep 0.2; done
-    keys end; sleep 8 # longer than the menu waits when nobody presses a key
+    keys "$@"; sleep 8 # longer than the menu waits when nobody presses a key
     photo start-menu; keys ret
 }
 
-test_dual_boot() { # Windows on another drive of the same PC
-    tests/pretend-windows.sh drive "$out/windows.img"
-    start_modern_vm -drive "file=$out/windows.img,if=virtio,format=raw"
+other_linux_untouched() { root 'cat /sys/block/$(lsblk -no PKNAME /dev/disk/by-label/arch)/stat | tee /dev/stderr | awk "{exit \$5 != 0}"'; }
+
+test_dual_boot() { # Windows and another Linux, each on a drive of its own in the same PC
+    tests/pretend-windows.sh drive "$out/windows.img"; tests/pretend-linux.sh modern "$out/linux.img" 2G 1500M
+    first=,bootindex=1 start_modern_vm -drive "file=$out/windows.img,if=virtio,format=raw" -drive "file=$out/linux.img,if=virtio,format=raw"
     login_ready; no_background_downloads
     check "Windows is in the start menu" root 'journalctl -b -u myos-windows-start --no-pager; cat /run/myos/windows /boot/grub2/custom.cfg; grep -q /EFI/Microsoft/Boot/bootmgfw.efi /boot/grub2/custom.cfg'
     check "Looking for it did not change that drive" root 'cat /sys/block/$(lsblk -no PKNAME "$(cat /run/myos/windows)")/stat | tee /dev/stderr | awk "{exit \$5 != 0}"'
+    check "The other Linux is in the start menu, with its name" root 'grep -F "menuentry \"Arch Linux\"" /boot/grub2/custom.cfg'
+    check "Looking for it did not change that drive either" other_linux_untouched
     check "Desktop starts next to Windows" log_in
     check "The app menu can restart to Windows" vm 'cat ~/.local/share/applications/myos-restart-to-windows.desktop'
     desk "niri msg action spawn -- /usr/libexec/myos/windows-start ask"; sleep 5; photo ask
@@ -355,9 +367,15 @@ test_dual_boot() { # Windows on another drive of the same PC
     check "Windows also starts from the start menu" wait_for 60 windows_started 2
     power_cut
     check "Without a choice, our own system starts" wait_for 240 vm true
+    pick_linux
+    check "The other Linux starts from the start menu, with its own settings" wait_for 60 linux_started 1
+    power_cut
+    check "After the other Linux, our own system starts again" wait_for 240 vm true
     # Someone removes that drive, or Windows.
     root 'mkdir -p /mnt/w; mount "$(cat /run/myos/windows)" /mnt/w; rm -r /mnt/w/EFI/Microsoft; umount /mnt/w; systemctl restart myos-windows-start' >>"$out/log.txt" 2>&1
-    check "Without Windows, it leaves the start menu" root '! ls /boot/grub2/custom.cfg && ! ls /run/myos/windows'
+    check "Without Windows, it leaves the start menu, and the other Linux stays" root '! ls /run/myos/windows && ! grep -i bootmgfw /boot/grub2/custom.cfg && grep "Arch Linux" /boot/grub2/custom.cfg'
+    root 'mount -o subvol=@ /dev/disk/by-label/arch /mnt/w; rm /mnt/w/usr/lib/os-release; umount /mnt/w; systemctl restart myos-windows-start' >>"$out/log.txt" 2>&1
+    check "Without both, nothing is left in the start menu" root '! ls /boot/grub2/custom.cfg'
 }
 
 test_bring() { # someone comes from Windows, and its drive is still in the PC

@@ -1,5 +1,5 @@
 [Unit]
-Description=Look for Windows on this PC, for the start menu
+Description=Look for Windows and other Linux systems on this PC, for the start menu
 RequiresMountsFor=/boot
 
 [Service]
