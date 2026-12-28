@@ -72,6 +72,13 @@ cat >>/usr/share/anaconda/interactive-defaults.ks <<KS
 
 bootc --source-imgref=containers-storage:$REPO:latest --target-imgref=$REPO:latest
 network --hostname=$DEFAULT_HOSTNAME
+%post --nochroot
+# What live-install remembered from before. In front of the next one, which gives it its security label.
+if [ -d /run/myos/before ]; then
+    mkdir -p "\${ANA_INSTALL_PATH:-/mnt/sysroot}/var/lib/myos"
+    cp -r /run/myos/before "\${ANA_INSTALL_PATH:-/mnt/sysroot}/var/lib/myos/"
+fi
+%end
 %post --erroronfail
 # The installer lists / as a drive to mount again at every start. That cannot work on this kind of system, so
 # a service failed every time. Newer installers leave the line out by themselves.

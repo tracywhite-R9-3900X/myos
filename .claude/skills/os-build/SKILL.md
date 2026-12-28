@@ -178,6 +178,10 @@ first window (`live/files/usr/share/myos/live/`) offers install, just try, and t
   errors. `tests/check-room.sh` does it on pretend drives and compares every file; `install-test.sh windows` and `old-full-linux` do it
   through the page. Traps: `lsblk --json` only nests partitions when NAME is a column; `sfdisk --list-free` ignores `--output`;
   `ntfsresize --force --info` hides that Windows wants a check; `ntfsresize` does not look for `hiberfil.sys`; eMMC counts as hotplug.
+- **What was before:** `live-install remember` saves the first megabyte of every drive, the BIOS boot part and the partition lists, and
+  the installer puts them into `/var/lib/myos/before` of the new system. On an old PC our start menu overwrites the old one, so without
+  this nobody could go back. There is no button for going back yet; writing the first 440 bytes and the sectors up to the first partition
+  back is enough on MBR drives (never the partition list in between: it has changed).
 - The installer's own `restorecon` does nothing: inside the new system it thinks SELinux is off and quits silently. So our last
   step runs `setfiles`. Without it, `localectl` was "Access denied". It also takes `/` out of `/etc/fstab`: that made
   `systemd-remount-fs` fail at every start. Newer installers do that by themselves.

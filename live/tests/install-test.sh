@@ -64,6 +64,7 @@ case "$way" in
     old-full-linux) tests/pretend-linux.sh old "$out/target.raw" 100G 99G >/dev/null; full_files=$(files_in btrfs 1) ;;
     windows) full_files=$(files_in ntfs-3g 3) ;;
 esac
+start_before=$(head -c 440 "$out/target.raw" | sha256sum) # what an old PC starts from
 truncate -s 1G "$out/other.raw"; mkfs.ext4 -q -L MY-FILES "$out/other.raw"
 other=$(sha256sum <"$out/other.raw")
 
@@ -181,6 +182,9 @@ if [[ "$robot" == 0 ]]; then
     if [[ "$way" == windows ]]; then check "Both show the right time: the clock in the PC is kept as Windows keeps it" root "timedatectl; timedatectl show -p LocalRTC | grep -x LocalRTC=yes"
     else check "The clock in the PC is kept in UTC" root "timedatectl; timedatectl show -p LocalRTC | grep -x LocalRTC=no"; fi
     check "The PC has our name" root '. /etc/os-release; echo "$(uname -n), expected $DEFAULT_HOSTNAME"; [ "$(uname -n)" = "$DEFAULT_HOSTNAME" ]'
+    if [[ "$way" == old-*linux ]]; then
+        check "What started the PC before is kept, and only for root" root "ls -laZ /var/lib/myos/before; cat /var/lib/myos/before/drives.txt; [ \"\$(head -c 440 /var/lib/myos/before/vda.img | sha256sum)\" = '$start_before' ] && [ \"\$(stat -c %a /var/lib/myos/before)\" = 700 ]"
+    fi
     check "Our desktop settings are in the new home" root "grep -q /usr/share/myos ~tester/.config/niri/config.kdl && test -f ~tester/.config/dms/settings.json"
     check "The person can use sudo" root "id -nG tester | grep -qw wheel"
     check "Installed: the version for a $card, and updates for it from our project" root "bootc status --json | tee /dev/stderr | jq -e '.spec.image.image | startswith(\"ghcr.io/\") and endswith(\":$version\")'"

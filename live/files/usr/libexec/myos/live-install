@@ -3,10 +3,27 @@
 # started it does not stop an installation. "live-install menu" also says that it is coming.
 set -euo pipefail
 
+# How the drives look before, for the day somebody wants the old state back. On an old PC, our start menu goes over the old one, in the
+# first megabyte of the drive. The installed system keeps this in /var/lib/myos/before (see the installer's answers in live/install.sh).
+if [[ "${1:-}" == remember ]]; then
+    umask 077; mkdir -p /run/myos/before; cd /run/myos/before; rm -f -- *.txt *.img
+    lsblk -o NAME,SIZE,TYPE,FSTYPE,LABEL,UUID,PARTTYPE,MODEL,SERIAL >drives.txt
+    while read -r disk type removable; do
+        [[ "$type $removable" == "disk 0" && "$disk" != zram* && "$disk" != *boot[01] ]] || continue
+        sfdisk --dump "/dev/$disk" >"$disk.txt" 2>/dev/null || continue # an empty drive
+        dd if="/dev/$disk" of="$disk.img" bs=1M count=1 status=none
+        while read -r part kind; do # on a drive with the new kind of list, the old way of starting has a part of its own
+            [[ "${kind,,}" != 21686148-6449-6e6f-744e-656564454649 ]] || dd if="/dev/$part" of="$part.img" bs=1M count=8 status=none
+        done < <(lsblk -nro NAME,PARTTYPE "/dev/$disk")
+    done < <(lsblk -dnro NAME,TYPE,RM)
+    exit 0
+fi
+
 # The installer itself. When it is done, it only has a button back to this desktop, and nothing here would say what to do
 # next. So after an installation that worked, our own window says it, with a button to restart.
 if [[ "${1:-}" == run ]]; then
     sudo rm -f /run/myos/installed
+    sudo "$0" remember || true # never a reason not to install
     # A laptop must not fall asleep halfway, also not with its lid closed: afterwards the stick can be gone.
     systemd-inhibit --what=sleep:handle-lid-switch --who=Installer --why="Installing" /usr/bin/liveinst || true
     [[ -e /run/myos/installed ]] || exit 0
