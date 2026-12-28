@@ -80,6 +80,10 @@ Each program has an image and an empty home of its own.
   could put such a file into its shared folder. So `sealed_door.py` passes on only the commands for playing and recording, and
   `pipewire-pulse.conf.d/60-myos.conf` forbids modules for everyone, because Windows programs have the plain sound socket. Known gap: a program that
   may record can also record what other programs play.
+- **`selinux/myos-box.cil` is our only own SELinux rule** (`map write` on `user_tmp_t`, never `open`). The desktop hands every window two files in memory, open for
+  writing: picture formats and the keyboard layout. Without the rule they get lost on the way and no window opens. Every program may already read what it is handed.
+  The test puts a file of the user into a box on purpose and checks that it stays closed.
+- `bwrap` inside a box may not mount (`devpts`), so Flatpak-like tools in there do not work. Chrome and VS Code lock up their own pages without it.
 - SELinux: programs in a box are `container_t` and may only talk to sockets with that label. `listen()` gives it to ours. Taking the label back needs a
   real write of nothing (`os.write(f, b"")`); Python's `f.write("")` does not write at all.
 - Wayland only through `wp_security_context`: no pictures of the screen, no typing, no reading of what was copied. Without it the program does not open.
