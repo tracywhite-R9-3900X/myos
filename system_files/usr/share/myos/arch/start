@@ -21,6 +21,7 @@ helpers=" catatonit start bash sleep xwayland-satell Xwayland dbus-daemon dbus-b
 others() {
     local file name
     for file in /proc/[0-9]*/comm; do
+        [[ "$file" != /proc/1/comm ]] || continue # what Podman puts first in every box
         read -r name 2>/dev/null <"$file" || continue
         [[ "$helpers" == *" $name "* ]] || return 0
     done

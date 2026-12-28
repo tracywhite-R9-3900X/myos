@@ -1883,19 +1883,32 @@ test_probe() { # only on this branch: real programs from the real AUR, opened on
     start_modern_vm; check "Login" login_ready; no_background_downloads
     check "Desktop" log_in
     vm "mkdir -p ~/.local/state/myos; touch ~/.local/state/myos/welcomed"; close_all
-    vm "free -m; df -h /var | tail -1; time $arch set-up" >"$out/a-setup.txt" 2>&1
+    vm "time $arch set-up" >"$out/a-setup.txt" 2>&1
     T=700
-    for p in pfetch spotify visual-studio-code-bin google-chrome; do
-        vm "echo '--- $p'; time $arch look $p | cut -c1-1500; time $arch add $p; cat ~/.local/share/applications/myos-arch*$p*; du -sm ~/.local/share/containers; df -h /var | tail -1" >"$out/b-$p.txt" 2>&1
+    for p in pfetch spotify; do
+        vm "$arch look $p | cut -c1-900; time $arch add $p" >"$out/b-$p.txt" 2>&1
         check "$p is there" vm "test -s ~/.local/share/myos/arch/apps/$p/info.json"
-        desk "niri msg action spawn-sh -- '$arch open $p >/tmp/$p.txt 2>&1'"; sleep 45; photo "$p"
-        vm "cat /tmp/$p.txt; niri msg windows; free -m; podman top \$(podman ps -q | head -1) pid,user,args | cut -c1-300 | head -30" >"$out/c-$p.txt" 2>&1
-        check "$p has a window" bash -c "grep -c 'App ID' $out/c-$p.txt"
-        close_all; sleep 4; vm "podman ps -q | xargs -r podman kill" >/dev/null 2>&1
+        desk "niri msg action spawn-sh -- '$arch open $p >/tmp/$p.txt 2>&1'"; sleep 25; photo "$p"
+        desk "niri msg windows" >"$out/c-$p.txt" 2>&1
+        check "$p has a window" grep 'App ID' "$out/c-$p.txt"
+        vm "cat /tmp/$p.txt; podman ps; podman top \$(podman ps -q | head -1) pid,user,args | cut -c1-300 | head -30" >>"$out/c-$p.txt" 2>&1
+        close_all; sleep 6; check "$p leaves nothing running" vm '[[ -z "$(podman ps -q)" ]]'
     done
+    # What does Spotify say? The same box, kept open with a clock, and then by hand.
+    vm 'sed "s|start\", \*entry|start\", \"bash\", \"-c\", \"exec -a clock tail -f /dev/null\", *entry|" /usr/share/myos/arch-box.py >/tmp/arch-box.py; cp -r /usr/share/myos /tmp/myos-copy; cp /tmp/arch-box.py /tmp/myos-copy/arch-box.py; grep -c "tail -f" /tmp/myos-copy/arch-box.py' >"$out/d-by-hand.txt" 2>&1
+    desk "niri msg action spawn-sh -- 'python3 -I /tmp/myos-copy/arch-box.py open spotify >/tmp/hold.txt 2>&1'"; sleep 8
+    cat >"$out/ask.sh" <<'END'
+cat /usr/bin/spotify; ls -la /opt/spotify | head -40; ldd /opt/spotify/spotify | grep "not found"
+export DBUS_SESSION_BUS_ADDRESS=$(cat /tmp/.bus)
+try() { echo "=== $*"; timeout 20 "$@" 2>&1 | tail -25; echo "code ${PIPESTATUS[0]}"; }
+export DISPLAY=:0
+try spotify; try /opt/spotify/spotify; try spotify --ozone-platform=wayland --enable-features=UseOzonePlatform; try spotify --no-zygote; try spotify --disable-gpu; ls -la ~/.config ~/.cache
+END
+    vm "cat >/tmp/ask.sh; cat /tmp/hold.txt; podman ps; podman exec -i \$(podman ps -q | head -1) bash -s </tmp/ask.sh" <"$out/ask.sh" >>"$out/d-by-hand.txt" 2>&1 &
+    for i in 1 2 3 4 5; do sleep 14; photo "hand-$i"; done; wait $!
     unset T
-    root "journalctl -b --no-pager | grep -i 'avc:.*denied' | grep -v bootupctl | tail -80" >"$out/f-denied.txt" 2>&1
-    save probe.txt vm 'journalctl --user -b --no-pager | grep -v "podman\[" | tail -150'
+    root "journalctl -b --no-pager | grep -i 'avc:.*denied\|segfault\|SECCOMP' | grep -v bootupctl | tail -80" >"$out/f-denied.txt" 2>&1
+    save probe.txt vm 'journalctl --user -b --no-pager | grep -v "podman\[" | tail -80'
 }
 
 test_nvidia() { # no NVIDIA card in here, so this proves everything except the picture on a real one

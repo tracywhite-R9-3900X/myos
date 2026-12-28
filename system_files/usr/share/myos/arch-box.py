@@ -68,8 +68,9 @@ def log(*parts):
     print(*parts, file=sys.stderr, flush=True)
 
 
-def podman(*args, check=True, capture=True, time_limit=7200, give=None):
-    log("+ podman", " ".join(shlex.quote(str(a)) for a in args)[:600])
+def podman(*args, check=True, capture=True, time_limit=7200, give=None, quiet=False):
+    if not quiet:
+        log("+ podman", " ".join(shlex.quote(str(a)) for a in args)[:600])
     done = subprocess.run(["podman", *map(str, args)], input=give, stdout=subprocess.PIPE if capture else sys.stderr, stderr=subprocess.PIPE if capture else None,
                           text=True, errors="replace", timeout=time_limit, check=False)
     if capture and done.returncode:
@@ -474,7 +475,8 @@ def add(name):
     language = os.environ.get("LANG", "").split(".")[0]
     entries = entries_of(out, name, [language, language.split("_")[0]])
     if not entries:
-        entries = [{"title": name, "command": ["bash", "-i"], "class": "foot", "file": "", "terminal": True, "shell": True}]
+        commands = [c for c in (out / "menu/programs").read_text(encoding="utf-8", errors="replace").split("\n") if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._+-]{0,40}", c)]
+        entries = [{"title": name, "command": ["bash", "-i"], "class": "foot", "file": "", "terminal": True, "shell": True, "commands": commands[:20]}]
     (app / "home").mkdir(parents=True, exist_ok=True)
     for i, one in enumerate(entries):
         one["icon"] = picture(out, one["file"], app / f"icon-{i}.png") if one["file"] else "org.myos.arch"
@@ -529,7 +531,9 @@ def open_app(name, number=0):
     talk = ["-it"] if entry["terminal"] else []
     if entry["terminal"] and not os.isatty(0):
         os.execvp("foot", ["foot", "--app-id=foot", "--title", entry["title"], "/usr/bin/python3", "-I", os.path.realpath(__file__), "open", name, str(number)])
-    if podman("container", "exists", box, check=False).returncode == 0:
+    if entry.get("commands"):
+        print(words("Type one of these and press Enter: %1", ", ".join(entry["commands"])), flush=True)
+    if podman("container", "exists", box, check=False, quiet=True).returncode == 0:
         os.execvp("podman", ["podman", "exec", *talk, box, *command])
 
     door = runtime / "myos-arch" / box
