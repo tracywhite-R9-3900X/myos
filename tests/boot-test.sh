@@ -1680,7 +1680,12 @@ test_probe() { # only on this branch: why does niri crash with a full drive, and
     start_modern_vm; login_ready; root "systemctl mask --now myos-first-boot.timer myos-first-boot.service myos-update-apps.timer" >/dev/null 2>&1
     sleep 4; keys t e s t e r ret; wait_for 90 vm "systemctl --user is-active dms.service"; vm "mkdir -p ~/.local/state/myos; touch ~/.local/state/myos/welcomed"; sleep 15
     save maps.txt root 'for p in $(pgrep -x niri) $(pgrep -x dms) $(pgrep -f "[d]ms qs"); do echo "== $p $(cat /proc/$p/comm) of $(stat -c %U /proc/$p)"; grep -E " .w.s " /proc/$p/maps | grep -v "/dev/\|/memfd\|/run\|dmabuf" | awk "{print \$2, \$6}" | sort | uniq -c; done; ls -la /home/tester/.cache/mesa_shader_cache /var/cache/dms-greeter/.cache/mesa_shader_cache 2>&1 | head -20'
-    scp "${ssh_opts[@]}" -P "$port" tests/no-room-start tester@127.0.0.1:/tmp/nrs >/dev/null 2>&1; root "install -m755 /tmp/nrs /var/lib/myos/nrs; chcon -t bin_t /var/lib/myos/nrs; mount -t tmpfs -o size=700M tmpfs /var/lib/systemd/coredump"
+    scp "${ssh_opts[@]}" -P "$port" tests/no-room-start tester@127.0.0.1:/tmp/nrs >/dev/null 2>&1; root "sysctl -w kernel.sysrq=1 kernel.printk=8 kernel.hung_task_timeout_secs=30; auditctl -e 0; install -m755 /tmp/nrs /var/lib/myos/nrs; chcon -t bin_t /var/lib/myos/nrs; mount -t tmpfs -o size=700M tmpfs /var/lib/systemd/coredump"
+    if [[ no == yes ]]; then
+        scp "${ssh_opts[@]}" -P "$port" tests/login-screen-new tester@127.0.0.1:/tmp/lsn >/dev/null 2>&1
+        root "sed s#/usr/libexec/myos/no-room-start#/var/lib/myos/nrs# /tmp/lsn > /var/lib/myos/lsn; chmod 755 /var/lib/myos/lsn; chcon -t bin_t /var/lib/myos/lsn; mount --bind /var/lib/myos/lsn /usr/libexec/myos/login-screen; tail -2 /usr/libexec/myos/login-screen" | tee "$out/screen.txt"
+        vm 'mkdir -p ~/.config/systemd/user/niri.service.d; printf "[Service]\nExecStartPre=-/var/lib/myos/nrs\n" > ~/.config/systemd/user/niri.service.d/z.conf; systemctl --user daemon-reload; systemctl --user show niri.service -p ExecStartPre | cut -c1-300'
+    fi
     vm 'cat >~/fill.sh' <<'END'
 free=$(df --output=avail -BM ~ | tail -1 | tr -d ' M'); fallocate -l $((free - 200))M ~/big
 for n in 1 2 3; do dd if=/dev/zero of=~/big$n bs=1M status=none; sync; done
@@ -1699,15 +1704,14 @@ END
         echo "$1: login screen $screen, login $login, crashes: $(root "coredumpctl list --no-pager --no-legend -q | wc -l | tr '\n' ' '"), free $(vm 'df --output=avail -k /var | tail -1') KB" | tee -a "$out/numbers.txt"
     }
     save fill.txt vm 'bash ~/fill.sh 2>&1; df -k /var'
-    local old='rm -rf /home/tester/.cache/mesa_shader_cache/??/ /var/cache/dms-greeter/.cache/mesa_shader_cache/??/'
-    again "1 nothing changed" true
-    again "2 the driver must make its pieces again, as after an update" "$old"
-    again "3 once more" "$old"
-    save core.txt root "coredumpctl info --no-pager | grep -v 'Module\|metadata' | head -150"
-    vm 'mkdir -p ~/.config/systemd/user/niri.service.d; printf "[Service]\nExecStartPre=-/var/lib/myos/nrs\n" > ~/.config/systemd/user/niri.service.d/z.conf' || true
-    save dropin.txt vm "cat ~/.config/systemd/user/niri.service.d/z.conf"
-    again "4 with the fix for the desktop" "$old"
-    again "5 with it once more" "$old"
+    local round old='rm -rf /home/tester/.cache/mesa_shader_cache/??/ /var/cache/dms-greeter/.cache/mesa_shader_cache/??/'
+    for round in 1 2 3 4 5; do
+        again "$round, the driver must make its pieces again, as after an update" "$old"
+        T=15 vm true && continue
+        echo "$round: it does not answer any more" | tee -a "$out/numbers.txt"; photo stuck-$round
+        monitor "sendkey alt-sysrq-w"; sleep 8; monitor "sendkey alt-sysrq-l"; sleep 5; break
+    done
+    save core.txt root "coredumpctl info --no-pager | grep -v 'Module\|metadata' | head -120"
     save user.txt root "journalctl -b --no-pager | grep -i 'left on the drive\|SIGBUS\|/BUS\|dumped' | tail -30; df -k /var"
     check "The numbers" cat "$out/numbers.txt"
 }
