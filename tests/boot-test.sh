@@ -1670,8 +1670,8 @@ for n in $(seq 30); do
 done
 df -h ~
 END
-    desk "dms ipc call settings set keyboardNumlock true; sleep 3" >>"$out/log.txt" # something of the person's own
-    check "A changed setting is saved" vm 'cp ~/.config/dms/settings.json /run/user/$UID/settings-before; jq -e .keyboardNumlock ~/.config/dms/settings.json' # the copy is in memory
+    desk "dms ipc call settings set keyboardNumlock false; sleep 3" >>"$out/log.txt" # something of the person's own
+    check "A changed setting is saved" vm 'cp ~/.config/dms/settings.json /run/user/$UID/settings-before; jq -e ".keyboardNumlock == false" ~/.config/dms/settings.json' # the copy is in memory
     save full-fill.txt vm 'bash ~/fill.sh 2>&1'
     # Either the room for files is used up, or the one for names (see spare-room). "df" shows only the first one.
     check "Not even a megabyte can be saved" vm 'df -BK ~ | tail -1; ! head -c 1M /dev/zero >~/more; s=$?; rm -f ~/more; exit $s'
