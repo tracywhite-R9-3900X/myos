@@ -49,6 +49,9 @@ check "PCs still get the version before" gives latest "$one"
 
 # Someone who can write to the server but does not have our key: signs with an own key, and moves the name.
 mkdir "$work/evil"; echo "$project" >"$work/evil/repository"; openssl pkey -in "$work/stranger" -pubout -out "$work/evil/stranger.pub"
+key_check() { KEYS="$work/keys" SIGNING_KEY=$1 signing/sign.sh check; }
+check "A key that lost its line breaks while pasting still works" key_check "$(tr '\n' ' ' <"$work/current")"
+check "Half a key does not" bash -c "! KEYS='$work/keys' SIGNING_KEY='$(head -n 2 "$work/current")' signing/sign.sh check"
 check "A stranger signs a version and gives it our name" env KEYS="$work/evil" TLS_VERIFY=false SIGNING_KEY="$(cat "$work/stranger")" signing/sign.sh "$project" three "$three" latest
 signing/trust.sh "$work/keys" current.pub >/dev/null
 check "The name points to it now" gives latest "$three"

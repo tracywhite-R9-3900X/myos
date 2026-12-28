@@ -26,7 +26,16 @@ fi
 
 [[ -n "${SIGNING_KEY:-}" ]] || stop "The signing key is missing. PCs would refuse this version, so it is not published."
 umask 077
-openssl pkcs8 -topk8 -nocrypt -outform DER -out "$work/key.der" <<<"$SIGNING_KEY" 2>/dev/null || stop "The signing key cannot be read."
+# Pasting can lose line breaks or the first and last line. What is between them is the key itself.
+inside=${SIGNING_KEY#*-----BEGIN PRIVATE KEY-----}; inside=${inside%%-----END*}
+if ! tr -d '[:space:]' <<<"$inside" | base64 -d 2>/dev/null | openssl pkcs8 -topk8 -nocrypt -inform DER -outform DER -out "$work/key.der" 2>/dev/null; then
+    # Says what kind of thing it is, and nothing of what is in it.
+    case "$SIGNING_KEY" in
+        *"PUBLIC KEY"*) stop "The signing key cannot be read. What was saved is an open key, the part from step 3. It has to be the one from step 2." ;;
+        *"PRIVATE KEY"*) stop "The signing key cannot be read. It starts like the right one, but a part of it is missing." ;;
+        *) stop "The signing key cannot be read. What was saved is no key at all." ;;
+    esac
+fi
 public=$(openssl pkey -inform DER -in "$work/key.der" -pubout) trusted=""
 for file in "${known[@]}"; do [[ "$(openssl pkey -pubin -in "$file" -pubout)" != "$public" ]] || trusted=${file##*/}; done
 [[ -n "$trusted" ]] || stop "The signing key is none of those that PCs trust."
