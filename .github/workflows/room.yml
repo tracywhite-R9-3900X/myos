@@ -9,6 +9,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
-      - run: (sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends btrfs-progs ntfs-3g fdisk) >/dev/null
+      - run: (sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends btrfs-progs ntfs-3g fdisk xfsprogs cryptsetup-bin) >/dev/null
       - name: Try
         run: time tests/check-room.sh

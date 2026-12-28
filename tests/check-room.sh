@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # "Room" on the stick (live/files/usr/share/myos/live/room.py): makes pretend systems on pretend drives smaller, and compares every file.
-# Needs sudo, loop devices with partitions, fdisk, btrfs-progs, e2fsprogs, ntfs-3g and dosfstools. Takes less than a minute.
+# Needs sudo, loop devices with partitions, fdisk, btrfs-progs, e2fsprogs, xfsprogs, cryptsetup, ntfs-3g and dosfstools. Takes less than a minute.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 work=$(mktemp -d) failures=0
@@ -73,6 +73,11 @@ sudo mkfs.btrfs -q "$full"; sudo mount "$full" "$work/at"; sudo mkdir "$work/at/
 sudo fallocate -l 70G "$work/at/games"; sudo umount "$work/at"
 check "A full one says so" test "$(of "$full" .problem)" = full
 check "A size that does not fit is refused" test "$(room make "$full" 40000000000 | jq -r .problem)" = full
+drive fixed 'label: gpt' 'size=40G, type=L' 'type=L'; fixed=$loop
+sudo mkfs.xfs -q "${fixed}p1"; sudo mount "${fixed}p1" "$work/at"; sudo mkdir "$work/at/etc"; echo 'PRETTY_NAME="Rocky Linux"' | sudo tee "$work/at/etc/os-release" >/dev/null; sudo umount "$work/at"
+echo secret | sudo cryptsetup luksFormat -q --pbkdf pbkdf2 --iter-time 1 "${fixed}p2"
+check "One that cannot get smaller says so" test "$(of "${fixed}p1" '.name + " " + .problem')" = "Rocky Linux fixed"
+check "A locked one says so" test "$(of "${fixed}p2" .problem)" = locked
 drive linux-asleep 'label: gpt' 'size=4G, type=S' 'type=L'; asleep=$loop
 sudo mkswap -q "${asleep}p1"; printf 'S1SUSPEND\0' | sudo dd of="${asleep}p1" bs=1 seek=4086 conv=notrunc status=none
 sudo mkfs.ext4 -q "${asleep}p2"; sudo mount "${asleep}p2" "$work/at"; sudo mkdir "$work/at/etc"; echo 'PRETTY_NAME="Debian"' | sudo tee "$work/at/etc/os-release" >/dev/null; sudo umount "$work/at"

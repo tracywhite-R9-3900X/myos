@@ -112,13 +112,15 @@ def used_ntfs(part):  # without "--force", it also says when Windows did not clo
     return int(found.group(1))
 
 
+# These cannot get smaller at all, or not from here. The person should know before the installer offers to delete them.
+FIXED = {"xfs": None, "f2fs": None, "ext2": None, "lvm2_member": "Linux", "linux_raid_member": "Linux", "bitlocker": "Windows", "crypto_luks": ""}
 USED = {"btrfs": used_btrfs, "ext4": used_ext, "ext3": used_ext, "ntfs": used_ntfs}
 
 
 def name_of(part, kind):
     """The system in there, or nothing when there are only files."""
-    if kind.lower() == "bitlocker":
-        return "Windows"
+    if FIXED.get(kind.lower()) is not None:
+        return FIXED[kind.lower()]
     if kind == "ntfs":
         return "Windows" if "windows" in run("ntfsls", "--force", part).stdout.lower().split("\n") else None
     if kind in other.LINUX:
@@ -163,15 +165,15 @@ def info():
         room = free_room(disk["path"])
         for part in parts:
             kind = part["fstype"] or ""
-            if (kind not in USED and kind.lower() not in ("bitlocker", "crypto_luks")) or part["size"] < NEED:
+            if (kind not in USED and kind.lower() not in FIXED) or part["size"] < NEED:
                 continue
             one = {"disk": disk["path"], "drive": other.clean(disk["model"] or ""), "part": part["path"], "size": part["size"], "room": room, "kind": kind}
             if kind == "ntfs" and windows == "locked":
                 continue
-            one["name"] = "" if kind == "crypto_LUKS" or any(part["mountpoints"]) else name_of(part["path"], kind) or ""
+            one["name"] = "" if any(part["mountpoints"]) else name_of(part["path"], kind) or ""
             try:
                 if kind not in USED:
-                    raise Problem("bitlocker" if one["name"] else "locked")
+                    raise Problem({"bitlocker": "bitlocker", "crypto_luks": "locked"}.get(kind.lower(), "fixed"))
                 if any(part["mountpoints"]):
                     raise Problem("open")
                 if kind == "ntfs" and windows == "asleep":
