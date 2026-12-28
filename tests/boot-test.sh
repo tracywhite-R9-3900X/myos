@@ -1785,21 +1785,24 @@ END
     save full.txt root "df -h /var; systemctl --failed --no-pager; journalctl -b -p warning --no-pager | grep -v 'not named after' | tail -50"
 }
 
-test_probe() { # only on this branch: the message after an update, with its button
-    start_modern_vm; check "Login" login_ready
-    vm "mkdir -p ~/.local/state/myos; echo 47 > ~/.local/state/myos/news-seen"
+test_probe() { # only on this branch: the Arch box with real recipes
+    arch="python3 -I /usr/share/myos/arch-box.py"
+    start_modern_vm; check "Login" login_ready; no_background_downloads
     check "Desktop" log_in
-    newest=$(vm "grep -m1 -oE '^[0-9]+' /usr/share/myos/whats-new")
-    check "The message counts as seen as soon as it is there" wait_for 60 vm "grep -x $newest ~/.local/state/myos/news-seen"
-    sleep 3; photo p1-message
-    click 1040 174
-    check "Its button opens the window" wait_for 20 window_open "org.myos.welcome"
-    sleep 4; photo p2-window; save probe.txt vm 'journalctl --user -b --no-pager -u myos-update-notice; systemctl --user status myos-update-notice --no-pager; ps -eo rss,args | grep -i notify-send'
-    close_all; vm "echo 47 > ~/.local/state/myos/news-seen; systemctl --user start --no-block myos-update-notice"; sleep 45; photo p3-unanswered
-    save probe-2.txt vm 'cat ~/.local/state/myos/news-seen; systemctl --user status myos-update-notice --no-pager; ps -eo rss,args | grep -i notify-send'
-    check "Not answered: no window opens" bash -c "exit $(window_open org.myos.welcome >/dev/null 2>&1 && echo 1 || echo 0)"
-    vm "rm -f /tmp/x; echo $newest > ~/.local/state/myos/news-seen; systemctl --user restart myos-update-notice"
-    check "The second time it says nothing" vm '[ "$(systemctl --user show -p ActiveState --value myos-update-notice)" = inactive ]'
+    vm "cat /etc/subuid; id -Z; df -h /var | tail -1; time $arch set-up; podman images; df -h /var | tail -1" >"$out/a-setup.txt" 2>&1
+    check "The small Arch is there" vm "podman image exists localhost/myos-arch/base"
+    for p in pfetch spotify visual-studio-code-bin nothing-like-this-xyz htop; do vm "echo '--- $p'; time $arch look $p" >>"$out/b-look.txt" 2>&1; done
+    T=900; vm "time $arch add pfetch; ls -la ~/.local/share/applications ~/.local/share/myos/arch/apps/pfetch; cat ~/.local/share/applications/myos-arch*" >"$out/c-pfetch.txt" 2>&1
+    check "A small one is there" vm "test -s ~/.local/share/myos/arch/apps/pfetch/info.json"
+    vm "time $arch add spotify; cat ~/.local/share/myos/arch/apps/spotify/info.json ~/.local/share/applications/myos-arch*spot*; podman images; df -h /var | tail -1" >"$out/d-spotify.txt" 2>&1
+    check "A big one is there" vm "test -s ~/.local/share/myos/arch/apps/spotify/info.json"
+    unset T
+    desk "niri msg action spawn-sh -- '$arch open spotify >/tmp/spotify.txt 2>&1'"; sleep 40; photo spotify
+    vm "cat /tmp/spotify.txt; podman ps; podman top \$(podman ps -q | head -1) pid,user,comm,args; niri msg windows" >"$out/e-open.txt" 2>&1
+    desk "niri msg action spawn-sh -- '$arch open pfetch >/tmp/pfetch.txt 2>&1'"; sleep 15; photo pfetch; keys p f e t c h ret; sleep 3; photo pfetch-2
+    vm "cat /tmp/pfetch.txt; niri msg windows" >>"$out/e-open.txt" 2>&1
+    root "ausearch -m avc -ts boot 2>/dev/null | tail -60; journalctl -b --no-pager | grep -i 'avc:.*denied' | tail -60" >"$out/f-denied.txt" 2>&1
+    save probe.txt vm 'journalctl --user -b --no-pager | tail -60; ps -eo rss,args --sort -rss | head -30'
 }
 
 test_nvidia() { # no NVIDIA card in here, so this proves everything except the picture on a real one
