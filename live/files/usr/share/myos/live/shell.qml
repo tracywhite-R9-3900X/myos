@@ -10,6 +10,16 @@ ShellRoot {
         stdout: StdioCollector { onStreamFinished: start.osName = text.trim() }
     }
     Process {
+        id: language
+        running: true
+        command: ["/usr/libexec/myos/live-language"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try { const said = JSON.parse(text); start.words = said.words; start.language = said.language } catch (e) { console.warn("No texts:", e) }
+            }
+        }
+    }
+    Process {
         id: list
         running: true
         command: ["/usr/libexec/myos/live-keyboard", "list"]
@@ -28,11 +38,7 @@ ShellRoot {
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
-                    const pc = JSON.parse(text)
-                    if (pc.card === "") return
-                    start.graphics = pc.works ? pc.card + ": NVIDIA's own driver is running, and gets installed too."
-                        : pc.version !== "latest" ? pc.card + ": the basic driver is running for now. NVIDIA's own driver gets installed."
-                        : pc.card + ": uses the open driver. Good for everyday things, too slow for newer games."
+                    start.graphics = JSON.parse(text)
                 } catch (e) { console.warn("Unknown which graphics card this is:", e) }
             }
         }
@@ -89,7 +95,7 @@ ShellRoot {
         onExited: code => { if (code !== 0) start.problem = "That did not work. Hold the power button of the PC until it is off, then switch it on again." }
     }
     FloatingWindow {
-        title: start.installed ? "Installed" : !start.room ? "Welcome" : room.free > 0 ? "Room is made" : "Make room"
+        title: start.installed ? start.t("Installed") : !start.room ? start.t("Welcome") : room.free > 0 ? start.t("Room is made") : start.t("Make room")
         implicitWidth: 960; implicitHeight: 640
         minimumSize: Qt.size(800, 560)
         color: "#0f0e1c"
@@ -103,6 +109,7 @@ ShellRoot {
             onRestart: restart.running = true
             onInstall: { problem = ""; if (!install.running && !look.running) look.running = true }
             onLook: Qt.quit()
+            onPickLanguage: code => { if (!language.running) { language.command = ["/usr/libexec/myos/live-language", code]; language.running = true } }
             onPickKeyboard: code => { if (!change.running) { change.command = ["/usr/libexec/myos/live-keyboard", "set", code]; change.running = true } }
         }
         Room {
@@ -110,6 +117,7 @@ ShellRoot {
             anchors.fill: parent
             visible: start.room
             osName: start.osName
+            words: start.words
             onVisibleChanged: if (visible) forceActiveFocus()
             onMake: (part, size) => { if (!make.running) make.begin(part, size) }
             onGo: { start.room = false; start.problem = ""; install.running = true }

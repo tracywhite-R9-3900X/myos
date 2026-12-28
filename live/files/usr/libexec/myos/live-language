@@ -1,0 +1,11 @@
+#!/usr/bin/bash
+# The language of our pages on the stick. "live-language pt" picks one, and it stays for the windows after that. Prints the texts as JSON.
+# The installer asks for the language by itself, and that is the one of the installed system.
+set -euo pipefail
+remembered=${XDG_RUNTIME_DIR:-/run}/myos-live-language
+case "${1:-}" in en | pt | es | fr | de) echo "$1" >"$remembered" ;; esac
+language=en; [[ ! -r "$remembered" ]] || read -r language <"$remembered"
+case "$language" in pt) line=1 ;; es) line=2 ;; fr) line=3 ;; de) line=4 ;; *) line=0 ;; esac
+exec jq -Rsc --arg language "$language" --argjson line "$line" \
+    '{language: $language, words: ([split("\n\n")[] | split("\n") | map(select(. != "")) | select(length == 5) | {(.[0]): .[$line]}] | add)}' \
+    "${WORDS:-/usr/share/myos/live/words.txt}"
