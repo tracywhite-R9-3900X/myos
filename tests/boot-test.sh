@@ -1770,6 +1770,7 @@ test_arch() { # programs from the AUR in closed boxes, with a pretend AUR that a
     check "While it was built it had no power at all" grep -P 'CapEff:\t0000000000000000' "$out/built.txt"
     check "The thief ran while it was installed, and found nothing" bash -c "grep '== hook' $out/hook.txt && $(declare -f nothing_found); nothing_found $out/hook.txt"
     check "The other recipe came along" bash -c "[[ '$(in_image /usr/share/box-lib.txt)' == 'from box-lib' ]]"
+    check "So did the one that both need, and what that one needs from Arch" bash -c "[[ '$(in_image /usr/share/box-base.txt)' == 'from box-base' && '$(in_image /usr/bin/tree | head -c 4 | base64)' == f0VMRg== ]]"
     vm "cat ~/.local/share/applications/myos-arch-*.desktop; file ~/.local/share/myos/arch/apps/box-good/*.png" >"$out/menu.txt" 2>&1
     check "It is in the app menu, and its name cannot do anything" bash -c "grep -F \"Name=Box; test\" $out/menu.txt && grep -x 'Exec=/usr/bin/python3 -I /usr/share/myos/arch-box.py open box-good 0' $out/menu.txt && grep 'PNG image' $out/menu.txt"
 

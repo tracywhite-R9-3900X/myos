@@ -244,7 +244,9 @@ def look(name):
         if not rules.NAME.fullmatch(base) or len(known) >= 20:
             return {"name": name, "result": "stop", "found": [["stop", "too-many"]]}
         known[this] = base
-        if any(p["base"] == base for p in parts):
+        same = next((p for p in parts if p["base"] == base), None)
+        if same:  # one recipe can make several packages
+            same["names"].append(this)
             continue
         part = get_recipe(base, info, installed.get("parts", {}).get(base))
         parts.append({"base": base, "names": [this], **part})
@@ -257,6 +259,7 @@ def look(name):
         parts[-1]["needs"] = sorted(wanted - set(missing))
         parts[-1]["run"] = sorted(set(rules.each(src, "depends")) - set(missing))
         names = {re.split(r"[<>=]", m)[0] for m in missing}
+        parts[-1]["after"] = sorted(names)
         answers = ask_aur(sorted(n for n in names if rules.NAME.fullmatch(n)))
         for need in sorted(names):
             if need in answers:
@@ -274,6 +277,23 @@ def look(name):
 
 # --- building it ---
 
+def in_order(parts):
+    """What something else needs comes first."""
+    out = []
+
+    def add_one(part, above):
+        for need in part.get("after", []):
+            for other in parts:
+                if need in other["names"] and other not in out and other["base"] not in above:
+                    add_one(other, above | {other["base"]})
+        if part not in out:
+            out.append(part)
+
+    for part in parts:
+        add_one(part, {part["base"]})
+    return out
+
+
 def as_root(image, new, script, *args, internet=False, mounts=()):
     """Changes the small Arch itself (as its own "root", who is nobody outside) and keeps the result as a new image."""
     podman("rm", "-f", "--ignore", "myos-arch-change")
@@ -285,12 +305,12 @@ def as_root(image, new, script, *args, internet=False, mounts=()):
 INSTALL = 'pacman -Syu --noconfirm --needed --asdeps "$@"; rm -rf /var/cache/pacman/pkg/*'
 
 
-def build(part, made, work):
-    """One recipe. made: folder with the finished packages of the ones before it."""
+def build(part, made, work, before):
+    """One recipe. made: folder with the finished packages of the ones before it. before: what those need from Arch."""
     base, folder = part["base"], CACHE / "recipes" / part["base"]
     now("get", work, part=base)
     image = BUILD
-    as_root(BASE, image, INSTALL, "base-devel", *part["needs"], internet=True)
+    as_root(BASE, image, INSTALL, "base-devel", *sorted({*part["needs"], *before}), internet=True)
     if any(made.iterdir()):
         as_root(image, image, "pacman -U --noconfirm --asdeps /made/*.pkg.tar", mounts=["-v", f"{made}:/made:ro,z"])
     # A recipe may name people whose signature counts. Their keys come with it, or from the server for such keys.
@@ -456,9 +476,10 @@ def add(name):
     shutil.rmtree(made, ignore_errors=True)
     made.mkdir(parents=True)
     set_up(fresh=True)
-    # What another one needs gets built first.
-    for part in reversed(plan["parts"]):
-        build(part, made, name)
+    before = set()
+    for part in in_order(plan["parts"]):
+        build(part, made, name, before)
+        before.update(part["run"])
     if plan["parts"]:
         if check_for_malware(made, name) == "known":
             raise Stop("Known malware was found in %1. Nothing was installed.", name)
