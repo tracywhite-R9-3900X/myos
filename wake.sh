@@ -1,22 +1,24 @@
 #!/bin/bash
-# Secure Boot: does our start menu start another signed Linux?
+# Old PC: does our start menu start a system that has Limine?
 cd out; sudo chown -R "$USER" .
-(cd .. && cp tests/pretend-linux.sh /tmp/p.sh); mkdir deb; (cd deb; apt-get download -q shim-signed grub-efi-amd64-signed >/dev/null; for f in *.deb; do dpkg -x $f x; done)
-bash /tmp/p.sh signed latest.img 1400M 900M >/dev/null 2>&1; cp latest.img previous.img
-cp --remove-destination deb/x/usr/lib/shim/shimx64.efi.signed.previous /tmp/prev.efi; mcopy -o -i previous.img@@1M /tmp/prev.efi ::/EFI/ubuntu/shimx64.efi
-U=$(sudo blkid -p -O $((2048*512)) -o value -s UUID latest.img); echo "EFI part of the other Linux: $U"
-python3 - "$U" >lines <<'PY'
-import importlib.machinery, importlib.util, sys
-l = importlib.machinery.SourceFileLoader("o", "../system_files/usr/share/myos/other-linux.py"); o = importlib.util.module_from_spec(importlib.util.spec_from_loader("o", l)); l.exec_module(o)
-print("\n".join(o.entries([{"name": "Ubuntu", "id": "ubuntu", "uuid": "b1", "inside": ""}], [{"uuid": sys.argv[1], "path": "/EFI/ubuntu/shimx64.efi", "folder": "ubuntu"}], [], [], False, True)[0][1]))
-PY
-truncate -s 100M ours.img; sgdisk -n1:2048:0 -t1:ef00 ours.img >/dev/null; mformat -i ours.img@@1M -F -v OURS ::
-mcopy -s -i ours.img@@1M EFI ::/
-printf '%s\n' 'serial --unit=0' 'terminal_output serial console' 'echo "MENU OPEN"' "$(cat lines)" 'echo "root is $root"' 'boot' 'sleep 20' >ours.cfg
-d=$(ls EFI | grep -iv boot | head -1); echo "our folder: $d"; mcopy -o -i ours.img@@1M ours.cfg ::/EFI/$d/grub.cfg; mdir -i ours.img@@1M -/ -b ::/EFI
-run() { cp /usr/share/OVMF/OVMF_VARS_4M.ms.fd $1.fd
-    timeout 40 qemu-system-x86_64 -machine q35,accel=kvm,smm=on -global ICH9-LPC.disable_s3=1 -global driver=cfi.pflash01,property=secure,value=on -m 512 -display none -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.ms.fd -drive if=pflash,format=raw,file=$1.fd \
-        -drive file=ours.img,if=none,id=a,format=raw,snapshot=on,file.locking=off -device virtio-blk-pci,drive=a,bootindex=1 -drive file=$1.img,if=none,id=b,format=raw,snapshot=on,file.locking=off -device virtio-blk-pci,drive=b -net none -serial file:$1.txt >/dev/null 2>&1
+(cd .. && tests/pretend-linux.sh limine out/limine.img 2G 1500M) >/dev/null 2>&1; ls -la limine.img
+truncate -s 200M ours.img; printf 'start=2048, type=c, bootable\n' | sfdisk -q ours.img; L=$(sudo losetup -fP --show ours.img); sudo mkfs.vfat -F32 ${L}p1 >/dev/null
+S=$(sudo losetup -fP --show limine.img); U=$(sudo blkid -o value -s UUID ${S}p1); R=$(sudo blkid -o value -s UUID ${S}p2); sudo mkdir -p /mnt/s; sudo mount -o ro ${S}p1 /mnt/s; ls -laR /mnt/s | head -30; sudo file /mnt/s/4f/linux-cachyos/*; sudo umount /mnt/s; sudo losetup -d $S
+sudo podman run --rm --privileged --security-opt label=disable -v /dev:/dev localhost/myos:latest bash -c "mkdir -p /m; mount ${L}p1 /m; grub2-install --target=i386-pc --boot-directory=/m $L; cat >/m/grub2/grub.cfg <<E
+serial --unit=0
+terminal_output serial console
+echo \"MENU OPEN\"
+search --no-floppy --fs-uuid --set=root $U
+echo \"root is \\\$root\"
+linux /4f/linux-cachyos/vmlinuz-linux-cachyos root=UUID=$R rw rootflags=subvol=/@ console=ttyS0 its-own
+echo \"kernel loaded\"
+initrd /4f/linux-cachyos/initramfs
+echo \"initrd loaded\"
+boot
+sleep 20
+E
+umount /m"; sudo losetup -d $L
+run() { timeout 45 qemu-system-x86_64 -machine q35,accel=kvm -cpu $2 -m $3 -display none -drive file=ours.img,if=none,id=a,format=raw,snapshot=on,file.locking=off -device virtio-blk-pci,drive=a,bootindex=1 -drive file=limine.img,if=ide,format=raw,snapshot=on,file.locking=off -net none -serial file:$1.txt >/dev/null 2>&1
     printf '%-20s %s\n' "$1" "$(grep -aq 'PRETEND LINUX HAS STARTED' $1.txt && echo STARTED || echo 'no')"; }
-run latest & run previous & wait
-for f in latest previous; do echo "--- $f"; strings $f.txt | sed 's/\[[0-9;]*[HmJ]//g' | grep -v "^ *$\|=3h" | tail -25 | cut -c1-160; done
+run nehalem Nehalem 2048 & run host host 2048 & run small Nehalem 5120 & wait
+for f in nehalem host small; do echo "--- $f"; strings $f.txt | sed 's/\[[0-9;]*[HmJ]//g' | grep -v "^ *$" | (head -12; echo ...; tail -14) | cut -c1-180; done
