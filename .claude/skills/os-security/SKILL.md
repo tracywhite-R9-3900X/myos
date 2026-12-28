@@ -91,6 +91,11 @@ Each program has an image and an empty home of its own.
   program in the box can go around it, and wins nothing by that. Do not solve it with an SELinux rule. Chrome and VS Code lock up their own pages without it.
 - **An AUR program that needs other AUR programs:** `in_order` builds the needed ones first, and what those need from Arch is fetched before the
   part without internet. Recipes that download while they build (Go programs such as yay) fail on purpose.
+- **A box ends by itself** when it has no window and hardly works for half a minute (`end_when_hidden`; two minutes if no window was ever seen). Discord and
+  others hide in the bar, and from a box they cannot get there. Windows are counted by asking niri and comparing the group (cgroup) of each window's program.
+- **A program that does not open in a box** mostly lacks a library that every normal Arch desktop has. Then it goes into `arch/Containerfile`. For programs with
+  a Qt of their own, `QT_DEBUG_PLUGINS=1` names it. Opened in the VM on 2026-12-28: Spotify, Discord, Vesktop, Heroic, Minecraft's launcher, ONLYOFFICE, Zoom,
+  Slack, Brave, Chrome, VS Code, Sublime Text, ProtonUp-Qt. Nobody logged in to any of them.
 - SELinux: programs in a box are `container_t` and may only talk to sockets with that label. `listen()` gives it to ours. Taking the label back needs a
   real write of nothing (`os.write(f, b"")`); Python's `f.write("")` does not write at all.
 - Wayland only through `wp_security_context`: no pictures of the screen, no typing, no reading of what was copied. Without it the program does not open.

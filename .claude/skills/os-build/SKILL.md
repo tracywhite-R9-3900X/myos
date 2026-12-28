@@ -621,6 +621,7 @@ These projects change monthly. Before relying on a detail, read the source in a 
 - **Test of a video call:** `tests/call.html` shares the screen with itself and measures the colour and the microphone. Firefox remembers
   the width of its window from earlier checks, so set it to 100% before clicking at fixed places.
 - **Two NTFS drives made in the same second get the same number (UUID)**, in tests and with cloned drives.
+- **The desktop needs a moment to notice a volume that `wpctl` set.** Its keys count from what it knows, so a test first waits for `dms ipc call audio status`.
 - **`coredumpctl` in a test:** a crash made on purpose is written to `$out/crashed-on-purpose`, so that "No program crashed" skips only that one.
 
 ## Arch box and signed updates: how to test
