@@ -17,7 +17,7 @@ ShellRoot {
             onStreamFinished: {
                 try {
                     const answer = JSON.parse(text)
-                    start.keyboard = answer.now; start.keyboards = answer.all
+                    start.keyboard = answer.now; start.two = answer.two; start.keyboards = answer.all
                 } catch (e) { console.warn("Unknown which keyboards there are:", e) }
             }
         }
@@ -41,6 +41,43 @@ ShellRoot {
         id: change
         onExited: code => { start.problem = code === 0 ? "" : "That keyboard did not work. Nothing was changed."; list.running = true }
     }
+    // Before the installer: does another system fill the drive? Then a page of ours can make room. The installer cannot do that for
+    // btrfs, and for the others it shows a tiny button for it next to one that deletes everything.
+    Process {
+        id: look
+        running: Quickshell.env("MYOS_ROOM") === "1"
+        command: ["sudo", "python3", "-I", "/usr/share/myos/live/room.py", "info"]
+        stdout: StdioCollector { id: drives }
+        onExited: code => {
+            let found = { ask: false }
+            try { found = JSON.parse(drives.text) } catch (e) { console.warn("Unknown what is on the drives:", e) }
+            if (code === 0 && found.ask) { room.parts = found.parts; room.need = found.need; start.room = true }
+            else install.running = true
+        }
+    }
+    Process {
+        id: make
+        property string last
+        // On its own: closing the window must not stop it halfway, and the PC must not fall asleep.
+        function begin(part, size) {
+            last = ""; room.problem = ""; room.progress = 0; room.working = part
+            command = ["sudo", "systemd-run", "--quiet", "--pipe", "--wait", "--collect", "--unit=myos-room",
+                "systemd-inhibit", "--what=sleep:shutdown:handle-lid-switch", "--who=Installer", "--why=Making room",
+                "python3", "-I", "/usr/share/myos/live/room.py", "make", part, String(Math.floor(size))]
+            running = true
+        }
+        stdout: SplitParser {
+            onRead: line => {
+                try {
+                    const said = JSON.parse(line)
+                    if (said.progress !== undefined) room.progress = said.progress
+                    if (said.problem) make.last = said.problem
+                    if (said.done) { make.last = "done"; room.free = said.room }
+                } catch (e) { console.warn("Did not understand:", line) }
+            }
+        }
+        onExited: { room.working = ""; if (last !== "done") room.problem = last || "failed" }
+    }
     Process {
         id: install
         command: ["/usr/libexec/myos/live-install"]
@@ -52,21 +89,31 @@ ShellRoot {
         onExited: code => { if (code !== 0) start.problem = "That did not work. Hold the power button of the PC until it is off, then switch it on again." }
     }
     FloatingWindow {
-        title: start.installed ? "Installed" : "Welcome"
+        title: start.installed ? "Installed" : !start.room ? "Welcome" : room.free > 0 ? "Room is made" : "Make room"
         implicitWidth: 960; implicitHeight: 640
         minimumSize: Qt.size(800, 560)
-        color: "#141218"
+        color: "#0f0e1c"
         onClosed: Qt.quit()
         Start {
             id: start
             anchors.fill: parent
-            opening: install.running
+            opening: install.running || look.running
             // The same window, after the installer: see live-install.
             installed: Quickshell.env("MYOS_INSTALLED") === "1"
             onRestart: restart.running = true
-            onInstall: { problem = ""; if (!install.running) install.running = true }
+            onInstall: { problem = ""; if (!install.running && !look.running) look.running = true }
             onLook: Qt.quit()
             onPickKeyboard: code => { if (!change.running) { change.command = ["/usr/libexec/myos/live-keyboard", "set", code]; change.running = true } }
+        }
+        Room {
+            id: room
+            anchors.fill: parent
+            visible: start.room
+            osName: start.osName
+            onVisibleChanged: if (visible) forceActiveFocus()
+            onMake: (part, size) => { if (!make.running) make.begin(part, size) }
+            onGo: { start.room = false; start.problem = ""; install.running = true }
+            onBack: start.room = false
         }
     }
 }

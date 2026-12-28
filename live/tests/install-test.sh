@@ -2,19 +2,21 @@
 # Starts the ISO, presses "Install" on its desktop, clicks through the installer, restarts, and checks the
 # installed system. Usage: install-test.sh WAY ISO KEY
 #   modern   on the empty drive of a modern PC with Secure Boot on       old-pc   the same on an old BIOS PC
-#   windows  next to a (pretend) Windows, in the free space of the same drive
-#   linux    next to a (pretend) Linux on the same drive        old-linux   the same on an old BIOS PC
+#   windows  next to a (pretend) Windows that fills the drive, so our page "Room" has to make room first
+#   linux    next to a (pretend) Linux, in the free space of the same drive      old-linux   the same on an old BIOS PC
+#   old-full-linux   next to a (pretend) Linux that fills the drive of an old BIOS PC
 # Each way pretends to have another NVIDIA card, and must end up with the version for that card.
 # There is always a second drive with files on it, which must not change.
 # Needs KVM, qemu, xvfb, imagemagick, ntfs-3g, node with playwright-core, and Chrome.
 set -uo pipefail
-way=$1 iso=$(realpath "$2") key=$3 how=erase-all
+way=$1 iso=$(realpath "$2") key=$3 how=erase-all size=50G full=
 case "$way" in
     modern) n=4 card="RTX 4090" number=2684 version=nvidia ;;
     old-pc) n=5 card="GT 710" number=128b version=latest ;;
-    windows) n=6 how=use-free-space card="GTX 1080 Ti" number=1b06 version=nvidia-lts ;;
+    windows) n=6 how=use-free-space size=100G full=vda3 card="GTX 1080 Ti" number=1b06 version=nvidia-lts ;;
     linux) n=7 how=use-free-space card="RTX 3060" number=2503 version=nvidia ;;
     old-linux) n=8 how=use-free-space card="GTX 660" number=11c0 version=latest ;;
+    old-full-linux) n=9 how=use-free-space size=100G full=vda1 card="GTX 1660" number=2184 version=nvidia ;;
     *) echo "unknown way: $way" >&2; exit 2 ;;
 esac
 port=$((2240 + n)) web=$((8240 + n)) screen=:$((100 + n)) out=results/install-$way failures=0
@@ -31,7 +33,14 @@ window() { live "niri msg --json windows" | jq -e --arg a "$1" 'any((.app_id // 
 keys() { printf 'sendkey %s\n' "$@" | timeout 10 socat - "unix-connect:$out/monitor" >/dev/null; sleep 1; }
 
 # --- Two drives
-truncate -s 50G "$out/target.raw"
+truncate -s "$size" "$out/target.raw"
+files_in() { # HOW NUMBER: for the ways where the partition gets smaller. Every file in there, and whether the file system is in order
+    loop=$(sudo losetup -fP --show "$(realpath "$out/target.raw")"); mkdir -p "$out/mnt"
+    if [[ "$1" == btrfs ]]; then sudo btrfs check --readonly "${loop}p$2" >/dev/null 2>&1 || echo "errors: $RANDOM"
+    else sudo ntfsresize --force --info --no-progress-bar "${loop}p$2" >/dev/null 2>&1 || echo "errors: $RANDOM"; fi
+    sudo mount -t "$1" -o ro "${loop}p$2" "$out/mnt" && (cd "$out/mnt" && sudo find . -type f -exec sha256sum {} + | sort)
+    sudo umount "$out/mnt"; sudo losetup -d "$loop"
+}
 if [[ "$way" == windows ]]; then
     sudo sgdisk -n1:0:+260M -t1:ef00 -n2:0:+16M -t2:0c01 -n3:0:0 -t3:0700 "$out/target.raw" >/dev/null
     loop=$(sudo losetup -fP --show "$(realpath "$out/target.raw")")
@@ -42,7 +51,7 @@ if [[ "$way" == windows ]]; then
     windows_start=$(sudo sha256sum <"$out/mnt/EFI/Microsoft/Boot/bootmgfw.efi"); sudo umount "$out/mnt"
     sudo mount -t ntfs-3g "${loop}p3" "$out/mnt"; sudo mkdir -p "$out/mnt/Windows/System32" "$out/mnt/Users/Me/Pictures"
     head -c 30000000 /dev/urandom | sudo tee "$out/mnt/Users/Me/Pictures/cat.jpg" >/dev/null; sudo umount "$out/mnt"
-    windows_files=$(sudo sha256sum <"${loop}p3"); sudo losetup -d "$loop"
+    sudo losetup -d "$loop"
 fi
 linux_files() { # the part with the other Linux: 1 on an old PC, 2 on a modern one
     loop=$(sudo losetup -fP --show "$(realpath "$out/target.raw")")
@@ -52,8 +61,10 @@ linux_files() { # the part with the other Linux: 1 on an old PC, 2 on a modern o
 case "$way" in
     linux) tests/pretend-linux.sh modern "$out/target.raw" 50G 12G >/dev/null; linux_files=$(linux_files) ;;
     old-linux) tests/pretend-linux.sh old "$out/target.raw" 50G 12G >/dev/null; linux_files=$(linux_files) ;;
+    old-full-linux) tests/pretend-linux.sh old "$out/target.raw" 100G 99G >/dev/null; full_files=$(files_in btrfs 1) ;;
+    windows) full_files=$(files_in ntfs-3g 3) ;;
 esac
-tests/pretend-linux.sh modern "$out/other.raw" 40G 39G >/dev/null
+truncate -s 1G "$out/other.raw"; mkfs.ext4 -q -L MY-FILES "$out/other.raw"
 other=$(sha256sum <"$out/other.raw")
 
 machine=(-cpu Nehalem)
@@ -103,6 +114,7 @@ trap 'kill $qemu $xvfb $tunnel 2>/dev/null; rm -f "${out:?}/target.raw" "${out:?
 
 wait_for 420 root "test -d /run/initramfs/live" || { photo stuck; note "Starts" "❌ FAIL"; tail -30 "$out/stick-serial.log"; exit 1; }
 check "Asks whether to try or install" wait_for 120 window "org.myos.welcome"
+. live/tests/room-steps.sh
 sleep 8; photo 1-try-or-install
 secure_boot() { root 'od -An -t u1 -j 4 /sys/firmware/efi/efivars/SecureBoot-* | tee /dev/stderr | grep -w 1'; }
 if [[ "$way" == modern ]]; then check "It starts with Secure Boot, and Secure Boot is really on" secure_boot; fi
@@ -117,6 +129,17 @@ root "/usr/libexec/myos/live-keyboard set gr"
 check "With a keyboard without Latin letters, the English one stays too" root "localectl | grep 'X11 Layout: us,gr' && /usr/libexec/myos/live-keyboard list | grep -o '\"now\": \"Greek\", \"two\": true'"
 root "/usr/libexec/myos/live-keyboard set pt" # what the keyboard button in that window does
 keys ret
+if [[ "$full" != "" ]]; then
+    check "Before the installer, it sees that another system fills the drive, and offers to make room" wait_for 60 window "org.myos.welcome Make room"
+    sleep 3; photo 2-room
+    check "Until then, nothing on the drive changed" [ "$(root "lsblk -bnro SIZE /dev/$full")" -gt 90000000000 ]
+    keys shift-tab ret # "Make room"
+    check "Then there is room, with a word about what to pick in the installer" wait_for 300 window "org.myos.welcome Room is made"
+    sleep 2; photo 2-room-made
+    root "lsblk -b; sfdisk --list-free /dev/vda; journalctl -b --no-pager -u myos-room | tail -40" >>"$out/log.txt" 2>&1
+    check "The partition is smaller now, and still has the most" [ "$(root "lsblk -bnro SIZE /dev/$full")" -lt 80000000000 ]
+    keys ret # "Open the installer"
+fi
 sleep 4; photo 2-opening
 check "The first window stays and says that the installer is coming" window "org.myos.welcome"
 # The installer calls its window "liveinst".
@@ -127,8 +150,6 @@ sleep 15; photo 2-installer
 ssh -i "$key" -p "$port" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR \
     -N -L "127.0.0.1:$web:127.0.0.1:80" root@127.0.0.1 & tunnel=$!
 sleep 3
-root "for t in ntfsresize ntfsfix resize2fs btrfs sfdisk parted sgdisk ntfsclone; do echo \: \; done; free -m; lsblk -f; uname -r; rpm -qa | grep -i -E ntfs\|btrfs\|parted" >"$out/tools.txt" 2>&1
-node live/tests/explore.js "http://127.0.0.1:$web/cockpit/@localhost/anaconda-webui/index.html" "$out" | tee "$out/explore.txt"; exit 0
 node live/tests/installer-robot.js "http://127.0.0.1:$web/cockpit/@localhost/anaconda-webui/index.html" "$out" "$how" vda | tee "$out/robot.txt"
 robot=${PIPESTATUS[0]}
 photo 3-installer-end
@@ -184,7 +205,7 @@ menu_on_screen() {
         convert "$out/now.png" -colorspace Gray -resize '20x60!' -threshold 30% txt:- 2>/dev/null |
         awk -F'[,:]' '/#FFFFFF|gray\(255\)|white/ {n[$2]++} END {for (line in n) if (n[line] >= 18) found = 1; exit !found}'
 }
-if [[ "$robot" == 0 && "$way" =~ ^(windows|linux|old-linux)$ ]]; then
+if [[ "$robot" == 0 && "$way" =~ ^(windows|linux|old-linux|old-full-linux)$ ]]; then
     case "$way" in windows) other_name=Windows says="PRETEND WINDOWS HAS STARTED" ;; *) other_name="The other Linux" says="PRETEND LINUX HAS STARTED" ;; esac
     # The menu is there for five seconds only, so wait until it is really there. One key stops its countdown and goes to the last line.
     root "systemctl reboot" >/dev/null 2>&1
@@ -200,12 +221,15 @@ kill "$qemu" 2>/dev/null; sleep 1
 check "The other drive did not change at all" [ "$other" = "$(sha256sum <"$out/other.raw")" ]
 if [[ "$way" == windows ]]; then
     loop=$(sudo losetup -fP --show "$(realpath "$out/target.raw")")
-    check "Windows and its files did not change at all" [ "$windows_files" = "$(sudo sha256sum <"${loop}p3")" ]
     sudo mount -o ro "${loop}p1" "$out/mnt"
     check "The files that start Windows are still there" [ "$windows_start" = "$(sudo sha256sum <"$out/mnt/EFI/Microsoft/Boot/bootmgfw.efi")" ]
     sudo find "$out/mnt" -type f | tee -a "$out/log.txt" >/dev/null; sudo umount "$out/mnt"; sudo losetup -d "$loop"
 fi
-if [[ "$way" == *linux ]]; then
+if [[ "$full" != "" ]]; then
+    if [[ "$way" == windows ]]; then now=$(files_in ntfs-3g 3); else now=$(files_in btrfs 1); fi
+    diff <(echo "$full_files") <(echo "$now") >>"$out/log.txt"
+    check "Every file of the other system is the same, and its file system has no errors" [ "$full_files" = "$now" ]
+elif [[ "$way" == *linux ]]; then
     check "The other Linux and its files did not change at all" [ "$linux_files" = "$(linux_files)" ]
     if [[ "$way" == linux ]]; then
         loop=$(sudo losetup -fP --show "$(realpath "$out/target.raw")"); mkdir -p "$out/mnt"; sudo mount -o ro "${loop}p1" "$out/mnt"

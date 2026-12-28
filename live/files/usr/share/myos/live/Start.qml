@@ -1,22 +1,25 @@
 // What the first window shows: install, or look around first. And the keyboard, so typing is right in both.
 import QtQuick
+import "find.js" as Find
 
 Item {
     id: start
     property string osName
     property string keyboard
+    property bool two: false // English stays as well
     property var keyboards: []
     property string problem
     property string graphics
     property bool picking: false
     property bool opening: false
     property bool installed: false
+    property bool room: false // the page about room for us is open
     signal install
     signal look
     signal restart
     signal pickKeyboard(string code)
 
-    component Line: Text { width: parent.width; wrapMode: Text.WordWrap; color: "#cac4d0"; font.pixelSize: 18; lineHeight: 1.3 }
+    component Line: Text { width: parent.width; wrapMode: Text.WordWrap; color: "#c9c4dd"; font.pixelSize: 18; lineHeight: 1.3 }
 
     Column {
         visible: start.installed
@@ -35,7 +38,7 @@ Item {
     }
 
     Column {
-        visible: !start.picking && !start.installed
+        visible: !start.picking && !start.installed && !start.room
         anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 64 }
         spacing: 20
         Text { width: parent.width; wrapMode: Text.WordWrap; color: "#ffffff"; font.pixelSize: 34; font.weight: Font.DemiBold; text: start.osName + " is running from your stick" }
@@ -48,6 +51,7 @@ Item {
         }
         Line { font.pixelSize: 15; text: start.opening ? "This can take a minute." : "To install later, search for \"Install\"." }
         PushButton { text: "Keyboard: " + start.keyboard; enabled: start.keyboards.length > 0; onClicked: { start.picking = true; search.text = ""; search.forceActiveFocus() } }
+        Line { font.pixelSize: 15; visible: start.two; text: "English stays too, for passwords and names. To change between them, click on the letters at the top right." }
         Line { font.pixelSize: 15; text: start.graphics; visible: text !== "" }
         Line { font.pixelSize: 15; color: "#ffb4ab"; text: start.problem; visible: text !== "" }
     }
@@ -60,7 +64,7 @@ Item {
         Keys.onEscapePressed: start.picking = false
         Text { color: "#ffffff"; font.pixelSize: 26; font.weight: Font.DemiBold; text: "Which keyboard do you have?" }
         Rectangle {
-            width: parent.width; height: 48; radius: 12; color: "#211f26"; border.width: search.activeFocus ? 2 : 1; border.color: search.activeFocus ? "#d0bcff" : "#79747e"
+            width: parent.width; height: 48; radius: 12; color: "#1b1930"; border.width: search.activeFocus ? 2 : 1; border.color: search.activeFocus ? "#bba8ff" : "#8a85a3"
             TextInput {
                 id: search
                 anchors { fill: parent; leftMargin: 16; rightMargin: 16 }
@@ -72,26 +76,22 @@ Item {
                 Keys.onDownPressed: list.incrementCurrentIndex()
                 Keys.onUpPressed: list.decrementCurrentIndex()
             }
-            Text { visible: search.text === ""; anchors { left: parent.left; leftMargin: 16; verticalCenter: parent.verticalCenter } color: "#cac4d0"; font.pixelSize: 18; text: "Type a language or country" }
+            Text { visible: search.text === ""; anchors { left: parent.left; leftMargin: 16; verticalCenter: parent.verticalCenter } color: "#c9c4dd"; font.pixelSize: 18; text: "Type a language or country" }
         }
         ListView {
             id: list
-            function pick(row) { start.picking = false; start.pickKeyboard(row.code) }
+            function pick(row) { start.picking = false; start.pickKeyboard(row[0]) }
             width: parent.width; height: parent.height - 48 - 46 - 32 - 3 * parent.spacing; clip: true
-            // Names that begin with what was typed come first.
-            model: {
-                const typed = search.text.trim().toLowerCase(), at = row => row.name.toLowerCase().indexOf(typed)
-                const found = start.keyboards.filter(row => at(row) >= 0)
-                return found.filter(row => at(row) === 0).concat(found.filter(row => at(row) > 0))
-            }
+            readonly property var known: Find.prepare(start.keyboards)
+            model: Find.search(known, search.text)
             delegate: Rectangle {
                 required property var modelData
                 required property int index
                 width: ListView.view.width; height: 44; radius: 10
                 color: ListView.isCurrentItem ? "#4a4458" : row.containsMouse ? "#2b2930" : "transparent"
                 Accessible.role: Accessible.ListItem
-                Accessible.name: modelData.name
-                Text { anchors { left: parent.left; leftMargin: 16; verticalCenter: parent.verticalCenter } color: "#e6e0e9"; font.pixelSize: 17; text: parent.modelData.name }
+                Accessible.name: modelData[1]
+                Text { anchors { left: parent.left; leftMargin: 16; verticalCenter: parent.verticalCenter } color: "#e7e3f5"; font.pixelSize: 17; text: parent.modelData[1] }
                 MouseArea { id: row; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: list.pick(parent.modelData) }
             }
         }
