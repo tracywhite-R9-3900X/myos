@@ -158,7 +158,7 @@ def entries(systems, loaders, menus, locked, modern):
         if modern:  # Many PCs only wake up the drive they start from ("Fast Boot"). Then the others have to be woken up first.
             # After that, the drives have other numbers. GRUB forgets what it knew about the old ones after two quiet seconds.
             search = search.replace("=root ", "=found ")
-            search = f"set found=\n    {search}\n    if [ -z \"${{found}}\" ]; then\n        connectefi pciroot\n        sleep 3\n        {search}\n    fi\n    set root=\"${{found}}\""
+            search = f"set found=\n    {search}\n    if [ -z \"${{found}}\" ]; then\n        echo 'Waking up the other drives ...'\n        connectefi pciroot\n        sleep 3\n        {search}\n    fi\n    set root=\"${{found}}\""
         if start.get("menu"):
             lines += [f"insmod {start['module']}", search, f"set prefix=($root){start['path']}", "export prefix", f"configfile {start['path']}/grub.cfg"]
         elif modern:

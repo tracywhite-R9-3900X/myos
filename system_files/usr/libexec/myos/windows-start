@@ -49,10 +49,20 @@ look() {
         while read -r path removable type uuid; do
             [[ "$removable" == 0 && "${type,,}" == c12a7328-f81f-11d2-ba4b-00a0c93ec93b && "$uuid" =~ ^[0-9A-Fa-f-]+$ ]] || continue
             has_file "$path" EFI/Microsoft/Boot/bootmgfw.efi || continue
+            # Many PCs start faster by waking up only the drive they start from ("Fast Boot"). Then the others have to be woken up first.
+            # After that, the drives have other numbers. GRUB forgets what it knew about the old ones after two quiet seconds.
             entry="    insmod part_gpt
     insmod fat
     insmod chain
-    search --no-floppy --fs-uuid --set=root $uuid
+    set found=
+    search --no-floppy --fs-uuid --set=found $uuid
+    if [ -z \"\${found}\" ]; then
+        echo 'Waking up the other drives ...'
+        connectefi pciroot
+        sleep 3
+        search --no-floppy --fs-uuid --set=found $uuid
+    fi
+    set root=\"\${found}\"
     chainloader /EFI/Microsoft/Boot/bootmgfw.efi"
             break
         done <<<"$list"
