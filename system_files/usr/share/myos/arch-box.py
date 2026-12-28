@@ -413,9 +413,10 @@ def put_in_menu(name, entries):
     """Our own entries. Nothing that comes from the program is in the command, only the name that was checked and a number."""
     take_out_of_menu(name)
     MENU.mkdir(parents=True, exist_ok=True)
+    about = words("From the AUR, in its own box")
     for i, one in enumerate(entries):
         window = re.sub(r"[^A-Za-z0-9._ -]", "", one["class"])
-        lines = ["[Desktop Entry]", "Type=Application", f"Name={one['title']}", f"Comment={words('From the AUR, in its own box')}", f"Exec=/usr/bin/python3 -I {HERE}/arch-box.py open {name} {i}",
+        lines = ["[Desktop Entry]", "Type=Application", f"Name={one['title']}", f"Comment={about}", f"Exec=/usr/bin/python3 -I {HERE}/arch-box.py open {name} {i}",
                  f"Icon={one['icon']}", f"StartupWMClass={window}", "Categories=Utility;", f"X-Myos-Arch={name}"]
         (MENU / f"myos-arch-{box_of(name)}-{i}.desktop").write_text("\n".join(lines) + "\n", encoding="utf-8")
     subprocess.run(["update-desktop-database", "-q", str(MENU)], check=False, capture_output=True)

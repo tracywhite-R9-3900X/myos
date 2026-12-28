@@ -3996,3 +3996,465 @@ Não trazia a nossa assinatura, por isso pode vir de outra pessoa. Nada foi alte
 No llevaba nuestra firma, así que puede venir de otra persona. No se ha cambiado nada y tu PC se queda con la versión que tiene. Vuelve a buscar solo.
 Elle ne portait pas notre signature : elle vient peut-être de quelqu'un d'autre. Rien n'a été modifié et votre PC garde sa version. Il cherche à nouveau tout seul.
 Es trug nicht unsere Signatur und kann daher von jemand anderem stammen. Nichts wurde geändert, Ihr PC behält seine Version. Er sucht von selbst wieder.
+
+Arch box
+Caixa Arch
+Caja Arch
+Boîte Arch
+Arch-Box
+
+Programs from the AUR, each in a closed box
+Programas do AUR, cada um numa caixa fechada
+Programas del AUR, cada uno en una caja cerrada
+Des programmes de l'AUR, chacun dans une boîte fermée
+Programme aus dem AUR, jedes in einer geschlossenen Box
+
+aur;arch;archlinux;pacman;yay;paru;makepkg;
+aur;arch;archlinux;pacman;yay;paru;makepkg;caixa;
+aur;arch;archlinux;pacman;yay;paru;makepkg;caja;
+aur;arch;archlinux;pacman;yay;paru;makepkg;boîte;
+aur;arch;archlinux;pacman;yay;paru;makepkg;kiste;
+
+From the AUR, in its own box
+Do AUR, na sua própria caixa
+Del AUR, en su propia caja
+De l'AUR, dans sa propre boîte
+Aus dem AUR, in einer eigenen Box
+
+Arch files
+Ficheiros Arch
+Archivos de Arch
+Fichiers Arch
+Arch-Dateien
+
+For programs that only the AUR has. Anyone can upload there, and nobody checks it first. So look in the app store before you look here.
+Para programas que só existem no AUR. Qualquer pessoa pode pôr lá coisas, e ninguém as verifica antes. Por isso, procure primeiro na loja de aplicações.
+Para programas que solo están en el AUR. Cualquiera puede subir cosas allí y nadie las revisa antes. Así que mira primero en la tienda de aplicaciones.
+Pour les programmes qui n'existent que dans l'AUR. N'importe qui peut y déposer quelque chose et personne ne vérifie avant. Cherchez donc d'abord dans le magasin d'applications.
+Für Programme, die es nur im AUR gibt. Dort kann jeder etwas hochladen, und niemand prüft es vorher. Schauen Sie deshalb zuerst im App-Store nach.
+
+Each program gets a closed box. It can use the internet, its own windows, sound and the microphone, and the folder "Arch files". It cannot see your files, passwords or other programs.
+Cada programa tem uma caixa fechada. Pode usar a internet, as suas próprias janelas, o som e o microfone, e a pasta "Ficheiros Arch". Não consegue ver os seus ficheiros, palavras-passe nem outros programas.
+Cada programa tiene una caja cerrada. Puede usar internet, sus propias ventanas, el sonido y el micrófono, y la carpeta "Archivos de Arch". No puede ver tus archivos, contraseñas ni otros programas.
+Chaque programme a sa boîte fermée. Il peut utiliser internet, ses propres fenêtres, le son et le micro, et le dossier « Fichiers Arch ». Il ne voit ni vos fichiers, ni vos mots de passe, ni les autres programmes.
+Jedes Programm bekommt eine geschlossene Box. Es darf ins Internet, hat eigene Fenster, Ton und Mikrofon und den Ordner „Arch-Dateien“. Ihre Dateien, Passwörter und anderen Programme sieht es nicht.
+
+Set it up first
+Primeiro, prepare-a
+Primero, prepárala
+À préparer d'abord
+Zuerst einrichten
+
+This gets a small Arch Linux that lives inside your system: about 1 GB to download, 4 GB on the drive. You can throw it away again on this page.
+Isto vai buscar um pequeno Arch Linux que vive dentro do seu sistema: cerca de 1 GB para transferir, 4 GB no disco. Pode deitá-lo fora outra vez nesta página.
+Esto trae un pequeño Arch Linux que vive dentro de tu sistema: cerca de 1 GB de descarga y 4 GB en el disco. Puedes volver a tirarlo en esta página.
+Ceci récupère un petit Arch Linux qui vit dans votre système : environ 1 Go à télécharger, 4 Go sur le disque. Vous pouvez le jeter à nouveau sur cette page.
+Das holt ein kleines Arch Linux, das in Ihrem System wohnt: etwa 1 GB zum Herunterladen, 4 GB auf dem Laufwerk. Auf dieser Seite können Sie es wieder wegwerfen.
+
+Set it up
+Preparar
+Preparar
+Préparer
+Einrichten
+
+Working on %1
+A tratar de %1
+Trabajando en %1
+%1 est en préparation
+%1 wird vorbereitet
+
+Working on it
+A tratar disso
+Trabajando en ello
+En préparation
+Wird vorbereitet
+
+Getting a small Arch. Only once, about 1 GB.
+A ir buscar um pequeno Arch. Só uma vez, cerca de 1 GB.
+Trayendo un pequeño Arch. Solo una vez, cerca de 1 GB.
+Récupération d'un petit Arch. Une seule fois, environ 1 Go.
+Ein kleines Arch wird geholt. Nur einmal, etwa 1 GB.
+
+Reading the recipe
+A ler a receita
+Leyendo la receta
+Lecture de la recette
+Das Rezept wird gelesen
+
+Downloading what it needs
+A transferir o que é preciso
+Descargando lo que necesita
+Téléchargement de ce qu'il lui faut
+Was es braucht, wird heruntergeladen
+
+Building it, without internet
+A construí-lo, sem internet
+Construyéndolo, sin internet
+Construction, sans internet
+Es wird gebaut, ohne Internet
+
+Looking for known malware
+A procurar programas maliciosos conhecidos
+Buscando programas maliciosos conocidos
+Recherche de logiciels malveillants connus
+Suche nach bekannter Schadsoftware
+
+Putting it in its box
+A pô-lo na sua caixa
+Metiéndolo en su caja
+Mise en boîte
+Es kommt in seine Box
+
+This can take a few minutes. You can close this window, a message tells you when it is ready.
+Isto pode demorar alguns minutos. Pode fechar esta janela, uma mensagem avisa quando estiver pronto.
+Esto puede tardar unos minutos. Puedes cerrar esta ventana, un mensaje te avisa cuando esté listo.
+Cela peut prendre quelques minutes. Vous pouvez fermer cette fenêtre, un message vous dira quand c'est prêt.
+Das kann ein paar Minuten dauern. Sie können dieses Fenster schließen, eine Nachricht sagt Bescheid, wenn es fertig ist.
+
+%1 was not installed
+%1 não foi instalado
+%1 no se ha instalado
+%1 n'a pas été installé
+%1 wurde nicht installiert
+
+What is it called?
+Como se chama?
+¿Cómo se llama?
+Comment s'appelle-t-il ?
+Wie heißt es?
+
+Its exact name in the AUR
+O nome exato no AUR
+Su nombre exacto en el AUR
+Son nom exact dans l'AUR
+Der genaue Name im AUR
+
+Look at it
+Ver
+Mirarlo
+Regarder
+Ansehen
+
+Only the exact name works. Names that are almost right are a trick to get you to install something else.
+Só funciona o nome exato. Nomes quase iguais são um truque para instalar outra coisa.
+Solo funciona el nombre exacto. Los nombres casi iguales son un truco para que instales otra cosa.
+Seul le nom exact marche. Les noms presque justes sont une ruse pour vous faire installer autre chose.
+Nur der genaue Name geht. Fast richtige Namen sind ein Trick, damit man etwas anderes installiert.
+
+Find names on the website of the AUR
+Procurar nomes no site do AUR
+Buscar nombres en la web del AUR
+Chercher les noms sur le site de l'AUR
+Namen auf der Website des AUR finden
+
+There is no program with exactly this name.
+Não há nenhum programa com exatamente este nome.
+No hay ningún programa con exactamente este nombre.
+Aucun programme ne porte exactement ce nom.
+Es gibt kein Programm mit genau diesem Namen.
+
+This cannot be a name in the AUR. They have small letters, numbers and - in them.
+Isto não pode ser um nome no AUR. Os nomes têm letras minúsculas, números e -.
+Esto no puede ser un nombre del AUR. Llevan letras minúsculas, números y -.
+Cela ne peut pas être un nom de l'AUR. Ils ont des minuscules, des chiffres et des -.
+Das kann kein Name im AUR sein. Sie bestehen aus kleinen Buchstaben, Zahlen und -.
+
+This one comes from Arch itself, not from the AUR. Their own people build and sign it. It gets a box all the same.
+Este vem do próprio Arch, não do AUR. É a equipa deles que o constrói e assina. Tem uma caixa na mesma.
+Este viene del propio Arch, no del AUR. Lo construye y firma su propia gente. Aun así tiene su caja.
+Celui-ci vient d'Arch même, pas de l'AUR. Leur propre équipe le construit et le signe. Il a quand même sa boîte.
+Dieses kommt von Arch selbst, nicht aus dem AUR. Deren eigene Leute bauen und unterschreiben es. Eine Box bekommt es trotzdem.
+
+Recipe by %1, %2 votes. This version is from %3.
+Receita de %1, %2 votos. Esta versão é de %3.
+Receta de %1, %2 votos. Esta versión es del %3.
+Recette de %1, %2 votes. Cette version date du %3.
+Rezept von %1, %2 Stimmen. Diese Version ist vom %3.
+
+It downloads from: %1
+Transfere de: %1
+Descarga de: %1
+Il télécharge depuis : %1
+Es lädt herunter von: %1
+
+There is a newer version, %1. It is not two weeks old yet, so you get the one before.
+Há uma versão mais nova, %1. Ainda não tem duas semanas, por isso recebe a anterior.
+Hay una versión más nueva, %1. Aún no tiene dos semanas, así que recibes la anterior.
+Il existe une version plus récente, %1. Elle n'a pas encore deux semaines, vous recevez donc la précédente.
+Es gibt eine neuere Version, %1. Sie ist noch keine zwei Wochen alt, deshalb bekommen Sie die davor.
+
+You have this version already.
+Já tem esta versão.
+Ya tienes esta versión.
+Vous avez déjà cette version.
+Diese Version haben Sie schon.
+
+It is not installed.
+Não é instalado.
+No se instala.
+Il n'est pas installé.
+Es wird nicht installiert.
+
+Do you want it all the same?
+Quer mesmo assim?
+¿Lo quieres de todos modos?
+Le voulez-vous quand même ?
+Möchten Sie es trotzdem?
+
+That is no promise. What protects you is the box.
+Isso não é uma garantia. O que o protege é a caixa.
+Eso no es ninguna garantía. Lo que te protege es la caja.
+Ce n'est pas une garantie. Ce qui vous protège, c'est la boîte.
+Das ist kein Versprechen. Was Sie schützt, ist die Box.
+
+Yes, I read it
+Sim, já li
+Sí, lo he leído
+Oui, j'ai lu
+Ja, ich habe es gelesen
+
+Use this version
+Usar esta versão
+Usar esta versión
+Prendre cette version
+Diese Version nehmen
+
+Put it in a box
+Pôr numa caixa
+Meterlo en una caja
+Le mettre en boîte
+In eine Box tun
+
+Your boxes
+As suas caixas
+Tus cajas
+Vos boîtes
+Ihre Boxen
+
+Everything it saved goes too. Only the folder "Arch files" stays.
+Tudo o que guardou também desaparece. Só fica a pasta "Ficheiros Arch".
+Todo lo que guardó también desaparece. Solo queda la carpeta "Archivos de Arch".
+Tout ce qu'il a enregistré disparaît aussi. Seul le dossier « Fichiers Arch » reste.
+Alles, was es gespeichert hat, verschwindet auch. Nur der Ordner „Arch-Dateien“ bleibt.
+
+Version %1 of %2
+Versão %1 de %2
+Versión %1 del %2
+Version %1 du %2
+Version %1 vom %2
+
+Newer?
+Há mais nova?
+¿Más nueva?
+Plus récent ?
+Neuer?
+
+Throw away
+Deitar fora
+Tirar
+Jeter
+Wegwerfen
+
+Keep it
+Ficar com ele
+Conservar
+Garder
+Behalten
+
+Throw everything here away
+Deitar fora tudo o que está aqui
+Tirar todo lo de aquí
+Tout jeter ici
+Alles hier wegwerfen
+
+Yes, all boxes and the small Arch
+Sim, todas as caixas e o pequeno Arch
+Sí, todas las cajas y el pequeño Arch
+Oui, toutes les boîtes et le petit Arch
+Ja, alle Boxen und das kleine Arch
+
+Nobody looks after this recipe any more. In 2026, attackers took over recipes like that.
+Já ninguém cuida desta receita. Em 2026, atacantes apoderaram-se de receitas assim.
+Ya nadie cuida de esta receta. En 2026, unos atacantes se apoderaron de recetas así.
+Plus personne ne s'occupe de cette recette. En 2026, des pirates se sont emparés de recettes comme celle-là.
+Um dieses Rezept kümmert sich niemand mehr. 2026 haben Angreifer solche Rezepte übernommen.
+
+Someone else looks after it now: %2, not %1. That can be all right, but it is also how attackers get in.
+Agora é outra pessoa que cuida dela: %2, e não %1. Pode estar tudo bem, mas também é assim que os atacantes entram.
+Ahora la cuida otra persona: %2, no %1. Puede estar bien, pero así es también como entran los atacantes.
+Quelqu'un d'autre s'en occupe maintenant : %2, et non %1. C'est peut-être normal, mais c'est aussi ainsi que les pirates entrent.
+Jetzt kümmert sich jemand anderes darum: %2, nicht %1. Das kann in Ordnung sein, aber so kommen auch Angreifer hinein.
+
+Someone who never worked on it before started to change it %1 days ago. That can be all right, but it is also how attackers get in.
+Há %1 dias, alguém que nunca tinha trabalhado nela começou a alterá-la. Pode estar tudo bem, mas também é assim que os atacantes entram.
+Hace %1 días empezó a cambiarla alguien que nunca había trabajado en ella. Puede estar bien, pero así es también como entran los atacantes.
+Il y a %1 jours, quelqu'un qui n'y avait jamais travaillé a commencé à la modifier. C'est peut-être normal, mais c'est aussi ainsi que les pirates entrent.
+Vor %1 Tagen hat jemand angefangen, es zu ändern, der noch nie daran gearbeitet hat. Das kann in Ordnung sein, aber so kommen auch Angreifer hinein.
+
+It is less than two weeks old. By then, most attacks have been noticed. Try again in %1 days.
+Tem menos de duas semanas. Ao fim desse tempo, a maioria dos ataques já foi notada. Tente outra vez daqui a %1 dias.
+Tiene menos de dos semanas. Para entonces, la mayoría de los ataques ya se han descubierto. Prueba otra vez dentro de %1 días.
+Il a moins de deux semaines. Passé ce délai, la plupart des attaques ont été remarquées. Réessayez dans %1 jours.
+Es ist noch keine zwei Wochen alt. Nach dieser Zeit sind die meisten Angriffe aufgefallen. Versuchen Sie es in %1 Tagen wieder.
+
+The file %1 goes to where logins and keys are kept (%2).
+O ficheiro %1 vai aonde estão guardados inícios de sessão e chaves (%2).
+El archivo %1 va a donde se guardan los inicios de sesión y las claves (%2).
+Le fichier %1 va là où sont gardés les identifiants et les clés (%2).
+Die Datei %1 geht dorthin, wo Anmeldungen und Schlüssel liegen (%2).
+
+The file %1 runs something straight from the internet.
+O ficheiro %1 executa algo diretamente da internet.
+El archivo %1 ejecuta algo directamente de internet.
+Le fichier %1 exécute quelque chose directement depuis internet.
+Die Datei %1 startet etwas direkt aus dem Internet.
+
+The file %1 hides what it does.
+O ficheiro %1 esconde o que faz.
+El archivo %1 esconde lo que hace.
+Le fichier %1 cache ce qu'il fait.
+Die Datei %1 versteckt, was sie tut.
+
+The file %1 changes things deep inside a system (%2).
+O ficheiro %1 altera coisas no interior do sistema (%2).
+El archivo %1 cambia cosas en lo más profundo del sistema (%2).
+Le fichier %1 modifie des choses au cœur du système (%2).
+Die Datei %1 ändert Dinge tief im System (%2).
+
+This version suddenly gets more programs from %1. The attack of June 2026 looked exactly like that.
+De repente, esta versão vai buscar mais programas a %1. O ataque de junho de 2026 foi exatamente assim.
+De repente, esta versión trae más programas de %1. El ataque de junio de 2026 fue exactamente así.
+Cette version récupère soudain d'autres programmes chez %1. L'attaque de juin 2026 ressemblait exactement à cela.
+Diese Version holt plötzlich weitere Programme von %1. Genau so sah der Angriff vom Juni 2026 aus.
+
+Its recipe does not work.
+A receita não funciona.
+Su receta no funciona.
+Sa recette ne marche pas.
+Sein Rezept funktioniert nicht.
+
+It needs too many other recipes.
+Precisa de demasiadas outras receitas.
+Necesita demasiadas otras recetas.
+Il lui faut trop d'autres recettes.
+Es braucht zu viele andere Rezepte.
+
+It needs %1, and nobody has that.
+Precisa de %1, e ninguém tem isso.
+Necesita %1, y eso no lo tiene nadie.
+Il lui faut %1, et personne ne l'a.
+Es braucht %1, und das hat niemand.
+
+People reported that this recipe is out of date.
+Houve quem avisasse que esta receita está desatualizada.
+Hay gente que ha avisado de que esta receta está anticuada.
+Des gens ont signalé que cette recette n'est plus à jour.
+Leute haben gemeldet, dass dieses Rezept veraltet ist.
+
+Hardly anyone uses it. It has %1 votes.
+Quase ninguém o usa. Tem %1 votos.
+Casi nadie lo usa. Tiene %1 votos.
+Presque personne ne l'utilise. Il a %1 votes.
+Kaum jemand benutzt es. Es hat %1 Stimmen.
+
+This version also downloads from: %1
+Esta versão também transfere de: %1
+Esta versión también descarga de: %1
+Cette version télécharge aussi depuis : %1
+Diese Version lädt auch herunter von: %1
+
+It gets more programs from %1 while it is built, and nobody looks at those.
+Vai buscar mais programas a %1 enquanto é construído, e ninguém olha para esses.
+Trae más programas de %1 mientras se construye, y nadie mira esos.
+Il récupère d'autres programmes chez %1 pendant sa construction, et personne ne les regarde.
+Beim Bauen holt es weitere Programme von %1, und die schaut sich niemand an.
+
+It downloads things while it is built, and nobody notices when those are swapped.
+Transfere coisas enquanto é construído, e ninguém repara se forem trocadas.
+Descarga cosas mientras se construye, y nadie nota si las cambian.
+Il télécharge des choses pendant sa construction, et personne ne remarque si on les échange.
+Beim Bauen lädt es Dinge herunter, und niemand merkt es, wenn die vertauscht werden.
+
+It always takes the newest code. Nobody had two weeks to look at that.
+Usa sempre o código mais recente. Ninguém teve duas semanas para o ver.
+Siempre usa el código más nuevo. Nadie ha tenido dos semanas para mirarlo.
+Il prend toujours le code le plus récent. Personne n'a eu deux semaines pour le regarder.
+Es nimmt immer den neuesten Code. Den konnte sich noch niemand zwei Wochen lang ansehen.
+
+Nobody would notice if the files from %1 were swapped.
+Ninguém repararia se os ficheiros de %1 fossem trocados.
+Nadie notaría si cambiaran los archivos de %1.
+Personne ne remarquerait si les fichiers de %1 étaient échangés.
+Niemand würde merken, wenn die Dateien von %1 vertauscht würden.
+
+Your drive is too full for this. It needs 6 GB of room.
+O seu disco está demasiado cheio para isto. São precisos 6 GB livres.
+Tu disco está demasiado lleno para esto. Hacen falta 6 GB libres.
+Votre disque est trop plein pour cela. Il faut 6 Go de libre.
+Ihr Laufwerk ist dafür zu voll. Es braucht 6 GB Platz.
+
+Your drive is too full for this. It needs 3 GB of room.
+O seu disco está demasiado cheio para isto. São precisos 3 GB livres.
+Tu disco está demasiado lleno para esto. Hacen falta 3 GB libres.
+Votre disque est trop plein pour cela. Il faut 3 Go de libre.
+Ihr Laufwerk ist dafür zu voll. Es braucht 3 GB Platz.
+
+The AUR does not answer. Try again later.
+O AUR não responde. Tente outra vez mais tarde.
+El AUR no responde. Prueba otra vez más tarde.
+L'AUR ne répond pas. Réessayez plus tard.
+Das AUR antwortet nicht. Versuchen Sie es später noch einmal.
+
+Please look at it again first.
+Primeiro, veja-o outra vez.
+Primero, míralo otra vez.
+Regardez-le d'abord à nouveau.
+Bitte sehen Sie es sich zuerst noch einmal an.
+
+A file that %1 downloads is not the one its recipe names. Nothing was installed.
+Um ficheiro que %1 transfere não é o que está na receita. Nada foi instalado.
+Un archivo que descarga %1 no es el que dice su receta. No se ha instalado nada.
+Un fichier que %1 télécharge n'est pas celui de sa recette. Rien n'a été installé.
+Eine Datei, die %1 herunterlädt, ist nicht die aus dem Rezept. Nichts wurde installiert.
+
+Something that %1 needs could not be downloaded. Older versions are often taken away. Try again in a few days.
+Não foi possível transferir algo de que %1 precisa. As versões antigas são muitas vezes retiradas. Tente outra vez daqui a uns dias.
+No se ha podido descargar algo que %1 necesita. Las versiones antiguas se suelen retirar. Prueba otra vez dentro de unos días.
+Quelque chose dont %1 a besoin n'a pas pu être téléchargé. Les anciennes versions sont souvent retirées. Réessayez dans quelques jours.
+Etwas, das %1 braucht, konnte nicht heruntergeladen werden. Ältere Versionen werden oft entfernt. Versuchen Sie es in ein paar Tagen wieder.
+
+Building %1 did not work. Many recipes want the internet for that, and here they do not get it.
+Não foi possível construir %1. Muitas receitas querem internet para isso, e aqui não a têm.
+No se ha podido construir %1. Muchas recetas quieren internet para eso, y aquí no lo tienen.
+La construction de %1 n'a pas marché. Beaucoup de recettes veulent internet pour cela, et ici elles ne l'ont pas.
+Das Bauen von %1 hat nicht geklappt. Viele Rezepte wollen dafür ins Internet, und das bekommen sie hier nicht.
+
+Known malware was found in %1. Nothing was installed.
+Foi encontrado software malicioso conhecido em %1. Nada foi instalado.
+Se ha encontrado software malicioso conocido en %1. No se ha instalado nada.
+Un logiciel malveillant connu a été trouvé dans %1. Rien n'a été installé.
+In %1 wurde bekannte Schadsoftware gefunden. Nichts wurde installiert.
+
+This program is not here any more.
+Este programa já não está aqui.
+Este programa ya no está aquí.
+Ce programme n'est plus là.
+Dieses Programm ist nicht mehr da.
+
+The desktop did not give %1 a closed window. Log out and in again, then try once more.
+O ambiente de trabalho não deu a %1 uma janela fechada. Termine a sessão, entre de novo e tente outra vez.
+El escritorio no le dio a %1 una ventana cerrada. Cierra la sesión, vuelve a entrar y prueba otra vez.
+Le bureau n'a pas donné de fenêtre fermée à %1. Déconnectez-vous, reconnectez-vous et réessayez.
+Der Desktop hat %1 kein geschlossenes Fenster gegeben. Melden Sie sich ab und wieder an und versuchen Sie es noch einmal.
+
+%1 did not start. Not everything runs in a box.
+%1 não abriu. Nem tudo funciona numa caixa.
+%1 no se ha abierto. No todo funciona en una caja.
+%1 n'a pas démarré. Tout ne marche pas dans une boîte.
+%1 ist nicht gestartet. Nicht alles läuft in einer Box.
+
+Nothing known was found.
+Não foi encontrado nada conhecido.
+No se ha encontrado nada conocido.
+Rien de connu n'a été trouvé.
+Es wurde nichts Bekanntes gefunden.

@@ -61,4 +61,5 @@ signing/trust.sh "$work/keys" current.pub >/dev/null
 check "Signed with the backup key only: refused by a PC that does not know that one" refused fetch latest
 other() { skopeo copy -q --dest-tls-verify=false "dir:$work/two" "docker://$server/other/thing:1" && rm -rf "$work/got" && skopeo copy -q --src-tls-verify=false "docker://$server/other/thing:1" "dir:$work/got"; }
 check "Everything else can be fetched as before" other
+check "Every program can read the rules" bash -c '[[ "$(stat -c %a /etc/containers/policy.json /etc/containers/registries.d /etc/containers/registries.d/myos.yaml | xargs)" == "644 755 644" ]]'
 exit "$failed"
