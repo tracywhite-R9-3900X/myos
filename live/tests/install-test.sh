@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Starts the ISO, presses "Install" on its desktop, clicks through the installer, restarts, and checks the
 # installed system. Usage: install-test.sh WAY ISO KEY
-#   modern   on the empty drive of a modern PC       old-pc   the same on an old BIOS PC
+#   modern   on the empty drive of a modern PC with Secure Boot on       old-pc   the same on an old BIOS PC
 #   windows  next to a (pretend) Windows, in the free space of the same drive
 #   linux    next to a (pretend) Linux on the same drive        old-linux   the same on an old BIOS PC
 # Each way pretends to have another NVIDIA card, and must end up with the version for that card.
@@ -58,9 +58,14 @@ other=$(sha256sum <"$out/other.raw")
 
 machine=(-cpu Nehalem)
 if [[ "$way" != old-* ]]; then
-    cp /usr/share/OVMF/OVMF_VARS_4M.fd "$out/vars.fd"
-    machine=(-cpu host -drive "if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd"
-        -drive "if=pflash,format=raw,file=$out/vars.fd")
+    # The pretend Windows and Linux are not signed by Microsoft, so with those Secure Boot is off.
+    firmware=/usr/share/OVMF/OVMF_CODE_4M.fd vars=/usr/share/OVMF/OVMF_VARS_4M.fd secure=()
+    if [[ "$way" == modern ]]; then
+        firmware=/usr/share/OVMF/OVMF_CODE_4M.ms.fd vars=/usr/share/OVMF/OVMF_VARS_4M.ms.fd
+        secure=(-machine smm=on -global ICH9-LPC.disable_s3=1 -global "driver=cfi.pflash01,property=secure,value=on")
+    fi
+    cp "$vars" "$out/vars.fd"
+    machine=(-cpu host "${secure[@]}" -drive "if=pflash,format=raw,readonly=on,file=$firmware" -drive "if=pflash,format=raw,file=$out/vars.fd")
 fi
 # Neither system has remote login. The virtual PC hands over a key and switches it on, for this run only.
 secret() { printf 'type=11,value=io.systemd.credential.binary:%s=%s' "$1" "$(base64 -w0)"; }
@@ -99,6 +104,8 @@ trap 'kill $qemu $xvfb $tunnel 2>/dev/null; rm -f "${out:?}/target.raw" "${out:?
 wait_for 420 root "test -d /run/initramfs/live" || { photo stuck; note "Starts" "❌ FAIL"; tail -30 "$out/stick-serial.log"; exit 1; }
 check "Asks whether to try or install" wait_for 120 window "org.myos.welcome"
 sleep 8; photo 1-try-or-install
+secure_boot() { root 'od -An -t u1 -j 4 /sys/firmware/efi/efivars/SecureBoot-* | tee /dev/stderr | grep -w 1'; }
+if [[ "$way" == modern ]]; then check "It starts with Secure Boot, and Secure Boot is really on" secure_boot; fi
 check "That window opens in the middle, not at the edge" live "niri msg --json windows | jq -e 'any(.app_id == \"org.myos.welcome\" and .is_floating)'"
 check "It picks the driver for a $card" root "grep -qx $version /run/myos/graphics"
 if [[ "$version" != latest ]]; then
