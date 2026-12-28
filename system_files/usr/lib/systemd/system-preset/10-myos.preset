@@ -11,6 +11,9 @@ enable myos-windows-key.service
 enable systemd-oomd.service
 enable myos-auto-update.timer
 enable myos-update-apps.timer
+# Room for the system when the drive is full to the last byte.
+enable myos-spare-room-start.service
+enable myos-spare-room.timer
 enable myos-malware-list.timer
 # Go back by itself when a new version does not work.
 enable greenboot-healthcheck.service

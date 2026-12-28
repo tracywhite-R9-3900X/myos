@@ -1,0 +1,36 @@
+#!/usr/bin/bash
+# Keeps the PC usable when the drive is full to the last byte. Without this it can stop completely: the system's own log is written to the
+# drive as if it were memory, Linux makes that wait until there is room, and every program that wants to log something waits too. Logging in
+# is one of them. So the one thing that would help, deleting something, is not possible any more.
+#
+# While there is plenty of room, three pieces of 256 MB are set aside. They are empty files that only take room. When less than 100 MB is
+# left, one of them goes. That is enough to log in and to make room. Runs early at every start, and once a minute, which takes a few
+# milliseconds. Only on btrfs: other file systems keep some room for the system by themselves, and the version on the USB stick has no drive.
+set -u
+folder=/var/lib/myos/spare-room
+read -r kind blocks size < <(stat -f -c '%T %a %S' /var)
+[[ "$kind" == btrfs ]] || exit 0
+left=$((blocks * size / 1048576))
+if ((left > 5000)); then
+    for n in 1 2 3; do
+        [[ ! -e "$folder/$n" ]] || continue
+        mkdir -p "$folder"; chmod 700 "$folder"
+        fallocate -l 256M "$folder/$n" || { rm -f "$folder/$n"; break; }
+    done
+elif ((left < 100)); then
+    for piece in "$folder"/[123]; do
+        [[ -e "$piece" ]] || break
+        rm -f "$piece"
+        sync -f /var # only after this the room is really there
+        echo "<5>Only $left MB were left on the drive. 256 MB of the spare room are free now."
+        # Say it to whoever is logged in, with the button that helps. That decides by itself whether it was said today already.
+        for person in /run/user/[1-9]*; do
+            [[ -d "$person" ]] || continue
+            read -r uid gid < <(stat -c '%u %g' "$person")
+            timeout 10 setpriv --reuid="$uid" --regid="$gid" --clear-groups env XDG_RUNTIME_DIR="$person" \
+                systemctl --user --no-block start myos-drive-notice.service 2>/dev/null
+        done
+        break
+    done
+fi
+exit 0

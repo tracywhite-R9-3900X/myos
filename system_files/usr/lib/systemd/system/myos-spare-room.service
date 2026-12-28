@@ -1,0 +1,10 @@
+# The same as myos-spare-room-start.service, for the timer. That one comes before the timers start, so it cannot be started by one.
+[Unit]
+Description=Give the system room when the drive is completely full
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/myos/spare-room
+TimeoutStartSec=2min
+# Once a minute "started" and "finished" would fill the log with nothing.
+LogLevelMax=notice
