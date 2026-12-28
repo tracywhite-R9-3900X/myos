@@ -98,6 +98,12 @@ Rectangle {
                 PushButton { big: root.big; text: L.t("Stop"); onClicked: root.stop() }
             }
             Panel {
+                visible: root.end !== null && root.end.result === "added"
+                Heading { text: root.end ? L.t("%1 is ready", root.end.title || root.end.name) : "" }
+                Body { text: L.t("You find it in the app menu.") }
+                PushButton { big: root.big; strong: true; text: L.t("Open"); onClicked: root.open(root.end.name) }
+            }
+            Panel {
                 visible: root.end !== null && root.end.result === "stopped"
                 Heading { text: root.end && root.end.name ? L.t("%1 was not installed", root.end.name) : L.t("That did not work.") }
                 Body { text: root.end && root.end.text ? root.end.text : "" }

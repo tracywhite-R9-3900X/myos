@@ -48,7 +48,7 @@ BUILD = "localhost/myos-arch/build:now"
 STATE = DATA / "now.json"
 JOB = "myos-arch-work.service"
 STEPS = {"set-up": 1, "read": 2, "get": 3, "build": 4, "check": 5, "box": 6}
-SEALED = ["--cap-drop=all", "--security-opt=no-new-privileges", "--userns=keep-id:uid=1000,gid=1000", "--user=1000:1000", "--hostname=arch-box", "--pids-limit=8192"]
+SEALED = ["--cap-drop=all", "--security-opt=no-new-privileges", "--userns=keep-id:uid=1000,gid=1000", "--user=1000:1000", "--hostname=arch-box", "--pids-limit=8192", "--log-driver=none"]
 
 
 class Stop(Exception):
@@ -276,7 +276,7 @@ def look(name):
 def as_root(image, new, script, *args, internet=False, mounts=()):
     """Changes the small Arch itself (as its own "root", who is nobody outside) and keeps the result as a new image."""
     podman("rm", "-f", "--ignore", "myos-arch-change")
-    podman("run", "--init", "--name=myos-arch-change", "--security-opt=no-new-privileges", "--network=" + ("pasta" if internet else "none"), *mounts, image, "bash", "-euc", script, "_", *args)
+    podman("run", "--init", "--name=myos-arch-change", "--log-driver=none", "--security-opt=no-new-privileges", "--network=" + ("pasta" if internet else "none"), *mounts, image, "bash", "-euc", script, "_", *args)
     podman("commit", "-q", "--change", "LABEL org.myos.arch=app", "myos-arch-change", new)
     podman("rm", "-f", "--ignore", "myos-arch-change")
 
@@ -439,7 +439,7 @@ def tidy():
     podman("rm", "-f", "--ignore", "-t", "1", "myos-arch-work", "myos-arch-change", check=False)
     podman("rmi", "-f", BUILD, check=False)
     podman("image", "prune", "-f", "--filter", "label=org.myos.arch", check=False)
-    for old in ("made", "menu", "recipes", "unpacked"):
+    for old in ("made", "menu", "recipes", "unpacked", "plans"):  # without its recipe, a plan is worth nothing
         shutil.rmtree(CACHE / old, ignore_errors=True)
 
 
@@ -551,7 +551,7 @@ def open_app(name, number=0):
             os.symlink("Files", home / place)
     (home / "Files").mkdir(exist_ok=True)
     args = ["run", "--rm", "--init", f"--name={box}", *talk, *SEALED, label_of(name), f"--security-opt=seccomp={seccomp()}", "--read-only", "--tmpfs=/tmp:rw,mode=1777", "--shm-size=1g", "--network=pasta",
-            "--log-driver=none", "-v", f"{home}:/home/user:Z", "-v", f"{shared}:/home/user/Files:Z", "-v", f"{door}:/run/myos:Z", "-w", "/home/user"]
+            "-v", f"{home}:/home/user:Z", "-v", f"{shared}:/home/user/Files:Z", "-v", f"{door}:/run/myos:Z", "-w", "/home/user"]
     env = {"HOME": "/home/user", "USER": "user", "LANG": os.environ.get("LANG", "C.UTF-8"), "XDG_RUNTIME_DIR": "/run/myos", "WAYLAND_DISPLAY": "wayland-0", "XDG_SESSION_TYPE": "wayland",
            "XDG_CURRENT_DESKTOP": "niri", "ELECTRON_OZONE_PLATFORM_HINT": "auto", "MOZ_ENABLE_WAYLAND": "1", "GSETTINGS_BACKEND": "keyfile", "GTK_USE_PORTAL": "0"}
     if (runtime / "pulse/native").exists():

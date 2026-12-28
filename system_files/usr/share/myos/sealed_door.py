@@ -53,10 +53,15 @@ def until(connection, thing):
 def label(kind):
     """The next socket belongs to the box, so that SELinux lets the program in the box use it. None: back to normal."""
     try:
-        with open("/proc/thread-self/attr/sockcreate", "w", encoding="ascii") as f:
-            f.write(kind or "")
+        f = os.open("/proc/thread-self/attr/sockcreate", os.O_WRONLY | os.O_CLOEXEC)
+    except OSError:
+        return
+    try:
+        os.write(f, (kind or "").encode())  # writing nothing is what takes it back, so it has to be really written
     except OSError:
         pass
+    finally:
+        os.close(f)
 
 
 def make(place, app, desktop=None):
@@ -64,6 +69,7 @@ def make(place, app, desktop=None):
     desktop = desktop or os.path.join(os.environ["XDG_RUNTIME_DIR"], os.environ.get("WAYLAND_DISPLAY") or "wayland-0")
     if os.path.lexists(place):
         os.unlink(place)
+    connection = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM | socket.SOCK_CLOEXEC)  # ours, so it comes before the label
     label("system_u:system_r:container_t:s0")
     try:
         door = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM | socket.SOCK_CLOEXEC)
@@ -72,7 +78,7 @@ def make(place, app, desktop=None):
         door = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM | socket.SOCK_CLOEXEC)
     label(None)
     keep, close = os.pipe2(os.O_CLOEXEC)
-    with door, socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
+    with door, connection:
         door.bind(place)
         door.listen(128)
         connection.settimeout(10)

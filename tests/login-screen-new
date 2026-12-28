@@ -1,0 +1,8 @@
+#!/usr/bin/sh
+# The login screen, with our copy of its files (made in build/80-our-files.sh, for the Portuguese of Portugal).
+# If that is not there, it takes its own. Nothing here may keep anyone from logging in.
+ours=/run/myos/desktop/login-screen
+[ ! -r "$ours/shell.qml" ] || export DMS_GREETER_SHELL_DIR="$ours"
+# With a full drive it needs some settings, or it crashes. With room this is empty.
+# shellcheck disable=SC2046 # each setting is its own word
+exec env $(/usr/libexec/myos/no-room-start print /var/cache/dms-greeter) /usr/bin/dms-greeter --command niri

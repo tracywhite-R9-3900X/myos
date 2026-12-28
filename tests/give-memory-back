@@ -1,0 +1,24 @@
+#!/usr/bin/bash
+# For background jobs that write a lot of files, as their last step (ExecStopPost). Their files stay in memory, and so do the
+# system's own notes about each of them: 65000 after installing the first apps. That is up to 85 MB that a task manager shows as used.
+# This lets go of what belongs to this one job. Files that other programs have in memory stay there.
+# A limit (MemoryHigh) did not do it: the files went, the notes stayed, and the job took longer.
+set -u
+[[ "$(systemctl is-system-running)" != stopping ]] || exit 0
+group=/sys/fs/cgroup$(sed -n 's/^0:://p' /proc/self/cgroup)
+[[ "$group" == */system.slice/*.service && -w "$group/memory.reclaim" ]] || exit 0
+sync -f /var # only what is safely on the drive can go
+now() { echo "$(<"$group/memory.current")"; }
+before=$(now)
+# The first round takes the files, the next ones the notes about them. "Not all of it" is the normal answer here, so it is no error.
+for _ in {1..12}; do
+    last=$(now)
+    echo "$last swappiness=0" 2>/dev/null >"$group/memory.reclaim" || true
+    (($(now) < last - 2000000)) || break
+done
+given=$(((before - $(now)) / 1048576))
+# Half of the notes about files are kept in blocks shared with notes of other programs, so they are still there. After a big job, and only
+# then, the system lets go of every note that nobody uses. It writes them again when it needs them. Files stay in memory (that would be 3).
+# Measured on the first day: 765 MB in use without this, 730 MB on any other day.
+((given < 500)) || echo 2 >/proc/sys/vm/drop_caches
+echo "Gave back $given MB of memory, $(($(now) / 1048576)) MB are left."
