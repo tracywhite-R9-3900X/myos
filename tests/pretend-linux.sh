@@ -38,7 +38,6 @@ if [[ "$kind" == old ]]; then
     sudo cp "$grub"/*.mod "$grub"/*.lst "$grub/boot.img" "$at/boot/grub/i386-pc/"
     grub-mkimage -O i386-pc -p "(,$list$part)/@/boot/grub" -o "$work/core.img" biosdisk "part_$list" btrfs
     sudo cp "$work/core.img" "$at/boot/grub/i386-pc/"
-    [[ "$list" == msdos ]] || sudo cp "$work/core.img" "${loop}p1"
 fi
 uuid=$(sudo blkid -o value -s UUID "${loop}p$part")
 sudo umount "$work/disk"
@@ -93,13 +92,18 @@ if [[ "$kind" == modern || "$kind" == signed ]]; then
     sudo umount "$work/disk"
 fi
 sudo losetup -d "$loop"
-[[ "$kind" == old ]] && python3 - "$file" "$work/core.img" "$grub/boot.img" <<'PY'
-# The same as grub-install does: the first 512 bytes load what comes after them.
+[[ "$kind" == old ]] && python3 - "$file" "$work/core.img" "$grub/boot.img" "$list" <<'PY'
+# The same as grub-install does: the first 512 bytes load what comes after them. With a GPT, the list of partitions is there,
+# so they load the first partition instead (it starts at sector 2048), and its first sector says where the rest is.
 import sys
-drive, core, boot = sys.argv[1], open(sys.argv[2], "rb").read(), bytearray(open(sys.argv[3], "rb").read())
+drive, core, boot = sys.argv[1], bytearray(open(sys.argv[2], "rb").read()), bytearray(open(sys.argv[3], "rb").read())
+start = 2048 if sys.argv[4] == "gpt" else 1
 with open(drive, "r+b") as f:
     old = f.read(512)
     boot[0x03:0x5A], boot[0x1B8:0x200] = old[0x03:0x5A], old[0x1B8:0x200] # what the drive says about itself, and the list of partitions
-    f.seek(0); f.write(boot + core)
+    boot[0x5C:0x64] = start.to_bytes(8, "little")
+    core[0x1F4:0x1FC] = (start + 1).to_bytes(8, "little")
+    f.seek(0); f.write(boot)
+    f.seek(start * 512); f.write(core)
 PY
 rm -r "$work"
