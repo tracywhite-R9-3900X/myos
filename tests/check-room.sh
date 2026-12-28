@@ -2,7 +2,7 @@
 # "Room" on the stick (live/files/usr/share/myos/live/room.py): makes pretend systems on pretend drives smaller, and compares every file.
 # Needs sudo, loop devices with partitions, fdisk, btrfs-progs, e2fsprogs, ntfs-3g and dosfstools. Takes less than a minute.
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 work=$(mktemp -d) failures=0
 export OTHER_LINUX=$PWD/system_files/usr/share/myos/other-linux.py
 room() { sudo --preserve-env=OTHER_LINUX python3 -I live/files/usr/share/myos/live/room.py "$@" 2>>"$work/said.txt"; }
@@ -78,5 +78,5 @@ sudo mkswap -q "${asleep}p1"; printf 'S1SUSPEND\0' | sudo dd of="${asleep}p1" bs
 sudo mkfs.ext4 -q "${asleep}p2"; sudo mount "${asleep}p2" "$work/at"; sudo mkdir "$work/at/etc"; echo 'PRETTY_NAME="Debian"' | sudo tee "$work/at/etc/os-release" >/dev/null; sudo umount "$work/at"
 sudo partprobe "$asleep" 2>/dev/null; sudo udevadm settle
 check "A Linux that only sleeps is left alone" test "$(of "${asleep}p2" .problem)" = asleep
-[[ $failures -eq 0 ]] || { cat "$work/said.txt"; jq . "$work/info.json"; }
+[[ $failures -eq 0 ]] || { cat "$work/said.txt"; jq . "$work/info.json"; sudo lsblk -b -o PATH,TYPE,RM,RO,HOTPLUG,SIZE,MODEL,PTTYPE,FSTYPE,MOUNTPOINTS; for loop in "${loops[@]}"; do sudo sfdisk --list-free --bytes "$loop"; done; }
 exit $((failures > 0))

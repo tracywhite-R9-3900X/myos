@@ -134,6 +134,18 @@ def free_room(disk):
     return max((int(line) for line in lines if line.strip().isdigit()), default=0)
 
 
+def can_be_pulled_out(disk):
+    if disk["rm"]:
+        return True
+    try:  # small laptops have their drive soldered in, but as far as Linux knows, it is like a memory card
+        with open(f"/sys/block/{os.path.basename(disk['path'])}/device/type") as f:
+            if f.read().strip() == "MMC":
+                return False
+    except OSError:
+        pass
+    return disk["hotplug"]
+
+
 def info():
     found = []
     keys = "PATH,TYPE,RM,RO,HOTPLUG,SIZE,MODEL,PTTYPE,FSTYPE,MOUNTPOINTS"
@@ -145,7 +157,7 @@ def info():
     sleeping = "swsuspend" in kinds.values()
     for disk in disks:
         parts = [p for p in disk.get("children", []) if p["type"] == "part"]
-        if disk["type"] not in ("disk", "loop") or disk["rm"] or disk["ro"] or disk["hotplug"] or not disk["pttype"] or not parts:
+        if disk["type"] not in ("disk", "loop") or disk["ro"] or can_be_pulled_out(disk) or not disk["pttype"] or not parts:
             continue
         room = free_room(disk["path"])
         for part in parts:
