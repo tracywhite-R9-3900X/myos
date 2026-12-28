@@ -37,6 +37,7 @@ PROGRAM = r"""#!/bin/bash
     echo "== bus"; ls /run/user/*/bus 2>&1; ls -l "$XDG_RUNTIME_DIR"
     echo "== keep"; cat ~/kept.txt 2>/dev/null; echo "from last time" >~/kept.txt
     echo "== system"; touch /usr/x 2>&1; cat /etc/hostname /etc/os-release | head -3
+    echo "== pictures"; gdk-pixbuf-pixdata /usr/share/icons/hicolor/scalable/apps/box-good.svg /tmp/picture && echo "pictures work"
     echo "== sound"; pactl info 2>&1 | grep -i "server name"
     echo "module: $(pactl load-module module-null-sink 2>&1)"; echo "default: $(pactl set-default-sink @DEFAULT_SINK@ 2>&1)"
     head -c 192000 /dev/zero >/tmp/quiet.raw; timeout 15 pacat --playback --raw /tmp/quiet.raw && echo "played"
