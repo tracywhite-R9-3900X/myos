@@ -3679,6 +3679,12 @@ Iniciar en la tarjeta gráfica rápida
 Lancer sur la carte graphique rapide
 Mit der schnellen Grafikkarte starten
 
+Drive completely full? You can still log in and delete things: the PC keeps a little room for that.
+Disco completamente cheio? Pode na mesma iniciar sessão e apagar coisas: o PC guarda algum espaço para isso.
+¿El disco está completamente lleno? Aún puedes iniciar sesión y borrar cosas: el PC guarda algo de espacio para eso.
+Le disque est complètement plein ? Vous pouvez toujours vous connecter et supprimer des choses : le PC garde un peu de place pour ça.
+Laufwerk ganz voll? Sie können sich trotzdem anmelden und Dinge löschen: Der PC hält dafür etwas Platz frei.
+
 Another Linux on this PC? You can pick it when the PC starts, like Windows.
 Outro Linux neste PC? Pode escolhê-lo quando o PC arranca, tal como o Windows.
 ¿Otro Linux en este PC? Puedes elegirlo cuando arranca el PC, igual que Windows.
