@@ -3,6 +3,7 @@
 # installed system. Usage: install-test.sh WAY ISO KEY
 #   modern   on the empty drive of a modern PC       old-pc   the same on an old BIOS PC
 #   windows  next to a (pretend) Windows, in the free space of the same drive
+#   linux    next to a (pretend) Linux on the same drive        old-linux   the same on an old BIOS PC
 # Each way pretends to have another NVIDIA card, and must end up with the version for that card.
 # There is always a second drive with files on it, which must not change.
 # Needs KVM, qemu, xvfb, imagemagick, ntfs-3g, node with playwright-core, and Chrome.
@@ -12,6 +13,8 @@ case "$way" in
     modern) n=4 card="RTX 4090" number=2684 version=nvidia ;;
     old-pc) n=5 card="GT 710" number=128b version=latest ;;
     windows) n=6 how=use-free-space card="GTX 1080 Ti" number=1b06 version=nvidia-lts ;;
+    linux) n=7 how=use-free-space card="RTX 3060" number=2503 version=nvidia ;;
+    old-linux) n=8 how=use-free-space card="GTX 660" number=11c0 version=latest ;;
     *) echo "unknown way: $way" >&2; exit 2 ;;
 esac
 port=$((2240 + n)) web=$((8240 + n)) screen=:$((100 + n)) out=results/install-$way failures=0
@@ -41,11 +44,20 @@ if [[ "$way" == windows ]]; then
     head -c 30000000 /dev/urandom | sudo tee "$out/mnt/Users/Me/Pictures/cat.jpg" >/dev/null; sudo umount "$out/mnt"
     windows_files=$(sudo sha256sum <"${loop}p3"); sudo losetup -d "$loop"
 fi
+linux_files() { # the part with the other Linux: 1 on an old PC, 2 on a modern one
+    loop=$(sudo losetup -fP --show "$(realpath "$out/target.raw")")
+    if [[ "$way" == linux ]]; then sudo sha256sum <"${loop}p2"; else sudo sha256sum <"${loop}p1"; fi
+    sudo losetup -d "$loop"
+}
+case "$way" in
+    linux) tests/pretend-linux.sh modern "$out/target.raw" 50G 12G >/dev/null; linux_files=$(linux_files) ;;
+    old-linux) tests/pretend-linux.sh old "$out/target.raw" 50G 12G >/dev/null; linux_files=$(linux_files) ;;
+esac
 truncate -s 1G "$out/other.raw"; mkfs.ext4 -q -L MY-FILES "$out/other.raw"
 other=$(sha256sum <"$out/other.raw")
 
 machine=(-cpu Nehalem)
-if [[ "$way" != old-pc ]]; then
+if [[ "$way" != old-* ]]; then
     cp /usr/share/OVMF/OVMF_VARS_4M.fd "$out/vars.fd"
     machine=(-cpu host -drive "if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd"
         -drive "if=pflash,format=raw,file=$out/vars.fd")
@@ -73,8 +85,9 @@ start_pc() { # name for the logs, then extra options for qemu
         -serial file:"$out/$name-serial.log" "$@" >"$out/$name-qemu.log" 2>&1 & qemu=$!
 }
 stick=(-device qemu-xhci -drive "file=$iso,if=none,id=stick,format=raw,snapshot=on")
-if [[ "$way" == old-pc ]]; then
-    # An old BIOS only tries one drive. The person picks the stick in its menu, and pulls it out for the restart.
+if [[ "$way" == old-* || "$way" == linux ]]; then
+    # The other Linux would start first, and an old BIOS only tries one drive. The person picks the stick in the PC's own menu, and pulls
+    # it out for the restart.
     start_pc stick "${stick[@]}" -device usb-storage,drive=stick,removable=on,bootindex=1 -no-reboot
 else
     # The drive starts first, once there is something on it. Until then the stick does. The stick stays in.
@@ -124,7 +137,7 @@ fi
 root 'journalctl -b --no-pager -t liveinst -t anaconda | tail -150; tail -n 150 /tmp/anaconda.log; tail -n 60 /tmp/storage.log; tail -n 80 /tmp/program.log; free -m; df -h' >"$out/installer.txt" 2>&1
 
 [[ "$robot" != 0 ]] || keys ret # "Restart now"
-if [[ "$robot" == 0 && "$way" == old-pc ]]; then
+if [[ "$robot" == 0 && ( "$way" == old-* || "$way" == linux ) ]]; then
     check "The restart button restarts" wait_for 120 bash -c "! kill -0 $qemu 2>/dev/null"
     kill "$tunnel" 2>/dev/null
     start_pc installed
@@ -132,7 +145,7 @@ fi
 if [[ "$robot" == 0 ]]; then
     check "The installed system starts after the restart button" wait_for 300 root "test ! -d /run/initramfs/live && systemctl is-active greetd"
     sleep 20; photo 4-installed
-    if [[ "$way" == old-pc ]]; then check "It really used BIOS mode" root "test ! -d /sys/firmware/efi"
+    if [[ "$way" == old-* ]]; then check "It really used BIOS mode" root "test ! -d /sys/firmware/efi"
     else check "It really used UEFI mode" root "test -d /sys/firmware/efi"; fi
     check "The language chosen in the installer exists" root '. /etc/locale.conf; echo "$LANG: $(LANG=$LANG locale charmap 2>&1)"; [ -n "$LANG" ] && locale -a | grep -ix "${LANG/UTF-8/utf8}"'
     check "Keyboard is kept" root "localectl | grep -q 'X11 Layout: pt'"
@@ -150,17 +163,27 @@ if [[ "$robot" == 0 ]]; then
     check "Nothing of the try-out is left" root '! id live && ! rpm -q anaconda-live && ! test -e /usr/share/myos/live'
     if [[ "$way" == windows ]]; then
         check "Windows is in the start menu" root 'cat /run/myos/windows /boot/grub2/custom.cfg; grep -q bootmgfw.efi /boot/grub2/custom.cfg'
+    elif [[ "$way" == *linux ]]; then
+        check "The other Linux is in the start menu, with its name" root 'cat /boot/grub2/custom.cfg; grep -F "menuentry \"Arch Linux\"" /boot/grub2/custom.cfg'
     fi
     root 'bootc status; lsblk -f; cat /proc/cmdline; localectl; systemctl --failed --no-pager; df -h; efibootmgr; journalctl -b -p warning --no-pager | tail -40' >"$out/system.txt" 2>&1
 fi
-if [[ "$robot" == 0 && "$way" == windows ]]; then
+# The start menu fills the screen with text on black, and its chosen line is a white bar.
+menu_on_screen() {
+    photo now
+    [[ "$(convert "$out/now.png" -colorspace Gray -format '%[fx:int(100*mean)]' info: 2>/dev/null || echo 99)" -lt 12 ]] &&
+        convert "$out/now.png" -colorspace Gray -resize '20x60!' -threshold 30% txt:- 2>/dev/null |
+        awk -F'[,:]' '/#FFFFFF|gray\(255\)|white/ {n[$2]++} END {for (line in n) if (n[line] >= 18) found = 1; exit !found}'
+}
+if [[ "$robot" == 0 && "$way" =~ ^(windows|linux|old-linux)$ ]]; then
+    case "$way" in windows) other_name=Windows says="PRETEND WINDOWS HAS STARTED" ;; *) other_name="The other Linux" says="PRETEND LINUX HAS STARTED" ;; esac
     # The menu is there for five seconds only, so wait until it is really there. One key stops its countdown and goes to the last line.
-    menus() { grep -ac "GRUB version" "$out/stick-serial.log"; }
-    before=$(menus); root "systemctl reboot" >/dev/null 2>&1
-    for ((i = 0; i < 600; i++)); do if (($(menus) > before)); then break; fi; sleep 0.2; done
-    sleep 1; keys end; sleep 8 # longer than the menu waits when nobody presses a key
+    root "systemctl reboot" >/dev/null 2>&1
+    for ((i = 0; i < 300; i++)); do if menu_on_screen; then break; fi; sleep 0.2; done
+    keys end; sleep 8 # longer than the menu waits when nobody presses a key
     photo 5-start-menu; keys ret
-    check "Windows starts from there" wait_for 60 grep -aq "PRETEND WINDOWS HAS STARTED" "$out/stick-serial.log"
+    check "$other_name starts from there" wait_for 60 grep -aq "$says" "$out"/*-serial.log
+    photo 6-the-other-one
     kill "$qemu" # there is nothing in the pretend one that could be shut down
 fi
 root "systemctl poweroff" >/dev/null 2>&1; wait_for 90 bash -c "! kill -0 $qemu 2>/dev/null"
@@ -172,5 +195,13 @@ if [[ "$way" == windows ]]; then
     sudo mount -o ro "${loop}p1" "$out/mnt"
     check "The files that start Windows are still there" [ "$windows_start" = "$(sudo sha256sum <"$out/mnt/EFI/Microsoft/Boot/bootmgfw.efi")" ]
     sudo find "$out/mnt" -type f | tee -a "$out/log.txt" >/dev/null; sudo umount "$out/mnt"; sudo losetup -d "$loop"
+fi
+if [[ "$way" == *linux ]]; then
+    check "The other Linux and its files did not change at all" [ "$linux_files" = "$(linux_files)" ]
+    if [[ "$way" == linux ]]; then
+        loop=$(sudo losetup -fP --show "$(realpath "$out/target.raw")"); mkdir -p "$out/mnt"; sudo mount -o ro "${loop}p1" "$out/mnt"
+        check "What starts the other Linux is still there" test -s "$out/mnt/EFI/arch/grubx64.efi"
+        sudo find "$out/mnt" -type f -printf '%s %P\n' | tee -a "$out/log.txt" >/dev/null; sudo umount "$out/mnt"; sudo losetup -d "$loop"
+    fi
 fi
 exit $((failures > 0))
