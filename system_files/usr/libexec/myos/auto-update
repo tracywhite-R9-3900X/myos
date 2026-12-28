@@ -35,7 +35,8 @@ get() {
     said=$(LC_ALL=C bootc "$@" 2>&1); code=$?; echo "$said"
     ((code != 0)) || return 0
     # The rules are in /etc/containers/policy.json. Without a signature of ours, nothing but the signature was looked at.
-    [[ "$said" != *"image rejected"* ]] || stop refused "This version is not signed by the makers of this system. Refused, and nothing was changed."
+    # The words are those of the "signature" part of github.com/containers/container-libs.
+    [[ ! "$said" =~ (image rejected|signature verification failed|signature was required|signatures were accepted|ignature for identity) ]] || stop refused "This version is not signed by the makers of this system. Refused, and nothing was changed."
     remember failed; exit 1
 }
 if [[ "$image" == "$current" ]]; then

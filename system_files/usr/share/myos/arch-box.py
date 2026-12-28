@@ -555,8 +555,8 @@ def open_app(name, number=0):
     env = {"HOME": "/home/user", "USER": "user", "LANG": os.environ.get("LANG", "C.UTF-8"), "XDG_RUNTIME_DIR": "/run/myos", "WAYLAND_DISPLAY": "wayland-0", "XDG_SESSION_TYPE": "wayland",
            "XDG_CURRENT_DESKTOP": "niri", "ELECTRON_OZONE_PLATFORM_HINT": "auto", "MOZ_ENABLE_WAYLAND": "1", "GSETTINGS_BACKEND": "keyfile", "GTK_USE_PORTAL": "0"}
     if (runtime / "pulse/native").exists():
-        args += ["-v", f"{runtime}/pulse/native:/run/myos-sound"]
-        env["PULSE_SERVER"] = "unix:/run/myos-sound"
+        sealed_door.sound(str(door / "sound"), str(runtime / "pulse/native"))
+        env["PULSE_SERVER"] = "unix:/run/myos/sound"
     if time.tzname[0] and os.path.exists("/etc/localtime"):
         args += ["--tz=local"]
     for card in sorted(Path("/dev/dri").glob("renderD*")) if os.path.isdir("/dev/dri") else []:

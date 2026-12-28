@@ -38,6 +38,8 @@ PROGRAM = r"""#!/bin/bash
     echo "== keep"; cat ~/kept.txt 2>/dev/null; echo "from last time" >~/kept.txt
     echo "== system"; touch /usr/x 2>&1; cat /etc/hostname /etc/os-release | head -3
     echo "== sound"; pactl info 2>&1 | grep -i "server name"
+    echo "module: $(pactl load-module module-null-sink 2>&1)"; echo "default: $(pactl set-default-sink @DEFAULT_SINK@ 2>&1)"
+    head -c 192000 /dev/zero >/tmp/quiet.raw; timeout 15 pacat --playback --raw /tmp/quiet.raw && echo "played"
 } >~/Files/report.txt 2>&1
 xdg-open "http://10.0.2.2:@PORT@/a-link"; xdg-open "file:///etc/passwd"; xdg-open "ssh://x"
 xclock -geometry 300x300 &
