@@ -1,11 +1,13 @@
 // "Room": another system fills the drive, and the person can give us a part of it. Only what people see.
 import QtQuick
 
-Item {
+FocusScope { // so that the button with "focus" really has the keyboard when the page opens
     id: page
     property string osName
     property var parts: [] // [{part, name, drive, size, used, most, problem}], from room.py
     property real need: 30e9
+    readonly property bool possible: parts.some(one => !one.problem)
+    property string start // "uefi" or "bios" when the other system starts in that way, and this stick did not
     property string working // the partition that gets smaller right now
     property real progress: 0
     property real free: 0 // when it is done: how much
@@ -17,6 +19,8 @@ Item {
     readonly property var why: ({
         bitlocker: "Windows has locked this drive (BitLocker), so only Windows can make room on it. In Windows: right-click the Start button, then Disk Management, then right-click C: and Shrink Volume. Then start from this stick again.",
         locked: "This drive is locked with a password, so it cannot be made smaller from here.",
+        four: "Drives in older PCs can have four parts at most, and this one is at its limit. Use another drive for " + osName + ".",
+        fixed: "This drive is set up in a way that cannot be made smaller from here.",
         open: "This drive is open right now. Restart from the stick, then come here first.",
         asleep: "This system is only asleep. Start it, shut it down completely, then start from this stick again.",
         "windows-asleep": "Windows is only asleep, or was not shut down properly. Start it, hold the Shift key and click on Shut down. Then start from this stick again.",
@@ -57,11 +61,19 @@ Item {
         anchors { left: parent.left; right: parent.right; top: parent.top; bottom: buttons.top; margins: 40; rightMargin: 26; bottomMargin: 16 }
         Column {
             width: scroll.room; spacing: 14
-            Title { text: "Room for " + page.osName }
-            Line { text: "Something is on this PC already, and it fills its drive. You can give " + page.osName + " a part of that drive. Nothing gets deleted: your system and your files stay." }
-            Line { text: "First copy files you cannot lose to another drive, and plug in a laptop: a power cut in the middle can break things." }
+            Title { text: page.start ? "Start the stick in the other way first" : "Room for " + page.osName }
+            Line { visible: page.start !== ""; font.pixelSize: 18; text: page.start === "uefi"
+                ? "The Windows on this PC starts in the new way (UEFI), but the PC started this stick in the old way (BIOS). Installed like this, you could not pick Windows in the start menu."
+                : "The system on this PC starts in the old way (BIOS), but the PC started this stick in the new way (UEFI). Installed like this, you could not pick it in the start menu." }
+            Line { visible: page.start !== ""; font.pixelSize: 18; text: "Restart, and open the list of drives of your PC: usually with F8, F11, F12 or Esc, right after switching it on. The stick is in there twice. Pick the line "
+                + (page.start === "uefi" ? "that starts with UEFI." : "without UEFI.") }
+            Line { visible: page.start !== ""; text: "If the stick is in there only once, or you do not need the other system any more, you can go on." }
+            Line { visible: page.start === ""; text: "Something is on this PC already, and it fills its drive. " + (page.possible
+                ? "You can give " + page.osName + " a part of that drive. Nothing gets deleted: your system and your files stay."
+                : "This is why " + page.osName + " cannot get a part of that drive yet:") }
+            Line { visible: page.start === "" && page.possible; text: "First copy files you cannot lose to another drive, and plug in a laptop: a power cut in the middle can break things." }
             Repeater {
-                model: page.parts
+                model: page.start === "" ? page.parts : []
                 Rectangle {
                     id: one
                     required property var modelData
@@ -103,7 +115,7 @@ Item {
         anchors { right: parent.right; bottom: parent.bottom; margins: 32 }
         spacing: 14
         PushButton { text: "Back"; focus: buttons.visible; onClicked: page.back() }
-        PushButton { text: "Use another drive, or erase one"; onClicked: page.go() }
+        PushButton { text: page.start ? "Go on like this" : "Use another drive, or erase one"; onClicked: page.go() }
     }
     Keys.onEscapePressed: if (working === "") back()
 }

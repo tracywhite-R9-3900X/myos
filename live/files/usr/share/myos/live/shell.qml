@@ -51,7 +51,7 @@ ShellRoot {
         onExited: code => {
             let found = { ask: false }
             try { found = JSON.parse(drives.text) } catch (e) { console.warn("Unknown what is on the drives:", e) }
-            if (code === 0 && found.ask) { room.parts = found.parts; room.need = found.need; start.room = true }
+            if (code === 0 && found.ask) { room.parts = found.parts; room.need = found.need; room.start = found.start; start.room = true }
             else install.running = true
         }
     }
