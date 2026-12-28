@@ -562,15 +562,16 @@ def windows_in(group):
     return found
 
 
-def end_when_hidden(box, wait=10, times=3):
+def end_when_hidden(box, wait=10, times=3, times_unseen=12):
     """Some programs hide in a corner of the bar when their window is closed. A box has no such corner, so nobody would see them again.
-    One that still does something, such as a call or a game that loads, may go on."""
+    One that still does something, such as a call or a game that loads, may go on. One that never had a window gets more time for it."""
     group, seen, quiet, before = "", False, 0, None
     while True:
         time.sleep(wait)
         if not group:
             group = podman("inspect", "-f", "{{.State.CgroupPath}}", box, check=False, quiet=True).stdout.strip()
-            continue
+            if not group:
+                continue
         count = windows_in(group)
         try:
             used = int(re.search(r"^usage_usec (\d+)", Path("/sys/fs/cgroup", group.lstrip("/"), "cpu.stat").read_text(encoding="ascii"), re.M)[1])
@@ -578,8 +579,8 @@ def end_when_hidden(box, wait=10, times=3):
             return  # it has ended by itself
         busy, before = before is None or used - before > wait * 50_000, used  # 5 % of one core
         seen = seen or bool(count)
-        quiet = quiet + 1 if seen and count == 0 and not busy else 0
-        if quiet >= times:
+        quiet = quiet + 1 if count == 0 and not busy else 0
+        if quiet >= (times if seen else times_unseen):
             podman("exec", box, "start", "--end", check=False, quiet=True)
             return
 
