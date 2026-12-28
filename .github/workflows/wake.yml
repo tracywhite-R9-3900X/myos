@@ -12,7 +12,7 @@ jobs:
       - name: Try
         env: { TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
         run: |
-          (sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends qemu-system-x86 ovmf socat gdisk dosfstools mtools grub-efi-amd64-bin grub-pc-bin grub-common btrfs-progs fdisk) >/dev/null
+          (sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends qemu-system-x86 ovmf socat gdisk dosfstools mtools apt-utils grub-efi-amd64-bin grub-pc-bin grub-common btrfs-progs fdisk) >/dev/null
           sudo chmod 666 /dev/kvm; tests/get-image.sh latest >/dev/null; mkdir -p out
-          sudo podman run --rm --security-opt label=disable -v "$PWD/out:/out" localhost/myos:latest bash -c 'cp $(find /usr/lib/efi /usr/lib/bootupd -name grubx64.efi | head -1) /out/; ls -la /out; ls /usr/lib/grub 2>/dev/null; ls /usr/lib/grub/i386-pc | grep -c mod'
+          sudo podman run --rm --security-opt label=disable -v "$PWD/out:/out" localhost/myos:latest bash -c 'cp -r $(ls -d /usr/lib/efi/*/*/EFI) /out/; find /out; ls /usr/lib/grub 2>/dev/null; ls /usr/lib/grub/i386-pc | grep -c mod'
           bash wake.sh

@@ -75,7 +75,8 @@ if [[ "$kind" == modern || "$kind" == signed ]]; then
     sudo mount "${loop}p1" "$work/disk"
     if [[ "$kind" == signed ]]; then
         (cd "$work" && apt-get download -q shim-signed grub-efi-amd64-signed >/dev/null && for file in *.deb; do dpkg -x "$file" signed; done)
-        sudo install -D "$(find "$work/signed/usr/lib/shim" -name 'shimx64.efi.signed*' | sort | tail -n 1)" "$work/disk/EFI/ubuntu/shimx64.efi"
+        # Not the one called "previous": PCs refuse it since it has known holes.
+        sudo install -D "$work/signed/usr/lib/shim/shimx64.efi.signed.latest" "$work/disk/EFI/ubuntu/shimx64.efi"
         sudo install -D "$work/signed/usr/lib/grub/x86_64-efi-signed/grubx64.efi.signed" "$work/disk/EFI/ubuntu/grubx64.efi"
         sudo install -D -m644 "$work/start.cfg" "$work/disk/EFI/ubuntu/grub.cfg"
     else
