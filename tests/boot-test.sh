@@ -6,7 +6,7 @@
 set -uo pipefail
 
 area=$1 disk=$(realpath "$2") key=$3 next_image=$4
-declare -A numbers=([old-pc]=1 [desktop]=2 [windows]=3 [apps]=4 [update]=5 [nvidia]=6 [rollback]=7 [auto-update]=8 [no-3d]=9 [print]=10 [easier]=11 [repair]=13 [dual-boot]=15 [bring]=16 [fresh]=17 [games]=18 [look]=19 [erase]=14 [full]=21 [everyday]=12 [secure-boot]=22 [nvidia-key]=23 [probe]=20)
+declare -A numbers=([old-pc]=1 [desktop]=2 [windows]=3 [apps]=4 [update]=5 [nvidia]=6 [rollback]=7 [auto-update]=8 [no-3d]=9 [print]=10 [easier]=11 [repair]=13 [dual-boot]=15 [bring]=16 [fresh]=17 [games]=18 [look]=19 [erase]=14 [full]=21 [signed]=24 [everyday]=12 [secure-boot]=22 [nvidia-key]=23 [probe]=20)
 number=${numbers[$area]:?unknown area}
 port=$((2220 + number)) screen=:$((90 + number))
 out=results/$area; mkdir -p "$out"
@@ -1677,6 +1677,52 @@ test_auto_update() { # the whole way, as on a PC whose owner does nothing: a bro
         flatpak list --system --runtime | grep -q . || flatpak install --system -y --noninteractive flathub org.freedesktop.Platform//25.08; /usr/libexec/myos/nvidia-apps next; flatpak list --system --runtime --columns=application' >"$out/nvidia-apps.txt" 2>&1
     check "The graphics driver for apps comes before the restart" bash -c "grep -E '^org.freedesktop.Platform.GL.nvidia-[0-9-]+$' $out/nvidia-apps.txt"
     save system.txt root "bootc status; journalctl -u myos-auto-update.service -u greenboot-healthcheck --no-pager | tail -80; systemctl list-timers --no-pager"
+}
+
+test_signed() { # only versions that we signed get onto a PC. With throwaway keys and a server of our own.
+    local keys=$out/keys project=updates.test:5000/signed digest name
+    offer() { # version, key: signed with it, or "none" for not signed at all. That is what a stranger does who can write to the server.
+        digest=$(skopeo inspect --no-tags --tls-verify=false --format '{{.Digest}}' "docker://localhost:5000/${next_image%:*}:$1") &&
+            skopeo copy -q --src-tls-verify=false --dest-tls-verify=false --preserve-digests "docker://localhost:5000/${next_image%:*}:$1" "docker://$project:$1-$2" || return 1
+        if [[ "$2" == none ]]; then skopeo copy -q --src-tls-verify=false --dest-tls-verify=false --preserve-digests "docker://$project:$1-none" "docker://$project:stable"; return; fi
+        mkdir -p "$keys/of-$2"; echo "$project" >"$keys/of-$2/repository"; openssl pkey -in "$keys/$2" -pubout -out "$keys/of-$2/$2.pub"
+        sudo env KEYS="$keys/of-$2" TLS_VERIFY=false SIGNING_KEY="$(cat "$keys/$2")" signing/sign.sh "$project" "$1-$2" "$digest" stable
+    }
+    look() { root "systemctl start myos-auto-update.service; journalctl -b -u myos-auto-update.service -o cat --no-pager | tail -12; cat /var/lib/myos/last-look"; }
+    waiting() { root "bootc status --json | jq -r '.status.staged.image.imageDigest // \"nothing\"'"; }
+
+    grep -q updates.test /etc/hosts || echo "127.0.0.1 updates.test" | sudo tee -a /etc/hosts >/dev/null
+    mkdir -p "$keys/pc"; echo "$project" >"$keys/pc/repository"
+    for name in current backup stranger; do openssl ecparam -name prime256v1 -genkey -noout | openssl pkcs8 -topk8 -nocrypt -out "$keys/$name"; done
+    for name in current backup; do openssl pkey -in "$keys/$name" -pubout -out "$keys/pc/$name.pub"; done
+
+    start_modern_vm
+    login_ready; no_background_downloads
+    root "echo '10.0.2.2 updates.test' >>/etc/hosts; printf '[[registry]]\nlocation = \"updates.test:5000\"\ninsecure = true\n' >/etc/containers/registries.conf.d/test.conf"
+    # The same script that the image is built with. The keys lie where a PC keeps what stays.
+    scp "${ssh_opts[@]}" -P "$port" -r signing/trust.sh "$keys/pc" tester@127.0.0.1:/tmp/ >>"$out/log.txt" 2>&1
+    check "A PC gets the rule: only signed versions" root "mkdir -p /etc/test-keys; cp -r /tmp/pc/. /etc/test-keys/; bash /tmp/trust.sh /etc/test-keys"
+    check "Our server offers a signed version" offer first current
+    T=900 check "The PC takes it" root "bootc switch $project:stable"
+    check "It is the signed one" [ "$(waiting)" = "$digest" ]
+
+    offer next none || note "Our server offers an unsigned version" "❌ FAIL"
+    check "An unsigned version is refused, and the PC says so" bash -c "[[ \"\$1\" == *'not signed by the makers'*refused* ]]" _ "$(look)"
+    check "It is not used at the next restart" bash -c "[[ '$(waiting)' != '$digest' ]]"
+    offer next stranger || note "Our server offers a version signed by a stranger" "❌ FAIL"
+    check "Signed by someone else: refused too" bash -c "[[ \"\$1\" == *'not signed by the makers'*refused* ]]" _ "$(look)"
+    check "It is not used at the next restart either" bash -c "[[ '$(waiting)' != '$digest' ]]"
+    log_in; sleep 5; desk "niri msg action spawn -- gtk-launch org.myos.updates"
+    wait_for 20 window_open "org.myos.welcome"; sleep 4; photo refused
+    check "The window Updates knows it" vm "/usr/libexec/myos/updates info | tee /dev/stderr | jq -e '.word == \"refused\"'"
+    check "In the terminal it says so too" bash -c "[[ \"\$1\" == *'not signed by the makers of this system, so it was refused'* ]]" _ "$(root "myos update" 2>&1)"
+
+    offer next backup || note "Our server offers a version signed with the backup key" "❌ FAIL"
+    T=900 look >>"$out/log.txt" 2>&1
+    check "Signed with the backup key, it is taken" [ "$(waiting)" = "$digest" ]
+    check "Restarts into it" reboot_vm
+    check "The signed version is running" bash -c "[ '$(version)' = second ]"
+    save system.txt root "bootc status; cat /etc/containers/policy.json; journalctl -u myos-auto-update.service --no-pager | tail -60"
 }
 
 test_full() { # a drive that is full to the last byte. On Windows and on many Linuxes this is where logging in stops working.

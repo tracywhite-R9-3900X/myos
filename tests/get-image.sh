@@ -7,7 +7,18 @@ version=$1
 image="ghcr.io/${GITHUB_REPOSITORY,,}:$version"
 {
     sudo podman login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<<"$TOKEN"
-    if sudo podman pull -q "$image"; then
+    # Only what we signed, once there are keys. The tools here know one key at a time, so each gets its turn.
+    get() {
+        shopt -s nullglob; local key keys=(system_files/usr/share/myos/keys/*.pub)
+        ((${#keys[@]})) || { sudo podman pull -q "$image"; return; }
+        for key in "${keys[@]}"; do
+            sudo signing/trust.sh system_files/usr/share/myos/keys "${key##*/}" || exit 1
+            if sudo podman pull -q "$image"; then return; fi
+        done
+        ! sudo skopeo inspect --no-tags "docker://$image" >/dev/null 2>&1 || { echo "::error::$image is there, but not signed by us."; exit 1; }
+        return 1
+    }
+    if get; then
         sudo podman tag "$image" "localhost/myos:$version"
         result=tested
     else

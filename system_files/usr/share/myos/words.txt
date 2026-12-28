@@ -3984,3 +3984,15 @@ Placa NVIDIA e Secure Boot? O PC agora diz-lhe qual é o passo que falta para jo
 ¿Tarjeta NVIDIA y Secure Boot? El PC te dice ahora el paso que falta para juegos rápidos.
 Carte NVIDIA et Secure Boot ? Le PC vous indique maintenant l'étape qui manque pour des jeux rapides.
 NVIDIA-Karte und Secure Boot? Der PC sagt Ihnen jetzt, welcher Schritt für schnelle Spiele noch fehlt.
+
+An update was refused
+Uma atualização foi recusada
+Se ha rechazado una actualización
+Une mise à jour a été refusée
+Ein Update wurde abgelehnt
+
+It did not carry our signature, so it may come from someone else. Nothing was changed, and your PC keeps the version it has. It looks again by itself.
+Não trazia a nossa assinatura, por isso pode vir de outra pessoa. Nada foi alterado, e o seu PC fica com a versão que tem. Volta a procurar sozinho.
+No llevaba nuestra firma, así que puede venir de otra persona. No se ha cambiado nada y tu PC se queda con la versión que tiene. Vuelve a buscar solo.
+Elle ne portait pas notre signature : elle vient peut-être de quelqu'un d'autre. Rien n'a été modifié et votre PC garde sa version. Il cherche à nouveau tout seul.
+Es trug nicht unsere Signatur und kann daher von jemand anderem stammen. Nichts wurde geändert, Ihr PC behält seine Version. Er sucht von selbst wieder.

@@ -6,6 +6,7 @@ FROM scratch AS ctx
 COPY NAME /NAME
 COPY build /build
 COPY packages /packages
+COPY signing /signing
 COPY system_files /system_files
 
 # The four programs we make from source ourselves.

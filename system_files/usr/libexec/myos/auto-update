@@ -30,12 +30,20 @@ for_apps() { /usr/libexec/myos/nvidia-apps next || echo "The graphics driver for
 # The owner went back by hand. Respect that until there is something newer.
 [[ "$newest" != "$(have rollback)" ]] || stop back "The owner went back from the newest version. Waiting for the next one."
 
+get() {
+    local said code
+    said=$(LC_ALL=C bootc "$@" 2>&1); code=$?; echo "$said"
+    ((code != 0)) || return 0
+    # The rules are in /etc/containers/policy.json. Without a signature of ours, nothing but the signature was looked at.
+    [[ "$said" != *"image rejected"* ]] || stop refused "This version is not signed by the makers of this system. Refused, and nothing was changed."
+    remember failed; exit 1
+}
 if [[ "$image" == "$current" ]]; then
     echo "Downloading a new version."
-    bootc upgrade --quiet || { remember failed; exit 1; }
+    get upgrade --quiet
 else
     echo "Downloading the version for the graphics card in this PC."
-    bootc switch --quiet "$image" || { remember failed; exit 1; }
+    get switch --quiet "$image"
 fi
 for_apps
 stop ready "Done. It is used after a restart."
