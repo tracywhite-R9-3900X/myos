@@ -148,7 +148,8 @@ def can_be_pulled_out(disk):
 
 def info():
     found = []
-    keys = "PATH,TYPE,RM,RO,HOTPLUG,SIZE,MODEL,PTTYPE,FSTYPE,MOUNTPOINTS"
+    # Only with NAME in it, the partitions are listed inside their drive.
+    keys = "NAME,PATH,TYPE,RM,RO,HOTPLUG,SIZE,MODEL,PTTYPE,FSTYPE,MOUNTPOINTS"
     disks = json.loads(run("lsblk", "-J", "-b", "-o", keys).stdout or "{}").get("blockdevices", [])
     # A system that sleeps still remembers all its drives. In a locked Windows, nobody can see whether it does.
     kinds = {p["path"]: p["fstype"] or "" for disk in disks for p in disk.get("children", [])}
