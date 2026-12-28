@@ -1737,7 +1737,8 @@ test_arch() { # programs from the AUR in closed boxes, with a pretend AUR that a
     login_ready; no_background_downloads
     check "Desktop starts for the Arch box" log_in
     vm "mkdir -p ~/.ssh ~/.mozilla/firefox/x.default; echo PLANTED-SECRET-key >~/.ssh/id_test; echo PLANTED-SECRET-login >~/.mozilla/firefox/x.default/logins.json; echo PLANTED-SECRET-diary | tee ~/my-diary.txt >/tmp/my-diary.txt; chmod 644 ~/.ssh/id_test ~/my-diary.txt /tmp/my-diary.txt
-        mkdir -p ~/.local/share/applications; printf '[Desktop Entry]\nType=Application\nName=Test browser\nExec=sh -c \"echo %%u >>/tmp/links.txt\"\nMimeType=x-scheme-handler/http;x-scheme-handler/file;x-scheme-handler/ssh;\n' >~/.local/share/applications/test-browser.desktop
+        mkdir -p ~/.local/share/applications; printf '#!/bin/sh\necho \"\$1\" >>/tmp/links.txt\n' >~/test-browser; chmod +x ~/test-browser
+        printf '[Desktop Entry]\nType=Application\nName=Test browser\nExec=%s %%u\nMimeType=x-scheme-handler/http;x-scheme-handler/file;x-scheme-handler/ssh;\n' ~/test-browser >~/.local/share/applications/test-browser.desktop
         xdg-mime default test-browser.desktop x-scheme-handler/http x-scheme-handler/ssh"
 
     # The window sets it up, only with the keyboard.
