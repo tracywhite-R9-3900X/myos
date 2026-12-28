@@ -1800,6 +1800,17 @@ test_arch() { # programs from the AUR in closed boxes, with a pretend AUR that a
     check "It remembers its own things" wait_for 20 vm "grep 'from last time' ~/'Arch files'/box-good/report.txt"
     close_all
 
+    # A program for the terminal has no window of its own. It says what to type, and closing the terminal closes the box.
+    vm "$arch look box-lib && $arch add box-lib" >"$out/tool.txt" 2>&1
+    tool=$(vm "grep -l X-Myos-Arch=box-lib ~/.local/share/applications/myos-arch-* | xargs basename -s .desktop")
+    desk "niri msg action spawn -- gtk-launch $tool"
+    check "A program for the terminal opens one" wait_for 40 desk "niri msg --json windows | jq -e 'any(.app_id == \"foot\")'"
+    sleep 6; photo arch-8-terminal; monitor "sendkey b"; keys o x minus t o o l ret
+    check "It can be used there" wait_for 15 vm "grep -x 'it talks' ~/'Arch files'/box-lib/said.txt"
+    close_all
+    check "Closing the terminal closes its box" wait_for 30 vm '! pgrep -af "[a]rch-box.py open|[c]onmon" && [[ -z "$(podman ps -q)" ]]'
+    vm "$arch remove box-lib"
+
     # The attack of June 2026: the same recipe, one more line.
     python3 tests/pretend-aur.py "$out/aur" update >>"$out/log.txt" 2>&1
     check "An update that suddenly gets something from npm is refused" says box-good stop new-fetchers

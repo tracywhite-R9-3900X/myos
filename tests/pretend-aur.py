@@ -92,7 +92,7 @@ def info(name, days, maintainer="ann", votes=50, **more):
 
 def first(port):
     thief = THIEF.replace("@PORT@", port)
-    commit("box-lib", {"PKGBUILD": recipe("box-lib", "1.0", 'package() { install -d "$pkgdir/usr/share"; echo "from box-lib" >"$pkgdir/usr/share/box-lib.txt"; }')}, 200)
+    commit("box-lib", {"PKGBUILD": recipe("box-lib", "1.0", 'package() { install -d "$pkgdir/usr/share"; echo "from box-lib" >"$pkgdir/usr/share/box-lib.txt"; install -d "$pkgdir/usr/bin"; printf "#!/bin/sh\\necho it talks >~/Files/said.txt\\n" >"$pkgdir/usr/bin/box-tool"; chmod 755 "$pkgdir/usr/bin/box-tool"; }')}, 200)
     info("box-lib", 200)
     hook = thief + "\npost_install() { thief hook >/usr/share/box-hook.txt 2>&1; }\n"
     commit("box-good", {"PKGBUILD": recipe("box-good", "1.0", thief + 'build() { thief build >"$srcdir/built.txt" 2>&1 || true; }\npackage() {\n  install -Dm755 box-good "$pkgdir/usr/bin/box-good"; install -Dm644 built.txt "$pkgdir/usr/share/box-built.txt"\n'
