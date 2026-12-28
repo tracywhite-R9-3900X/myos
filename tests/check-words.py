@@ -64,5 +64,22 @@ for script in ("file-menu.py", "desktop-changes.py"):
     used |= {text for text in known if f'"{text}"' in (ROOT.parent / "build" / script).read_text(encoding="utf-8")}
 for text in sorted(set(known) - used):
     problems.append(f"is not used anywhere: {text}")
-print("\n".join(problems) or f"{len(known)} texts in 5 languages.")
+
+# The pages on the stick have a list of their own, because the ISO is made from an older version of the system.
+live = ROOT.parent / "live/files/usr/share/myos/live"
+blocks = [b.strip("\n").split("\n") for b in (live / "words.txt").read_text(encoding="utf-8").split("\n\n")][1:]
+stick = {block[0]: block[1:] for block in blocks}
+for block in blocks:
+    if len(block) != 5 or not all(line.strip() == line and line for line in block):
+        problems.append(f"stick: needs exactly 5 lines without spaces around them: {block[0]}")
+    elif any(sorted(re.findall(r"%\d", line)) != sorted(re.findall(r"%\d", block[0])) for line in block):
+        problems.append(f"stick: fills in other things than English: {block[0]}")
+text = "\n".join(file.read_text(encoding="utf-8") for file in live.glob("*.qml"))
+text = "\n".join(line for line in text.split("\n") if not line.lstrip().startswith("//"))
+# Every whole sentence in those files, and what stands in t(...).
+shown = {re.sub(r"\\(.)", r"\1", one) for one in re.findall(r'"((?:[A-Z%](?:[^"\\]|\\.)* (?:[^"\\]|\\.)*[.:?!]))"', text) + re.findall(r"\bt\(" + quoted, text)}
+shown -= {one for one in shown if one.startswith(("No texts", "Did not understand", "Unknown "))}  # only for the log
+problems += [f"stick: has no translation: {one}" for one in sorted(shown - set(stick))]
+problems += [f"stick: is not used anywhere: {one}" for one in sorted(set(stick) - shown) if f'"{one}"' not in text.replace('\\"', '"')]
+print("\n".join(problems) or f"{len(known)} texts in 5 languages, and {len(stick)} for the stick.")
 sys.exit(bool(problems))

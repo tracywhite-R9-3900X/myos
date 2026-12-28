@@ -51,6 +51,10 @@ int main(void) {
     mount("proc", "/proc", "proc", 0, 0);
     FILE *f = fopen("/proc/cmdline", "r");
     if (f) fread(said, 1, sizeof said - 1, f);
+    // The kernel writes to the same place, and once did so in the middle of our line. From here on it is quiet.
+    FILE *quiet = fopen("/proc/sys/kernel/printk", "w");
+    if (quiet) { fputs("1", quiet); fclose(quiet); }
+    sleep(2);
     printf(strstr(said, "its-own") ? "PRETEND LINUX HAS STARTED\n" : "These are not its own settings: %s\n", said);
     fflush(stdout);
     for (;;) sleep(600);
