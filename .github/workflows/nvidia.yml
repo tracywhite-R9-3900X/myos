@@ -86,7 +86,7 @@ jobs:
       - name: Test it
         run: |
           ok=0
-          for area in nvidia desktop old-pc; do
+          for area in nvidia nvidia-key desktop old-pc; do
             tests/boot-test.sh "$area" out/qcow2/disk.qcow2 key none || ok=1
           done
           exit "$ok"
