@@ -100,8 +100,8 @@ def windows_asleep(part):
     return start.lower() in (b"hibr", b"rstr")
 
 
-def used_ntfs(part):
-    done = run("ntfsresize", "--force", "--info", "--no-progress-bar", part)
+def used_ntfs(part):  # without "--force", it also says when Windows did not close it properly
+    done = run("ntfsresize", "--info", "--no-progress-bar", part)
     said = done.stdout + done.stderr
     if re.search(r"scheduled for check|inconsistent|unclean|dirty", said, re.I):
         raise Problem("windows-asleep")
@@ -130,8 +130,8 @@ def name_of(part, kind):
 
 def free_room(disk):
     """The biggest free piece on this drive."""
-    lines = run("sfdisk", "--list-free", "--bytes", "--output", "Size", "--quiet", disk).stdout.split("\n")
-    return max((int(line) for line in lines if line.strip().isdigit()), default=0)
+    said = run("sfdisk", "--list-free", "--bytes", "--quiet", disk).stdout
+    return max((int(size) for size in re.findall(r"^\s*\d+\s+\d+\s+\d+\s+(\d+)\s*$", said, re.M)), default=0)  # start, end, sectors, size
 
 
 def can_be_pulled_out(disk):
@@ -252,7 +252,7 @@ def make(path, size):
     if now != size:
         print(f"{path} has {now} bytes, wanted {size}", file=sys.stderr)
         raise Problem("restart")
-    say(done=True, room=free_room(part["disk"]))
+    say(done=True, room=max(free_room(part["disk"]), part["size"] - size))
 
 
 def main():
