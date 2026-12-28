@@ -3,7 +3,8 @@
 # installed system. Usage: install-test.sh WAY ISO KEY
 #   modern   on the empty drive of a modern PC with Secure Boot on       old-pc   the same on an old BIOS PC
 #   windows  next to a (pretend) Windows that fills the drive, so our page "Room" has to make room first
-#   linux    next to a (pretend) Linux, in the free space of the same drive      old-linux   the same on an old BIOS PC
+#   linux    next to a (pretend) Linux, in the free space of the same drive
+#   old-linux        the same on an old BIOS PC, where the drive has the new kind of partition list (GPT)
 #   old-full-linux   next to a (pretend) Linux that fills the drive of an old BIOS PC
 # "windows" and "old-full-linux" start from a Ventoy stick, one in UEFI and one in BIOS mode. The others from a stick with only our ISO.
 # Each way pretends to have another NVIDIA card, and must end up with the version for that card.
@@ -54,14 +55,14 @@ if [[ "$way" == windows ]]; then
     head -c 30000000 /dev/urandom | sudo tee "$out/mnt/Users/Me/Pictures/cat.jpg" >/dev/null; sudo umount "$out/mnt"
     sudo losetup -d "$loop"
 fi
-linux_files() { # the part with the other Linux: 1 on an old PC, 2 on a modern one
+linux_files() { # the part with the other Linux
     loop=$(sudo losetup -fP --show "$(realpath "$out/target.raw")")
-    if [[ "$way" == linux ]]; then sudo sha256sum <"${loop}p2"; else sudo sha256sum <"${loop}p1"; fi
+    sudo sha256sum <"${loop}p2"
     sudo losetup -d "$loop"
 }
 case "$way" in
     linux) tests/pretend-linux.sh modern "$out/target.raw" 50G 12G >/dev/null; linux_files=$(linux_files) ;;
-    old-linux) tests/pretend-linux.sh old "$out/target.raw" 50G 12G >/dev/null; linux_files=$(linux_files) ;;
+    old-linux) tests/pretend-linux.sh old-gpt "$out/target.raw" 50G 12G >/dev/null; linux_files=$(linux_files) ;;
     old-full-linux)
         tests/pretend-linux.sh old "$out/target.raw" 100G 99G >/dev/null
         # With two more parts, for swap and files. So only one of the four places on such a drive is left, and the installer needs two.
@@ -70,6 +71,7 @@ case "$way" in
     windows) full_files=$(files_in ntfs-3g 3) ;;
 esac
 start_before=$(head -c 440 "$out/target.raw" | sha256sum) # what an old PC starts from
+start_part=$(dd if="$out/target.raw" bs=1M skip=1 count=1 status=none | sha256sum) # and with a GPT, its first partition goes on
 truncate -s 1G "$out/other.raw"; mkfs.ext4 -q -L MY-FILES "$out/other.raw"
 other=$(sha256sum <"$out/other.raw")
 
@@ -197,6 +199,9 @@ if [[ "$robot" == 0 ]]; then
     check "The PC has our name" root '. /etc/os-release; echo "$(uname -n), expected $DEFAULT_HOSTNAME"; [ "$(uname -n)" = "$DEFAULT_HOSTNAME" ]'
     if [[ "$way" == old-*linux ]]; then
         check "What started the PC before is kept, and only for root" root "ls -laZ /var/lib/myos/before; cat /var/lib/myos/before/drives.txt; [ \"\$(head -c 440 /var/lib/myos/before/vda.img | sha256sum)\" = '$start_before' ] && [ \"\$(stat -c %a /var/lib/myos/before)\" = 700 ]"
+        if [[ "$way" == old-linux ]]; then
+            check "So is the small partition that it started from" root "sfdisk -l /dev/vda; [ \"\$(sha256sum </var/lib/myos/before/vda1.img)\" = '$start_part' ]"
+        fi
     fi
     check "Our desktop settings are in the new home" root "grep -q /usr/share/myos ~tester/.config/niri/config.kdl && test -f ~tester/.config/dms/settings.json"
     check "The person can use sudo" root "id -nG tester | grep -qw wheel"
