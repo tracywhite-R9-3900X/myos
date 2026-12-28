@@ -129,6 +129,10 @@ if [[ "$version" != latest ]]; then
 fi
 check "Nothing failed to start while trying it" root 'f=$(systemctl --failed --no-legend --plain); echo "$f"; [ -z "$f" ]'
 check "Trying it does not change the clock in the PC" root 'systemctl is-active chronyd && ! grep -r ^rtcsync /etc/chrony.conf /etc/chrony.d /run/chrony-dhcp 2>/dev/null'
+if [[ "$way" == old-pc ]]; then # from the button "Install" back to "Português", and to "Install" again
+    keys shift-tab shift-tab shift-tab shift-tab ret; sleep 2; photo 1-portuguese; keys tab tab tab tab
+    check "The buttons change the language of these pages" root 'grep -x pt /run/user/1000/myos-live-language'
+fi
 root "/usr/libexec/myos/live-keyboard set gr"
 check "With a keyboard without Latin letters, the English one stays too" root "localectl | grep 'X11 Layout: us,gr' && /usr/libexec/myos/live-keyboard list | grep -o '\"now\": \"Greek\", \"two\": true'"
 root "/usr/libexec/myos/live-keyboard set pt" # what the keyboard button in that window does
@@ -165,7 +169,7 @@ check "No warnings that a person cannot do anything about" bash -c '! grep "^War
 check "With two drives, it does not pick one by itself" grep -qE "Chosen by itself: *$" "$out/robot.txt"
 check "It does not offer the USB stick as a place to install" bash -c 'line=$(grep "^Offered:" "$1") && ! grep -q sda <<<"$line"' - "$out/robot.txt"
 if [[ "$robot" == 0 ]]; then
-    check "Afterwards it says that it is installed, and how to go on" wait_for 60 window "org.myos.welcome Installed"
+    check "Afterwards it says that it is installed, and how to go on" wait_for 60 window "org.myos.welcome Instal(led|ado)"
     sleep 4; photo 3-installed
 fi
 root 'journalctl -b --no-pager -t liveinst -t anaconda | tail -150; tail -n 150 /tmp/anaconda.log; tail -n 60 /tmp/storage.log; tail -n 80 /tmp/program.log; free -m; df -h' >"$out/installer.txt" 2>&1

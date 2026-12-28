@@ -1,0 +1,404 @@
+The texts of the pages on the stick in five languages. Each block: English, Portuguese (Portugal), Spanish, French, German.
+%1 and %2 stand for something that is filled in, such as a number or a name.
+
+Welcome
+Bem-vindo
+Bienvenida
+Bienvenue
+Willkommen
+
+Installed
+Instalado
+Instalado
+Installé
+Installiert
+
+Room is made
+O espaço está criado
+El sitio está hecho
+La place est faite
+Platz ist geschaffen
+
+%1 is running from your stick
+O %1 está a correr a partir da sua pen
+%1 funciona desde tu memoria USB
+%1 fonctionne depuis votre clé USB
+%1 läuft von Ihrem USB-Stick
+
+Look around as long as you like. Nothing on this PC changes, and anything you do here is gone after a restart.
+Explore à vontade. Nada muda neste PC, e tudo o que fizer aqui desaparece depois de reiniciar.
+Curiosea todo lo que quieras. En este PC no cambia nada, y lo que hagas aquí desaparece al reiniciar.
+Regardez autant que vous voulez. Rien ne change sur ce PC, et tout ce que vous faites ici disparaît au redémarrage.
+Sehen Sie sich in Ruhe um. An diesem PC ändert sich nichts, und was Sie hier tun, ist nach einem Neustart weg.
+
+Installing asks where to put it, and shows what happens to your drives before it starts. First copy files you cannot lose to another drive.
+A instalação pergunta onde instalar e, antes de começar, mostra o que acontece aos seus discos. Copie primeiro para outro disco os ficheiros que não pode perder.
+La instalación pregunta dónde instalarlo y, antes de empezar, muestra qué pasa con tus discos. Copia primero en otro disco los archivos que no puedas perder.
+L'installation demande où installer et montre, avant de commencer, ce qui arrive à vos disques. Copiez d'abord sur un autre disque les fichiers que vous ne pouvez pas perdre.
+Die Installation fragt, wohin, und zeigt vor dem Start, was mit Ihren Laufwerken passiert. Kopieren Sie vorher Dateien, die Sie nicht verlieren dürfen, auf ein anderes Laufwerk.
+
+Install %1
+Instalar o %1
+Instalar %1
+Installer %1
+%1 installieren
+
+Opening the installer...
+A abrir o instalador...
+Abriendo el instalador...
+Ouverture du programme d'installation...
+Installation wird geöffnet...
+
+Just try it
+Só experimentar
+Solo probarlo
+Juste essayer
+Nur ausprobieren
+
+This can take a minute.
+Pode demorar um minuto.
+Puede tardar un minuto.
+Cela peut prendre une minute.
+Das kann eine Minute dauern.
+
+To install later, search for "Install".
+Para instalar mais tarde, procure "Install".
+Para instalarlo más tarde, busca "Install".
+Pour installer plus tard, cherchez « Install ».
+Um später zu installieren, suchen Sie nach „Install“.
+
+Keyboard: %1
+Teclado: %1
+Teclado: %1
+Clavier : %1
+Tastatur: %1
+
+English stays too, for passwords and names. To change between them, click on the letters at the top right.
+O inglês também fica, para palavras-passe e nomes. Para trocar entre os dois, clique nas letras em cima à direita.
+El inglés también se queda, para contraseñas y nombres. Para cambiar entre los dos, haz clic en las letras de arriba a la derecha.
+L'anglais reste aussi, pour les mots de passe et les noms. Pour passer de l'un à l'autre, cliquez sur les lettres en haut à droite.
+Englisch bleibt auch da, für Passwörter und Namen. Zum Wechseln klicken Sie oben rechts auf die Buchstaben.
+
+Which keyboard do you have?
+Que teclado tem?
+¿Qué teclado tienes?
+Quel clavier avez-vous ?
+Welche Tastatur haben Sie?
+
+Search your keyboard
+Procurar o seu teclado
+Busca tu teclado
+Chercher votre clavier
+Tastatur suchen
+
+Type a language or country
+Escreva um idioma ou país
+Escribe un idioma o país
+Tapez une langue ou un pays
+Sprache oder Land eintippen
+
+Back
+Voltar
+Atrás
+Retour
+Zurück
+
+%1: NVIDIA's own driver is running, and gets installed too.
+%1: o controlador da própria NVIDIA está a funcionar e também é instalado.
+%1: funciona con el controlador propio de NVIDIA, que también se instala.
+%1 : le pilote de NVIDIA fonctionne, et il sera installé aussi.
+%1: NVIDIAs eigener Treiber läuft und wird mit installiert.
+
+%1: the basic driver is running for now. NVIDIA's own driver gets installed.
+%1: por agora funciona o controlador básico. O da própria NVIDIA é instalado.
+%1: por ahora funciona el controlador básico. Se instala el propio de NVIDIA.
+%1 : le pilote de base fonctionne pour l'instant. Celui de NVIDIA sera installé.
+%1: Im Moment läuft der einfache Treiber. NVIDIAs eigener wird installiert.
+
+%1: uses the open driver. Good for everyday things, too slow for newer games.
+%1: usa o controlador aberto. Bom para o dia a dia, lento demais para jogos recentes.
+%1: usa el controlador abierto. Bien para el día a día, demasiado lento para juegos nuevos.
+%1 : utilise le pilote libre. Bien pour tous les jours, trop lent pour les jeux récents.
+%1: nutzt den offenen Treiber. Gut für den Alltag, zu langsam für neuere Spiele.
+
+That keyboard did not work. Nothing was changed.
+Esse teclado não funcionou. Nada foi alterado.
+Ese teclado no funcionó. No se ha cambiado nada.
+Ce clavier n'a pas fonctionné. Rien n'a été changé.
+Diese Tastatur ging nicht. Es wurde nichts geändert.
+
+The installer is already open, or it did not start.
+O instalador já está aberto ou não abriu.
+El instalador ya está abierto, o no se inició.
+Le programme d'installation est déjà ouvert, ou il n'a pas démarré.
+Die Installation ist schon offen oder ist nicht gestartet.
+
+That did not work. Hold the power button of the PC until it is off, then switch it on again.
+Não funcionou. Mantenha premido o botão de ligar do PC até ele se desligar e volte a ligá-lo.
+No funcionó. Mantén pulsado el botón de encendido del PC hasta que se apague y vuelve a encenderlo.
+Cela n'a pas fonctionné. Maintenez le bouton d'alimentation du PC jusqu'à ce qu'il s'éteigne, puis rallumez-le.
+Das hat nicht geklappt. Halten Sie den Einschaltknopf des PCs gedrückt, bis er aus ist, und schalten Sie ihn wieder ein.
+
+%1 is installed
+O %1 está instalado
+%1 está instalado
+%1 est installé
+%1 ist installiert
+
+Restart to start using it, and log in with the password you just chose.
+Reinicie para começar a usar e entre com a palavra-passe que acabou de escolher.
+Reinicia para empezar a usarlo y entra con la contraseña que acabas de elegir.
+Redémarrez pour commencer à l'utiliser, et connectez-vous avec le mot de passe que vous venez de choisir.
+Starten Sie neu, um loszulegen, und melden Sie sich mit dem Passwort an, das Sie gerade gewählt haben.
+
+Pull the stick out as soon as the screen turns black. Otherwise the PC may start from the stick again.
+Retire a pen assim que o ecrã ficar preto. Caso contrário, o PC pode voltar a arrancar a partir da pen.
+Saca la memoria USB en cuanto la pantalla se ponga negra. Si no, el PC puede volver a arrancar desde ella.
+Retirez la clé dès que l'écran devient noir. Sinon, le PC risque de redémarrer depuis la clé.
+Ziehen Sie den Stick heraus, sobald der Bildschirm schwarz wird. Sonst startet der PC vielleicht wieder vom Stick.
+
+Restart now
+Reiniciar agora
+Reiniciar ahora
+Redémarrer
+Jetzt neu starten
+
+Later
+Mais tarde
+Más tarde
+Plus tard
+Später
+
+Files you made on this try-out desktop are gone after the restart.
+Os ficheiros que criou neste ambiente de teste desaparecem ao reiniciar.
+Los archivos que hayas creado en este escritorio de prueba desaparecen al reiniciar.
+Les fichiers créés sur ce bureau d'essai disparaissent au redémarrage.
+Dateien, die Sie hier beim Ausprobieren erstellt haben, sind nach dem Neustart weg.
+
+Room for %1
+Espaço para o %1
+Sitio para %1
+De la place pour %1
+Platz für %1
+
+Something is on this PC already, and it fills its drive. You can give %1 a part of that drive. Nothing gets deleted: your system and your files stay.
+Este PC já tem um sistema, que ocupa o disco todo. Pode dar ao %1 uma parte desse disco. Nada é apagado: o seu sistema e os seus ficheiros ficam.
+Este PC ya tiene un sistema que ocupa todo el disco. Puedes darle a %1 una parte de ese disco. No se borra nada: tu sistema y tus archivos se quedan.
+Ce PC a déjà un système, et il occupe tout son disque. Vous pouvez donner à %1 une partie de ce disque. Rien n'est supprimé : votre système et vos fichiers restent.
+Auf diesem PC ist schon etwas, und es füllt sein Laufwerk. Sie können %1 einen Teil davon geben. Gelöscht wird nichts: Ihr System und Ihre Dateien bleiben.
+
+Something is on this PC already, and it fills its drive. This is why %1 cannot get a part of that drive yet:
+Este PC já tem um sistema, que ocupa o disco todo. É por isto que o %1 ainda não pode ficar com uma parte desse disco:
+Este PC ya tiene un sistema que ocupa todo el disco. Por esto %1 todavía no puede tener una parte de ese disco:
+Ce PC a déjà un système, et il occupe tout son disque. Voici pourquoi %1 ne peut pas encore avoir une partie de ce disque :
+Auf diesem PC ist schon etwas, und es füllt sein Laufwerk. Deshalb kann %1 noch keinen Teil davon bekommen:
+
+First copy files you cannot lose to another drive, and plug in a laptop: a power cut in the middle can break things.
+Copie primeiro para outro disco os ficheiros que não pode perder e, se for um portátil, ligue-o à corrente: uma falha de energia a meio pode estragar coisas.
+Copia primero en otro disco los archivos que no puedas perder y, si es un portátil, enchúfalo: un corte de luz a mitad puede estropear cosas.
+Copiez d'abord sur un autre disque les fichiers que vous ne pouvez pas perdre, et branchez un portable au secteur : une coupure de courant au milieu peut faire des dégâts.
+Kopieren Sie vorher Dateien, die Sie nicht verlieren dürfen, auf ein anderes Laufwerk, und stecken Sie einen Laptop ans Netz: Ein Stromausfall mittendrin kann etwas kaputt machen.
+
+A locked drive
+Um disco bloqueado
+Un disco bloqueado
+Un disque verrouillé
+Ein gesperrtes Laufwerk
+
+Your files
+Os seus ficheiros
+Tus archivos
+Vos fichiers
+Ihre Dateien
+
+%1 GB
+%1 GB
+%1 GB
+%1 Go
+%1 GB
+
+%1, %2 in use
+%1, %2 ocupados
+%1, %2 ocupados
+%1, dont %2 utilisés
+%1, davon %2 belegt
+
+%1 gets
+O %1 recebe
+%1 recibe
+%1 reçoit
+%1 bekommt
+
+%1 keeps %2
+%1 fica com %2
+%1 se queda con %2
+%1 garde %2
+%1 behält %2
+
+Your files keep %1
+Os seus ficheiros ficam com %1
+Tus archivos se quedan con %1
+Vos fichiers gardent %1
+Ihre Dateien behalten %1
+
+Make room
+Criar espaço
+Hacer sitio
+Faire de la place
+Platz schaffen
+
+Making room...
+A criar espaço...
+Haciendo sitio...
+Libération de la place...
+Platz wird geschaffen...
+
+Leave the PC on until this is done. It takes a minute, or up to an hour when the drive is slow and full.
+Deixe o PC ligado até terminar. Demora um minuto, ou até uma hora se o disco for lento e estiver cheio.
+Deja el PC encendido hasta que termine. Tarda un minuto, o hasta una hora si el disco es lento y está lleno.
+Laissez le PC allumé jusqu'à la fin. Cela prend une minute, ou jusqu'à une heure si le disque est lent et plein.
+Lassen Sie den PC an, bis das fertig ist. Es dauert eine Minute, oder bis zu einer Stunde, wenn das Laufwerk langsam und voll ist.
+
+%1 are free now
+%1 estão livres agora
+Ahora hay %1 libres
+%1 sont libres maintenant
+%1 sind jetzt frei
+
+Your other system and its files are where they were. In the installer, pick "Share disk with other operating systems".
+O seu outro sistema e os seus ficheiros estão onde estavam. No instalador, escolha partilhar o disco com os outros sistemas operativos, e não apagá-lo.
+Tu otro sistema y sus archivos están donde estaban. En el instalador, elige compartir el disco con otros sistemas operativos, no borrarlo.
+Votre autre système et ses fichiers sont toujours là. Dans le programme d'installation, choisissez de partager le disque avec les autres systèmes, pas de l'effacer.
+Ihr anderes System und seine Dateien sind noch da, wo sie waren. Wählen Sie bei der Installation, das Laufwerk mit anderen Systemen zu teilen, nicht es zu löschen.
+
+The next time Windows starts, it checks its drive. That is normal, just let it finish.
+Da próxima vez que o Windows arrancar, vai verificar o disco. É normal, deixe-o terminar.
+La próxima vez que Windows arranque, comprobará su disco. Es normal, deja que termine.
+Au prochain démarrage, Windows vérifiera son disque. C'est normal, laissez-le finir.
+Wenn Windows das nächste Mal startet, prüft es sein Laufwerk. Das ist normal, lassen Sie es einfach fertig werden.
+
+Open the installer
+Abrir o instalador
+Abrir el instalador
+Ouvrir le programme d'installation
+Installation öffnen
+
+Use another drive, or erase one
+Usar outro disco ou apagar um
+Usar otro disco o borrar uno
+Utiliser ou effacer un autre disque
+Anderes Laufwerk nutzen oder eins löschen
+
+Go on like this
+Continuar assim
+Seguir así
+Continuer ainsi
+So weitermachen
+
+Start the stick in the other way first
+Arranque primeiro a pen da outra forma
+Arranca primero la memoria USB de la otra forma
+Démarrez d'abord la clé de l'autre façon
+Starten Sie den Stick zuerst auf die andere Art
+
+The Windows on this PC starts in the new way (UEFI), but the PC started this stick in the old way (BIOS). Installed like this, you could not pick Windows in the start menu.
+O Windows deste PC arranca da forma nova (UEFI), mas o PC arrancou esta pen da forma antiga (BIOS). Instalado assim, não poderia escolher o Windows no menu de arranque.
+El Windows de este PC arranca de la forma nueva (UEFI), pero el PC arrancó esta memoria USB de la forma antigua (BIOS). Instalado así, no podrías elegir Windows en el menú de arranque.
+Le Windows de ce PC démarre de la nouvelle façon (UEFI), mais le PC a démarré cette clé de l'ancienne façon (BIOS). Installé ainsi, vous ne pourriez pas choisir Windows dans le menu de démarrage.
+Das Windows auf diesem PC startet auf die neue Art (UEFI), aber der PC hat diesen Stick auf die alte Art gestartet (BIOS). So installiert, könnten Sie Windows im Startmenü nicht auswählen.
+
+The system on this PC starts in the old way (BIOS), but the PC started this stick in the new way (UEFI). Installed like this, you could not pick it in the start menu.
+O sistema deste PC arranca da forma antiga (BIOS), mas o PC arrancou esta pen da forma nova (UEFI). Instalado assim, não poderia escolhê-lo no menu de arranque.
+El sistema de este PC arranca de la forma antigua (BIOS), pero el PC arrancó esta memoria USB de la forma nueva (UEFI). Instalado así, no podrías elegirlo en el menú de arranque.
+Le système de ce PC démarre de l'ancienne façon (BIOS), mais le PC a démarré cette clé de la nouvelle façon (UEFI). Installé ainsi, vous ne pourriez pas le choisir dans le menu de démarrage.
+Das System auf diesem PC startet auf die alte Art (BIOS), aber der PC hat diesen Stick auf die neue Art gestartet (UEFI). So installiert, könnten Sie es im Startmenü nicht auswählen.
+
+Restart, and open the list of drives of your PC: usually with F8, F11, F12 or Esc, right after switching it on. The stick is in there twice. Pick the line that starts with UEFI.
+Reinicie e abra a lista de discos do seu PC: normalmente com F8, F11, F12 ou Esc, logo depois de o ligar. A pen aparece lá duas vezes. Escolha a linha que começa por UEFI.
+Reinicia y abre la lista de discos de tu PC: normalmente con F8, F11, F12 o Esc, justo después de encenderlo. La memoria USB aparece dos veces. Elige la línea que empieza por UEFI.
+Redémarrez et ouvrez la liste des disques de votre PC : en général avec F8, F11, F12 ou Échap, juste après l'avoir allumé. La clé y figure deux fois. Choisissez la ligne qui commence par UEFI.
+Starten Sie neu und öffnen Sie die Laufwerksliste Ihres PCs: meist mit F8, F11, F12 oder Esc, gleich nach dem Einschalten. Der Stick steht dort zweimal. Wählen Sie die Zeile, die mit UEFI beginnt.
+
+Restart, and open the list of drives of your PC: usually with F8, F11, F12 or Esc, right after switching it on. The stick is in there twice. Pick the line without UEFI.
+Reinicie e abra a lista de discos do seu PC: normalmente com F8, F11, F12 ou Esc, logo depois de o ligar. A pen aparece lá duas vezes. Escolha a linha sem UEFI.
+Reinicia y abre la lista de discos de tu PC: normalmente con F8, F11, F12 o Esc, justo después de encenderlo. La memoria USB aparece dos veces. Elige la línea sin UEFI.
+Redémarrez et ouvrez la liste des disques de votre PC : en général avec F8, F11, F12 ou Échap, juste après l'avoir allumé. La clé y figure deux fois. Choisissez la ligne sans UEFI.
+Starten Sie neu und öffnen Sie die Laufwerksliste Ihres PCs: meist mit F8, F11, F12 oder Esc, gleich nach dem Einschalten. Der Stick steht dort zweimal. Wählen Sie die Zeile ohne UEFI.
+
+If the stick is in there only once, or you do not need the other system any more, you can go on.
+Se a pen só aparecer uma vez, ou se já não precisar do outro sistema, pode continuar.
+Si la memoria USB solo aparece una vez, o ya no necesitas el otro sistema, puedes seguir.
+Si la clé n'y figure qu'une fois, ou si vous n'avez plus besoin de l'autre système, vous pouvez continuer.
+Wenn der Stick dort nur einmal steht oder Sie das andere System nicht mehr brauchen, können Sie weitermachen.
+
+Windows has locked this drive (BitLocker), so only Windows can make room on it. In Windows: right-click the Start button, then Disk Management, then right-click C: and Shrink Volume. Then start from this stick again.
+O Windows bloqueou este disco (BitLocker), por isso só o Windows pode criar espaço nele. No Windows: clique com o botão direito em Iniciar, depois em Gestão de Discos, depois com o botão direito em C: e em Diminuir Volume. Depois arranque outra vez a partir desta pen.
+Windows ha bloqueado este disco (BitLocker), así que solo Windows puede hacer sitio en él. En Windows: clic derecho en Inicio, luego Administración de discos, luego clic derecho en C: y Reducir volumen. Después arranca otra vez desde esta memoria USB.
+Windows a verrouillé ce disque (BitLocker), donc seul Windows peut y faire de la place. Dans Windows : clic droit sur Démarrer, puis Gestion des disques, puis clic droit sur C: et Réduire le volume. Redémarrez ensuite depuis cette clé.
+Windows hat dieses Laufwerk gesperrt (BitLocker), deshalb kann nur Windows dort Platz schaffen. In Windows: Rechtsklick auf Start, dann Datenträgerverwaltung, dann Rechtsklick auf C: und Volume verkleinern. Danach starten Sie wieder von diesem Stick.
+
+This drive is locked with a password, so it cannot be made smaller from here.
+Este disco está bloqueado com uma palavra-passe, por isso não pode ser reduzido a partir daqui.
+Este disco está bloqueado con una contraseña, así que no se puede reducir desde aquí.
+Ce disque est verrouillé par un mot de passe, donc il ne peut pas être réduit d'ici.
+Dieses Laufwerk ist mit einem Passwort gesperrt und lässt sich deshalb von hier aus nicht verkleinern.
+
+Drives in older PCs can have four parts at most, and this one is at its limit. Use another drive for %1.
+Os discos em PCs mais antigos podem ter no máximo quatro partes, e este chegou ao limite. Use outro disco para o %1.
+Los discos de los PC antiguos pueden tener como máximo cuatro partes, y este ha llegado al límite. Usa otro disco para %1.
+Les disques des anciens PC peuvent avoir quatre parties au maximum, et celui-ci est à sa limite. Utilisez un autre disque pour %1.
+Laufwerke in älteren PCs können höchstens vier Teile haben, und dieses ist am Limit. Nehmen Sie für %1 ein anderes Laufwerk.
+
+This drive is set up in a way that cannot be made smaller from here.
+Este disco está organizado de uma forma que não pode ser reduzida a partir daqui.
+Este disco está organizado de una forma que no se puede reducir desde aquí.
+Ce disque est organisé d'une façon qui ne peut pas être réduite d'ici.
+Dieses Laufwerk ist so eingerichtet, dass es sich von hier aus nicht verkleinern lässt.
+
+This drive is open right now. Restart from the stick, then come here first.
+Este disco está aberto neste momento. Reinicie a partir da pen e venha primeiro aqui.
+Este disco está abierto ahora mismo. Reinicia desde la memoria USB y ven aquí primero.
+Ce disque est ouvert en ce moment. Redémarrez depuis la clé, puis venez d'abord ici.
+Dieses Laufwerk ist gerade geöffnet. Starten Sie noch einmal vom Stick und kommen Sie zuerst hierher.
+
+This system is only asleep. Start it, shut it down completely, then start from this stick again.
+Este sistema está apenas a dormir. Ligue-o, encerre-o por completo e arranque outra vez a partir desta pen.
+Este sistema solo está dormido. Inícialo, apágalo del todo y arranca otra vez desde esta memoria USB.
+Ce système est seulement en veille. Démarrez-le, éteignez-le complètement, puis redémarrez depuis cette clé.
+Dieses System schläft nur. Starten Sie es, fahren Sie es ganz herunter und starten Sie dann wieder von diesem Stick.
+
+Windows is only asleep, or was not shut down properly. Start it, hold the Shift key and click on Shut down. Then start from this stick again.
+O Windows está apenas a dormir ou não foi bem encerrado. Ligue-o, mantenha a tecla Shift premida e clique em Encerrar. Depois arranque outra vez a partir desta pen.
+Windows solo está dormido, o no se apagó bien. Inícialo, mantén pulsada la tecla Mayús y haz clic en Apagar. Después arranca otra vez desde esta memoria USB.
+Windows est seulement en veille, ou a été mal éteint. Démarrez-le, maintenez la touche Maj et cliquez sur Arrêter. Redémarrez ensuite depuis cette clé.
+Windows schläft nur oder wurde nicht richtig heruntergefahren. Starten Sie es, halten Sie die Umschalttaste und klicken Sie auf Herunterfahren. Danach starten Sie wieder von diesem Stick.
+
+There is not enough unused space here. Delete or move files in that system first.
+Não há aqui espaço livre suficiente. Apague ou mova primeiro ficheiros nesse sistema.
+Aquí no hay suficiente espacio libre. Primero borra o mueve archivos en ese sistema.
+Il n'y a pas assez de place libre ici. Supprimez ou déplacez d'abord des fichiers dans ce système.
+Hier ist nicht genug freier Platz. Löschen oder verschieben Sie zuerst Dateien in diesem System.
+
+This system is spread over several drives, so it cannot be made smaller from here.
+Este sistema está repartido por vários discos, por isso não pode ser reduzido a partir daqui.
+Este sistema está repartido en varios discos, así que no se puede reducir desde aquí.
+Ce système est réparti sur plusieurs disques, donc il ne peut pas être réduit d'ici.
+Dieses System ist über mehrere Laufwerke verteilt und lässt sich deshalb von hier aus nicht verkleinern.
+
+This drive has errors. Start that system and let it check the drive first.
+Este disco tem erros. Ligue esse sistema e deixe-o verificar primeiro o disco.
+Este disco tiene errores. Inicia ese sistema y deja que compruebe el disco primero.
+Ce disque a des erreurs. Démarrez ce système et laissez-le d'abord vérifier le disque.
+Dieses Laufwerk hat Fehler. Starten Sie dieses System und lassen Sie es zuerst das Laufwerk prüfen.
+
+The room is there, but the PC only sees it after a restart. Start from this stick again, then install.
+O espaço está criado, mas o PC só o vê depois de reiniciar. Arranque outra vez a partir desta pen e instale.
+El sitio ya está, pero el PC solo lo ve después de reiniciar. Arranca otra vez desde esta memoria USB e instala.
+La place est là, mais le PC ne la voit qu'après un redémarrage. Redémarrez depuis cette clé, puis installez.
+Der Platz ist da, aber der PC sieht ihn erst nach einem Neustart. Starten Sie noch einmal von diesem Stick und installieren Sie dann.
+
+That did not work. Start your other system to see that it is fine, then try again.
+Não funcionou. Ligue o seu outro sistema para ver se está tudo bem e tente outra vez.
+No funcionó. Inicia tu otro sistema para ver que está bien e inténtalo otra vez.
+Cela n'a pas fonctionné. Démarrez votre autre système pour voir s'il va bien, puis réessayez.
+Das hat nicht geklappt. Starten Sie Ihr anderes System, um zu sehen, dass es in Ordnung ist, und versuchen Sie es dann noch einmal.

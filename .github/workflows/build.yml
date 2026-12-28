@@ -25,7 +25,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
-      - run: shellcheck -S warning build/*.sh tests/*.sh nvidia/*.sh live/*.sh live/tests/*.sh live/files/usr/libexec/myos/live-{apps-notice,graphics,install} system_files/usr/bin/myos* system_files/usr/libexec/myos/* system_files/usr/lib/greenboot/check/required.d/* system_files/usr/lib/greenboot/green.d/* nvidia/files/usr/libexec/myos/* nvidia/files/usr/bin/*
+      - run: shellcheck -S warning build/*.sh tests/*.sh nvidia/*.sh live/*.sh live/tests/*.sh live/files/usr/libexec/myos/live-{apps-notice,graphics,install,language} system_files/usr/bin/myos* system_files/usr/libexec/myos/* system_files/usr/lib/greenboot/check/required.d/* system_files/usr/lib/greenboot/green.d/* nvidia/files/usr/libexec/myos/* nvidia/files/usr/bin/*
       - run: python3 tests/check-words.py
       - run: python3 -I tests/check-other-linux.py
       - run: node tests/check-sums.js
