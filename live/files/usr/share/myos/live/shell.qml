@@ -60,7 +60,7 @@ ShellRoot {
         property string last
         // On its own: closing the window must not stop it halfway, and the PC must not fall asleep.
         function begin(part, size) {
-            last = ""; room.problem = ""; room.progress = 0; room.working = part
+            last = ""; room.problem = ""; room.progress = 0; room.made = part; room.working = part
             command = ["sudo", "systemd-run", "--quiet", "--pipe", "--wait", "--collect", "--unit=myos-room",
                 "systemd-inhibit", "--what=sleep:shutdown:handle-lid-switch", "--who=Installer", "--why=Making room",
                 "python3", "-I", "/usr/share/myos/live/room.py", "make", part, String(Math.floor(size))]
