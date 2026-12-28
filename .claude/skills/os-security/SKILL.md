@@ -63,6 +63,10 @@ box stays the real protection: a file that passes still gets no access to the us
 - **Current key lost or stolen:** put the backup key in as `SIGNING_KEY`, make two new ones, add their open halves, build. PCs that were off for months know
   the backup key, so they still take it. Never take a key out of `keys/` in the same version that is the first signed with another one.
 - Known gap: someone who controls the server can offer an older version that we did sign. PCs do not compare dates.
+- **Proven with the real server and the real key (2026-12-28, in a VM):** a new PC takes signed `latest` and refuses unsigned versions, by name and by
+  number. A PC with the last unsigned version (008a03c) takes the signed one, gets rule and keys with it, and refuses unsigned ones from then on.
+  bootc does not ask the server for a version that is already on the PC (`bootc switch NAME@sha256:...`), so nothing is checked then: not a hole, but
+  a test needs a version that the PC has never seen.
 - `tests/check-signing.sh` proves it with a pretend server (stranger's key, none, moved name, backup). The test area `signed` does it on a running PC.
 - `keyPaths` (several keys) needs a newer podman than GitHub's machines have. There, try one key after the other.
 - The keys were made by the owner on 2026-12-28 (`make-keys.html`). `sign.sh` refuses to sign with the backup key: it was pasted into GitHub by mistake once.
