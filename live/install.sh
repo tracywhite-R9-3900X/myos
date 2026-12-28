@@ -35,6 +35,7 @@ DRACUT_NO_XATTR=1 dracut --no-hostonly --kver "$kernel" --reproducible --add dms
     --omit-drivers "nouveau nova_core nova_drm" "/usr/lib/modules/$kernel/initramfs.img"
 lsinitrd "/usr/lib/modules/$kernel/initramfs.img" >/tmp/start-files
 grep -q dmsquash-live-root /tmp/start-files || { echo "The start files cannot start from an ISO." >&2; exit 1; }
+grep -q modprobe.d/myos-live.conf /tmp/start-files || { echo "Starting from Ventoy would say FATAL." >&2; exit 1; }
 if grep -qE '/(nouveau|nova_core)\.ko' /tmp/start-files; then echo "The basic NVIDIA driver would load too early." >&2; exit 1; fi
 
 # A user that is logged in right away. No password, but remote login is off, so only the person at
@@ -57,7 +58,9 @@ CONF
 
 # --- The installer: Fedora's own, started inside the running system. Bazzite does it the same way.
 dnf5 -y install --setopt=install_weak_deps=False anaconda-live firefox libblockdev-btrfs libblockdev-lvm \
-    libblockdev-dm udisks2-btrfs fuse-overlayfs
+    libblockdev-dm udisks2-btrfs fuse-overlayfs ntfsprogs
+# What room.py makes other systems smaller with.
+for tool in ntfsresize ntfscat ntfsls resize2fs e2fsck dumpe2fs btrfs sfdisk partx; do command -v "$tool" >/dev/null || { echo "$tool is missing" >&2; exit 1; }; done
 mkdir -p /var/lib/rpm-state
 # It shows the name in this file, and picks our settings (live/files/etc/anaconda) by VARIANT_ID.
 . /usr/lib/os-release
@@ -69,10 +72,19 @@ cat >>/usr/share/anaconda/interactive-defaults.ks <<KS
 
 bootc --source-imgref=containers-storage:$REPO:latest --target-imgref=$REPO:latest
 network --hostname=$DEFAULT_HOSTNAME
+%post --nochroot
+# What live-install remembered from before. In front of the next one, which gives it its security label.
+if [ -d /run/myos/before ]; then
+    mkdir -p "\${ANA_INSTALL_PATH:-/mnt/sysroot}/var/lib/myos"
+    cp -r /run/myos/before "\${ANA_INSTALL_PATH:-/mnt/sysroot}/var/lib/myos/"
+fi
+%end
 %post --erroronfail
 # The installer lists / as a drive to mount again at every start. That cannot work on this kind of system, so
 # a service failed every time. Newer installers leave the line out by themselves.
 sed -i -E '/^[^#[:space:]]+[[:space:]]+\/[[:space:]]/d' /etc/fstab
+# With a Greek or Russian keyboard alone, no address can be typed. Never a reason to stop an installation that went well.
+/usr/bin/python3 -I /usr/share/myos/my-account.py installed || true
 # Files made while installing have no valid security label, and then the system may not read its own keyboard
 # setting. The installer runs restorecon, but in here that thinks SELinux is off and quits without a word.
 setfiles -F /etc/selinux/targeted/contexts/files/file_contexts /etc /var
@@ -106,7 +118,7 @@ gone=$(find /var/lib/containers/storage/overlay -type c | head -n 5)
 du -sh /var/lib/containers/storage
 # The installer works in /mnt, which is a link here.
 rm /mnt && mkdir /mnt
-cp /usr/share/myos/welcome/PushButton.qml /usr/share/myos/live/
+cp /usr/share/myos/welcome/{PushButton.qml,Slide.qml,LongPage.qml,*.js} /usr/share/myos/live/
 sed -i "s/@NAME@/$NAME/" /usr/share/applications/org.myos.install.desktop
 
 # Trying it must not change the clock in the PC. Windows would show a wrong time afterwards.

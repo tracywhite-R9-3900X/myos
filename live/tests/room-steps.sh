@@ -5,7 +5,7 @@ if true; then # the ISO is older than the page: put it in
     root 'cat >/usr/share/myos/other-linux.py' <system_files/usr/share/myos/other-linux.py
     root 'cat >/usr/libexec/myos/live-install' <live/files/usr/libexec/myos/live-install
     root 'cat >/usr/libexec/myos/live-language; chmod 755 /usr/libexec/myos/live-language' <live/files/usr/libexec/myos/live-language
-    sed -n '/^%post --nochroot$/,/^%end$/p' live/install.sh | sed 's/\\\$/$/g' >new.ks; cat new.ks >>"$out/log.txt"
+    sed -n '/^%post --nochroot$/,/^%end$/p' live/install.sh | sed 's/\\\$/$/g' >new.ks; grep -q "cp -r /run/myos/before" new.ks || { echo "the step is missing in new.ks"; exit 1; }
     root 'cat >/run/new.ks' <new.ks; root 'python3 -' <<'PATCH' >>"$out/log.txt" 2>&1
 f = "/usr/share/anaconda/interactive-defaults.ks"
 t = open(f).read()
