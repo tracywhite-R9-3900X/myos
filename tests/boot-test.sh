@@ -1728,44 +1728,20 @@ END
     save full.txt root "df -h /var; systemctl --failed --no-pager; journalctl -b -p warning --no-pager | grep -v 'not named after' | tail -50"
 }
 
-test_probe() { # only on this branch: why does niri crash with a full drive, and does no-room-start prevent it
-    start_modern_vm; login_ready; root "systemctl mask --now myos-first-boot.timer myos-first-boot.service myos-update-apps.timer" >/dev/null 2>&1
-    sleep 4; keys t e s t e r ret; wait_for 90 vm "systemctl --user is-active dms.service"; vm "mkdir -p ~/.local/state/myos; touch ~/.local/state/myos/welcomed"; sleep 15
-    save maps.txt root 'for p in $(pgrep -x niri) $(pgrep -x dms) $(pgrep -f "[d]ms qs"); do echo "== $p $(cat /proc/$p/comm) of $(stat -c %U /proc/$p)"; grep -E " .w.s " /proc/$p/maps | grep -v "/dev/\|/memfd\|/run\|dmabuf" | awk "{print \$2, \$6}" | sort | uniq -c; done; ls -la /home/tester/.cache/mesa_shader_cache /var/cache/dms-greeter/.cache/mesa_shader_cache 2>&1 | head -20'
-    scp "${ssh_opts[@]}" -P "$port" tests/no-room-start tester@127.0.0.1:/tmp/nrs >/dev/null 2>&1; root "sysctl -w kernel.sysrq=1 kernel.printk=8 kernel.hung_task_timeout_secs=30; auditctl -e 0; install -m755 /tmp/nrs /var/lib/myos/nrs; chcon -t bin_t /var/lib/myos/nrs; mount -t tmpfs -o size=700M tmpfs /var/lib/systemd/coredump"
-    if [[ yes == yes ]]; then
-        scp "${ssh_opts[@]}" -P "$port" tests/login-screen-new tester@127.0.0.1:/tmp/lsn >/dev/null 2>&1
-        root "sed s#/usr/libexec/myos/no-room-start#/var/lib/myos/nrs# /tmp/lsn > /var/lib/myos/lsn; chmod 755 /var/lib/myos/lsn; chcon -t bin_t /var/lib/myos/lsn; mount --bind /var/lib/myos/lsn /usr/libexec/myos/login-screen; tail -2 /usr/libexec/myos/login-screen" | tee "$out/screen.txt"
-        vm 'mkdir -p ~/.config/systemd/user/niri.service.d; printf "[Service]\nExecStartPre=-/var/lib/myos/nrs\n" > ~/.config/systemd/user/niri.service.d/z.conf; systemctl --user daemon-reload; systemctl --user show niri.service -p ExecStartPre | cut -c1-300'
-    fi
-    vm 'cat >~/fill.sh' <<'END'
-free=$(df --output=avail -BM ~ | tail -1 | tr -d ' M'); fallocate -l $((free - 200))M ~/big
-for n in 1 2 3; do dd if=/dev/zero of=~/big$n bs=1M status=none; sync; done
-mkdir -p ~/small; end=$((SECONDS + 40)) i=0
-while ((SECONDS < end)) && head -c 1500 /dev/urandom >~/small/$i; do i=$((i + 1)); done
-END
-    vm 'cat >~/last.sh' <<'END'
-for n in $(seq 12); do cat /dev/zero >/var/lib/myos/rest$RANDOM; sync; [ "$(df --output=avail -k /var | tail -1)" -gt 0 ] || break; sleep 0.5; done 2>/dev/null
-df -k /var | tail -1; btrfs filesystem df /var | tr '\n' ' '
-END
-    again() { # what: log in once more, on a drive that is full, and say what came of it
-        desk "niri msg action quit --skip-confirmation" >/dev/null 2>&1; sleep 4
-        T=100 root "systemctl stop greetd; sleep 1; $2; bash /home/tester/last.sh; rm -f /run/greetd.run; systemctl start greetd" 2>&1 | tail -3 | sed "s/^/   /" | tee -a "$out/numbers.txt"
-        local screen=no login=no; if wait_for 40 login_ready >/dev/null; then screen=yes; fi
-        sleep 4; keys t e s t e r ret; if wait_for 40 vm "systemctl --user is-active dms.service" >/dev/null; then login=yes; fi
-        echo "$1: login screen $screen, login $login, crashes: $(root "coredumpctl list --no-pager --no-legend -q | wc -l | tr '\n' ' '"), free $(vm 'df --output=avail -k /var | tail -1') KB" | tee -a "$out/numbers.txt"
-    }
-    save fill.txt vm 'bash ~/fill.sh 2>&1; df -k /var'
-    local round old='rm -rf /home/tester/.cache/mesa_shader_cache/??/ /var/cache/dms-greeter/.cache/mesa_shader_cache/??/'
-    for round in 1 2 3 4 5; do
-        again "$round, the driver must make its pieces again, as after an update" "$old"
-        T=15 vm true && continue
-        echo "$round: it does not answer any more" | tee -a "$out/numbers.txt"; photo stuck-$round
-        monitor "sendkey alt-sysrq-w"; sleep 8; monitor "sendkey alt-sysrq-l"; sleep 5; break
-    done
-    save core.txt root "coredumpctl info --no-pager | grep -v 'Module\|metadata' | head -120"
-    save user.txt root "journalctl -b --no-pager | grep -i 'left on the drive\|SIGBUS\|/BUS\|dumped' | tail -30; df -k /var"
-    check "The numbers" cat "$out/numbers.txt"
+test_probe() { # only on this branch: what the blue screen of Secure Boot looks like, step by step
+    cp /usr/share/OVMF/OVMF_VARS_4M.ms.fd "$out/vars.fd"
+    first=,bootindex=1 firmware=/usr/share/OVMF/OVMF_CODE_4M.ms.fd start_modern_vm -machine smm=on -global ICH9-LPC.disable_s3=1 -global driver=cfi.pflash01,property=secure,value=on
+    check "Secure Boot is on" root 'mokutil --sb-state; od -An -t u1 -j 4 /sys/firmware/efi/efivars/SecureBoot-* | grep -w 1; cat /sys/kernel/security/lockdown'
+    check "Login" login_ready; photo m0-login
+    save before.txt root 'modprobe nvidia; dmesg | grep -i "nvidia\|key was\|loading of" | tail -5; systemctl --failed --no-pager; mokutil --list-new; echo "list-new $?"; mokutil --test-key /usr/share/myos/nvidia-key.der; echo "test $?"; ls -la /sys/firmware/efi/efivars | grep -i mok'
+    save import.txt root 'mokutil --timeout -1; echo "timeout $?"; printf "1234\n1234\n" | mokutil --import /usr/share/myos/nvidia-key.der; echo "import $?"; mokutil --list-new | head -20; echo "list $?"; ls -la /sys/firmware/efi/efivars | grep -i mok; mokutil --help | grep -i "timeout\|import\|revoke"'
+    save user.txt vm 'mokutil --sb-state; mokutil --list-new | head -3; echo "as user $?"; mokutil --test-key /usr/share/myos/nvidia-key.der; echo "test as user $?"'
+    root "systemctl reboot"; local i; for i in 1 2 3 4 5 6; do sleep 5; photo m1-after-$((i * 5)); done
+    keys ret; sleep 2; photo m2-menu; keys down; sleep 1; photo m2b; keys ret; sleep 2; photo m3-enroll; keys down; sleep 1; keys ret; sleep 2; photo m4-sure
+    keys down; sleep 1; photo m4b; keys ret; sleep 2; photo m5-password; keys 1 2 3; sleep 1; photo m5b-typed; keys 4 ret; sleep 2; photo m6-end; keys ret; sleep 6; photo m7
+    check "It starts afterwards" wait_for 240 vm true
+    save after.txt root 'mokutil --test-key /usr/share/myos/nvidia-key.der; echo "test $?"; mokutil --list-new; modprobe nvidia; dmesg | grep -i "nvidia\|NVRM\|key was\|loading of\|integrity" | tail; systemctl --failed --no-pager; ls -la /sys/firmware/efi/efivars | grep -i mok'
+    check "The PC accepts the driver now" root 'dmesg | grep -i "NVRM: No NVIDIA.*found"'
 }
 
 test_nvidia() { # no NVIDIA card in here, so this proves everything except the picture on a real one
