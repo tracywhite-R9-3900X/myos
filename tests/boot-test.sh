@@ -1539,7 +1539,9 @@ test_update() {
     vm "mkdir -p ~/.local/state/myos; echo 1 > ~/.local/state/myos/news-seen"
     check "Logs in after the update" log_in
     check "Says once what the update changed" wait_for 90 vm "grep -x 999 ~/.local/state/myos/news-seen && myos news | grep -F 'what an update message looks like'"
-    sleep 2; photo what-changed
+    sleep 3; photo what-changed; click 1040 174
+    check "The button in that message shows everything that changed" wait_for 20 window_open "org.myos.welcome"
+    sleep 4; photo what-changed-all
     check "Going back works" root "myos rollback"
     check "Restarts into the old version" reboot_vm
     check "Old version is running" bash -c "[ '$(version)' = first ]"
