@@ -3,26 +3,35 @@
 # drive as if it were memory, Linux makes that wait until there is room, and every program that wants to log something waits too. Logging in
 # is one of them. So the one thing that would help, deleting something, is not possible any more.
 #
-# While there is plenty of room, three pieces of 256 MB are set aside. They are empty files that only take room. When less than 100 MB is
-# left, one of them goes. That is enough to log in and to make room. Runs early at every start, and once a minute, which takes a few
-# milliseconds. Only on btrfs: other file systems keep some room for the system by themselves, and the version on the USB stick has no drive.
+# btrfs has two stores: one for what is in files, one for names, small files and everything it notes about them. Either can be full, and with
+# the second one full nothing can be saved although there are hundreds of MB left. So each piece takes room in both.
+#
+# While there is plenty of room, three pieces are set aside: 256 MB of the first store and 32 MB of the second (which keeps everything twice).
+# When less than 100 MB or 24 MB is left, one of them goes. That is enough to log in and to make room. Runs early at every start, and once a
+# minute, which takes a few milliseconds. Only on btrfs: other file systems keep some room for the system by themselves, and the version on
+# the USB stick has no drive.
 set -u
 folder=/var/lib/myos/spare-room
-read -r kind blocks size < <(stat -f -c '%T %a %S' /var)
+read -r kind blocks all size < <(stat -f -c '%T %a %b %S' /var)
 [[ "$kind" == btrfs ]] || exit 0
 left=$((blocks * size / 1048576))
-if ((left > 5000)); then
-    for n in 1 2 3; do
-        [[ ! -e "$folder/$n" ]] || continue
-        mkdir -p "$folder"; chmod 700 "$folder"
-        fallocate -l 256M "$folder/$n" || { rm -f "$folder/$n"; break; }
-    done
-elif ((left < 100)); then
+
+# The second store grows out of what neither store has taken yet, so that counts too, by half.
+store=/sys/fs/btrfs/$(findmnt -no UUID -T /var)/allocation notes=9999
+if [[ -r "$store/metadata/total_bytes" ]]; then
+    read_number() { local n; read -r n <"$store/$1"; echo "$n"; }
+    own=$(read_number global_rsv_size) taken=0
+    for part in "$store"/*/disk_total; do read -r n <"$part"; taken=$((taken + n)); done
+    notes=$((($(read_number metadata/total_bytes) - $(read_number metadata/bytes_used) - $(read_number metadata/bytes_reserved) -
+        $(read_number metadata/bytes_pinned) - own + (all * size + own - taken) / 2) / 1048576))
+fi
+
+if ((left < 100 || notes < 24)); then
     for piece in "$folder"/[123]; do
         [[ -e "$piece" ]] || break
         rm -f "$piece"
         sync -f /var # only after this the room is really there
-        echo "<5>Only $left MB were left on the drive. 256 MB of the spare room are free now."
+        echo "<5>The drive is full: $left MB left for files, $notes MB for names and small files. One piece of the spare room is free now."
         # Say it to whoever is logged in, with the button that helps. That decides by itself whether it was said today already.
         for person in /run/user/[1-9]*; do
             [[ -d "$person" ]] || continue
@@ -32,5 +41,26 @@ elif ((left < 100)); then
         done
         break
     done
+elif ((left > 5000)); then
+    for n in 1 2 3; do
+        [[ ! -e "$folder/$n" ]] || continue
+        ((notes > 120)) || break # never take the last of it
+        notes=$((notes - 32))
+        mkdir -p "$folder"; chmod 700 "$folder"; rm -f "$folder/new"
+        # A label on a file can be 16 KB, and labels are kept in the second store.
+        python3 -I -c '
+import os, sys
+fd = os.open(sys.argv[1], os.O_CREAT | os.O_WRONLY, 0o600)
+os.posix_fallocate(fd, 0, 256 << 20)
+for i in range(2000):
+    os.setxattr(fd, f"user.{i}", bytes(16000))
+' "$folder/new" && mv "$folder/new" "$folder/$n" || { rm -f "$folder/new"; break; }
+    done
+fi
+
+# Plenty of room for files and none for names: then half-empty parts of the first store hold on to it. Moving a few of them together gives it
+# back. Not while the PC starts, because it can take some seconds.
+if ((left > 5000 && notes < 60)) && [[ "${1:-}" != early ]]; then
+    timeout 60 btrfs balance start -dusage=50,limit=3 /var >/dev/null 2>&1
 fi
 exit 0
