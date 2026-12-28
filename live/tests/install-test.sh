@@ -124,7 +124,6 @@ trap 'kill $qemu $xvfb $tunnel 2>/dev/null; rm -f "${out:?}/target.raw" "${out:?
 
 wait_for 420 root "test -d /run/initramfs/live" || { photo stuck; note "Starts" "❌ FAIL"; tail -30 "$out/stick-serial.log"; exit 1; }
 check "Asks whether to try or install" wait_for 120 window "org.myos.welcome"
-. live/tests/room-steps.sh
 sleep 8; photo 1-try-or-install
 secure_boot() { root 'od -An -t u1 -j 4 /sys/firmware/efi/efivars/SecureBoot-* | tee /dev/stderr | grep -w 1'; }
 if [[ "$way" == modern ]]; then check "It starts with Secure Boot, and Secure Boot is really on" secure_boot; fi
@@ -215,6 +214,7 @@ if [[ "$robot" == 0 ]]; then
     fi
     root 'bootc status; lsblk -f; cat /proc/cmdline; localectl; systemctl --failed --no-pager; df -h; efibootmgr; journalctl -b -p warning --no-pager | tail -40' >"$out/system.txt" 2>&1
 fi
+. live/tests/update-steps.sh
 # The start menu fills the screen with text on black, and its chosen line is a white bar.
 menu_on_screen() {
     photo now
