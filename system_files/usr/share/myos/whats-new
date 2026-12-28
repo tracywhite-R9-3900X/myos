@@ -1,6 +1,7 @@
 # What people see once, after an update. Newest first, one line per change they can notice.
 # Each line: the next number, a space, then plain words. No < > or &.
 # Only small or invisible changes? Add nothing, and nobody gets a message.
+47 Another Linux on this PC? You can pick it when the PC starts, like Windows.
 46 "Task manager", "control panel" or "shut down" in the app menu finds what you mean. The PC only goes off after you confirm it.
 45 The app menu finds your files and folders by their name.
 44 A game does not start? "Fix a problem" looks for the reason. Steam games on a drive from Windows: see "Games".

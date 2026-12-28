@@ -161,6 +161,12 @@ first window (`live/files/usr/share/myos/live/`) offers install, just try, and t
   With BitLocker there is no line in the start menu: Windows sees that something else started first and asks for its 48-digit
   recovery key. The app avoids that. Picking Windows gives the update counter its count back, or it would undo a good
   update. Only tested with a pretend Windows (`tests/pretend-windows.sh`): never with a real one, Secure Boot or BitLocker.
+- **Another Linux next to us** (both of the owner's PCs have one): `share/myos/other-linux.py` finds it and `windows-start` writes it into the same
+  menu. Without that, an old PC (BIOS) could never start it again after installing on the same drive: ours takes the first bytes. There, our
+  menu loads the other GRUB from its file (`multiboot …/i386-pc/core.img`), so it runs with its own parts and settings. On a modern PC it
+  chainloads the other start program, or reads the other `grub.cfg` when ours took its place (`EFI/BOOT`, or Fedora next to Fedora).
+  Limine or syslinux on an old PC, on the same drive: no way back yet. Ask what the PC uses before anyone installs there.
+  Cases: `tests/check-other-linux.py`. Pretend one: `tests/pretend-linux.sh`. Never tested with a real Arch or CachyOS.
 - The installer's own `restorecon` does nothing: inside the new system it thinks SELinux is off and quits silently. So our last
   step runs `setfiles`. Without it, `localectl` was "Access denied". It also takes `/` out of `/etc/fstab`: that made
   `systemd-remount-fs` fail at every start. Newer installers do that by themselves.
@@ -239,6 +245,10 @@ Ventoy, straight from a stick), and the right NVIDIA version is picked. Installi
   So it must not stay at 0. `spare-room` sets 3 x 256 MB aside and gives back one piece when less than 100 MB is left: before the log starts at
   boot, and once a minute. `no-room-start` is the second net: no shader cache for niri with less than 64 MB. If all three pieces are used up
   and nobody deletes anything, it can still stop. The start and the timer are two units, or they wait for each other in a circle.
+  btrfs has two stores: contents, and names (metadata, which also holds small files). In build 40 there were 257 MB for contents and nothing for
+  names: every service failed with "No space left on device" and nobody could log in. So each piece also holds 32 MB of names (2000 labels of
+  16 KB on the file). With much room for contents and none for names, `btrfs balance` moves half-empty parts together (one second).
+  `df` never shows the names; `btrfs filesystem usage /var` does. This can be tried in seconds on a file with btrfs in it, without a VM.
 - **Memory, decided by the owner on 2026-12-27:** 750 MB for the standard version, 850 MB for the two with NVIDIA's driver. Checked with
   nothing open, and on the first day right after the apps came. Do not raise either without asking. What was measured that day:
   - All programs together hold about 240 MB. The rest is the kernel, its notes about files, and what it keeps free on purpose
