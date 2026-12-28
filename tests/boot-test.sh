@@ -1728,7 +1728,7 @@ test_signed() { # only versions that we signed get onto a PC. With throwaway key
 test_arch() { # programs from the AUR in closed boxes, with a pretend AUR that attacks (harmlessly)
     local site=8140 arch box installed
     arch="LANG=en_US.UTF-8 MYOS_AUR=http://10.0.2.2:$site python3 -I /usr/share/myos/arch-box.py"
-    says() { vm "$arch look $1 2>/dev/null | tee -a /tmp/said.txt | jq -e '.result == \"$2\" and ([.found[]?[1]] | any(. == \"$3\") or \"$3\" == \"\")'"; }
+    says() { vm "$arch look $1 2>/dev/null | tee -a /tmp/said.txt | jq -e '.result == \"$2\" and ([.found[]?[1]] | any(. == \"${3:-}\") or \"${3:-}\" == \"\")'"; }
     in_image() { vm "podman run --rm --network=none $installed cat $1"; }
     nothing_found() { ! grep -E 'id_test|logins.json|my-diary|PLANTED|reached the internet' "$1"; }
     mkdir -p "$out/aur"; (exec python3 tests/pretend-aur.py "$out/aur" "$site") >"$out/aur.log" 2>&1 & aur=$!
@@ -1776,7 +1776,7 @@ test_arch() { # programs from the AUR in closed boxes, with a pretend AUR that a
     box=$(vm "basename ~/.local/share/applications/myos-arch-*-0.desktop .desktop")
     desk "niri msg action spawn -- gtk-launch $box"
     check "It opens its window" wait_for 90 desk "niri msg --json windows | jq -e 'any(.title == \"Hello from the box\")'"
-    check "Programs for the old X get one too, of their own" wait_for 30 desk "niri msg --json windows | jq -e 'any(.title | test(\"xclock\"))'"
+    check "Programs for the old X get one too, of their own" wait_for 30 desk "niri msg --json windows | jq -e 'any(.title // \"\" | test(\"xclock\"))'"
     sleep 5; photo arch-7-open; vm "cat ~/'Arch files'/box-good/report.txt" >"$out/report.txt" 2>&1
     check "The thief ran, and found nothing" bash -c "grep '== run' $out/report.txt && ! grep -E 'id_test|logins.json|my-diary|PLANTED' $out/report.txt"
     check "It has no power and cannot get any" bash -c "grep -P 'CapEff:\t0000000000000000' $out/report.txt && grep -P 'NoNewPrivs:\t1' $out/report.txt"
