@@ -1901,32 +1901,36 @@ END
     save full.txt root "df -h /var; systemctl --failed --no-pager; journalctl -b -p warning --no-pager | grep -v 'not named after' | tail -50"
 }
 
-test_probe() { # only on this branch: real programs from the real AUR, opened on the desktop
-    arch="python3 -I /usr/share/myos/arch-box.py"
+test_probe() { # only on this branch: updates from the real server with the real keys, also for a PC that still has the unsigned version
+    local ours=ghcr.io/tracywhite-r9-3900x/myos old=sha256:8a73774de825e441ebd88e71d25f541695327135acaa30c27eca0fed5d8d91ce new=sha256:1d76bbe1849bfc39fff55bf16f2995d4f93387c250a1a4d69aed84bb27f67807
+    waiting() { root "bootc status --json | jq -r '.status.staged.image.imageDigest // \"nothing\"'"; }
+    running() { root "bootc status --json | jq -r '.status.booted.image.imageDigest // \"nothing\"'"; }
+    look() { root "systemctl start myos-auto-update.service; journalctl -b -u myos-auto-update.service -o cat --no-pager | tail -12; cat /var/lib/myos/last-look"; }
     start_modern_vm; check "Login" login_ready; no_background_downloads
-    check "Desktop" log_in
-    vm "mkdir -p ~/.local/state/myos; touch ~/.local/state/myos/welcomed"; close_all
-    vm "time $arch set-up" >"$out/a-setup.txt" 2>&1
-    T=700
-    for p in onlyoffice-bin zoom slack-desktop brave-bin; do
-        vm "$arch look $p | cut -c1-900; time $arch add $p" >"$out/b-$p.txt" 2>&1
-        check "$p is there" vm "test -s ~/.local/share/myos/arch/apps/$p/info.json"
-        desk "niri msg action spawn-sh -- '$arch open $p >/tmp/$p.txt 2>&1'"; sleep 35; photo "$p"
-        desk "niri msg windows" >"$out/c-$p.txt" 2>&1
-        check "$p has a window" grep 'App ID' "$out/c-$p.txt"
-        vm "cat /tmp/$p.txt; podman ps; podman top \$(podman ps -q | head -1) pid,user,args | cut -c1-300 | head -30" >>"$out/c-$p.txt" 2>&1
-        if ! grep -q 'App ID' "$out/c-$p.txt"; then
-            vm "cp -r /usr/share/myos ~/m; sed -i 's/\"GTK_USE_PORTAL\": \"0\"/&, \"QT_DEBUG_PLUGINS\": \"1\", \"QT_LOGGING_RULES\": \"qt.qpa.*=true\"/' ~/m/arch-box.py; grep -c QT_DEBUG ~/m/arch-box.py; i=\$(podman images --format '{{.Repository}}:{{.Tag}}' | grep app-$p-)
-                podman run --rm --network=none \$i bash -c 'for f in \$(find /opt -name \"libqxcb*\" -o -name \"liblauncher*\" -o -name \"libcef.so\"); do echo \$f; ldd \$f | grep -i \"not found\"; done'" >"$out/d-$p.txt" 2>&1
-            desk "niri msg action spawn-sh -- 'python3 -I ~/m/arch-box.py open $p >/tmp/$p-2.txt 2>&1'"; sleep 25; photo "$p-2"
-            vm "cat /tmp/$p-2.txt; ls -laR ~/.local/share/myos/arch/apps/$p/home/.minecraft 2>/dev/null | head -40" >>"$out/d-$p.txt" 2>&1
-        fi
-        close_all; check "$p leaves nothing running" wait_for 100 vm '[[ -z "$(podman ps -q)" ]]'
-        vm "podman ps; podman rm -fa" >>"$out/log.txt" 2>&1
-    done
+    save a-policy.txt root "cat /etc/containers/policy.json /etc/containers/registries.d/myos.yaml; ls -la /usr/share/myos/keys"
+    T=900
+    root "bootc switch $ours@$old" >"$out/b-old.txt" 2>&1
+    check "The old version without a signature is refused" bash -c "grep -i 'signature' $out/b-old.txt && [ '$(waiting)' = nothing ]"
+    check "The signed version from the real server is taken" root "bootc switch $ours:latest"
+    check "It is the one that was signed" [ "$(waiting)" = "$new" ]
+    # Back to a PC as it was before today: the old version, without our rule.
+    root "bootc status; cp -a /etc/containers/policy.json /root/policy; echo '{\"default\":[{\"type\":\"insecureAcceptAnything\"}]}' >/etc/containers/policy.json
+        bootc switch $ours@$old; cp -a /root/policy /etc/containers/policy.json; bootc status; df -h /sysroot" >"$out/c-back.txt" 2>&1
+    check "The old version is there for the test" [ "$(waiting)" = "$old" ]
+    check "Restarts into the old version" reboot_vm; login_ready
+    check "The old version runs" [ "$(running)" = "$old" ]
+    check "It has no rule yet" root "! grep myos /etc/containers/policy.json"
+    root "bootc switch $ours:latest" >"$out/d-forward.txt" 2>&1
+    check "The old PC takes the signed version" [ "$(waiting)" = "$new" ]
+    check "Restarts into it" reboot_vm; login_ready
+    check "The signed version runs" [ "$(running)" = "$new" ]
+    check "Now it has the rule and the keys" root "jq -e '.transports.docker[\"$ours\"][0].keyPaths | length == 2' /etc/containers/policy.json && ls /etc/containers/registries.d/myos.yaml /usr/share/myos/keys/*.pub"
+    check "From now on the old one is refused there too" root "! bootc switch $ours@$old"
+    look >"$out/e-look.txt" 2>&1
+    check "Looking for updates says: newest version" grep -E 'newest$' "$out/e-look.txt"
+    check "Desktop still starts" log_in; sleep 20; photo after
     unset T
-    root "journalctl -b --no-pager | grep -i 'avc:.*denied\|segfault\|SECCOMP' | grep -v bootupctl | tail -80" >"$out/f-denied.txt" 2>&1
-    save probe.txt vm 'journalctl --user -b --no-pager | grep -v "podman\[" | tail -80'
+    save probe.txt root 'systemctl --failed --no-pager; bootc status; journalctl -b --no-pager -p warning | tail -60'
 }
 
 test_nvidia() { # no NVIDIA card in here, so this proves everything except the picture on a real one
