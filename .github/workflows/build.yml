@@ -49,7 +49,7 @@ jobs:
         with: { persist-credentials: false }
       - run: signing/sign.sh check
         env:
-          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY || secrets.SIGNIN_KEY }}
 
   image:
     name: Build the OS and test it in a virtual machine
@@ -185,7 +185,7 @@ jobs:
         with: { persist-credentials: false }
       - env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY || secrets.SIGNIN_KEY }}
           NAME: ${{ needs.image.outputs.name }}
           DIGEST: ${{ needs.image.outputs.digest }}
         run: |

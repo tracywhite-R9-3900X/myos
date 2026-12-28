@@ -128,7 +128,7 @@ jobs:
         with: { persist-credentials: false }
       - env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY || secrets.SIGNIN_KEY }}
           NVIDIA: ${{ needs.nvidia.outputs.nvidia }}
           LTS: ${{ needs.nvidia.outputs.nvidia-lts }}
         run: |
