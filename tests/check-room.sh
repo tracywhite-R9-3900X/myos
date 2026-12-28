@@ -59,6 +59,8 @@ for one in "$arch p2 btrfs Arch Linux" "$ubuntu p1 ext4 Ubuntu 26.04 LTS" "$wind
 done
 check "Afterwards there is nothing left to ask about them" test "$(room info | jq --args '[.parts[] | select(.disk | IN($ARGS.positional[]))] | length' "${loops[@]}")" = 0
 
+check "Drives with four parts, and the new and the old way of starting" tests/check-room-rules.py
+
 # --- When it must not do anything
 drive asleep 'label: gpt' 'type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7'; asleep=${loop}p1
 sudo mkfs.ntfs -Q -q "$asleep" 2>/dev/null; sudo mount -t ntfs-3g "$asleep" "$work/at"; sudo mkdir "$work/at/Windows"
