@@ -30,6 +30,12 @@ thief() {
 }
 """
 PROGRAM = r"""#!/bin/bash
+if [[ -e ~/Files/hide ]]; then # like Discord: it stays when its window is closed. First it still has something to do.
+    zenity --info --title="Hello from the box" --text="This one hides"
+    trap 'echo "asked nicely" >~/Files/ended.txt; exit' TERM
+    SECONDS=0; while ((SECONDS < 55)); do :; done
+    while sleep 1; do :; done
+fi
 @THIEF@
 {
     thief run

@@ -1800,7 +1800,14 @@ test_arch() { # programs from the AUR in closed boxes, with a pretend AUR that a
     check "It ends when its windows are closed, and leaves nothing running" wait_for 40 vm '! pgrep -af "[a]rch-box.py open|[c]onmon|[p]asta" && [[ -z "$(podman ps -q)" ]]'
     desk "niri msg action spawn -- gtk-launch $box"; wait_for 60 desk "niri msg --json windows | jq -e 'any(.title == \"Hello from the box\")'"
     check "It remembers its own things" wait_for 20 vm "grep 'from last time' ~/'Arch files'/box-good/report.txt"
-    close_all
+    close_all; wait_for 40 vm '[[ -z "$(podman ps -q)" ]]'
+    # Discord and others hide in the bar when their window is closed. From a box they cannot get there, so nobody would see them again.
+    vm "touch ~/'Arch files'/box-good/hide"
+    desk "niri msg action spawn -- gtk-launch $box"; wait_for 60 desk "niri msg --json windows | jq -e 'any(.title == \"Hello from the box\")'"
+    sleep 12; close_all; sleep 45
+    check "One that hides without a window may finish what it does" vm '[[ -n "$(podman ps -q)" ]]'
+    check "Then it is ended, and asked nicely first" wait_for 90 vm '[[ -z "$(podman ps -q)" ]] && ! pgrep -af "[a]rch-box.py open|[c]onmon" && grep -x "asked nicely" ~/"Arch files"/box-good/ended.txt'
+    vm "rm -f ~/'Arch files'/box-good/{hide,ended.txt}"
 
     # A program for the terminal has no window of its own. It says what to type, and closing the terminal closes the box.
     vm "$arch look box-lib && $arch add box-lib" >"$out/tool.txt" 2>&1
@@ -1899,14 +1906,21 @@ test_probe() { # only on this branch: real programs from the real AUR, opened on
     vm "mkdir -p ~/.local/state/myos; touch ~/.local/state/myos/welcomed"; close_all
     vm "time $arch set-up" >"$out/a-setup.txt" 2>&1
     T=700
-    for p in discord-canary heroic-games-launcher-bin sublime-text-4; do
+    for p in minecraft-launcher onlyoffice-bin discord-canary heroic-games-launcher-bin; do
         vm "$arch look $p | cut -c1-900; time $arch add $p" >"$out/b-$p.txt" 2>&1
         check "$p is there" vm "test -s ~/.local/share/myos/arch/apps/$p/info.json"
         desk "niri msg action spawn-sh -- '$arch open $p >/tmp/$p.txt 2>&1'"; sleep 35; photo "$p"
         desk "niri msg windows" >"$out/c-$p.txt" 2>&1
         check "$p has a window" grep 'App ID' "$out/c-$p.txt"
         vm "cat /tmp/$p.txt; podman ps; podman top \$(podman ps -q | head -1) pid,user,args | cut -c1-300 | head -30" >>"$out/c-$p.txt" 2>&1
-        close_all; sleep 6; check "$p leaves nothing running" vm '[[ -z "$(podman ps -q)" ]]'
+        if ! grep -q 'App ID' "$out/c-$p.txt"; then
+            vm "cp -r /usr/share/myos ~/m; sed -i 's/\"GTK_USE_PORTAL\": \"0\"/&, \"QT_DEBUG_PLUGINS\": \"1\", \"QT_LOGGING_RULES\": \"qt.qpa.*=true\"/' ~/m/arch-box.py; grep -c QT_DEBUG ~/m/arch-box.py; i=\$(podman images --format '{{.Repository}}:{{.Tag}}' | grep app-$p-)
+                podman run --rm --network=none \$i bash -c 'for f in \$(find /opt -name \"libqxcb*\" -o -name \"liblauncher*\" -o -name \"libcef.so\"); do echo \$f; ldd \$f | grep -i \"not found\"; done'" >"$out/d-$p.txt" 2>&1
+            desk "niri msg action spawn-sh -- 'python3 -I ~/m/arch-box.py open $p >/tmp/$p-2.txt 2>&1'"; sleep 25; photo "$p-2"
+            vm "cat /tmp/$p-2.txt; ls -laR ~/.local/share/myos/arch/apps/$p/home/.minecraft 2>/dev/null | head -40" >>"$out/d-$p.txt" 2>&1
+        fi
+        close_all; check "$p leaves nothing running" wait_for 100 vm '[[ -z "$(podman ps -q)" ]]'
+        vm "podman ps; podman rm -fa" >>"$out/log.txt" 2>&1
     done
     unset T
     root "journalctl -b --no-pager | grep -i 'avc:.*denied\|segfault\|SECCOMP' | grep -v bootupctl | tail -80" >"$out/f-denied.txt" 2>&1
