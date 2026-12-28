@@ -109,7 +109,7 @@ jobs:
         run: |
           target="ghcr.io/${GITHUB_REPOSITORY,,}"
           name="${{ matrix.tag }}-$(date +%Y%m%d)-${GITHUB_SHA::7}"
-          sudo podman push --digestfile uploaded localhost/myos:nvidia "$target:$name"
+          sudo signing/upload.sh localhost/myos:nvidia "$target:$name"
           echo "${{ matrix.tag }}=$name $(<uploaded)" | tee -a "$GITHUB_OUTPUT"
 
   # On a machine of its own, where nothing of the build has ever run: only here is the key.

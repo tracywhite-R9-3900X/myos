@@ -456,6 +456,8 @@ instead of 914 MB when only our own files changed. rpm-ostree's own tool for thi
   startup"), which can damage it, and refuses a stick that was pulled out without "eject". `ntfs-3g` handles both, so
   `/etc/udisks2/mount_options.conf` allows only that one. Never add `ntfs3` back as a second choice.
 - **Copied text belongs to the app it came from** and is gone when that app closes. `keep-copied` puts it back.
+- **GitHub's server can stop answering in the middle of an upload, without an error.** It cost the version for older NVIDIA cards an hour on
+  2026-12-28. `signing/upload.sh` gives each try six minutes and tries four times.
 - **The ISO needs three versions of the same age.** A build that was cancelled after publishing `:latest` starts no NVIDIA
   run, so `:nvidia` stayed a day older. The ISO then gave PCs with an NVIDIA card old files (first window at the edge) and
   would have installed the old version. `live.yml` and `collect-drivers.py` now refuse that. Order: build, NVIDIA, ISO.
