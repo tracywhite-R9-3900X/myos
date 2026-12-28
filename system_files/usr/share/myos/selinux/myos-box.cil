@@ -1,0 +1,6 @@
+; Programs in the Arch box (container_t) may use a file in memory that the desktop hands them: the picture formats of the graphics card and
+; the keyboard layout. Every window gets those two, open for writing. Fedora's rules let any program read what it was given (tmpfile), only
+; "write" was missing. "open" is not here on purpose: a box can only use what it is given, never go and get it.
+(typeattributeset cil_gen_require container_t)
+(typeattributeset cil_gen_require user_tmp_t)
+(allow container_t user_tmp_t (file (map write)))

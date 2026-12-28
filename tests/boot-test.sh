@@ -1782,6 +1782,10 @@ test_arch() { # programs from the AUR in closed boxes, with a pretend AUR that a
     check "It has no power and cannot get any" bash -c "grep -P 'CapEff:\t0000000000000000' $out/report.txt && grep -P 'NoNewPrivs:\t1' $out/report.txt"
     check "It cannot take pictures of the screen, type for you or read what was copied" bash -c "grep wl_compositor $out/report.txt && ! grep -E 'screencopy|virtual_keyboard|virtual_pointer|data_control|session_lock|layer_shell|security_context|input_method|foreign_toplevel|output_management|capture' $out/report.txt"
     check "It cannot reach the other programs or change its own system" bash -c "grep -E 'user/.*bus.: No such file' $out/report.txt && grep -i 'touch.*Read-only' $out/report.txt"
+    # SELinux lets a box use files that it is given open. It must not open one itself, even if one got in by mistake.
+    vm 'cd $XDG_RUNTIME_DIR; echo "this is mine" >mine; for way in "" --security-opt=label=disable; do echo "way: $way"
+        podman run --rm --network=none $way -v $PWD/mine:/mine localhost/myos-arch/base sh -c "cat /mine; echo changed >>/mine && echo wrote"; done; cat mine' >"$out/closed.txt" 2>&1
+    check "A file of yours stays closed, even if it got in by mistake" bash -c "cat $out/closed.txt; [[ \$(grep -c 'Permission denied' $out/closed.txt) == 2 && \$(grep -cx wrote $out/closed.txt) == 1 ]] && sed '/way: --/,\$d' $out/closed.txt | grep -c 'this is mine' | grep -x 0"
     check "It has sound" grep -i "server name" "$out/report.txt"
     check "The sound that it plays comes out" grep -x "played" "$out/report.txt"
     check "It cannot make the sound service load anything" bash -c "grep 'module: .*denied' $out/report.txt && grep 'default: .*denied' $out/report.txt"
