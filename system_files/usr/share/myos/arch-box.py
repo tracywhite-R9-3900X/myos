@@ -91,6 +91,13 @@ def box_of(name):
     return "myos-" + image_of(name).rsplit("/", 1)[1]
 
 
+def label_of(name):
+    """A mark of its own for SELinux, so that one box cannot open the files of another. Always the same one: otherwise all files get marked anew each time."""
+    number = int(hashlib.sha256(name.encode()).hexdigest(), 16) % (1023 * 512)
+    one, two = divmod(number, 1023)
+    return f"--security-opt=label=level:s0:c{one},c{one + 1 + two % (1023 - one)}"
+
+
 def write(place, data):
     place.parent.mkdir(parents=True, exist_ok=True)
     new = place.with_name(place.name + ".new")
@@ -239,10 +246,9 @@ def look(name):
         part = get_recipe(base, info, installed.get("parts", {}).get(base))
         parts.append({"base": base, "names": [this], **part})
         found += [[*one, "" if this == name else this] for one in part["found"]]
+        src = parts[-1].pop("srcinfo", None)
         if rules.worst(part["found"]) == "stop":
             continue
-        src = part.pop("srcinfo")
-        parts[-1].pop("srcinfo")
         wanted = {n for key in ("depends", "makedepends") for n in rules.each(src, key)}
         missing = not_from_arch(sorted(w for w in wanted if re.split(r"[<>=]", w)[0] not in src["pkgnames"]))
         parts[-1]["needs"] = sorted(wanted - set(missing))
@@ -537,7 +543,7 @@ def open_app(name, number=0):
         if not os.path.lexists(home / place):
             os.symlink("Files", home / place)
     (home / "Files").mkdir(exist_ok=True)
-    args = ["run", "--rm", "--init", f"--name={box}", *talk, *SEALED, f"--security-opt=seccomp={seccomp()}", "--read-only", "--tmpfs=/tmp:rw,mode=1777", "--shm-size=1g", "--network=pasta",
+    args = ["run", "--rm", "--init", f"--name={box}", *talk, *SEALED, label_of(name), f"--security-opt=seccomp={seccomp()}", "--read-only", "--tmpfs=/tmp:rw,mode=1777", "--shm-size=1g", "--network=pasta",
             "--log-driver=none", "-v", f"{home}:/home/user:Z", "-v", f"{shared}:/home/user/Files:Z", "-v", f"{door}:/run/myos:Z", "-w", "/home/user"]
     env = {"HOME": "/home/user", "USER": "user", "LANG": os.environ.get("LANG", "C.UTF-8"), "XDG_RUNTIME_DIR": "/run/myos", "WAYLAND_DISPLAY": "wayland-0", "XDG_SESSION_TYPE": "wayland",
            "XDG_CURRENT_DESKTOP": "niri", "ELECTRON_OZONE_PLATFORM_HINT": "auto", "MOZ_ENABLE_WAYLAND": "1", "GSETTINGS_BACKEND": "keyfile", "GTK_USE_PORTAL": "0"}
@@ -580,6 +586,11 @@ def remove(name):
             pass
 
 
+def images_from_arch():
+    """The images from Arch itself that a small Arch was made of, also the ones of earlier versions of this system."""
+    return podman("images", "-q", "--filter", "reference=ghcr.io/archlinux/archlinux", check=False).stdout.split()
+
+
 def remove_all():
     for app in sorted((DATA / "apps").glob("*")):
         remove(app.name)
@@ -587,6 +598,8 @@ def remove_all():
     if images:
         podman("rmi", "-f", *images, check=False)
     podman("image", "prune", "-f", "--filter", "label=org.myos.arch", check=False)
+    start = re.search(r"^FROM (\S+)", Path(HERE, "arch/Containerfile").read_text(encoding="utf-8"), re.M)
+    podman("rmi", "-f", *{start[1], *(images_from_arch())}, check=False)
     podman("unshare", "rm", "-rf", "--", str(DATA), str(CACHE), check=False)
 
 

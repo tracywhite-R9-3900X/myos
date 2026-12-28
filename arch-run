@@ -2,26 +2,23 @@ set -u
 # The box's program on a plain machine: everything but the windows.
 sudo mkdir -p /usr/share/myos /usr/libexec/myos; sudo cp -r system_files/usr/share/myos/. /usr/share/myos/
 printf '#!/bin/sh\necho "$1" | sed "s/%%1/$2/"\n' | sudo tee /usr/libexec/myos/words >/dev/null
-printf '#!/bin/sh\necho "{\\"result\\": \\"none\\"}"\n' | sudo tee /usr/local/bin/glycin-thumbnailer >/dev/null
+printf '#!/bin/sh\ntrue\n' | sudo tee /usr/local/bin/glycin-thumbnailer >/dev/null
 printf 'print("{\\"result\\": \\"none\\"}")\n' | sudo tee /usr/share/myos/malware.py >/dev/null
-sudo chmod 755 /usr/libexec/myos/words /usr/local/bin/glycin-thumbnailer; sudo apt-get install -y -q passt >/dev/null 2>&1
-podman --version; pasta --version | head -1; id; cat /etc/subuid
+sudo chmod 755 /usr/libexec/myos/words /usr/local/bin/glycin-thumbnailer; sudo apt-get install -y -q passt desktop-file-utils >/dev/null 2>&1
+sudo ip addr add 10.0.2.2/32 dev lo
 mkdir -p ~/aur ~/.ssh; echo PLANTED-SECRET-key >~/.ssh/id_test
-(python3 tests/pretend-aur.py ~/aur 8140 >~/aur.log 2>&1 &); sleep 4
+sed -i 's/127.0.0.1/0.0.0.0/' tests/pretend-aur.py
+(python3 tests/pretend-aur.py ~/aur 8140 >~/aur.log 2>&1 &); sleep 4; export MYOS_AUR=http://10.0.2.2:8140
 arch() { python3 -I /usr/share/myos/arch-box.py "$@"; }
 said() { sed -r 's/^(.{900}).*/\1 .../' "$1" | tail -"${2:-25}"; }
-echo "== set-up"; time arch set-up >~/set-up.txt 2>&1; echo "status $?"; said ~/set-up.txt 30; podman images; arch info
-podman run --rm localhost/myos-arch/base id user
-ip=$(ip -4 route get 1.1.1.1 | grep -o 'src [0-9.]*' | cut -d' ' -f2)
-export MYOS_AUR=http://$ip:8140; sed -i 's/127.0.0.1/0.0.0.0/' tests/pretend-aur.py; pkill -f pretend-aur; rm -rf ~/aur; mkdir ~/aur; (python3 tests/pretend-aur.py ~/aur 8140 >~/aur.log 2>&1 &); sleep 4
-podman run --rm --network=pasta localhost/myos-arch/base curl -sm5 "$MYOS_AUR/info.json" | head -c 100; echo; podman run --rm --network=none localhost/myos-arch/base curl -sm5 "$MYOS_AUR/info.json" | head -c 100
-for p in box-goo box-orphan box-young box-backdated box-taken box-steals box-good zenity --help 'Box'; do echo "== look $p"; time arch look "$p" 2>~/look.txt | cut -c1-900; [ "${PIPESTATUS[0]}" = 0 ] || said ~/look.txt; done
+echo "== set-up"; time arch set-up >~/set-up.txt 2>&1; echo "status $?"; arch info
+podman run --rm --network=pasta localhost/myos-arch/base curl -sm5 "$MYOS_AUR/x" | head -c 100; echo
+for p in box-goo box-orphan box-young box-backdated box-taken box-steals box-good zenity; do echo "== look $p"; arch look "$p" 2>~/look.txt | cut -c1-900; [ "${PIPESTATUS[0]}" = 0 ] || said ~/look.txt; done
 echo "== add box-good"; time arch add box-good >~/add.txt 2>&1; echo "status $?"; said ~/add.txt 60
-for f in box-built box-hook box-lib; do echo "-- $f"; podman run --rm --network=none $(podman images --format '{{.Repository}}:{{.Tag}}' | grep app-box-good) cat /usr/share/$f.txt; done
-ls -la ~/.local/share/applications ~/.local/share/myos/arch/apps/*; cat ~/.local/share/applications/myos-arch-*.desktop; cat ~/.local/share/myos/arch/apps/*/info.json; podman images; grep GET ~/aur/asked.txt | sort | uniq -c
+image=$(podman images --format '{{.Repository}}:{{.Tag}}' | grep app-box-good)
+for f in box-built box-hook box-lib; do echo "-- $f"; podman run --rm --network=none "$image" cat "/usr/share/$f.txt"; done
+ls -la ~/.local/share/applications ~/.local/share/myos/arch/apps/*; cat ~/.local/share/applications/myos-arch-*.desktop; cat ~/.local/share/myos/arch/apps/*/info.json; echo; podman images; grep GET ~/aur/asked.txt | sort | uniq -c
 for p in box-swapped box-online; do echo "== $p"; arch look $p 2>/dev/null | cut -c1-300; arch add $p 2>&1 | tail -4 | cut -c1-600; done
 python3 tests/pretend-aur.py ~/aur update; echo "== update"; arch look box-good 2>/dev/null | cut -c1-600
-echo "== real ones"; export MYOS_AUR=https://aur.archlinux.org
-for p in pfetch spotify visual-studio-code-bin yay-bin google-chrome; do echo "-- $p"; arch look $p 2>~/look.txt | cut -c1-700; [ "${PIPESTATUS[0]}" = 0 ] || said ~/look.txt; done
-time arch add spotify >~/add.txt 2>&1; echo "status $?"; said ~/add.txt 30; cat ~/.local/share/applications/myos-arch-*spotify*
-echo "== remove-all"; arch remove-all 2>&1 | tail -5; podman images -a; ls -la ~/.local/share/myos/arch ~/.cache/myos ~/.local/share/applications
+echo "== remove"; arch remove box-good 2>&1 | tail -3 | cut -c1-300; podman images
+echo "== remove-all"; arch remove-all 2>&1 | tail -5 | cut -c1-300; podman images -a; ls -la ~/.local/share/myos ~/.cache/myos ~/.local/share/applications; du -sm ~/.local/share/containers

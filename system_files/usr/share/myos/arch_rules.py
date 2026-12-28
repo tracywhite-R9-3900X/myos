@@ -17,9 +17,9 @@ NEW_HANDS = 60  # days after which a new person counts as known
 NAME = re.compile(r"[a-z0-9@_+][a-z0-9@._+-]{0,99}")
 
 # Where logins, keys and money are. No recipe has a reason to name these.
-SECRETS = re.compile(r"""\.ssh/|\.ssh\b(?!\w)|id_(?:rsa|ed25519|ecdsa)|\.gnupg/private|\.password-store|\.local/share/keyrings|kwallet|\.aws/|\.kube/|\.netrc|
+SECRETS = re.compile(r"""\.ssh/|\.ssh\b(?!\w)|id_(?:rsa|ed25519|ecdsa)|\.gnupg/private|\.password-store|\.local/share/keyrings|kwallet-query|kwalletcli|kwalletd/|\.kwl\b|secret-tool\s+(?:search|lookup)|\.aws/|\.kube/|\.netrc|
     \.git-credentials|\.docker/config|Login\ Data|cookies\.sqlite|logins\.json|key4\.db|Local\ State|\.mozilla/|\.config/(?:google-chrome|chromium|BraveSoftware)|
-    wallet\.dat|\.electrum|\.ethereum|\.bitcoin|metamask|/etc/shadow|\.bash_history|\.zsh_history|leveldb""", re.X | re.I)
+    wallet\.dat|\.electrum|\.ethereum|\.bitcoin|metamask|/etc/shadow|\.bash_history|\.zsh_history|Local\ Storage""", re.X | re.I)
 
 # Text that hides what it does, or runs something straight from the internet.
 SHELL = r"(?:sudo\s+)?(?:/\S*/)?(?:ba|z|da|k)?sh\b|python[0-9.]*\b|perl\b|node\b|ruby\b"

@@ -4464,3 +4464,9 @@ O que o protege é a caixa.
 Lo que te protege es la caja.
 Ce qui vous protège, c'est la boîte.
 Was Sie schützt, ist die Box.
+
+A program that only the AUR has? Search for "AUR": each one gets a closed box, away from your files.
+Um programa que só existe no AUR? Procure "AUR": cada um tem uma caixa fechada, longe dos seus ficheiros.
+¿Un programa que solo está en el AUR? Busca "AUR": cada uno tiene una caja cerrada, lejos de tus archivos.
+Un programme qui n'existe que dans l'AUR ? Cherchez « AUR » : chacun a sa boîte fermée, loin de vos fichiers.
+Ein Programm, das es nur im AUR gibt? Suchen Sie „AUR“: Jedes bekommt eine geschlossene Box, weit weg von Ihren Dateien.
