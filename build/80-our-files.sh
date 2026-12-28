@@ -10,6 +10,10 @@ if compgen -G '/usr/share/myos/keys/*.pub' >/dev/null; then
     jq -e --arg name "$(</usr/share/myos/keys/repository)" '.transports.docker[$name][0].type == "sigstoreSigned"' /etc/containers/policy.json
 fi
 
+# One rule more for SELinux, so that windows from the Arch box can open. The file says why.
+semodule --noreload --install /usr/share/myos/selinux/myos-box.cil
+[[ "$(semodule --list-modules)" == *myos-box* ]]
+
 # Where apps come from. Checked for the signing key so a broken download cannot slip through.
 install -d /etc/flatpak/remotes.d
 curl -fsSL --retry 3 -o /etc/flatpak/remotes.d/flathub.flatpakrepo \

@@ -24,7 +24,7 @@ jobs:
             sudo build/split.sh localhost/myos:latest | tail -1
           else tests/get-image.sh latest; fi
           if [ "$(sed -n 2p nv-run)" = over ]; then # the published version with our own files of now on top: quicker, but only for things that need nothing from the build
-            printf 'FROM localhost/myos:latest\nCOPY system_files/ /\n' | sudo podman build -q -t localhost/myos:latest -f - .; fi
+            printf 'FROM localhost/myos:latest\nCOPY system_files/ /\nRUN semodule -n -i /usr/share/myos/selinux/myos-box.cil\n' | sudo podman build -q -t localhost/myos:latest -f - .; fi
       - name: Add the driver
         run: |
           if [ "$(sed -n 3p nv-run)" = none ]; then sudo podman tag localhost/myos:latest localhost/myos:nvidia; else

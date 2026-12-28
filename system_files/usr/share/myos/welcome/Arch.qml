@@ -33,7 +33,7 @@ Rectangle {
     Keys.onPressed: event => Keyboard.step(root, root.Window.activeFocusItem, event)
     Keys.onEscapePressed: root.done()
 
-    function day(seconds) { return new Date(seconds * 1000).toLocaleDateString(Qt.locale(), Locale.ShortFormat) }
+    function day(seconds) { return new Date(seconds * 1000).toLocaleDateString(Qt.locale(), Locale.LongFormat) }
     // What speaks against it: ["stop" or "ask", what, ..., for which part]. The names are those of share/myos/arch_rules.py and arch-box.py.
     function why(one) {
         const [, what, a, b] = one
