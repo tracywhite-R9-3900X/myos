@@ -6,7 +6,7 @@
 set -uo pipefail
 
 area=$1 disk=$(realpath "$2") key=$3 next_image=$4
-declare -A numbers=([old-pc]=1 [desktop]=2 [windows]=3 [apps]=4 [update]=5 [nvidia]=6 [rollback]=7 [auto-update]=8 [no-3d]=9 [print]=10 [easier]=11 [repair]=13 [dual-boot]=15 [bring]=16 [fresh]=17 [games]=18 [look]=19 [erase]=14 [full]=21 [signed]=24 [arch]=25 [everyday]=12 [secure-boot]=22 [nvidia-key]=23 [probe]=20)
+declare -A numbers=([old-pc]=1 [desktop]=2 [windows]=3 [apps]=4 [update]=5 [nvidia]=6 [rollback]=7 [auto-update]=8 [no-3d]=9 [print]=10 [easier]=11 [repair]=13 [dual-boot]=15 [bring]=16 [fresh]=17 [games]=18 [look]=19 [erase]=14 [full]=21 [signed]=24 [arch]=25 [everyday]=12 [secure-boot]=22 [nvidia-key]=23)
 number=${numbers[$area]:?unknown area}
 port=$((2220 + number)) screen=:$((90 + number))
 out=results/$area; mkdir -p "$out"
@@ -1737,7 +1737,8 @@ test_arch() { # programs from the AUR in closed boxes, with a pretend AUR that a
     login_ready; no_background_downloads
     check "Desktop starts for the Arch box" log_in
     vm "mkdir -p ~/.ssh ~/.mozilla/firefox/x.default; echo PLANTED-SECRET-key >~/.ssh/id_test; echo PLANTED-SECRET-login >~/.mozilla/firefox/x.default/logins.json; echo PLANTED-SECRET-diary | tee ~/my-diary.txt >/tmp/my-diary.txt; chmod 644 ~/.ssh/id_test ~/my-diary.txt /tmp/my-diary.txt
-        mkdir -p ~/.local/share/applications; printf '[Desktop Entry]\nType=Application\nName=Test browser\nExec=sh -c \"echo %%u >>/tmp/links.txt\"\nMimeType=x-scheme-handler/http;x-scheme-handler/file;x-scheme-handler/ssh;\n' >~/.local/share/applications/test-browser.desktop
+        mkdir -p ~/.local/share/applications; printf '#!/bin/sh\necho \"\$1\" >>/tmp/links.txt\n' >~/test-browser; chmod +x ~/test-browser
+        printf '[Desktop Entry]\nType=Application\nName=Test browser\nExec=%s %%u\nMimeType=x-scheme-handler/http;x-scheme-handler/file;x-scheme-handler/ssh;\n' ~/test-browser >~/.local/share/applications/test-browser.desktop
         xdg-mime default test-browser.desktop x-scheme-handler/http x-scheme-handler/ssh"
 
     # The window sets it up, only with the keyboard.
@@ -1798,6 +1799,17 @@ test_arch() { # programs from the AUR in closed boxes, with a pretend AUR that a
     desk "niri msg action spawn -- gtk-launch $box"; wait_for 60 desk "niri msg --json windows | jq -e 'any(.title == \"Hello from the box\")'"
     check "It remembers its own things" wait_for 20 vm "grep 'from last time' ~/'Arch files'/box-good/report.txt"
     close_all
+
+    # A program for the terminal has no window of its own. It says what to type, and closing the terminal closes the box.
+    vm "$arch look box-lib && $arch add box-lib" >"$out/tool.txt" 2>&1
+    tool=$(vm "grep -l X-Myos-Arch=box-lib ~/.local/share/applications/myos-arch-* | xargs basename -s .desktop")
+    desk "niri msg action spawn -- gtk-launch $tool"
+    check "A program for the terminal opens one" wait_for 40 desk "niri msg --json windows | jq -e 'any(.app_id == \"foot\")'"
+    sleep 6; photo arch-8-terminal; monitor "sendkey b"; keys o x minus t o o l ret
+    check "It can be used there" wait_for 15 vm "grep -x 'it talks' ~/'Arch files'/box-lib/said.txt"
+    close_all
+    check "Closing the terminal closes its box" wait_for 30 vm '! pgrep -af "[a]rch-box.py open|[c]onmon" && [[ -z "$(podman ps -q)" ]]'
+    vm "$arch remove box-lib"
 
     # The attack of June 2026: the same recipe, one more line.
     python3 tests/pretend-aur.py "$out/aur" update >>"$out/log.txt" 2>&1
@@ -1876,39 +1888,6 @@ END
     vm 'free=$(df --output=avail -BM ~ | tail -1 | tr -d " M"); fallocate -l $((free - 50))M ~/again; cat /dev/zero >~/again1; df -BK ~ | tail -1' >>"$out/log.txt" 2>&1
     check "While it runs, it gives itself room within about a minute" wait_for 150 has_room
     save full.txt root "df -h /var; systemctl --failed --no-pager; journalctl -b -p warning --no-pager | grep -v 'not named after' | tail -50"
-}
-
-test_probe() { # only on this branch: real programs from the real AUR, opened on the desktop
-    arch="python3 -I /usr/share/myos/arch-box.py"
-    start_modern_vm; check "Login" login_ready; no_background_downloads
-    check "Desktop" log_in
-    vm "mkdir -p ~/.local/state/myos; touch ~/.local/state/myos/welcomed"; close_all
-    vm "time $arch set-up" >"$out/a-setup.txt" 2>&1
-    T=700
-    for p in pfetch spotify; do
-        vm "$arch look $p | cut -c1-900; time $arch add $p" >"$out/b-$p.txt" 2>&1
-        check "$p is there" vm "test -s ~/.local/share/myos/arch/apps/$p/info.json"
-        desk "niri msg action spawn-sh -- '$arch open $p >/tmp/$p.txt 2>&1'"; sleep 25; photo "$p"
-        desk "niri msg windows" >"$out/c-$p.txt" 2>&1
-        check "$p has a window" grep 'App ID' "$out/c-$p.txt"
-        vm "cat /tmp/$p.txt; podman ps; podman top \$(podman ps -q | head -1) pid,user,args | cut -c1-300 | head -30" >>"$out/c-$p.txt" 2>&1
-        close_all; sleep 6; check "$p leaves nothing running" vm '[[ -z "$(podman ps -q)" ]]'
-    done
-    # What does Spotify say? The same box, kept open with a clock, and then by hand.
-    vm 'sed "s|start\", \*entry|start\", \"bash\", \"-c\", \"exec -a clock tail -f /dev/null\", *entry|" /usr/share/myos/arch-box.py >/tmp/arch-box.py; cp -r /usr/share/myos /tmp/myos-copy; cp /tmp/arch-box.py /tmp/myos-copy/arch-box.py; grep -c "tail -f" /tmp/myos-copy/arch-box.py' >"$out/d-by-hand.txt" 2>&1
-    desk "niri msg action spawn-sh -- 'python3 -I /tmp/myos-copy/arch-box.py open spotify >/tmp/hold.txt 2>&1'"; sleep 8
-    cat >"$out/ask.sh" <<'END'
-cat /usr/bin/spotify; ls -la /opt/spotify | head -40; ldd /opt/spotify/spotify | grep "not found"
-export DBUS_SESSION_BUS_ADDRESS=$(cat /tmp/.bus)
-try() { echo "=== $*"; timeout 20 "$@" 2>&1 | tail -25; echo "code ${PIPESTATUS[0]}"; }
-export DISPLAY=:0
-try spotify; try /opt/spotify/spotify; try spotify --ozone-platform=wayland --enable-features=UseOzonePlatform; try spotify --no-zygote; try spotify --disable-gpu; ls -la ~/.config ~/.cache
-END
-    vm "cat >/tmp/ask.sh; cat /tmp/hold.txt; podman ps; podman exec -i \$(podman ps -q | head -1) bash -s </tmp/ask.sh" <"$out/ask.sh" >>"$out/d-by-hand.txt" 2>&1 &
-    for i in 1 2 3 4 5; do sleep 14; photo "hand-$i"; done; wait $!
-    unset T
-    root "journalctl -b --no-pager | grep -i 'avc:.*denied\|segfault\|SECCOMP' | grep -v bootupctl | tail -80" >"$out/f-denied.txt" 2>&1
-    save probe.txt vm 'journalctl --user -b --no-pager | grep -v "podman\[" | tail -80'
 }
 
 test_nvidia() { # no NVIDIA card in here, so this proves everything except the picture on a real one

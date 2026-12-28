@@ -568,8 +568,13 @@ def open_app(name, number=0):
     for key, value in env.items():
         args += ["-e", f"{key}={value}"]
     threading.Thread(target=links, args=(door / "links",), daemon=True).start()
+    if talk:
+        # Closing the window of the terminal ends Podman's own part here, but not the box. So this one has to outlive the window for a moment.
+        signal.signal(signal.SIGHUP, lambda *_: None)
     began = time.monotonic()
     done = subprocess.run(["podman", *args, image_of(name), *command], stderr=None if talk else subprocess.PIPE, text=True, errors="replace", check=False)
+    if talk:
+        subprocess.run(["podman", "rm", "-f", "--ignore", "-t", "2", box], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
     os.close(keep)
     shutil.rmtree(door, ignore_errors=True)
     if done.returncode and not talk:

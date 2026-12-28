@@ -6,9 +6,10 @@ LABEL org.myos.arch=base
 ARG WEEK=0
 ARG LOCALE=C.UTF-8
 # The image leaves out translations. People want their programs in their own language.
+# gcc-libs: every normal Arch PC has it, so recipes forget to ask for it (Spotify needs libatomic).
 RUN sed -i '/^NoExtract/{/locale\|i18n/d}' /etc/pacman.conf \
  && pacman -Syu --noconfirm && pacman -S --noconfirm glibc \
- && pacman -S --noconfirm --needed git gtk3 mesa vulkan-radeon vulkan-intel libpulse xorg-xwayland xwayland-satellite ttf-liberation noto-fonts-emoji xdg-utils \
+ && pacman -S --noconfirm --needed git gcc-libs gtk3 mesa vulkan-radeon vulkan-intel libpulse xorg-xwayland xwayland-satellite ttf-liberation noto-fonts-emoji xdg-utils \
  && { [ "$LOCALE" = C.UTF-8 ] || { echo "$LOCALE UTF-8" >>/etc/locale.gen && locale-gen; }; } \
  && useradd --uid 1000 --user-group --no-create-home --home-dir /home/user user && mkdir -p /home/user /run/myos /work \
  && printf '%s\n' "OPTIONS=(strip docs !libtool !staticlibs emptydirs zipman purge !debug lto)" "MAKEFLAGS=-j$(nproc)" "PKGEXT=.pkg.tar" "PKGDEST=/work/out" "SRCDEST=/work/files" >/etc/makepkg.conf.d/myos.conf \
