@@ -27,6 +27,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
 
+      # Seconds, instead of finding out after an hour. Changes in live/ do not start "Build and test", which checks these too.
+      - run: python3 tests/check-words.py
+
       - name: Get all versions of the OS
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
