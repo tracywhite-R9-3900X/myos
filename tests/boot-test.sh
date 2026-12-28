@@ -1692,10 +1692,11 @@ for n in $(seq 12); do cat /dev/zero >/var/lib/myos/rest$RANDOM; sync; [ "$(df -
 df -k /var | tail -1; btrfs filesystem df /var | tr '\n' ' '
 END
     again() { # what: log in once more, on a drive that is full, and say what came of it
-        T=100 root "systemctl stop greetd; loginctl terminate-user tester greeter; sleep 3; $2; bash /home/tester/last.sh; systemctl start greetd" 2>&1 | tail -3 | sed "s/^/   /" | tee -a "$out/numbers.txt"
+        desk "niri msg action quit --skip-confirmation" >/dev/null 2>&1; sleep 4
+        T=100 root "systemctl stop greetd; sleep 1; $2; bash /home/tester/last.sh; rm -f /run/greetd.run; systemctl start greetd" 2>&1 | tail -3 | sed "s/^/   /" | tee -a "$out/numbers.txt"
         local screen=no login=no; if wait_for 40 login_ready >/dev/null; then screen=yes; fi
         sleep 4; keys t e s t e r ret; if wait_for 40 vm "systemctl --user is-active dms.service" >/dev/null; then login=yes; fi
-        echo "$1: login screen $screen, login $login, crashes: $(root "coredumpctl list --no-pager --no-legend -q | awk '{print \$7, \$9}' | sort | uniq -c | tr '\n' ' '"), free $(vm 'df --output=avail -k /var | tail -1') KB" | tee -a "$out/numbers.txt"
+        echo "$1: login screen $screen, login $login, crashes: $(root "coredumpctl list --no-pager --no-legend -q | wc -l | tr '\n' ' '"), free $(vm 'df --output=avail -k /var | tail -1') KB" | tee -a "$out/numbers.txt"
     }
     save fill.txt vm 'bash ~/fill.sh 2>&1; df -k /var'
     local old='rm -rf /home/tester/.cache/mesa_shader_cache/??/ /var/cache/dms-greeter/.cache/mesa_shader_cache/??/'
