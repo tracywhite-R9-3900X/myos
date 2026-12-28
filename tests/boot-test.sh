@@ -1539,7 +1539,9 @@ test_update() {
     vm "mkdir -p ~/.local/state/myos; echo 1 > ~/.local/state/myos/news-seen"
     check "Logs in after the update" log_in
     check "Says once what the update changed" wait_for 90 vm "grep -x 999 ~/.local/state/myos/news-seen && myos news | grep -F 'what an update message looks like'"
-    sleep 2; photo what-changed
+    sleep 3; photo what-changed; click 1040 174
+    check "The button in that message shows everything that changed" wait_for 20 window_open "org.myos.welcome"
+    sleep 4; photo what-changed-all
     check "Going back works" root "myos rollback"
     check "Restarts into the old version" reboot_vm
     check "Old version is running" bash -c "[ '$(version)' = first ]"
@@ -1737,20 +1739,21 @@ END
     save full.txt root "df -h /var; systemctl --failed --no-pager; journalctl -b -p warning --no-pager | grep -v 'not named after' | tail -50"
 }
 
-test_probe() { # only on this branch: what the blue screen of Secure Boot looks like, step by step
-    cp /usr/share/OVMF/OVMF_VARS_4M.ms.fd "$out/vars.fd"
-    first=,bootindex=1 firmware=/usr/share/OVMF/OVMF_CODE_4M.ms.fd start_modern_vm -machine smm=on -global ICH9-LPC.disable_s3=1 -global driver=cfi.pflash01,property=secure,value=on
-    check "Secure Boot is on" root 'mokutil --sb-state; od -An -t u1 -j 4 /sys/firmware/efi/efivars/SecureBoot-* | grep -w 1; cat /sys/kernel/security/lockdown'
-    check "Login" login_ready; photo m0-login
-    save before.txt root 'modprobe nvidia; dmesg | grep -i "nvidia\|key was\|loading of" | tail -5; systemctl --failed --no-pager; mokutil --list-new; echo "list-new $?"; mokutil --test-key /usr/share/myos/nvidia-key.der; echo "test $?"; ls -la /sys/firmware/efi/efivars | grep -i mok'
-    save import.txt root 'mokutil --timeout -1; echo "timeout $?"; printf "1234\n1234\n" | mokutil --import /usr/share/myos/nvidia-key.der; echo "import $?"; mokutil --list-new | head -20; echo "list $?"; ls -la /sys/firmware/efi/efivars | grep -i mok; mokutil --help | grep -i "timeout\|import\|revoke"'
-    save user.txt vm 'mokutil --sb-state; mokutil --list-new | head -3; echo "as user $?"; mokutil --test-key /usr/share/myos/nvidia-key.der; echo "test as user $?"'
-    root "systemctl reboot"; local i; for i in 1 2 3 4 5 6; do sleep 5; photo m1-after-$((i * 5)); done
-    keys ret; sleep 2; photo m2-menu; keys down; sleep 1; photo m2b; keys ret; sleep 2; photo m3-enroll; keys down; sleep 1; keys ret; sleep 2; photo m4-sure
-    keys down; sleep 1; photo m4b; keys ret; sleep 2; photo m5-password; keys 1 2 3; sleep 1; photo m5b-typed; keys 4 ret; sleep 2; photo m6-end; keys ret; sleep 6; photo m7
-    check "It starts afterwards" wait_for 240 vm true
-    save after.txt root 'mokutil --test-key /usr/share/myos/nvidia-key.der; echo "test $?"; mokutil --list-new; modprobe nvidia; dmesg | grep -i "nvidia\|NVRM\|key was\|loading of\|integrity" | tail; systemctl --failed --no-pager; ls -la /sys/firmware/efi/efivars | grep -i mok'
-    check "The PC accepts the driver now" root 'dmesg | grep -i "NVRM: No NVIDIA.*found"'
+test_probe() { # only on this branch: the message after an update, with its button
+    start_modern_vm; check "Login" login_ready
+    vm "mkdir -p ~/.local/state/myos; echo 47 > ~/.local/state/myos/news-seen"
+    check "Desktop" log_in
+    newest=$(vm "grep -m1 -oE '^[0-9]+' /usr/share/myos/whats-new")
+    check "The message counts as seen as soon as it is there" wait_for 60 vm "grep -x $newest ~/.local/state/myos/news-seen"
+    sleep 3; photo p1-message
+    click 1040 174
+    check "Its button opens the window" wait_for 20 window_open "org.myos.welcome"
+    sleep 4; photo p2-window; save probe.txt vm 'journalctl --user -b --no-pager -u myos-update-notice; systemctl --user status myos-update-notice --no-pager; ps -eo rss,args | grep -i notify-send'
+    close_all; vm "echo 47 > ~/.local/state/myos/news-seen; systemctl --user start --no-block myos-update-notice"; sleep 45; photo p3-unanswered
+    save probe-2.txt vm 'cat ~/.local/state/myos/news-seen; systemctl --user status myos-update-notice --no-pager; ps -eo rss,args | grep -i notify-send'
+    check "Not answered: no window opens" bash -c "exit $(window_open org.myos.welcome >/dev/null 2>&1 && echo 1 || echo 0)"
+    vm "rm -f /tmp/x; echo $newest > ~/.local/state/myos/news-seen; systemctl --user restart myos-update-notice"
+    check "The second time it says nothing" vm '[ "$(systemctl --user show -p ActiveState --value myos-update-notice)" = inactive ]'
 }
 
 test_nvidia() { # no NVIDIA card in here, so this proves everything except the picture on a real one

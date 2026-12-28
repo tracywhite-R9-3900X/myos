@@ -21,16 +21,7 @@ photo() { import -display "$screen" -window root "$out/$1.png" 2>/dev/null && co
 # --- The stick
 stick=$out/stick.raw
 if [[ "$way" == ventoy-* ]]; then
-    truncate -s 12G "$stick"
-    loop=$(sudo losetup -fP --show "$(realpath "$stick")")
-    (cd "$VENTOY" && printf 'y\ny\n' | sudo sh Ventoy2Disk.sh -I "$loop") >"$out/ventoy.log" 2>&1 || { tail -20 "$out/ventoy.log"; exit 1; }
-    sudo partprobe "$loop"; sleep 2; mkdir -p "$out/mnt"
-    sudo mount "${loop}p1" "$out/mnt" || sudo mount.exfat-fuse "${loop}p1" "$out/mnt" || exit 1
-    sudo cp "$iso" "$out/mnt/myos-live.iso"; sudo mkdir -p "$out/mnt/ventoy"
-    # The person picks the ISO in Ventoy's menu. This picks it after 3 seconds instead.
-    printf '%s' '{"control":[{"VTOY_MENU_TIMEOUT":"3"},{"VTOY_DEFAULT_IMAGE":"/myos-live.iso"},{"VTOY_SECONDARY_BOOT_MENU":"0"}]}' |
-        sudo tee "$out/mnt/ventoy/ventoy.json" >/dev/null
-    sudo umount "$out/mnt"; sudo losetup -d "$loop"
+    tests/ventoy-stick.sh "$iso" "$stick" >"$out/ventoy.log" 2>&1 || { tail -20 "$out/ventoy.log"; exit 1; }
 else
     stick=$iso
 fi

@@ -13,7 +13,7 @@ tell() { # title, text, extra options for notify-send
         busctl --user --quiet status org.freedesktop.Notifications >/dev/null 2>&1 && break
         sleep 1
     done
-    notify-send --app-name="$(words Updates)" --icon=org.myos.updates "${@:3}" "$1" "$2"
+    timeout --signal=INT 900 notify-send --app-name="$(words Updates)" --icon=org.myos.updates "${@:3}" "$1" "$2"
 }
 
 # --- A fresh start
@@ -53,5 +53,11 @@ mapfile -t news < <(awk -v seen="$seen" '/^[0-9]+ / && $1 + 0 > seen + 0 {sub(/^
 text=$(printf '%s\n' "${news[@]:0:4}")
 if ((${#news[@]} > 4)); then text+=$'\n'"$(words "and %1 more" "$((${#news[@]} - 4))")"; fi
 name=$(. /usr/lib/os-release && echo "$NAME")
-tell "$(words "%1 was updated" "$name")" "$text" --expire-time=30000 || exit 1
-echo "$newest" >"$state/news-seen"
+# The message only has room for the beginning, and its button shows all of it. notify-send says a number as soon as the message is there, and
+# after that it waits for the button.
+{
+    read -r _ || exit 1
+    echo "$newest" >"$state/news-seen"
+    read -r choice
+} < <(tell "$(words "%1 was updated" "$name")" "$text" --expire-time=30000 --print-id --action=show="$(words "Show")")
+if [[ "${choice:-}" == show ]]; then exec niri msg action spawn -- /usr/libexec/myos/welcome updates; fi
