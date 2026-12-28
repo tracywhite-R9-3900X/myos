@@ -188,6 +188,9 @@ first window (`live/files/usr/share/myos/live/`) offers install, just try, and t
 - **Ventoy:** `tests/ventoy-stick.sh` makes a pretend Ventoy stick. Two of the six installations use one: `windows` (UEFI) and `old-full-linux` (BIOS).
 - A pretend system that reports on the serial port with a real kernel must silence the kernel first (`/proc/sys/kernel/printk`). Otherwise
   a kernel line lands in the middle of the word the test waits for. This looked like "Limine does not start" for a whole night.
+- A pretend system on an old PC with a **GPT** must not write its start program from byte 512 on: the list of partitions is there. The
+  installer then sees an empty drive without free space, asks to "reclaim space", and the test hangs. It goes into the BIOS boot partition.
+- A step of the ISO tests that takes much longer than usual (12 minutes per way) hangs: stop it and read the first ❌ instead of waiting.
 - The installer's own `restorecon` does nothing: inside the new system it thinks SELinux is off and quits silently. So our last
   step runs `setfiles`. Without it, `localectl` was "Access denied". It also takes `/` out of `/etc/fstab`: that made
   `systemd-remount-fs` fail at every start. Newer installers do that by themselves.
