@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Arch box
+Comment=Programs from the AUR, each in a closed box
+Exec=/usr/libexec/myos/welcome arch
+Icon=org.myos.arch
+Categories=System;
+Keywords=aur;arch;archlinux;pacman;yay;paru;makepkg;

@@ -39,6 +39,9 @@ jobs:
     permissions:
       contents: read
       packages: write
+    outputs: # one for each of the two, because they share this list
+      nvidia: ${{ steps.upload.outputs.nvidia }}
+      nvidia-lts: ${{ steps.upload.outputs.nvidia-lts }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -99,10 +102,37 @@ jobs:
             echo "::group::$f"; tail -c 15000 "$f"; echo; echo "::endgroup::"
           done
 
-      - name: Publish it
+      # Under a name with the date, which no PC follows.
+      - name: Upload it
+        id: upload
         if: steps.base.outputs.state == 'tested'
         run: |
           target="ghcr.io/${GITHUB_REPOSITORY,,}"
-          for tag in "${{ matrix.tag }}" "${{ matrix.tag }}-$(date +%Y%m%d)-${GITHUB_SHA::7}"; do
-            sudo podman push localhost/myos:nvidia "$target:$tag"
-          done
+          name="${{ matrix.tag }}-$(date +%Y%m%d)-${GITHUB_SHA::7}"
+          sudo podman push --digestfile uploaded localhost/myos:nvidia "$target:$name"
+          echo "${{ matrix.tag }}=$name $(<uploaded)" | tee -a "$GITHUB_OUTPUT"
+
+  # On a machine of its own, where nothing of the build has ever run: only here is the key.
+  publish:
+    name: Sign them and publish them
+    needs: nvidia
+    # One of them can be good although the other is not.
+    if: ${{ !cancelled() && (needs.nvidia.outputs.nvidia != '' || needs.nvidia.outputs.nvidia-lts != '') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          NVIDIA: ${{ needs.nvidia.outputs.nvidia }}
+          LTS: ${{ needs.nvidia.outputs.nvidia-lts }}
+        run: |
+          sudo skopeo login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<<"$TOKEN"
+          sign() { sudo --preserve-env=SIGNING_KEY signing/sign.sh "ghcr.io/${GITHUB_REPOSITORY,,}" "$1" "$2" "$3"; }
+          # shellcheck disable=SC2086 # two words: the name with the date, and what is behind it
+          { [[ -z "$NVIDIA" ]] || sign $NVIDIA nvidia; [[ -z "$LTS" ]] || sign $LTS nvidia-lts; }

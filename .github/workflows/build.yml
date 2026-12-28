@@ -25,22 +25,44 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
-      - run: shellcheck -S warning build/*.sh tests/*.sh nvidia/*.sh live/*.sh live/tests/*.sh live/files/usr/libexec/myos/live-{apps-notice,graphics,install,language} system_files/usr/bin/myos* system_files/usr/libexec/myos/* system_files/usr/lib/greenboot/check/required.d/* system_files/usr/lib/greenboot/green.d/* nvidia/files/usr/libexec/myos/* nvidia/files/usr/bin/*
+      - run: shellcheck -S warning build/*.sh tests/*.sh nvidia/*.sh live/*.sh live/tests/*.sh signing/*.sh live/files/usr/libexec/myos/live-{apps-notice,graphics,install,language} system_files/usr/bin/myos* system_files/usr/libexec/myos/* system_files/usr/lib/greenboot/check/required.d/* system_files/usr/lib/greenboot/green.d/* nvidia/files/usr/libexec/myos/* nvidia/files/usr/bin/*
       - run: python3 tests/check-words.py
       - run: python3 -I tests/check-other-linux.py
       - run: python3 -I tests/check-room-rules.py
+      - run: python3 -I tests/check-arch-rules.py
       - run: node tests/check-sums.js
       - run: node tests/check-find.js
       - run: node tests/check-shades.js
+      - name: Try to get versions without a good signature past the rules that PCs have
+        run: |
+          docker run -d --network host docker.io/library/registry:2 >/dev/null; sleep 2
+          sudo tests/check-signing.sh localhost:5000
+
+  # Before the long work, so a missing key does not show up only at the end of it.
+  key:
+    name: Is the signing key there?
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - run: signing/sign.sh check
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
 
   image:
     name: Build the OS and test it in a virtual machine
-    needs: check
+    needs: [check, key]
+    if: ${{ !failure() && !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 160
     permissions:
       contents: read
       packages: write
+    outputs:
+      name: ${{ steps.upload.outputs.name }}
+      digest: ${{ steps.upload.outputs.digest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
@@ -135,21 +157,44 @@ jobs:
           path: results
           retention-days: 14
 
-      # Only a version that passed every test gets published.
-      - name: Publish the OS image
+      # Only a version that passed every test goes online. Under a name with the date, which no PC follows.
+      - name: Upload the OS image
+        id: upload
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           target="ghcr.io/${GITHUB_REPOSITORY,,}"
           sudo podman login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<<"$TOKEN"
-          for tag in latest "$(date +%Y%m%d)-${GITHUB_SHA::7}"; do
-            sudo podman push localhost/myos:latest "$target:$tag"
-          done
+          name="$(date +%Y%m%d)-${GITHUB_SHA::7}"
+          sudo podman push --digestfile uploaded localhost/myos:latest "$target:$name"
+          { echo "name=$name"; echo "digest=$(<uploaded)"; } | tee -a "$GITHUB_OUTPUT"
+
+  # On a machine of its own, where nothing of the build has ever run: only here is the key.
+  publish:
+    name: Sign it and publish it
+    needs: image
+    if: ${{ !failure() && !cancelled() && needs.image.outputs.digest != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          NAME: ${{ needs.image.outputs.name }}
+          DIGEST: ${{ needs.image.outputs.digest }}
+        run: |
+          sudo skopeo login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<<"$TOKEN"
+          sudo --preserve-env=SIGNING_KEY signing/sign.sh "ghcr.io/${GITHUB_REPOSITORY,,}" "$NAME" "$DIGEST" latest
 
   installer:
     name: Make the installer (ISO)
-    needs: image
+    needs: publish
     # Only when asked for: the ISO from live.yml takes its place. It goes away once that one has proven itself.
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04

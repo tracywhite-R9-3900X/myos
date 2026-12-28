@@ -1,0 +1,5 @@
+#!/bin/bash
+# Inside the box: hands a link to the browser outside. The other side only takes web addresses.
+for link in "$@"; do
+    if [[ "$link" =~ ^https?://[^[:space:]]+$ && -p /run/myos/links ]]; then timeout 2 bash -c 'printf "%s\n" "$1" >/run/myos/links' _ "$link"; else exit 3; fi
+done

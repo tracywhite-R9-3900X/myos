@@ -4,6 +4,12 @@ set -euo pipefail
 
 cp -a /ctx/system_files/. /
 
+# From here on, this PC refuses versions of the OS that are not signed with one of our keys. bootc reads the same rules as podman.
+if compgen -G '/usr/share/myos/keys/*.pub' >/dev/null; then
+    /ctx/signing/trust.sh /usr/share/myos/keys
+    jq -e --arg name "$(</usr/share/myos/keys/repository)" '.transports.docker[$name][0].type == "sigstoreSigned"' /etc/containers/policy.json
+fi
+
 # Where apps come from. Checked for the signing key so a broken download cannot slip through.
 install -d /etc/flatpak/remotes.d
 curl -fsSL --retry 3 -o /etc/flatpak/remotes.d/flathub.flatpakrepo \

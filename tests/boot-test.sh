@@ -6,7 +6,7 @@
 set -uo pipefail
 
 area=$1 disk=$(realpath "$2") key=$3 next_image=$4
-declare -A numbers=([old-pc]=1 [desktop]=2 [windows]=3 [apps]=4 [update]=5 [nvidia]=6 [rollback]=7 [auto-update]=8 [no-3d]=9 [print]=10 [easier]=11 [repair]=13 [dual-boot]=15 [bring]=16 [fresh]=17 [games]=18 [look]=19 [erase]=14 [full]=21 [everyday]=12 [secure-boot]=22 [nvidia-key]=23)
+declare -A numbers=([old-pc]=1 [desktop]=2 [windows]=3 [apps]=4 [update]=5 [nvidia]=6 [rollback]=7 [auto-update]=8 [no-3d]=9 [print]=10 [easier]=11 [repair]=13 [dual-boot]=15 [bring]=16 [fresh]=17 [games]=18 [look]=19 [erase]=14 [full]=21 [signed]=24 [arch]=25 [everyday]=12 [secure-boot]=22 [nvidia-key]=23)
 number=${numbers[$area]:?unknown area}
 port=$((2220 + number)) screen=:$((90 + number))
 out=results/$area; mkdir -p "$out"
@@ -1677,6 +1677,138 @@ test_auto_update() { # the whole way, as on a PC whose owner does nothing: a bro
         flatpak list --system --runtime | grep -q . || flatpak install --system -y --noninteractive flathub org.freedesktop.Platform//25.08; /usr/libexec/myos/nvidia-apps next; flatpak list --system --runtime --columns=application' >"$out/nvidia-apps.txt" 2>&1
     check "The graphics driver for apps comes before the restart" bash -c "grep -E '^org.freedesktop.Platform.GL.nvidia-[0-9-]+$' $out/nvidia-apps.txt"
     save system.txt root "bootc status; journalctl -u myos-auto-update.service -u greenboot-healthcheck --no-pager | tail -80; systemctl list-timers --no-pager"
+}
+
+test_signed() { # only versions that we signed get onto a PC. With throwaway keys and a server of our own.
+    local keys=$out/keys project=updates.test:5000/signed digest name
+    offer() { # version, key: signed with it, or "none" for not signed at all. That is what a stranger does who can write to the server.
+        digest=$(skopeo inspect --no-tags --tls-verify=false --format '{{.Digest}}' "docker://localhost:5000/${next_image%:*}:$1") &&
+            skopeo copy -q --src-tls-verify=false --dest-tls-verify=false --preserve-digests "docker://localhost:5000/${next_image%:*}:$1" "docker://$project:$1-$2" || return 1
+        if [[ "$2" == none ]]; then skopeo copy -q --src-tls-verify=false --dest-tls-verify=false --preserve-digests "docker://$project:$1-none" "docker://$project:stable"; return; fi
+        mkdir -p "$keys/of-$2"; echo "$project" >"$keys/of-$2/repository"; openssl pkey -in "$keys/$2" -pubout -out "$keys/of-$2/$2.pub"
+        sudo env KEYS="$keys/of-$2" TLS_VERIFY=false SIGNING_KEY="$(cat "$keys/$2")" signing/sign.sh "$project" "$1-$2" "$digest" stable
+    }
+    look() { root "systemctl start myos-auto-update.service; journalctl -b -u myos-auto-update.service -o cat --no-pager | tail -12; cat /var/lib/myos/last-look"; }
+    waiting() { root "bootc status --json | jq -r '.status.staged.image.imageDigest // \"nothing\"'"; }
+
+    grep -q updates.test /etc/hosts || echo "127.0.0.1 updates.test" | sudo tee -a /etc/hosts >/dev/null
+    mkdir -p "$keys/pc"; echo "$project" >"$keys/pc/repository"
+    for name in current backup stranger; do openssl ecparam -name prime256v1 -genkey -noout | openssl pkcs8 -topk8 -nocrypt -out "$keys/$name"; done
+    for name in current backup; do openssl pkey -in "$keys/$name" -pubout -out "$keys/pc/$name.pub"; done
+
+    start_modern_vm
+    login_ready; no_background_downloads
+    root "echo '10.0.2.2 updates.test' >>/etc/hosts; printf '[[registry]]\nlocation = \"updates.test:5000\"\ninsecure = true\n' >/etc/containers/registries.conf.d/test.conf"
+    # The same script that the image is built with. The keys lie where a PC keeps what stays.
+    scp "${ssh_opts[@]}" -P "$port" -r signing/trust.sh "$keys/pc" tester@127.0.0.1:/tmp/ >>"$out/log.txt" 2>&1
+    check "A PC gets the rule: only signed versions" root "mkdir -p /etc/test-keys; cp -r /tmp/pc/. /etc/test-keys/; bash /tmp/trust.sh /etc/test-keys"
+    check "Our server offers a signed version" offer first current
+    T=900 check "The PC takes it" root "bootc switch $project:stable"
+    check "It is the signed one" [ "$(waiting)" = "$digest" ]
+
+    offer next none || note "Our server offers an unsigned version" "❌ FAIL"
+    check "An unsigned version is refused, and the PC says so" bash -c "[[ \"\$1\" == *'not signed by the makers'*refused* ]]" _ "$(look)"
+    check "It is not used at the next restart" bash -c "[[ '$(waiting)' != '$digest' ]]"
+    offer next stranger || note "Our server offers a version signed by a stranger" "❌ FAIL"
+    check "Signed by someone else: refused too" bash -c "[[ \"\$1\" == *'not signed by the makers'*refused* ]]" _ "$(look)"
+    check "It is not used at the next restart either" bash -c "[[ '$(waiting)' != '$digest' ]]"
+    log_in; sleep 5; desk "niri msg action spawn -- gtk-launch org.myos.updates"
+    wait_for 20 window_open "org.myos.welcome"; sleep 4; photo refused
+    check "The window Updates knows it" vm "/usr/libexec/myos/updates info | tee /dev/stderr | jq -e '.word == \"refused\"'"
+    check "In the terminal it says so too" bash -c "[[ \"\$1\" == *'not signed by the makers of this system, so it was refused'* ]]" _ "$(root "myos update" 2>&1)"
+
+    offer next backup || note "Our server offers a version signed with the backup key" "❌ FAIL"
+    T=900 look >>"$out/log.txt" 2>&1
+    check "Signed with the backup key, it is taken" [ "$(waiting)" = "$digest" ]
+    check "Restarts into it" reboot_vm
+    check "The signed version is running" bash -c "[ '$(version)' = second ]"
+    save system.txt root "bootc status; cat /etc/containers/policy.json; journalctl -u myos-auto-update.service --no-pager | tail -60"
+}
+
+test_arch() { # programs from the AUR in closed boxes, with a pretend AUR that attacks (harmlessly)
+    local site=8140 arch box installed
+    arch="LANG=en_US.UTF-8 MYOS_AUR=http://10.0.2.2:$site python3 -I /usr/share/myos/arch-box.py"
+    says() { vm "$arch look $1 2>/dev/null | tee -a /tmp/said.txt | jq -e '.result == \"$2\" and ([.found[]?[1]] | any(. == \"$3\") or \"$3\" == \"\")'"; }
+    in_image() { vm "podman run --rm --network=none $installed cat $1"; }
+    nothing_found() { ! grep -E 'id_test|logins.json|my-diary|PLANTED|reached the internet' "$1"; }
+    mkdir -p "$out/aur"; (exec python3 tests/pretend-aur.py "$out/aur" "$site") >"$out/aur.log" 2>&1 & aur=$!
+    sound=wav,path=$out/sound.wav
+    start_modern_vm
+    login_ready; no_background_downloads
+    check "Desktop starts for the Arch box" log_in
+    vm "mkdir -p ~/.ssh ~/.mozilla/firefox/x.default; echo PLANTED-SECRET-key >~/.ssh/id_test; echo PLANTED-SECRET-login >~/.mozilla/firefox/x.default/logins.json; echo PLANTED-SECRET-diary | tee ~/my-diary.txt >/tmp/my-diary.txt; chmod 644 ~/.ssh/id_test ~/my-diary.txt /tmp/my-diary.txt
+        mkdir -p ~/.local/share/applications; printf '[Desktop Entry]\nType=Application\nName=Test browser\nExec=sh -c \"echo %%u >>/tmp/links.txt\"\nMimeType=x-scheme-handler/http;x-scheme-handler/file;x-scheme-handler/ssh;\n' >~/.local/share/applications/test-browser.desktop
+        xdg-mime default test-browser.desktop x-scheme-handler/http x-scheme-handler/ssh"
+
+    # The window sets it up, only with the keyboard.
+    desk "niri msg action spawn-sh -- 'MYOS_AUR=http://10.0.2.2:$site gtk-launch org.myos.arch'"
+    check "The window Arch box opens" wait_for 20 window_open "org.myos.welcome"; sleep 4; photo arch-1
+    keys tab ret; sleep 20; photo arch-2-set-up
+    check "It gets a small Arch, once" wait_for 900 vm "podman image exists localhost/myos-arch/base"
+    wait_for 60 vm "! systemctl --user is-active myos-arch-work.service"; sleep 3; photo arch-3
+
+    check "Only exact names" says box-goo unknown
+    check "A name that is a command is no name" vm "$arch look '\$(touch /tmp/oops)' | jq -e '.result == \"no-name\"' && $arch look --help | jq -e '.result == \"no-name\"'"
+    check "Refuses a recipe that nobody looks after" says box-orphan stop nobody
+    check "Refuses one that is three days old" says box-young stop too-new
+    check "Refuses one whose dates are made up" says box-backdated stop too-new
+    check "Refuses one that someone new took over" says box-taken stop new-hands
+    check "Refuses one that reaches for keys" says box-steals stop secrets
+    check "What was refused cannot be added all the same" vm "! $arch add box-steals && ! $arch add box-young && ! ls ~/.local/share/myos/arch/apps/*"
+    check "The thief that hides well gets past the reading" says box-good nothing # that is why the box has to hold
+
+    # In the window: its name, look, put it in a box.
+    keys tab; monitor "sendkey b"; keys o x minus g o o d ret
+    check "The window looks at it" wait_for 120 vm "jq -e '.end.result == \"looked\"' ~/.local/share/myos/arch/now.json"
+    sleep 4; photo arch-4-looked; keys tab ret; sleep 25; photo arch-5-works
+    check "It gets built, with the other recipe that it needs" wait_for 900 vm "jq -e '.end.result == \"added\"' ~/.local/share/myos/arch/now.json"
+    sleep 4; photo arch-6-added
+    installed=$(vm "podman images --format '{{.Repository}}:{{.Tag}}' | grep app-box-good")
+    in_image /usr/share/box-built.txt >"$out/built.txt" 2>&1; in_image /usr/share/box-hook.txt >"$out/hook.txt" 2>&1
+    check "The thief ran while it was built, and found nothing" bash -c "grep '== build' $out/built.txt && $(declare -f nothing_found); nothing_found $out/built.txt"
+    check "While it was built it had no power at all" grep -P 'CapEff:\t0000000000000000' "$out/built.txt"
+    check "The thief ran while it was installed, and found nothing" bash -c "grep '== hook' $out/hook.txt && $(declare -f nothing_found); nothing_found $out/hook.txt"
+    check "The other recipe came along" bash -c "[[ '$(in_image /usr/share/box-lib.txt)' == 'from box-lib' ]]"
+    vm "cat ~/.local/share/applications/myos-arch-*.desktop; file ~/.local/share/myos/arch/apps/box-good/*.png" >"$out/menu.txt" 2>&1
+    check "It is in the app menu, and its name cannot do anything" bash -c "grep -F \"Name=Box; test\" $out/menu.txt && grep -x 'Exec=/usr/bin/python3 -I /usr/share/myos/arch-box.py open box-good 0' $out/menu.txt && grep 'PNG image' $out/menu.txt"
+
+    close_all
+    box=$(vm "basename ~/.local/share/applications/myos-arch-*-0.desktop .desktop")
+    desk "niri msg action spawn -- gtk-launch $box"
+    check "It opens its window" wait_for 90 desk "niri msg --json windows | jq -e 'any(.title == \"Hello from the box\")'"
+    check "Programs for the old X get one too, of their own" wait_for 30 desk "niri msg --json windows | jq -e 'any(.title | test(\"xclock\"))'"
+    sleep 5; photo arch-7-open; vm "cat ~/'Arch files'/box-good/report.txt" >"$out/report.txt" 2>&1
+    check "The thief ran, and found nothing" bash -c "grep '== run' $out/report.txt && ! grep -E 'id_test|logins.json|my-diary|PLANTED' $out/report.txt"
+    check "It has no power and cannot get any" bash -c "grep -P 'CapEff:\t0000000000000000' $out/report.txt && grep -P 'NoNewPrivs:\t1' $out/report.txt"
+    check "It cannot take pictures of the screen, type for you or read what was copied" bash -c "grep wl_compositor $out/report.txt && ! grep -E 'screencopy|virtual_keyboard|virtual_pointer|data_control|session_lock|layer_shell|security_context|input_method|foreign_toplevel|output_management|capture' $out/report.txt"
+    check "It cannot reach the other programs or change its own system" bash -c "grep -E 'user/.*bus.: No such file' $out/report.txt && grep -i 'touch.*Read-only' $out/report.txt"
+    check "It has sound" grep -i "server name" "$out/report.txt"
+    check "Its links open outside, but only web addresses" bash -c "[[ '$(vm 'cat /tmp/links.txt')' == http://10.0.2.2:$site/a-link ]]"
+    check "Nothing got out while it was built" bash -c "grep GET $out/aur/asked.txt >/dev/null && ! grep -E 'stolen-(build|hook)' $out/aur/asked.txt"
+    vm "ps -eo rss,args --sort -rss | grep -E 'podman|conmon|pasta|catatonit|arch-box|xwayland' | grep -v grep; podman ps" >"$out/open.txt" 2>&1
+    close_all
+    check "It ends when its windows are closed, and leaves nothing running" wait_for 40 vm '! pgrep -f "arch-box|conmon|pasta" && [[ -z "$(podman ps -q)" ]]'
+    desk "niri msg action spawn -- gtk-launch $box"; wait_for 60 desk "niri msg --json windows | jq -e 'any(.title == \"Hello from the box\")'"
+    check "It remembers its own things" wait_for 20 vm "grep 'from last time' ~/'Arch files'/box-good/report.txt"
+    close_all
+
+    # The attack of June 2026: the same recipe, one more line.
+    python3 tests/pretend-aur.py "$out/aur" update >>"$out/log.txt" 2>&1
+    check "An update that suddenly gets something from npm is refused" says box-good stop new-fetchers
+    check "The version from before stays" vm "jq -e '.version == \"1.0-1\"' ~/.local/share/myos/arch/apps/box-good/info.json && podman image exists $installed"
+    vm "$arch look box-swapped; $arch add box-swapped" >"$out/swapped.txt" 2>&1
+    check "A file that was swapped on its server is noticed" grep "is not the one its recipe names" "$out/swapped.txt"
+    vm "$arch look box-online; $arch add box-online" >"$out/online.txt" 2>&1
+    check "Building without internet really is without" bash -c "grep 'Many recipes want the internet' $out/online.txt && ! grep needs-this $out/aur/asked.txt"
+    check "Neither is there afterwards" vm "ls ~/.local/share/myos/arch/apps | xargs | grep -x box-good"
+
+    vm "echo mine >~/'Arch files'/box-good/mine.txt; $arch remove box-good"
+    check "Thrown away: gone from the menu and the drive, what is yours stays" vm "! ls ~/.local/share/applications/myos-arch-* ~/.local/share/myos/arch/apps/box-good && ! podman image exists $installed && cat ~/'Arch files'/box-good/mine.txt"
+    vm "$arch remove-all"
+    check "And all of it" vm 'podman images; [[ -z "$(podman images -aq)" ]] && ! ls ~/.local/share/myos/arch ~/.cache/myos/arch && du -sm ~/.local/share/containers | awk "{print; exit \$1 > 50}"'
+    save denied.txt root "journalctl -b --no-pager | grep -iE 'avc:.*denied|SELINUX_ERR' | tail -40"
+    save said.txt vm "cat /tmp/said.txt; journalctl --user -b --no-pager -u myos-arch-work.service | tail -200"
+    kill "$aur" 2>/dev/null
 }
 
 test_full() { # a drive that is full to the last byte. On Windows and on many Linuxes this is where logging in stops working.

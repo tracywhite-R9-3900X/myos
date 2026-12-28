@@ -28,6 +28,7 @@ ICONS = {
     "org.myos.look": WINDOW + star(41, 39, 10, "#ffe9a8") + star(26, 36, 5),
     "org.myos.repair": '<path fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" d="M41.500 14.500A9 9 0 1 0 49.500 22.500"/><path stroke="#fff" stroke-width="9" stroke-linecap="round" d="M33.500 30.500L18.500 45.500"/>',
     "org.myos.updates": f'{line("M47 30A15.500 15.500 0 0 0 19 23M17 34A15.500 15.500 0 0 0 45 41")}{line("M18 13V24H29M46 51V40H35")}',
+    "org.myos.arch": '<path fill="#fff" fill-opacity=".2" stroke="#fff" stroke-width="4" stroke-linejoin="round" d="M14 24L32 15L50 24V43L32 52L14 43Z"/><path fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round" d="M14 24L32 33L50 24M32 33V52"/>' + star(41, 38, 6, "#ffe9a8"),
     "org.myos.erase": '<rect x="22" y="26" width="20" height="26" rx="5" fill="#fff" fill-opacity=".2" stroke="#fff" stroke-width="4"/><path fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round" d="M26 26V13H38V26"/>' + star(32, 39, 7, "#ffe9a8"),
     "org.myos.room": '<rect x="12" y="20" width="40" height="24" rx="6" fill="#fff" fill-opacity=".16" stroke="#fff" stroke-width="4"/><rect x="18" y="26" width="15" height="12" rx="2.500" fill="#fff"/>' + star(43, 32, 6, "#ffe9a8"),
     "org.myos.emoji": '<circle cx="32" cy="32" r="19" fill="#ffe08a"/><circle cx="25" cy="28" r="2.800" fill="#40278f"/><circle cx="39" cy="28" r="2.800" fill="#40278f"/><path fill="none" stroke="#40278f" stroke-width="3.500" stroke-linecap="round" d="M23 37.500C26 43.500 38 43.500 41 37.500"/>',

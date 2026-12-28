@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Nothing on this page can reach the internet. The keys are made here, in the browser, and leave it only through the buttons. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>The keys for our updates</title>
+<style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 40px 20px 80px; background: #0f0e1c; color: #e8e6f5; font: 17px/1.55 system-ui, "Noto Sans", sans-serif; }
+    main { max-width: 680px; margin: 0 auto; }
+    h1 { font-size: 30px; line-height: 1.2; margin: 0 0 8px; }
+    p { margin: 0 0 14px; }
+    .soft { color: #b4b0cf; }
+    section { background: #1b1930; border: 1px solid #322e54; border-radius: 14px; padding: 22px 24px 20px; margin: 22px 0; }
+    section.done { border-color: #4fbf8b; }
+    h2 { font-size: 20px; margin: 0 0 8px; display: flex; gap: 12px; align-items: center; }
+    .number { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: #7c6cf0; color: #fff; font-size: 17px; }
+    .done .number { background: #2f8a60; }
+    ol { margin: 0 0 14px; padding-left: 22px; } li { margin: 7px 0; }
+    button, a.button { font: inherit; font-weight: 600; color: #fff; background: #6a59e0; border: 0; border-radius: 10px; padding: 11px 18px; cursor: pointer; text-decoration: none; display: inline-block; margin: 0 8px 8px 0; }
+    button:hover, a.button:hover { background: #7c6cf0; }
+    button:focus-visible, a.button:focus-visible, label:focus-within { outline: 3px solid #cfc8ff; outline-offset: 2px; }
+    button.small { padding: 3px 11px; font-size: 15px; background: #3b3666; margin: 0 0 0 6px; }
+    label.small { font-weight: 600; background: #3b3666; border-radius: 10px; padding: 11px 18px; cursor: pointer; display: inline-block; }
+    input[type=file] { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    code { background: #0f0e1c; border: 1px solid #322e54; padding: 2px 8px; border-radius: 6px; font-size: 16px; }
+    .said { min-height: 1.5em; color: #8fe0b8; margin: 4px 0 0; } .said.bad { color: #ffb0a8; }
+    textarea { width: 100%; height: 92px; background: #0f0e1c; color: #b4b0cf; border: 1px solid #322e54; border-radius: 8px; padding: 8px; font: 13px/1.4 monospace; margin-top: 10px; }
+</style>
+</head>
+<body>
+<main>
+    <h1>The keys for our updates</h1>
+    <p>Two keys were just made on this PC, for this page only. An update without a stamp from one of them is refused by every PC.</p>
+    <p class="soft">Three steps, about five minutes. Keep this page open until the last one is done. Nothing here goes to the internet, and Claude never sees the secret parts. Never paste them into a chat.</p>
+
+    <section id="s1">
+        <h2><span class="number">1</span>Save the backup key</h2>
+        <p>If the first key is ever lost or stolen, this one is the only way to still send updates. Keep it on your USB stick, not only on this PC.</p>
+        <button id="save">Save the backup key</button>
+        <label class="small" for="look">Check the copy on the stick<input type="file" id="look" accept=".txt"></label>
+        <p class="said" id="said1" role="status"></p>
+    </section>
+
+    <section id="s2">
+        <h2><span class="number">2</span>Give the first key to GitHub</h2>
+        <ol>
+            <li><button id="secret">Copy the first key</button></li>
+            <li><a class="button" href="https://github.com/tracywhite-R9-3900X/myos/settings/secrets/actions/new" target="_blank" rel="noopener noreferrer">Open GitHub</a><br><span class="soft">It may ask for your password. You see two boxes, "Name" and "Secret".</span></li>
+            <li>In <b>Name</b>, type <code>SIGNING_KEY</code></li>
+            <li>In <b>Secret</b>, paste (Ctrl+V). It starts with "-----BEGIN PRIVATE KEY-----".</li>
+            <li>Press the green button <b>Add secret</b>. Afterwards nobody can read it there, not even you.</li>
+        </ol>
+        <p class="said" id="said2" role="status"></p>
+    </section>
+
+    <section id="s3">
+        <h2><span class="number">3</span>Give the open part to Claude</h2>
+        <p>This part is no secret. Everyone can see it, and every PC needs it to check the stamp.</p>
+        <button id="open">Copy the part for Claude</button>
+        <p class="said" id="said3" role="status"></p>
+        <p>Paste it into the chat, and you are done. If you use a program that remembers everything you copied, empty its list, because the first key is in it.</p>
+    </section>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const pem = (name, bytes) => `-----BEGIN ${name}-----\n${btoa(String.fromCharCode(...new Uint8Array(bytes))).match(/.{1,64}/g).join("\n")}\n-----END ${name}-----\n`;
+let first, backup, finished = new Set();
+
+async function makeKey() {
+    const key = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+    return { secret: pem("PRIVATE KEY", await crypto.subtle.exportKey("pkcs8", key.privateKey)), open: pem("PUBLIC KEY", await crypto.subtle.exportKey("spki", key.publicKey)) };
+}
+function say(step, text, bad) {
+    $("said" + step).textContent = text; $("said" + step).classList.toggle("bad", !!bad);
+    if (!bad) { $("s" + step).classList.add("done"); finished.add(step); }
+}
+async function copy(text, step, thanks) {
+    try { await navigator.clipboard.writeText(text); say(step, thanks); return; } catch (e) { /* some browsers do not allow it here */ }
+    document.querySelector(`#s${step} textarea`)?.remove();
+    const box = Object.assign(document.createElement("textarea"), { value: text, readOnly: true });
+    $("s" + step).append(box); box.select();
+    let done = false; try { done = document.execCommand("copy"); } catch (e) { done = false; }
+    if (done) { box.remove(); say(step, thanks); } else { say(step, "Your browser did not let me copy it. Press Ctrl+C now, it is already marked."); }
+}
+
+$("save").onclick = () => {
+    const text = `The BACKUP key for signing our updates. Made on ${new Date().toISOString().slice(0, 10)}.\nKeep it secret and offline. Whoever has it can send updates to every PC.\n\n${backup.secret}`;
+    const link = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([text], { type: "text/plain" })), download: "backup-key-KEEP-SECRET.txt" });
+    link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+    say(1, "Saved in your downloads folder. Now copy the file to your USB stick, then press the other button and pick it there.");
+};
+$("look").onchange = async () => {
+    const file = $("look").files[0]; if (!file) return;
+    const good = (await file.text()).includes(backup.secret);
+    say(1, good ? "The copy is good. You can delete the one in the downloads folder." : "That is not the backup key from this page. Pick backup-key-KEEP-SECRET.txt.", !good);
+    $("look").value = "";
+};
+$("secret").onclick = () => copy(first.secret, 2, "Copied. Now open GitHub and paste it there.");
+$("open").onclick = () => copy(`Our keys for updates, the open part:\n\ncurrent\n${first.open}\nbackup\n${backup.open}`, 3, "Copied. Now paste it into the chat with Claude.");
+addEventListener("beforeunload", event => { if (finished.size && finished.size < 3) event.preventDefault(); });
+
+(async () => {
+    try { [first, backup] = await Promise.all([makeKey(), makeKey()]); }
+    catch (e) { document.querySelector("main").replaceChildren(Object.assign(document.createElement("h1"), { textContent: "This browser cannot make keys. Please open the page in Firefox or Chrome." })); }
+})();
+</script>
+</body>
+</html>

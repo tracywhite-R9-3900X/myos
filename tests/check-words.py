@@ -37,7 +37,7 @@ for file in [*ROOT.rglob("*"), *(ROOT.parent / "build").glob("*.qml")]:
         if not all(title in text for title in known.get("Example window", ())):
             problems.append("defaults.kdl does not know the example window by its title in every language")
     elif file.suffix == ".py":
-        found = re.findall(r"words\(" + quoted, text) + re.findall(r'^\s+"(?:done|full|gone)": \("([^"]*)"', text, re.M) + re.findall(r'^\s+"(?:full|gone)": \("[^"]*", "([^"]*)"\)', text, re.M)
+        found = re.findall(r"\b(?:words|Stop)\(" + quoted, text) + re.findall(r'^\s+"(?:done|full|gone)": \("([^"]*)"', text, re.M) + re.findall(r'^\s+"(?:full|gone)": \("[^"]*", "([^"]*)"\)', text, re.M)
     elif text.startswith("#!/usr/bin/bash"):
         if file.name == "myos":  # the command for people who use the terminal is in English
             continue

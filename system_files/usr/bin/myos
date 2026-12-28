@@ -41,6 +41,13 @@ cmd_status() {
     fi
 }
 
+no_update() { # the same once more without its progress bar, to read why. Being refused takes a second.
+    if [[ "$(as_admin env LC_ALL=C bootc "$1" --quiet "${@:2}" 2>&1)" == *"image rejected"* ]]; then
+        fail "This update is not signed by the makers of this system, so it was refused. Nothing was changed."
+    fi
+    fail "The update did not work. Nothing was changed. Check your internet and try again."
+}
+
 cmd_update() {
     local current image
     say "Updating your apps."
@@ -49,12 +56,12 @@ cmd_update() {
     image=${current:+$(/usr/libexec/myos/fitting-version "$current")}
     if [[ "$image" != "$current" ]]; then
         say "The graphics card in this PC needs another version. Your PC stays usable while it downloads."
-        as_admin bootc switch "$image" || fail "The update did not work. Nothing was changed. Check your internet and try again."
+        as_admin bootc switch "$image" || no_update switch "$image"
         cmd_status
         return
     fi
     say "Looking for a new version. Your PC stays usable while it downloads."
-    as_admin bootc upgrade || fail "The update did not work. Nothing was changed. Check your internet and try again."
+    as_admin bootc upgrade || no_update upgrade
     cmd_status
 }
 
