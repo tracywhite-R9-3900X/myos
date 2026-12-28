@@ -94,6 +94,10 @@ jobs:
           tar xzf ventoy.tar.gz -C ventoy-b --strip-components=2
           ssh-keygen -q -t ed25519 -N '' -f key
 
+      - name: Make other systems smaller, on pretend drives
+        if: (success() || failure()) && steps.iso.outcome == 'success'
+        run: set -o pipefail; mkdir -p results/room; tests/check-room.sh | tee results/room/log.txt
+
       - name: Start it from a USB stick in three ways, and once on a PC that is too old
         run: |
           iso="$ISO.iso"
@@ -105,7 +109,7 @@ jobs:
           wait "$a" || ok=1; wait "$b" || ok=1
           exit "$ok"
 
-      - name: Install it in five ways and use the installed system
+      - name: Install it in six ways and use the installed system
         if: (success() || failure()) && steps.iso.outcome == 'success'
         run: |
           df -h /
@@ -115,7 +119,9 @@ jobs:
           live/tests/install-test.sh windows "$ISO.iso" key & a=$!
           live/tests/install-test.sh linux "$ISO.iso" key & b=$!
           wait "$a" || ok=1; wait "$b" || ok=1
-          live/tests/install-test.sh old-linux "$ISO.iso" key || ok=1
+          live/tests/install-test.sh old-linux "$ISO.iso" key & a=$!
+          live/tests/install-test.sh old-full-linux "$ISO.iso" key & b=$!
+          wait "$a" || ok=1; wait "$b" || ok=1
           exit "$ok"
 
       - name: Show the results

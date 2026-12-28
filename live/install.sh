@@ -58,7 +58,9 @@ CONF
 
 # --- The installer: Fedora's own, started inside the running system. Bazzite does it the same way.
 dnf5 -y install --setopt=install_weak_deps=False anaconda-live firefox libblockdev-btrfs libblockdev-lvm \
-    libblockdev-dm udisks2-btrfs fuse-overlayfs
+    libblockdev-dm udisks2-btrfs fuse-overlayfs ntfsprogs
+# What room.py makes other systems smaller with.
+for tool in ntfsresize ntfscat ntfsls resize2fs e2fsck dumpe2fs btrfs sfdisk partx; do command -v "$tool" >/dev/null || { echo "$tool is missing" >&2; exit 1; }; done
 mkdir -p /var/lib/rpm-state
 # It shows the name in this file, and picks our settings (live/files/etc/anaconda) by VARIANT_ID.
 . /usr/lib/os-release
@@ -109,7 +111,7 @@ gone=$(find /var/lib/containers/storage/overlay -type c | head -n 5)
 du -sh /var/lib/containers/storage
 # The installer works in /mnt, which is a link here.
 rm /mnt && mkdir /mnt
-cp /usr/share/myos/welcome/{PushButton.qml,*.js} /usr/share/myos/live/
+cp /usr/share/myos/welcome/{PushButton.qml,Slide.qml,LongPage.qml,*.js} /usr/share/myos/live/
 sed -i "s/@NAME@/$NAME/" /usr/share/applications/org.myos.install.desktop
 
 # Trying it must not change the clock in the PC. Windows would show a wrong time afterwards.

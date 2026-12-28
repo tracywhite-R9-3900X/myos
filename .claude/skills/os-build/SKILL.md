@@ -172,6 +172,12 @@ first window (`live/files/usr/share/myos/live/`) offers install, just try, and t
   entries for Linux and Windows run `connectefi pciroot` when they do not find the drive, and then `sleep 3`: GRUB mixes up the old and the
   new drive numbers until its cache is two seconds old. Proven for SATA, NVMe, USB and virtio.
   Cases: `tests/check-other-linux.py`. Pretend one: `tests/pretend-linux.sh`. Never tested with a real Arch or CachyOS.
+- **Room next to a system that fills the drive** (`live/files/usr/share/myos/live/room.py` and `Room.qml`): the installer cannot make btrfs
+  or xfs smaller, and offers "delete" for them. So before it opens, our page makes btrfs, ext4 and NTFS smaller itself. Always first the
+  file system, then the partition. It refuses a system that only sleeps (Windows' "fast startup" too), BitLocker, LUKS, and drives with
+  errors. `tests/check-room.sh` does it on pretend drives and compares every file; `install-test.sh windows` and `old-full-linux` do it
+  through the page. Traps: `lsblk --json` only nests partitions when NAME is a column; `sfdisk --list-free` ignores `--output`;
+  `ntfsresize --force --info` hides that Windows wants a check; `ntfsresize` does not look for `hiberfil.sys`; eMMC counts as hotplug.
 - The installer's own `restorecon` does nothing: inside the new system it thinks SELinux is off and quits silently. So our last
   step runs `setfiles`. Without it, `localectl` was "Access denied". It also takes `/` out of `/etc/fstab`: that made
   `systemd-remount-fs` fail at every start. Newer installers do that by themselves.

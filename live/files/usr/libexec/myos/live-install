@@ -13,6 +13,11 @@ if [[ "${1:-}" == run ]]; then
     exec env MYOS_INSTALLED=1 QS_APP_ID=org.myos.welcome QT_QPA_PLATFORMTHEME=xdgdesktopportal dms qs -p /usr/share/myos/live
 fi
 
+# From the app menu, the first window did not ask yet whether another system fills the drive.
+if [[ "${1:-}" == menu ]] && sudo python3 -I /usr/share/myos/live/room.py info | jq -e .ask >/dev/null; then
+    exec env MYOS_ROOM=1 QS_APP_ID=org.myos.welcome QT_QPA_PLATFORMTHEME=xdgdesktopportal dms qs -p /usr/share/myos/live
+fi
+
 answers=/usr/share/anaconda/interactive-defaults.ks
 # The version that fits the graphics card: see which-graphics.
 version=$(cat /run/myos/graphics) repo=$(cat /usr/share/myos/live/repo)

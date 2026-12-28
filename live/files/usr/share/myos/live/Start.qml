@@ -13,6 +13,7 @@ Item {
     property bool picking: false
     property bool opening: false
     property bool installed: false
+    property bool room: false // the page about room for us is open
     signal install
     signal look
     signal restart
@@ -37,7 +38,7 @@ Item {
     }
 
     Column {
-        visible: !start.picking && !start.installed
+        visible: !start.picking && !start.installed && !start.room
         anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 64 }
         spacing: 20
         Text { width: parent.width; wrapMode: Text.WordWrap; color: "#ffffff"; font.pixelSize: 34; font.weight: Font.DemiBold; text: start.osName + " is running from your stick" }
