@@ -3679,6 +3679,12 @@ Iniciar en la tarjeta gráfica rápida
 Lancer sur la carte graphique rapide
 Mit der schnellen Grafikkarte starten
 
+Another Linux on this PC? You can pick it when the PC starts, like Windows.
+Outro Linux neste PC? Pode escolhê-lo quando o PC arranca, tal como o Windows.
+¿Otro Linux en este PC? Puedes elegirlo cuando arranca el PC, igual que Windows.
+Un autre Linux sur ce PC ? Vous pouvez le choisir au démarrage du PC, comme Windows.
+Noch ein Linux auf diesem PC? Sie können es beim Start des PCs auswählen, genau wie Windows.
+
 The app menu finds your files and folders by their name.
 O menu de aplicações encontra os seus ficheiros e pastas pelo nome.
 El menú de aplicaciones encuentra tus archivos y carpetas por su nombre.

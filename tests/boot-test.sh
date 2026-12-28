@@ -1670,11 +1670,17 @@ for n in $(seq 30); do
 done
 df -h ~
 END
+    desk "dms ipc call settings set keyboardNumlock true; sleep 3" >>"$out/log.txt" # something of the person's own
+    check "A changed setting is saved" vm 'cp ~/.config/dms/settings.json /run/user/$UID/settings-before; jq -e .keyboardNumlock ~/.config/dms/settings.json' # the copy is in memory
     save full-fill.txt vm 'bash ~/fill.sh 2>&1'
-    check "Not even a megabyte is left" vm "df --output=avail -BK ~ | tail -1 | tee /dev/stderr | awk '{exit !(\$1 + 0 < 1024)}'"
+    # Either the room for files is used up, or the one for names (see spare-room). "df" shows only the first one.
+    check "Not even a megabyte can be saved" vm 'df -BK ~ | tail -1; ! head -c 1M /dev/zero >~/more; s=$?; rm -f ~/more; exit $s'
     desk "dms ipc call settings set fontScale 1.1; dms ipc call theme light; sleep 3" >>"$out/log.txt"
-    settings() { desk "dms ipc call settings get fontScale | grep -F 1.1 && jq -e '.fontScale == 1.1' ~/.config/dms/settings.json && jq -e .wallpaperPath ~/.local/state/dms/session.json"; }
+    # The new one may be lost: there is no room for it. All the others have to be the same as before.
+    settings() { vm 'jq -e --argjson old "$(</run/user/$UID/settings-before)" ". as \$now | \$old | to_entries | length > 0 and all(.key == \"fontScale\" or .value == \$now[.key])" ~/.config/dms/settings.json &&
+        jq .fontScale ~/.config/dms/settings.json && jq -e .wallpaperPath ~/.local/state/dms/session.json'; }
     check "Changing a setting then does not lose all of them" settings
+    settings_before=$(vm 'cat /run/user/$UID/settings-before')
     boot=$(vm "cat /proc/sys/kernel/random/boot_id"); root "systemctl reboot" >/dev/null 2>&1
     check "It starts with a full drive" wait_for 300 vm "[ \"\$(cat /proc/sys/kernel/random/boot_id)\" != '$boot' ]"
     check "The login screen is there" login_ready
@@ -1686,7 +1692,10 @@ END
     check "Small files can be saved again, too" vm 'for i in $(seq 200); do head -c 1500 /dev/urandom >~/small/again$i || exit 1; done; sync'
     sleep 4; keys t e s t e r ret
     check "Logging in works" wait_for 90 vm "systemctl --user is-active dms.service"
+    vm 'cat >/run/user/$UID/settings-before' <<<"$settings_before"
     check "The settings are still there after that" settings
+    desk "dms ipc call settings set fontScale 1.1; sleep 3" >>"$out/log.txt"
+    check "And they can be changed again" vm "jq -e '.fontScale == 1.1' ~/.config/dms/settings.json"
     sleep 10; desk "niri msg action spawn -- /usr/libexec/myos/welcome room"; sleep 12; photo full-1-room
     keys tab tab ret; sleep 6; photo full-2-in-the-bin
     check "A big file can go to the bin" wait_for 20 vm "! test -e ~/big && ls ~/.local/share/Trash/files/big"
