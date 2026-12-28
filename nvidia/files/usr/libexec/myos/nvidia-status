@@ -24,8 +24,8 @@ cat <<'TXT'
 
 Secure Boot is on and does not know this driver's signature yet. You only have to do this once:
   1. You get a number now. Write it down.
-  2. Restart. A blue screen appears. Use the arrow keys and Enter there.
-  3. Choose "Enroll MOK", "Continue", "Yes", type the number, then "Reboot".
+  2. Restart. A blue screen appears. Three times: arrow down once, then Enter. That picks "Enroll MOK", "Continue" and "Yes".
+  3. Type the number, press Enter, and pick "Reboot".
 This makes your PC trust drivers signed by the Universal Blue project.
 
 TXT

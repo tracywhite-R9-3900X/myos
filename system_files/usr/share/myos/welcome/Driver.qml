@@ -85,7 +85,7 @@ Rectangle {
             Column {
                 width: parent.width; spacing: 14; visible: root.number !== ""
                 Step { count: "1"; text: L.t("Press \"Restart now\" below. A blue screen in English appears. The mouse does not work there: use the arrow keys and Enter.") }
-                Step { count: "2"; text: L.t("Pick \"Enroll MOK\", then \"Continue\", then \"Yes\".") }
+                Step { count: "2"; text: L.t("Three times the same: arrow down once, then Enter. That picks \"Enroll MOK\", \"Continue\" and \"Yes\".") }
                 Step { count: "3"; text: L.t("Type the number and press Enter. You do not see what you type.") }
                 Step { count: "4"; text: L.t("Pick \"Reboot\". The PC starts as always.") }
             }

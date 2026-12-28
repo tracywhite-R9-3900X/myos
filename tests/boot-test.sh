@@ -1767,6 +1767,7 @@ test_nvidia() { # no NVIDIA card in here, so this proves everything except the p
     save nvidia.txt root 'cat /usr/share/myos/nvidia-version /proc/cmdline; dmesg | grep -i -E "nvrm|nvidia|nouveau"; systemctl list-unit-files "*nvidia*" --no-pager; cat /usr/lib/modprobe.d/*nvidia*; df -h /boot; ls -la /boot/ostree/*; flatpak list'
 }
 
+blue_screen() { photo now; [[ "$(convert "$out/now.png" -resize '1x1!' -format '%[fx:b>0.4&&r<0.15&&g<0.15]' info: 2>/dev/null)" == 1 ]]; }
 test_nvidia_key() { # with Secure Boot, the PC refuses NVIDIA's driver until its owner allows it on a blue screen before Linux starts
     start_secure_vm
     # There is no card in here, so only the answer "a card for this version" is pretended. Everything else is real.
@@ -1778,13 +1779,13 @@ test_nvidia_key() { # with Secure Boot, the PC refuses NVIDIA's driver until its
     photo nvidia-key-1-message
     desk "niri msg action spawn -- /usr/libexec/myos/welcome driver"; sleep 8; photo nvidia-key-2-page
     keys tab tab ret; sleep 5; photo nvidia-key-3-password; keys t e s t e r ret
-    check "The window \"Graphics driver\" asks the PC to allow it" wait_for 40 vm "mokutil --list-new | grep -i 'subject:'"
+    check "The window \"Graphics driver\" asks the PC to allow it" wait_for 40 root "mokutil --list-new | grep -i 'subject:'"
     sleep 2; photo nvidia-key-4-number
     number=$(root "/usr/libexec/myos/graphics-driver allow 2>/dev/null") # a new number, because only the window knows the one it shows
     check "A lost number can be replaced" test "${#number}" = 4
     check "The PC knows that it will ask for it" vm "/usr/libexec/myos/graphics-driver state | tee /dev/stderr | grep -x waiting"
     root "systemctl reboot" >>"$out/log.txt" 2>&1
-    check "The blue screen comes, and stays until someone is there" blue_screen; sleep 15; photo nvidia-key-5-blue-screen
+    check "The blue screen comes, and stays until someone is there" wait_for 90 blue_screen; sleep 15; photo nvidia-key-5-blue-screen
     keys down ret; sleep 2; photo nvidia-key-6-enroll; keys down ret; sleep 2; photo nvidia-key-7-sure
     keys down ret; sleep 2; photo nvidia-key-8-number; keys "${number:0:1}" "${number:1:1}" "${number:2:1}" "${number:3:1}" ret; sleep 2; photo nvidia-key-9-end; keys ret
     check "It starts again after that" wait_for 240 vm true

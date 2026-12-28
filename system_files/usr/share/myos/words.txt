@@ -3925,11 +3925,11 @@ Pulsa "Reiniciar ahora" abajo. Aparece una pantalla azul en inglés. El ratón n
 Appuyez sur « Redémarrer » en bas. Un écran bleu en anglais apparaît. La souris n'y marche pas : utilisez les flèches et Entrée.
 Drücken Sie unten auf „Jetzt neu starten“. Ein blauer Bildschirm auf Englisch erscheint. Die Maus geht dort nicht: Nehmen Sie die Pfeiltasten und Enter.
 
-Pick "Enroll MOK", then "Continue", then "Yes".
-Escolha "Enroll MOK", depois "Continue", depois "Yes".
-Elige "Enroll MOK", luego "Continue" y luego "Yes".
-Choisissez « Enroll MOK », puis « Continue », puis « Yes ».
-Wählen Sie „Enroll MOK“, dann „Continue“, dann „Yes“.
+Three times the same: arrow down once, then Enter. That picks "Enroll MOK", "Continue" and "Yes".
+Três vezes o mesmo: seta para baixo uma vez, depois Enter. Assim escolhe "Enroll MOK", "Continue" e "Yes".
+Tres veces lo mismo: flecha abajo una vez y luego Entrar. Así eliges "Enroll MOK", "Continue" y "Yes".
+Trois fois la même chose : flèche vers le bas une fois, puis Entrée. Vous choisissez ainsi « Enroll MOK », « Continue » et « Yes ».
+Dreimal dasselbe: einmal Pfeil nach unten, dann Enter. So wählen Sie „Enroll MOK“, „Continue“ und „Yes“.
 
 Type the number and press Enter. You do not see what you type.
 Escreva o número e prima Enter. Não vê o que escreve.
