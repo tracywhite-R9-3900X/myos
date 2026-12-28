@@ -12,7 +12,7 @@ import glob, json, os, re, subprocess, sys, tempfile
 
 LINUX = {"btrfs": "btrfs", "ext4": "ext2", "ext3": "ext2", "ext2": "ext2", "xfs": "xfs"}  # what we can look into: GRUB's name for it
 LOCKED = {"crypto_LUKS", "LVM2_member", "zfs_member", "bcachefs", "f2fs", "linux_raid_member"}  # maybe a system, but we cannot look
-READ_ONLY = {"btrfs": "ro,rescue=nologreplay,subvolid=5", "xfs": "ro,norecovery", "vfat": "ro"}  # even a crashed system stays as it is
+READ_ONLY = {"btrfs": "ro,rescue=nologreplay,subvolid=5", "xfs": "ro,norecovery", "vfat": "ro", "ext2": "ro"}  # even a crashed system stays as it is
 EFI = "c12a7328-f81f-11d2-ba4b-00a0c93ec93b"
 # The first one that is there. shim comes first: it is the one that works with Secure Boot.
 LOADERS = ("shimx64.efi", "grubx64.efi", "systemd-bootx64.efi", "limine_x64.efi", "limine.efi", "refind_x64.efi", "bootx64.efi")
@@ -42,11 +42,13 @@ class Open:
         self.part, self.at, self.own = part, None, False
 
     def __enter__(self):
+        kind = self.part["fstype"]
         self.at = run("findmnt", "-nro", "TARGET", "--source", self.part["path"]).split("\n")[0] or None
-        if not self.at:
+        if not self.at or kind == "btrfs":
+            # Of btrfs, often only a part such as "@" is open. The start menu needs the paths from the very top.
+            options = READ_ONLY.get(kind, "ro,noload") if not self.at else "ro,subvolid=5"
             self.at, self.own = tempfile.mkdtemp(dir="/run"), True
-            options = READ_ONLY.get(self.part["fstype"], "ro,noload")
-            done = subprocess.run(["mount", "-t", self.part["fstype"], "-o", options, self.part["path"], self.at], capture_output=True)
+            done = subprocess.run(["mount", "-t", kind, "-o", options, self.part["path"], self.at], capture_output=True)
             if done.returncode:
                 os.rmdir(self.at)
                 self.at, self.own = None, False
@@ -153,6 +155,10 @@ def entries(systems, loaders, menus, locked, modern):
         used.add(title)
         lines = ["insmod part_gpt", "insmod part_msdos"]
         search = f"search --no-floppy --fs-uuid --set=root {start['uuid']}"
+        if modern:  # Many PCs only wake up the drive they start from ("Fast Boot"). Then the others have to be woken up first.
+            # After that, the drives have other numbers. GRUB forgets what it knew about the old ones after two quiet seconds.
+            search = search.replace("=root ", "=found ")
+            search = f"set found=\n    {search}\n    if [ -z \"${{found}}\" ]; then\n        connectefi pciroot\n        sleep 3\n        {search}\n    fi\n    set root=\"${{found}}\""
         if start.get("menu"):
             lines += [f"insmod {start['module']}", search, f"set prefix=($root){start['path']}", "export prefix", f"configfile {start['path']}/grub.cfg"]
         elif modern:
