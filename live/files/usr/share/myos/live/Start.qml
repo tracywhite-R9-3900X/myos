@@ -46,7 +46,7 @@ Item {
 
     Row { // names of languages are never translated: everybody finds their own
         visible: !start.picking && !start.installed && !start.room
-        anchors { right: parent.right; top: parent.top; margins: 20 }
+        anchors { left: parent.left; top: parent.top; leftMargin: 52; topMargin: 20 } // on the left: messages come in at the top right
         spacing: 4
         Repeater {
             model: [["en", "English"], ["pt", "Português"], ["es", "Español"], ["fr", "Français"], ["de", "Deutsch"]]
