@@ -16,9 +16,12 @@ jobs:
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/share/swift
           sudo apt-get update -q
           sudo apt-get install -qy --no-install-recommends qemu-system-x86 qemu-system-gui qemu-system-modules-opengl qemu-utils ovmf xvfb \
-            libgl1-mesa-dri libegl-mesa0 libglx-mesa0 imagemagick socat gdisk ntfs-3g dosfstools grub-efi-amd64-bin grub-pc-bin grub-common btrfs-progs fdisk >/dev/null
+            libgl1-mesa-dri libegl-mesa0 libglx-mesa0 imagemagick socat gdisk ntfs-3g dosfstools grub-efi-amd64-bin grub-pc-bin grub-common btrfs-progs fdisk parted exfatprogs exfat-fuse >/dev/null
           npm install --no-save --ignore-scripts "playwright-core@$PLAYWRIGHT_VERSION"
           sudo chmod 666 /dev/kvm; ssh-keygen -q -t ed25519 -N '' -f key
+          v=1.1.19; curl -fsSL --retry 3 -o ventoy.tar.gz "https://github.com/ventoy/Ventoy/releases/download/v$v/ventoy-$v-linux.tar.gz"
+          echo "7eaa775fc5ecaef75ee81b5f0e98c976560db8e1d4032190ea8d70144da1e4a9  ventoy.tar.gz" | sha256sum -c
+          mkdir ventoy; tar xzf ventoy.tar.gz -C ventoy --strip-components=2
       - name: Get the ISO
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
@@ -28,7 +31,7 @@ jobs:
       - name: Install it
         run: |
           mkdir -p results; ok=0
-          for way in $WAYS; do live/tests/install-test.sh "$way" test.iso key || ok=1; done
+          for way in $WAYS; do VENTOY=$PWD/ventoy live/tests/install-test.sh "$way" test.iso key || ok=1; done
           exit $ok
       - name: Print the details
         if: always()
