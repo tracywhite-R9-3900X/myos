@@ -1,6 +1,6 @@
 name: Make room (not for people)
 on:
-  push: { branches: [probe], paths: [tests/check-room.sh, live/files/usr/share/myos/live/room.py] }
+  push: { branches: [probe], paths: [.github/workflows/room.yml, tests/check-room.sh, tests/check-room-rules.py, live/files/usr/share/myos/live/room.py] }
 permissions: { contents: read }
 jobs:
   room:
