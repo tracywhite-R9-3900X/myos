@@ -1908,7 +1908,7 @@ test_probe() { # only on this branch: real programs from the real AUR, opened on
     vm "mkdir -p ~/.local/state/myos; touch ~/.local/state/myos/welcomed"; close_all
     vm "time $arch set-up" >"$out/a-setup.txt" 2>&1
     T=700
-    for p in minecraft-launcher onlyoffice-bin discord-canary heroic-games-launcher-bin; do
+    for p in onlyoffice-bin zoom slack-desktop brave-bin; do
         vm "$arch look $p | cut -c1-900; time $arch add $p" >"$out/b-$p.txt" 2>&1
         check "$p is there" vm "test -s ~/.local/share/myos/arch/apps/$p/info.json"
         desk "niri msg action spawn-sh -- '$arch open $p >/tmp/$p.txt 2>&1'"; sleep 35; photo "$p"
