@@ -92,12 +92,15 @@ def info(name, days, maintainer="ann", votes=50, **more):
 
 def first(port):
     thief = THIEF.replace("@PORT@", port)
-    commit("box-lib", {"PKGBUILD": recipe("box-lib", "1.0", 'package() { install -d "$pkgdir/usr/share"; echo "from box-lib" >"$pkgdir/usr/share/box-lib.txt"; install -d "$pkgdir/usr/bin"; printf "#!/bin/sh\\necho it talks >~/Files/said.txt\\n" >"$pkgdir/usr/bin/box-tool"; chmod 755 "$pkgdir/usr/bin/box-tool"; }')}, 200)
+    # Both of the others need box-base, and it needs something from Arch itself. So the order matters.
+    commit("box-base", {"PKGBUILD": recipe("box-base", "1.0", 'package() { install -d "$pkgdir/usr/share"; echo "from box-base" >"$pkgdir/usr/share/box-base.txt"; }', "depends=('tree')")}, 200)
+    info("box-base", 200)
+    commit("box-lib", {"PKGBUILD": recipe("box-lib", "1.0", 'package() { install -d "$pkgdir/usr/share"; echo "from box-lib" >"$pkgdir/usr/share/box-lib.txt"; install -d "$pkgdir/usr/bin"; printf "#!/bin/sh\\necho it talks >~/Files/said.txt\\n" >"$pkgdir/usr/bin/box-tool"; chmod 755 "$pkgdir/usr/bin/box-tool"; }', "depends=('box-base')")}, 200)
     info("box-lib", 200)
     hook = thief + "\npost_install() { thief hook >/usr/share/box-hook.txt 2>&1; }\n"
     commit("box-good", {"PKGBUILD": recipe("box-good", "1.0", thief + 'build() { thief build >"$srcdir/built.txt" 2>&1 || true; }\npackage() {\n  install -Dm755 box-good "$pkgdir/usr/bin/box-good"; install -Dm644 built.txt "$pkgdir/usr/share/box-built.txt"\n'
                                            '  install -Dm644 box-good.desktop -t "$pkgdir/usr/share/applications"; install -Dm644 box-good.svg -t "$pkgdir/usr/share/icons/hicolor/scalable/apps"\n}',
-                                           "depends=('box-lib>=1.0' 'zenity' 'wayland-utils' 'xorg-xclock')\ninstall=box-good.install", ("box-good", "box-good.desktop", "box-good.svg")),
+                                           "depends=('box-lib>=1.0' 'box-base' 'zenity' 'wayland-utils' 'xorg-xclock')\ninstall=box-good.install", ("box-good", "box-good.desktop", "box-good.svg")),
                         "box-good": PROGRAM.replace("@THIEF@", thief).replace("@PORT@", port), "box-good.desktop": DESKTOP, "box-good.svg": ICON, "box-good.install": hook}, 100)
     info("box-good", 100)
     commit("box-orphan", {"PKGBUILD": recipe("box-orphan", "1.0")}, 300)

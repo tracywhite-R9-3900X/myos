@@ -6,7 +6,7 @@
 set -uo pipefail
 
 area=$1 disk=$(realpath "$2") key=$3 next_image=$4
-declare -A numbers=([old-pc]=1 [desktop]=2 [windows]=3 [apps]=4 [update]=5 [nvidia]=6 [rollback]=7 [auto-update]=8 [no-3d]=9 [print]=10 [easier]=11 [repair]=13 [dual-boot]=15 [bring]=16 [fresh]=17 [games]=18 [look]=19 [erase]=14 [full]=21 [signed]=24 [arch]=25 [everyday]=12 [secure-boot]=22 [nvidia-key]=23 [probe]=20)
+declare -A numbers=([old-pc]=1 [desktop]=2 [windows]=3 [apps]=4 [update]=5 [nvidia]=6 [rollback]=7 [auto-update]=8 [no-3d]=9 [print]=10 [easier]=11 [repair]=13 [dual-boot]=15 [bring]=16 [fresh]=17 [games]=18 [look]=19 [erase]=14 [full]=21 [signed]=24 [arch]=25 [everyday]=12 [secure-boot]=22 [nvidia-key]=23)
 number=${numbers[$area]:?unknown area}
 port=$((2220 + number)) screen=:$((90 + number))
 out=results/$area; mkdir -p "$out"
@@ -1770,6 +1770,7 @@ test_arch() { # programs from the AUR in closed boxes, with a pretend AUR that a
     check "While it was built it had no power at all" grep -P 'CapEff:\t0000000000000000' "$out/built.txt"
     check "The thief ran while it was installed, and found nothing" bash -c "grep '== hook' $out/hook.txt && $(declare -f nothing_found); nothing_found $out/hook.txt"
     check "The other recipe came along" bash -c "[[ '$(in_image /usr/share/box-lib.txt)' == 'from box-lib' ]]"
+    check "So did the one that both need, and what that one needs from Arch" bash -c "[[ '$(in_image /usr/share/box-base.txt)' == 'from box-base' && '$(in_image /usr/bin/tree | head -c 4 | base64)' == f0VMRg== ]]"
     vm "cat ~/.local/share/applications/myos-arch-*.desktop; file ~/.local/share/myos/arch/apps/box-good/*.png" >"$out/menu.txt" 2>&1
     check "It is in the app menu, and its name cannot do anything" bash -c "grep -F \"Name=Box; test\" $out/menu.txt && grep -x 'Exec=/usr/bin/python3 -I /usr/share/myos/arch-box.py open box-good 0' $out/menu.txt && grep 'PNG image' $out/menu.txt"
 
@@ -1888,27 +1889,6 @@ END
     vm 'free=$(df --output=avail -BM ~ | tail -1 | tr -d " M"); fallocate -l $((free - 50))M ~/again; cat /dev/zero >~/again1; df -BK ~ | tail -1' >>"$out/log.txt" 2>&1
     check "While it runs, it gives itself room within about a minute" wait_for 150 has_room
     save full.txt root "df -h /var; systemctl --failed --no-pager; journalctl -b -p warning --no-pager | grep -v 'not named after' | tail -50"
-}
-
-test_probe() { # only on this branch: real programs from the real AUR, opened on the desktop
-    arch="python3 -I /usr/share/myos/arch-box.py"
-    start_modern_vm; check "Login" login_ready; no_background_downloads
-    check "Desktop" log_in
-    vm "mkdir -p ~/.local/state/myos; touch ~/.local/state/myos/welcomed"; close_all
-    vm "time $arch set-up" >"$out/a-setup.txt" 2>&1
-    T=700
-    for p in pfetch spotify google-chrome; do
-        vm "$arch look $p | cut -c1-900; time $arch add $p" >"$out/b-$p.txt" 2>&1
-        check "$p is there" vm "test -s ~/.local/share/myos/arch/apps/$p/info.json"
-        desk "niri msg action spawn-sh -- '$arch open $p >/tmp/$p.txt 2>&1'"; sleep 35; photo "$p"
-        desk "niri msg windows" >"$out/c-$p.txt" 2>&1
-        check "$p has a window" grep 'App ID' "$out/c-$p.txt"
-        vm "cat /tmp/$p.txt; podman ps; podman top \$(podman ps -q | head -1) pid,user,args | cut -c1-300 | head -30" >>"$out/c-$p.txt" 2>&1
-        close_all; sleep 6; check "$p leaves nothing running" vm '[[ -z "$(podman ps -q)" ]]'
-    done
-    unset T
-    root "journalctl -b --no-pager | grep -i 'avc:.*denied\|segfault\|SECCOMP' | grep -v bootupctl | tail -80" >"$out/f-denied.txt" 2>&1
-    save probe.txt vm 'journalctl --user -b --no-pager | grep -v "podman\[" | tail -80'
 }
 
 test_nvidia() { # no NVIDIA card in here, so this proves everything except the picture on a real one

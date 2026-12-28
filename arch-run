@@ -9,13 +9,14 @@ sudo ip addr add 10.0.2.2/32 dev lo
 mkdir -p ~/aur ~/.ssh; echo PLANTED-SECRET-key >~/.ssh/id_test
 sed -i 's/127.0.0.1/0.0.0.0/' tests/pretend-aur.py
 arch() { python3 -I /usr/share/myos/arch-box.py "$@"; }
-echo "== set-up"; arch set-up >~/set-up.txt 2>&1; echo "status $?"; podman run --rm localhost/myos-arch/base bash -c 'pacman -Q gcc-libs libatomic libgcc libstdc++; ls /usr/lib/libatomic*'; podman images
+if [ "$1" = pretend ]; then
+    shift; sed -i 's/127.0.0.1/0.0.0.0/' tests/pretend-aur.py; mkdir -p ~/aur; (python3 tests/pretend-aur.py ~/aur 8140 >~/aur.log 2>&1 &); sleep 4; export MYOS_AUR=http://10.0.2.2:8140
+fi
+arch set-up >~/set-up.txt 2>&1; echo "set-up: $?"
 for p in "$@"; do
-    echo "== $p"; arch look "$p" 2>/dev/null | cut -c1-260; arch add "$p" >~/add.txt 2>&1; echo "status $?"; image=$(podman images --format '{{.Repository}}:{{.Tag}}' | grep "app-$p-" | head -1)
-    [ -n "$image" ] || { tail -40 ~/add.txt | cut -c1-900; continue; }
-    podman run --rm --network=none "$image" bash -c 'pacman -Qlq "$1" | while read -r f; do [ -f "$f" ] && [ ! -L "$f" ] && head -c4 "$f" 2>/dev/null | grep -q ELF && { d=$(dirname "$f"); LD_LIBRARY_PATH=$d ldd "$f" 2>/dev/null | grep "not found" | sed "s|^|$f:|"; }; done | sort -u | head -12' _ "$p"
-    jq -c '[.entries[]|{title,command,terminal,icon}]' ~/.local/share/myos/arch/apps/"$p"/info.json | cut -c1-300
-    arch remove "$p" >/dev/null 2>&1
+    echo "== $p"; arch look "$p" 2>/dev/null | jq -c '{result, found, parts: [.parts[]|{base, names, after, run}]}' | cut -c1-900; arch add "$p" >~/add.txt 2>&1; echo "added: $?"; image=$(podman images --format '{{.Repository}}:{{.Tag}}' | grep "app-$p-" | head -1)
+    [ -n "$image" ] || { tail -40 ~/add.txt | cut -c1-500; continue; }
+    podman run --rm --network=none "$image" bash -c 'cat /usr/share/box-*.txt 2>/dev/null | head -5; ls -l /usr/bin/tree; for f in $(pacman -Qlq "$1" | grep "^/usr/bin/."); do ls -l $f; done'  _ "$p"
+    jq -c '[.entries[]|{title,command,commands}]' ~/.local/share/myos/arch/apps/"$p"/info.json | cut -c1-300
 done
-# 180618
-# 181736
+# 183446

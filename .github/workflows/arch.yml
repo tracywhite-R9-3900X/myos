@@ -5,7 +5,7 @@ permissions: { contents: read, packages: read }
 jobs:
   arch:
     runs-on: ubuntu-24.04
-    strategy: { fail-fast: false, matrix: { what: ["bash arch-run protonup-qt onlyoffice-bin", "python3 survey.py"] } }
+    strategy: { fail-fast: false, matrix: { what: ["bash arch-run pretend box-good box-lib", "bash arch-run protonup-qt yay timeshift-autosnap", "bash arch-run proton-ge-custom-bin ventoy-bin gdlauncher-carbon-bin python-steam"] } }
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
