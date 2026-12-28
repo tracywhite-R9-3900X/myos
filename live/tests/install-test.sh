@@ -61,7 +61,11 @@ linux_files() { # the part with the other Linux: 1 on an old PC, 2 on a modern o
 case "$way" in
     linux) tests/pretend-linux.sh modern "$out/target.raw" 50G 12G >/dev/null; linux_files=$(linux_files) ;;
     old-linux) tests/pretend-linux.sh old "$out/target.raw" 50G 12G >/dev/null; linux_files=$(linux_files) ;;
-    old-full-linux) tests/pretend-linux.sh old "$out/target.raw" 100G 99G >/dev/null; full_files=$(files_in btrfs 1) ;;
+    old-full-linux)
+        tests/pretend-linux.sh old "$out/target.raw" 100G 99G >/dev/null
+        # With two more parts, for swap and files. So only one of the four places on such a drive is left, and the installer needs two.
+        printf 'size=300M, type=82\nsize=300M, type=83\n' | sfdisk -q --append "$out/target.raw"
+        full_files=$(files_in btrfs 1) ;;
     windows) full_files=$(files_in ntfs-3g 3) ;;
 esac
 start_before=$(head -c 440 "$out/target.raw" | sha256sum) # what an old PC starts from
