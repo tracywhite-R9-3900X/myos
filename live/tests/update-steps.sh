@@ -16,7 +16,7 @@ new_version() { root "bootc status --json | jq -e --arg from $from '.status.boot
 check "UPDATE: after a restart the new version runs" wait_for 300 new_version
 check "UPDATE: its desktop opens" wait_for 120 desktop
 sleep 25; photo u3-after; sleep 20; photo u4-after
-check "UPDATE: a message says what changed" root "find ~tester/.cache -name notification_history.json -exec cat {} + | grep -oi 'another Linux on this PC'"
+check "UPDATE: a message says what changed" root "find ~tester/.cache -name notification_history.json -exec cat {} + | grep -oi 'NVIDIA card and Secure Boot'"
 check "UPDATE: nothing failed to start" root 'f=$(systemctl --failed --no-legend --plain); echo "$f"; [ -z "$f" ]'
 check "UPDATE: the new version is marked as good" wait_for 200 root 'systemctl is-active boot-complete.target; journalctl -b --no-pager -u "greenboot*" | tail -5; ! grub2-editenv - list | grep -x "boot_success=0"'
 check "UPDATE: the old version is still there to go back to" root "bootc status --json | jq -e --arg from $from '.status.rollback.image.imageDigest == \$from'"
