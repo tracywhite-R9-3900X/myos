@@ -18,6 +18,8 @@ to see results and screenshots.
 | `packages/fedora.txt` | Every package we include, and why |
 | `build/` | The steps that turn Fedora into our OS |
 | `system_files/` | Our settings and small tools, laid out as they appear on the PC |
+| `nvidia/` | The two versions with NVIDIA's own driver |
+| `live/` | The download for a USB stick: try it, make room next to another system, install |
 | `tests/` | The automatic virtual machine test |
 | `.github/workflows/` | Tells GitHub when to build and test |
 | `.claude/skills/` | The project's rules, for Claude |
@@ -40,10 +42,26 @@ Everything also works with the mouse.
 | Alt + F4 | Close window |
 | Ctrl + Alt + Delete | Fix a problem |
 
+## Trying it in a virtual machine
+
+On a Linux PC with QEMU, and with the ISO from the **Actions** tab ("The ISO") in the Downloads folder:
+
+```bash
+bash -c 'curl -fsSL https://raw.githubusercontent.com/tracywhite-R9-3900X/myos/main/live/vm.sh -o /tmp/vm.sh && bash /tmp/vm.sh "$@"' vm
+```
+
+It changes nothing on that PC. It needs 25 GB of drive space and 5 GB of free memory.
+
+## Not proven yet
+
+Everything above is tested in virtual machines only. On real PCs, nobody has checked these yet:
+
+- NVIDIA's driver with a real card, and Secure Boot with it
+- Installing next to a real Windows or another real Linux
+- Updates, and going back by themselves
+- Sleep, battery, printers, controllers and games
+
 ## Not done yet
 
-- NVIDIA drivers on real PCs (built, tested only without a card)
-- Updates and going back by themselves on real PCs (tested only in virtual machines)
-- Signed updates, community-app sandbox (Phase 2)
-- Friendly installer, Secure Boot with NVIDIA (Phase 3)
+- Signed updates and a sandbox for community apps
 - A name, a logo and a license
