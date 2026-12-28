@@ -160,12 +160,14 @@ first window (`live/files/usr/share/myos/live/`) offers install, just try, and t
   our ready-made start menu reads last, and "Restart to Windows" for the app menu, which sets the PC's own "next time" setting.
   With BitLocker there is no line in the start menu: Windows sees that something else started first and asks for its 48-digit
   recovery key. The app avoids that. Picking Windows gives the update counter its count back, or it would undo a good
-  update. Only tested with a pretend Windows (`tests/pretend-windows.sh`): never with a real one, Secure Boot or BitLocker.
+  update. Only tested with a pretend Windows (`tests/pretend-windows.sh`): never with a real one or BitLocker. With Secure Boot (`secure-boot`), a signed Linux on a second
+  drive is what starts, because nobody can pretend to be signed by Microsoft.
 - **Another Linux next to us** (both of the owner's PCs have one): `share/myos/other-linux.py` finds it and `windows-start` writes it into the same
   menu. Without that, an old PC (BIOS) could never start it again after installing on the same drive: ours takes the first bytes. There, our
   menu loads the other GRUB from its file (`multiboot …/i386-pc/core.img`), so it runs with its own parts and settings. On a modern PC it
   chainloads the other start program, or reads the other `grub.cfg` when ours took its place (`EFI/BOOT`, or Fedora next to Fedora).
-  Limine or syslinux on an old PC, on the same drive: no way back yet. Ask what the PC uses before anyone installs there.
+  Limine and Syslinux on an old PC cannot be started from a file, so there the entry starts the kernel itself, with the settings from their
+  own menu file, or with the newest kernel when we do not understand that. A menu file that wants more than plain words is not used.
   With "Fast Boot" a PC wakes up only the drive it starts from, and the menu cannot see the others (in QEMU: `bootindex` on our drive). So the
   entries for Linux and Windows run `connectefi pciroot` when they do not find the drive, and then `sleep 3`: GRUB mixes up the old and the
   new drive numbers until its cache is two seconds old. Proven for SATA, NVMe, USB and virtio.
@@ -380,8 +382,11 @@ anti-cheat) and current Office or Adobe do not run on any Linux. Never promise t
   Blue's package for our exact kernel and refuses unsigned ones. If theirs is not out yet the build
   fails and users keep the previous version. Do not swap kernels to work around that.
 - If the driver cannot start (Secure Boot key not accepted, wrong card), `myos-nvidia-fallback` loads
-  nouveau before the login screen. `myos nvidia` explains and enrols the key. Tested with fake
-  hardware only. Laptops with two graphics chips are not handled.
+  nouveau before the login screen. The window "Graphics driver" (`graphics-driver`, `Driver.qml`) asks the PC to accept the key: it shows a
+  number, and after a restart a blue screen (shim's MokManager, English, American keys, so digits only) asks for it. "Continue boot" is
+  preselected there and throws the request away, so the steps name every key. `mokutil --timeout -1`: it waits instead of going away after
+  ten seconds. A message after login leads there, also "Games" and "Fix a problem"; `myos nvidia` does the same in a terminal. The test
+  area `nvidia-key` goes the whole way with real Secure Boot, only the card is pretended. Laptops with two graphics chips are not handled.
 
 **Our windows** (`share/myos/welcome/`, QML): each page is `Name.qml` (only what people see) and `NameShell.qml` (does the
 work). Long pages use `LongPage`. Inside a `FloatingWindow` the `parent` of a child is not the window: give the window an

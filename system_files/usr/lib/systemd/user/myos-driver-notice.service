@@ -1,0 +1,11 @@
+[Unit]
+Description=Tell the owner when the graphics driver needs one more step
+ConditionPathExists=/usr/share/myos/nvidia-key.der
+PartOf=graphical-session.target
+After=graphical-session.target dms.service
+
+[Service]
+ExecStart=/usr/libexec/myos/graphics-driver notice
+
+[Install]
+WantedBy=graphical-session.target

@@ -3,6 +3,7 @@ enable pipewire.socket
 enable pipewire-pulse.socket
 enable wireplumber.service
 enable myos-update-notice.service
+enable myos-driver-notice.service
 enable myos-drive-notice.timer
 enable myos-welcome.service
 enable myos-keep-copied.service

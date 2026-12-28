@@ -3,23 +3,26 @@
 #   pretend-linux.sh modern FILE DRIVE SYSTEM   a modern PC: partitions for EFI and for the system
 #   pretend-linux.sh signed FILE DRIVE SYSTEM   the same with Ubuntu's own start programs, which Microsoft signed, for a PC with Secure Boot
 #   pretend-linux.sh old FILE DRIVE SYSTEM      an old PC: one partition, and its start program in the first bytes of the drive
+#   pretend-linux.sh limine FILE DRIVE SYSTEM   an old PC, with a menu of Limine instead of GRUB, and a real kernel. It looks like CachyOS
 # DRIVE and SYSTEM are sizes, such as 50G and 12G. What the system does not take stays free. It looks like Arch: btrfs, with everything
-# in a part called "@". Needs grub-common, grub-pc-bin, grub-efi-amd64-bin, gdisk, fdisk, dosfstools, btrfs-progs and sudo.
+# in a part called "@". The kernel is the one of the PC that runs this. Needs gcc, cpio, grub-common, grub-pc-bin, grub-efi-amd64-bin, gdisk, fdisk, dosfstools, btrfs-progs and sudo.
 set -euo pipefail
 kind=$1 file=$2 drive=$3 system=$4 work=$(mktemp -d) grub=/usr/lib/grub/i386-pc
 truncate -s "$drive" "$file"
 case "$kind" in
     modern | signed) sgdisk -n1:0:+300M -t1:ef00 -n2:0:+"$system" -t2:8300 "$file" >/dev/null; part=2 ;;
     old) echo "start=2048, size=$system, type=83, bootable" | sfdisk -q "$file"; part=1 ;;
+    limine) printf '%s\n' 'start=2048, size=300M, type=c, bootable' "size=$system, type=83" | sfdisk -q "$file"; part=2 ;;
     *) echo "Unknown: $kind" >&2; exit 2 ;;
 esac
 loop=$(sudo losetup -fP --show "$(realpath "$file")")
-sudo mkfs.btrfs -q -f -L arch "${loop}p$part"
+name="Arch Linux" id=arch label=arch
+case "$kind" in signed) name="Ubuntu 26.04 LTS" id=ubuntu ;; limine) name=CachyOS id=cachyos label=cachyos ;; esac
+sudo mkfs.btrfs -q -f -L "$label" "${loop}p$part"
 mkdir "$work/disk"; at=$work/disk/@
 sudo mount "${loop}p$part" "$work/disk"
 sudo btrfs -q subvolume create "$at"
 sudo mkdir -p "$at/etc" "$at/usr/lib" "$at/home/me/Pictures" "$at/boot/grub/i386-pc"
-if [[ "$kind" == signed ]]; then name="Ubuntu 26.04 LTS" id=ubuntu; else name="Arch Linux" id=arch; fi
 printf '%s\n' "NAME=\"$name\"" "PRETTY_NAME=\"$name\"" "ID=$id" | sudo tee "$at/usr/lib/os-release" >/dev/null
 sudo ln -s ../usr/lib/os-release "$at/etc/os-release"
 head -c 30000000 /dev/urandom | sudo tee "$at/home/me/Pictures/cat.jpg" >/dev/null
@@ -36,7 +39,35 @@ if [[ "$kind" == old ]]; then
 fi
 uuid=$(sudo blkid -o value -s UUID "${loop}p$part")
 sudo umount "$work/disk"
-if [[ "$kind" != old ]]; then
+if [[ "$kind" == limine ]]; then
+    mkdir -p "$work/files/proc"
+    gcc -static -O1 -o "$work/files/init" -x c - <<'C'
+#include <stdio.h>
+#include <string.h>
+#include <sys/mount.h>
+#include <unistd.h>
+int main(void) {
+    static char said[4096];
+    mount("proc", "/proc", "proc", 0, 0);
+    FILE *f = fopen("/proc/cmdline", "r");
+    if (f) fread(said, 1, sizeof said - 1, f);
+    printf(strstr(said, "its-own") ? "PRETEND LINUX HAS STARTED\n" : "These are not its own settings: %s\n", said);
+    fflush(stdout);
+    for (;;) sleep(600);
+}
+C
+    (cd "$work/files" && find . | cpio --quiet -o -H newc) >"$work/initramfs"
+    sudo mkfs.vfat -F32 -n BOOT "${loop}p1" >/dev/null
+    sudo mount "${loop}p1" "$work/disk"
+    sudo mkdir -p "$work/disk/4f/linux-cachyos"
+    sudo cp "/boot/vmlinuz-$(uname -r)" "$work/disk/4f/linux-cachyos/vmlinuz-linux-cachyos"
+    sudo cp "$work/initramfs" "$work/disk/4f/linux-cachyos/initramfs"
+    printf '%s\n' 'timeout: 5' '' '/+CachyOS' '  //linux-cachyos' '  protocol: linux' '  module_path: boot():/4f/linux-cachyos/initramfs#ab12' \
+        '  path: boot():/4f/linux-cachyos/vmlinuz-linux-cachyos#cd34' "  cmdline: root=UUID=$uuid rw rootflags=subvol=/@ console=ttyS0 its-own" |
+        sudo tee "$work/disk/limine.conf" >/dev/null
+    sudo umount "$work/disk"
+fi
+if [[ "$kind" == modern || "$kind" == signed ]]; then
     printf '%s\n' "search --no-floppy --fs-uuid --set=root $uuid" 'set prefix=($root)/@/boot/grub' 'configfile $prefix/grub.cfg' >"$work/start.cfg"
     grub-mkimage -O x86_64-efi -o "$work/grubx64.efi" -p /none -c "$work/start.cfg" \
         part_gpt btrfs search search_fs_uuid configfile serial echo sleep terminal normal loadenv test

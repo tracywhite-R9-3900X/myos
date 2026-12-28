@@ -8,6 +8,7 @@ Games {
     id: view
     readonly property string helper: "/usr/libexec/myos/games"
     onInstall: app => { problem = ""; act.command = [helper, "get", app]; act.running = true }
+    onOpenPage: page => { Quickshell.execDetached(["/usr/libexec/myos/welcome", page]); done() }
     onOpen: app => { Quickshell.execDetached(["gtk-launch", app === "steam" ? "com.valvesoftware.Steam" : "com.heroicgameslauncher.hgl"]); done() }
     onChoose: (what, on) => { problem = ""; act.command = [helper, what, on ? "on" : "off"]; act.running = true }
     onOpenDrive: device => { if (act.running) return; problem = ""; opening = device; act.command = [helper, "open", device]; act.running = true }

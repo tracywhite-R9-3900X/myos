@@ -1,0 +1,63 @@
+#!/usr/bin/bash
+# Is NVIDIA's own driver running, and what is missing if not? For the window "Graphics driver", "Games" and "Fix a problem".
+# graphics-driver state    one word:
+#     works     it is running
+#     key       Secure Boot is on, and this PC does not know the signature of the driver yet
+#     waiting   the same, and the blue screen asks for the number at the next restart
+#     update    this version of the OS does not have the right driver for the card
+#     broken    everything fits, and still it does not run
+#     none      no NVIDIA card, or one that NVIDIA makes no driver for any more
+# graphics-driver info     the same with the name of the card, as JSON
+# graphics-driver allow    as root: asks the PC to accept the signature. Prints the number for the blue screen
+# graphics-driver notice   after login: says that a step is missing, or that it worked
+# Secure Boot itself keeps the list of signatures, outside of the OS. Only someone who sits at the PC can add one, on a blue
+# screen before Linux starts. The number proves that it is the same person who asked for it here.
+set -uo pipefail
+key=/usr/share/myos/nvidia-key.der
+asked=/sys/firmware/efi/efivars/MokNew-605dab50-e046-4300-abb6-3dd810dd8b23 # what "mokutil --list-new" reads, but only root can read it
+
+state() {
+    local fits; fits=$(/usr/libexec/myos/which-graphics)
+    if [[ -r /sys/module/nvidia/version ]]; then echo works
+    elif [[ "$fits" == latest ]]; then echo none
+    elif [[ "$fits" != "$(cat /usr/share/myos/graphics-version 2>/dev/null)" ]]; then echo update
+    elif [[ "$(mokutil --sb-state 2>/dev/null)" != *"SecureBoot enabled"* || "$(mokutil --test-key "$key" 2>/dev/null)" == *"already enrolled"* ]]; then echo broken
+    elif [[ -e "$asked" ]]; then echo waiting
+    else echo key; fi
+}
+
+case "${1:-}" in
+    state) state ;;
+    info)
+        card=$(lspci -mm -d 10de::03xx | awk -F'"' '{print $6; exit}' | sed 's/.*\[\(.*\)\].*/\1/')
+        jq -cn --arg state "$(state)" --arg card "$card" '$ARGS.named' ;;
+    allow)
+        ((EUID == 0)) || { echo "This needs root." >&2; exit 1; }
+        # Digits are on the same keys everywhere: that screen only knows the American keyboard.
+        number=$(shuf --random-source=/dev/urandom -i 1000-9999 -n 1)
+        mokutil --revoke-import >/dev/null 2>&1 # one from before, whose number may be lost
+        # Without this, the blue screen goes away after ten seconds, and with it the request.
+        mokutil --timeout -1 >&2 || true
+        hash=$(mktemp) && mokutil --generate-hash="$number" >"$hash" && mokutil --import "$key" --hash-file "$hash" >&2; done=$?
+        rm -f "$hash"
+        [[ $done -eq 0 && -e "$asked" ]] || exit 1
+        echo "$number" ;;
+    notice)
+        [[ -e "$key" ]] || exit 0
+        told=${XDG_STATE_HOME:-$HOME/.local/state}/myos/graphics-driver
+        mkdir -p "${told%/*}"
+        last=$(cat "$told" 2>/dev/null) now=$(date +%s)
+        case "$(state)" in
+            works)
+                [[ -e "$told" ]] || exit 0
+                /usr/libexec/myos/tell "Graphics driver" "NVIDIA's own driver is running" "It worked. Games can use all of your graphics card now." --icon=org.myos.games --expire-time=30000 && rm -f "$told" ;;
+            key)
+                # Again after a week, or at once when it was tried and did not work out.
+                if [[ "$last" =~ ^[0-9]+$ ]] && ((now - last < 7 * 86400 && last <= now)); then exit 0; fi
+                echo "$now" >"$told"
+                choice=$(/usr/libexec/myos/tell "Graphics driver" "Games will be slow for now" "Your graphics card needs one more step. It takes two minutes." --icon=org.myos.games --urgency=critical \
+                    --action=show="$(/usr/libexec/myos/words "Show")")
+                if [[ "$choice" == show ]]; then exec niri msg action spawn -- /usr/libexec/myos/welcome driver; fi ;;
+        esac ;;
+    *) sed -n '2,13p' "$0" >&2; exit 2 ;;
+esac
