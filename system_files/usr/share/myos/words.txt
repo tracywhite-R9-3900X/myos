@@ -4458,3 +4458,9 @@ Não foi encontrado nada conhecido.
 No se ha encontrado nada conocido.
 Rien de connu n'a été trouvé.
 Es wurde nichts Bekanntes gefunden.
+
+What protects you is the box.
+O que o protege é a caixa.
+Lo que te protege es la caja.
+Ce qui vous protège, c'est la boîte.
+Was Sie schützt, ist die Box.

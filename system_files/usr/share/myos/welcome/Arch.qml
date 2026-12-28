@@ -76,8 +76,8 @@ Rectangle {
         Column {
             width: scroll.room; spacing: 14
             Text { text: L.t("Arch box"); color: Shade.of("#ffffff"); font.pixelSize: 30 * root.big; font.weight: Font.DemiBold }
-            Body { text: L.t("For programs that only the AUR has. Anyone can upload there, and nobody checks it first. So look in the app store before you look here.") }
-            Body { text: L.t("Each program gets a closed box. It can use the internet, its own windows, sound and the microphone, and the folder \"Arch files\". It cannot see your files, passwords or other programs.") }
+            Body { visible: root.plan === null; text: L.t("For programs that only the AUR has. Anyone can upload there, and nobody checks it first. So look in the app store before you look here.") }
+            Body { visible: root.plan === null; text: L.t("Each program gets a closed box. It can use the internet, its own windows, sound and the microphone, and the folder \"Arch files\". It cannot see your files, passwords or other programs.") }
 
             Panel {
                 visible: root.info !== null && !root.info.set && !root.busy
@@ -104,7 +104,7 @@ Rectangle {
             }
 
             Column {
-                visible: root.info !== null && root.info.set && !root.busy
+                visible: root.info !== null && root.info.set && !root.busy && root.plan === null
                 width: parent.width; spacing: 10
                 Heading { text: L.t("What is it called?") }
                 Row {
@@ -144,7 +144,7 @@ Rectangle {
                     text: L.t("Recipe by %1, %2 votes. This version is from %3.", card.plan.maintainer || "?", card.plan.votes || 0, card.plan.when ? root.day(card.plan.when) : "?")
                         + (card.plan.servers && card.plan.servers.length > 0 ? "\n" + L.t("It downloads from: %1", card.plan.servers.join(", ")) : "")
                 }
-                Body { visible: !!card.plan.newer && !card.plan.same; text: L.t("There is a newer version, %1. It is not two weeks old yet, so you get the one before.", card.plan.newer || "") }
+                Body { visible: card.good && !!card.plan.newer && !card.plan.same; text: L.t("There is a newer version, %1. It is not two weeks old yet, so you get the one before.", card.plan.newer || "") }
                 Repeater {
                     model: card.plan.found || []
                     Rectangle {
@@ -163,17 +163,18 @@ Rectangle {
                     }
                 }
                 Heading { visible: text !== ""; font.pixelSize: 18 * root.big; text: card.plan.same ? L.t("You have this version already.") : card.result === "stop" ? L.t("It is not installed.") : card.result === "ask" ? L.t("Do you want it all the same?") : card.result === "nothing" ? L.t("Nothing known was found.") : "" }
-                Body { visible: card.good && !card.plan.same; text: L.t("That is no promise. What protects you is the box.") }
+                Body { visible: card.good && !card.plan.same; text: card.result === "nothing" ? L.t("That is no promise. What protects you is the box.") : L.t("What protects you is the box.") }
                 Row {
                     visible: card.good && !card.plan.same; spacing: 12
                     PushButton { big: root.big; strong: card.result === "nothing"; text: root.asked ? L.t("Yes, I read it") : card.plan.installed ? L.t("Use this version") : L.t("Put it in a box"); onClicked: if (card.result === "ask" && !root.asked) root.asked = true; else root.add(card.plan.name) }
                     PushButton { big: root.big; text: L.t("Not now"); onClicked: root.closed = true }
                 }
+                PushButton { visible: !card.good || !!card.plan.same; big: root.big; text: L.t("Back"); onClicked: root.closed = true }
             }
 
-            Heading { visible: root.info !== null && root.info.apps.length > 0; text: L.t("Your boxes") }
+            Heading { visible: root.plan === null && root.info !== null && root.info.apps.length > 0; text: L.t("Your boxes") }
             Repeater {
-                model: root.info ? root.info.apps : []
+                model: root.info && root.plan === null ? root.info.apps : []
                 Rectangle {
                     id: app
                     required property var modelData
@@ -200,7 +201,7 @@ Rectangle {
                 }
             }
             Row {
-                visible: root.info !== null && root.info.set && !root.busy; spacing: 12
+                visible: root.info !== null && root.info.set && !root.busy && root.plan === null; spacing: 12
                 PushButton { visible: !root.emptying; big: root.big; text: L.t("Throw everything here away"); onClicked: { root.emptying = true; not.forceActiveFocus() } }
                 PushButton { id: not; visible: root.emptying; big: root.big; text: L.t("Not now"); onClicked: root.emptying = false }
                 PushButton { visible: root.emptying; big: root.big; text: L.t("Yes, all boxes and the small Arch"); onClicked: { root.emptying = false; root.removeAll() } }
