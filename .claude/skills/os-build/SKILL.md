@@ -166,6 +166,9 @@ first window (`live/files/usr/share/myos/live/`) offers install, just try, and t
   menu loads the other GRUB from its file (`multiboot …/i386-pc/core.img`), so it runs with its own parts and settings. On a modern PC it
   chainloads the other start program, or reads the other `grub.cfg` when ours took its place (`EFI/BOOT`, or Fedora next to Fedora).
   Limine or syslinux on an old PC, on the same drive: no way back yet. Ask what the PC uses before anyone installs there.
+  With "Fast Boot" a PC wakes up only the drive it starts from, and the menu cannot see the others (in QEMU: `bootindex` on our drive). So the
+  entries for Linux and Windows run `connectefi pciroot` when they do not find the drive, and then `sleep 3`: GRUB mixes up the old and the
+  new drive numbers until its cache is two seconds old. Proven for SATA, NVMe, USB and virtio.
   Cases: `tests/check-other-linux.py`. Pretend one: `tests/pretend-linux.sh`. Never tested with a real Arch or CachyOS.
 - The installer's own `restorecon` does nothing: inside the new system it thinks SELinux is off and quits silently. So our last
   step runs `setfiles`. Without it, `localectl` was "Access denied". It also takes `/` out of `/etc/fstab`: that made
