@@ -6,7 +6,7 @@
 set -uo pipefail
 
 area=$1 disk=$(realpath "$2") key=$3 next_image=$4
-declare -A numbers=([old-pc]=1 [desktop]=2 [windows]=3 [apps]=4 [update]=5 [nvidia]=6 [rollback]=7 [auto-update]=8 [no-3d]=9 [print]=10 [easier]=11 [repair]=13 [dual-boot]=15 [bring]=16 [fresh]=17 [games]=18 [look]=19 [erase]=14 [full]=21 [everyday]=12 [probe]=20)
+declare -A numbers=([old-pc]=1 [desktop]=2 [windows]=3 [apps]=4 [update]=5 [nvidia]=6 [rollback]=7 [auto-update]=8 [no-3d]=9 [print]=10 [easier]=11 [repair]=13 [dual-boot]=15 [bring]=16 [fresh]=17 [games]=18 [look]=19 [erase]=14 [full]=21 [everyday]=12 [secure-boot]=22 [probe]=20)
 number=${numbers[$area]:?unknown area}
 port=$((2220 + number)) screen=:$((90 + number))
 out=results/$area; mkdir -p "$out"
@@ -63,7 +63,7 @@ s = socket.socket(socket.AF_UNIX); s.connect(sys.argv[1]); time.sleep(1); s.send
 power_cut() { monitor system_reset; } # like holding the power button: no warning, no clean shutdown
 start_modern_vm() { # extra qemu options...
     start_vm -cpu host "$@" \
-        -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
+        -drive if=pflash,format=raw,readonly=on,file="${firmware:-/usr/share/OVMF/OVMF_CODE_4M.fd}" \
         -drive if=pflash,format=raw,file="$out/vars.fd"
     if ! wait_for 240 vm true; then
         photo boot-failed; note "Starts up" "❌ FAIL"; tail -40 "$out/serial.log" "$out/qemu.log"; exit 1
@@ -376,6 +376,24 @@ test_dual_boot() { # Windows and another Linux, each on a drive of its own in th
     check "Without Windows, it leaves the start menu, and the other Linux stays" root '! ls /run/myos/windows && ! grep -i bootmgfw /boot/grub2/custom.cfg && grep "Arch Linux" /boot/grub2/custom.cfg'
     root 'mount -o subvol=@ /dev/disk/by-label/arch /mnt/w; rm /mnt/w/usr/lib/os-release; umount /mnt/w; systemctl restart myos-windows-start' >>"$out/log.txt" 2>&1
     check "Without both, nothing is left in the start menu" root '! ls /boot/grub2/custom.cfg'
+}
+
+test_secure_boot() { # as PCs are sold: they only start what Microsoft signed. Another Linux that is signed too is on a second drive.
+    cp /usr/share/OVMF/OVMF_VARS_4M.ms.fd "$out/vars.fd"; tests/pretend-linux.sh signed "$out/linux.img" 2G 1500M >>"$out/log.txt" 2>&1
+    first=,bootindex=1 firmware=/usr/share/OVMF/OVMF_CODE_4M.ms.fd start_modern_vm -machine smm=on -global ICH9-LPC.disable_s3=1 \
+        -global driver=cfi.pflash01,property=secure,value=on -drive "file=$out/linux.img,if=virtio,format=raw"
+    check "It starts with Secure Boot, and Secure Boot is really on" root 'od -An -t u1 -j 4 /sys/firmware/efi/efivars/SecureBoot-* | tee /dev/stderr | grep -w 1 && grep -F "[integrity]" /sys/kernel/security/lockdown'
+    check "The PC would refuse a driver that nobody signed" root 'd=$(mktemp -d); f=$(modinfo -n dummy); xz -dc "$f" >"$d/dummy.ko" 2>/dev/null || zstd -qdc "$f" >"$d/dummy.ko"; strip -g "$d/dummy.ko" 2>/dev/null || truncate -s -40 "$d/dummy.ko"
+        ls -la "$d"; ! insmod "$d/dummy.ko" && modprobe dummy && rmmod dummy'
+    check "Login screen works with Secure Boot" login_ready
+    no_background_downloads; keys t e s t e r ret
+    check "Typing the password opens the desktop with Secure Boot" wait_for 90 vm "systemctl --user is-active niri.service && systemctl --user is-active dms.service"
+    check "Nothing failed to start with Secure Boot" root 'f=$(systemctl --failed --no-legend --plain); echo "$f"; [ -z "$f" ]'
+    check "The other Linux is in the start menu, with its name" root 'cat /boot/grub2/custom.cfg; grep -F "menuentry \"Ubuntu 26.04 LTS\"" /boot/grub2/custom.cfg'
+    pick_line end
+    check "Another Linux that is signed starts from the start menu" wait_for 60 linux_started 1
+    photo other-linux; power_cut
+    check "The time after that, our own system starts again with Secure Boot" wait_for 240 vm true
 }
 
 test_bring() { # someone comes from Windows, and its drive is still in the PC
