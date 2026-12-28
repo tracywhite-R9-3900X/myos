@@ -3780,3 +3780,201 @@ emparelhar;auriculares sem fios;sem fios;
 emparejar;auriculares inalámbricos;inalámbrico;
 jumeler;appairer;écouteurs sans fil;sans fil;
 koppeln;ohrhörer;kabellos;funk;
+
+Graphics driver
+Controlador gráfico
+Controlador gráfico
+Pilote graphique
+Grafiktreiber
+
+NVIDIA's own driver is running
+O controlador da própria NVIDIA está a funcionar
+El controlador de la propia NVIDIA está funcionando
+Le pilote de NVIDIA lui-même est actif
+NVIDIAs eigener Treiber läuft
+
+It worked. Games can use all of your graphics card now.
+Resultou. Os jogos já podem usar toda a sua placa gráfica.
+Ha funcionado. Los juegos ya pueden usar toda tu tarjeta gráfica.
+C'est réussi. Les jeux peuvent maintenant utiliser toute votre carte graphique.
+Es hat geklappt. Spiele können jetzt Ihre ganze Grafikkarte nutzen.
+
+Games will be slow for now
+Os jogos vão ser lentos por agora
+Los juegos irán lentos por ahora
+Les jeux seront lents pour l'instant
+Spiele sind vorerst langsam
+
+Your graphics card needs one more step. It takes two minutes.
+A sua placa gráfica precisa de mais um passo. Demora dois minutos.
+Tu tarjeta gráfica necesita un paso más. Son dos minutos.
+Votre carte graphique a besoin d'une étape de plus. Il faut deux minutes.
+Ihre Grafikkarte braucht noch einen Schritt. Er dauert zwei Minuten.
+
+It takes two minutes.
+Demora dois minutos.
+Son dos minutos.
+Il faut deux minutes.
+Es dauert zwei Minuten.
+
+One more step for fast games
+Mais um passo para jogos rápidos
+Un paso más para juegos rápidos
+Une étape de plus pour des jeux rapides
+Noch ein Schritt für schnelle Spiele
+
+The next restart asks for your number
+No próximo reinício é pedido o seu número
+El próximo reinicio te pedirá el número
+Le prochain redémarrage demandera votre numéro
+Der nächste Neustart fragt nach Ihrer Nummer
+
+The right driver comes with an update
+O controlador certo vem com uma atualização
+El controlador adecuado llega con una actualización
+Le bon pilote arrive avec une mise à jour
+Der passende Treiber kommt mit einem Update
+
+NVIDIA's own driver does not start
+O controlador da própria NVIDIA não arranca
+El controlador de la propia NVIDIA no arranca
+Le pilote de NVIDIA lui-même ne démarre pas
+NVIDIAs eigener Treiber startet nicht
+
+There is nothing to do here
+Não há nada a fazer aqui
+Aquí no hay nada que hacer
+Il n'y a rien à faire ici
+Hier gibt es nichts zu tun
+
+Games can use all of your graphics card.
+Os jogos podem usar toda a sua placa gráfica.
+Los juegos pueden usar toda tu tarjeta gráfica.
+Les jeux peuvent utiliser toute votre carte graphique.
+Spiele können Ihre ganze Grafikkarte nutzen.
+
+Your PC only starts drivers whose signature it knows (Secure Boot). It does not know the one of NVIDIA's driver yet, so a slower driver is used for now.
+O seu PC só inicia controladores cuja assinatura conhece (Secure Boot). Ainda não conhece a do controlador da NVIDIA, por isso usa por agora um mais lento.
+Tu PC solo inicia controladores cuya firma conoce (Secure Boot). Todavía no conoce la del controlador de NVIDIA, así que por ahora usa uno más lento.
+Votre PC ne démarre que les pilotes dont il connaît la signature (Secure Boot). Il ne connaît pas encore celle du pilote de NVIDIA et utilise donc un pilote plus lent pour l'instant.
+Ihr PC startet nur Treiber, deren Unterschrift er kennt (Secure Boot). Die von NVIDIAs Treiber kennt er noch nicht, deshalb läuft vorerst ein langsamerer.
+
+Lost the number? Press the button to get a new one.
+Perdeu o número? Prima o botão para obter um novo.
+¿Has perdido el número? Pulsa el botón para obtener otro.
+Numéro perdu ? Appuyez sur le bouton pour en obtenir un nouveau.
+Nummer verloren? Mit dem Knopf bekommen Sie eine neue.
+
+Look for updates, then restart. Until then a slower driver is used.
+Procure atualizações e reinicie. Até lá é usado um controlador mais lento.
+Busca actualizaciones y reinicia. Hasta entonces se usa un controlador más lento.
+Cherchez les mises à jour, puis redémarrez. D'ici là, un pilote plus lent est utilisé.
+Suchen Sie nach Updates und starten Sie dann neu. Bis dahin läuft ein langsamerer Treiber.
+
+A slower driver is used, so everything except games works as always.
+É usado um controlador mais lento, por isso tudo funciona como sempre, exceto os jogos.
+Se usa un controlador más lento, así que todo funciona como siempre, menos los juegos.
+Un pilote plus lent est utilisé : tout marche comme d'habitude, sauf les jeux.
+Es läuft ein langsamerer Treiber. Alles außer Spielen geht wie immer.
+
+The driver for your graphics card is part of the system.
+O controlador da sua placa gráfica faz parte do sistema.
+El controlador de tu tarjeta gráfica es parte del sistema.
+Le pilote de votre carte graphique fait partie du système.
+Der Treiber für Ihre Grafikkarte ist Teil des Systems.
+
+You type your password here and get a number with 4 digits.
+Escreve aqui a sua palavra-passe e recebe um número de 4 algarismos.
+Escribes aquí tu contraseña y recibes un número de 4 cifras.
+Vous tapez ici votre mot de passe et recevez un numéro à 4 chiffres.
+Sie tippen hier Ihr Passwort ein und bekommen eine Nummer mit 4 Ziffern.
+
+The PC restarts and shows a blue screen. There you type the number.
+O PC reinicia e mostra um ecrã azul. É lá que escreve o número.
+El PC se reinicia y muestra una pantalla azul. Allí escribes el número.
+Le PC redémarre et affiche un écran bleu. Vous y tapez le numéro.
+Der PC startet neu und zeigt einen blauen Bildschirm. Dort tippen Sie die Nummer ein.
+
+That was it. You never have to do this again.
+E é tudo. Nunca mais terá de fazer isto.
+Eso es todo. No tendrás que volver a hacerlo.
+C'est tout. Vous n'aurez plus jamais à le refaire.
+Das war es. Sie müssen das nie wieder tun.
+
+From then on, your PC also accepts other drivers signed by Universal Blue, the project that prepares this one.
+A partir daí, o seu PC também aceita outros controladores assinados pelo Universal Blue, o projeto que prepara este.
+A partir de entonces, tu PC también acepta otros controladores firmados por Universal Blue, el proyecto que prepara este.
+Dès lors, votre PC accepte aussi d'autres pilotes signés par Universal Blue, le projet qui prépare celui-ci.
+Von da an nimmt Ihr PC auch andere Treiber an, die Universal Blue unterschrieben hat, das Projekt, das diesen vorbereitet.
+
+This is your number
+Este é o seu número
+Este es tu número
+Voici votre numéro
+Das ist Ihre Nummer
+
+Take a photo of this page with your phone, or write it down.
+Tire uma fotografia a esta página com o telemóvel ou aponte o número.
+Haz una foto de esta página con el móvil o apunta el número.
+Prenez cette page en photo avec votre téléphone, ou notez le numéro.
+Fotografieren Sie diese Seite mit dem Handy, oder schreiben Sie die Nummer auf.
+
+Press "Restart now" below. A blue screen in English appears. The mouse does not work there: use the arrow keys and Enter.
+Prima "Reiniciar agora" em baixo. Aparece um ecrã azul em inglês. O rato não funciona lá: use as setas e o Enter.
+Pulsa "Reiniciar ahora" abajo. Aparece una pantalla azul en inglés. El ratón no funciona allí: usa las flechas y Entrar.
+Appuyez sur « Redémarrer » en bas. Un écran bleu en anglais apparaît. La souris n'y marche pas : utilisez les flèches et Entrée.
+Drücken Sie unten auf „Jetzt neu starten“. Ein blauer Bildschirm auf Englisch erscheint. Die Maus geht dort nicht: Nehmen Sie die Pfeiltasten und Enter.
+
+Pick "Enroll MOK", then "Continue", then "Yes".
+Escolha "Enroll MOK", depois "Continue", depois "Yes".
+Elige "Enroll MOK", luego "Continue" y luego "Yes".
+Choisissez « Enroll MOK », puis « Continue », puis « Yes ».
+Wählen Sie „Enroll MOK“, dann „Continue“, dann „Yes“.
+
+Type the number and press Enter. You do not see what you type.
+Escreva o número e prima Enter. Não vê o que escreve.
+Escribe el número y pulsa Entrar. No ves lo que escribes.
+Tapez le numéro et appuyez sur Entrée. Vous ne voyez pas ce que vous tapez.
+Tippen Sie die Nummer ein und drücken Sie Enter. Sie sehen nicht, was Sie tippen.
+
+Pick "Reboot". The PC starts as always.
+Escolha "Reboot". O PC arranca como sempre.
+Elige "Reboot". El PC arranca como siempre.
+Choisissez « Reboot ». Le PC démarre comme d'habitude.
+Wählen Sie „Reboot“. Der PC startet wie immer.
+
+Get a new number
+Obter um novo número
+Obtener otro número
+Obtenir un nouveau numéro
+Neue Nummer holen
+
+Allow this driver
+Permitir este controlador
+Permitir este controlador
+Autoriser ce pilote
+Diesen Treiber erlauben
+
+%1. NVIDIA's own driver needs one more step, so games will be slow for now.
+%1. O controlador da própria NVIDIA precisa de mais um passo, por isso os jogos vão ser lentos por agora.
+%1. El controlador de la propia NVIDIA necesita un paso más, así que los juegos irán lentos por ahora.
+%1. Le pilote de NVIDIA lui-même a besoin d'une étape de plus, les jeux seront donc lents pour l'instant.
+%1. NVIDIAs eigener Treiber braucht noch einen Schritt, Spiele sind also vorerst langsam.
+
+%1. NVIDIA's own driver does not start, so games will be slow. Restart the PC once.
+%1. O controlador da própria NVIDIA não arranca, por isso os jogos vão ser lentos. Reinicie o PC uma vez.
+%1. El controlador de la propia NVIDIA no arranca, así que los juegos irán lentos. Reinicia el PC una vez.
+%1. Le pilote de NVIDIA lui-même ne démarre pas, les jeux seront donc lents. Redémarrez le PC une fois.
+%1. NVIDIAs eigener Treiber startet nicht, Spiele werden also langsam sein. Starten Sie den PC einmal neu.
+
+NVIDIA's own driver needs one more step before games are fast.
+O controlador da própria NVIDIA precisa de mais um passo para os jogos serem rápidos.
+El controlador de la propia NVIDIA necesita un paso más para que los juegos vayan rápidos.
+Le pilote de NVIDIA lui-même a besoin d'une étape de plus pour que les jeux soient rapides.
+NVIDIAs eigener Treiber braucht noch einen Schritt, damit Spiele schnell sind.
+
+NVIDIA's own driver does not start. Restart the PC once. Still the same? Go back to the version from before, at the end of this page.
+O controlador da própria NVIDIA não arranca. Reinicie o PC uma vez. Continua igual? Volte à versão anterior, no fim desta página.
+El controlador de la propia NVIDIA no arranca. Reinicia el PC una vez. ¿Sigue igual? Vuelve a la versión de antes, al final de esta página.
+Le pilote de NVIDIA lui-même ne démarre pas. Redémarrez le PC une fois. Toujours pareil ? Revenez à la version d'avant, à la fin de cette page.
+NVIDIAs eigener Treiber startet nicht. Starten Sie den PC einmal neu. Immer noch so? Gehen Sie am Ende dieser Seite zur Version von vorher zurück.

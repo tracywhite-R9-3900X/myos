@@ -19,9 +19,13 @@ graphics() {
     case "$card" in
         NVIDIA*)
             card=$(sed 's/.*\[\(.*\)\].*/\1/' <<<"${card#*|}")
-            if [[ -r /sys/module/nvidia/version ]]; then words "%1. NVIDIA's own driver is running." "$card"
-            elif [[ "$(/usr/libexec/myos/which-graphics)" == latest ]]; then words "%1. NVIDIA no longer makes drivers for this card that work here, so new games will be slow." "$card"
-            else words "%1. NVIDIA's own driver is not running, so games will be slow. Get it with an update, then restart." "$card"; fi ;;
+            case "$driver" in
+                works) words "%1. NVIDIA's own driver is running." "$card" ;;
+                key | waiting) words "%1. NVIDIA's own driver needs one more step, so games will be slow for now." "$card" ;;
+                none) words "%1. NVIDIA no longer makes drivers for this card that work here, so new games will be slow." "$card" ;;
+                broken) words "%1. NVIDIA's own driver does not start, so games will be slow. Restart the PC once." "$card" ;;
+                *) words "%1. NVIDIA's own driver is not running, so games will be slow. Get it with an update, then restart." "$card" ;;
+            esac ;;
         *Intel*) words "%1. The driver is part of the system." Intel ;;
         *AMD* | *ATI*) words "%1. The driver is part of the system." AMD ;;
         *) echo "" ;;
@@ -59,8 +63,9 @@ case "${1:-}" in
         room=$(df --output=avail -B 1000000000 /var | tail -n 1)
         windows='[]' # only a question for someone with Steam
         ! there "${app[steam]}" || windows=$(windows_drives) || windows='[]'
-        jq -c --argjson mode "$mode" --argjson drives "$other" --arg graphics "$(graphics)" --argjson room "${room:-0}" --argjson windows "$windows" \
-            '. + {mode: $mode, drives: $drives, graphics: $graphics, room: $room, windows: $windows}' <<<"$out" ;;
+        driver=$(/usr/libexec/myos/graphics-driver state)
+        jq -c --arg driver "$driver" --argjson mode "$mode" --argjson drives "$other" --arg graphics "$(graphics)" --argjson room "${room:-0}" --argjson windows "$windows" \
+            '. + {driver: $driver, mode: $mode, drives: $drives, graphics: $graphics, room: $room, windows: $windows}' <<<"$out" ;;
     open)
         [[ "${2:-}" =~ ^/dev/[A-Za-z0-9_/-]+$ ]] || exit 2
         udisksctl mount --block-device "$2" ;;

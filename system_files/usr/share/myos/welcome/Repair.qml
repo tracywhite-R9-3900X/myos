@@ -139,6 +139,8 @@ Rectangle {
                 readonly property var found: root.said("game") === "found" ? root.results.game.found : []
                 readonly property var words: ({
                     driver: L.t("The driver for your NVIDIA card is not running. Get it with an update, then restart."),
+                    driverkey: L.t("NVIDIA's own driver needs one more step before games are fast."),
+                    driverbroken: L.t("NVIDIA's own driver does not start. Restart the PC once. Still the same? Go back to the version from before, at the end of this page."),
                     novulkan: L.t("Your graphics card does not know Vulkan. Nearly all games made for Windows need it, so they do not start."),
                     oldvulkan: L.t("Your graphics card is too old for new games made for Windows. Older games can work."),
                     part: L.t("A part of the graphics driver for apps is missing and could not be downloaded. Check your internet, then try again."),
@@ -154,6 +156,7 @@ Rectangle {
                     : root.said("game") === "ready" ? L.t("Nothing is wrong with this PC. Close everything of Steam and start the game again. Still nothing? In Steam: right-click the game, Properties, Compatibility, and pick Proton Experimental.")
                     : found.map(one => words[one] || "").join("\n")
                 Choice { visible: root.said("game") === "none"; text: L.t("Steam and more, with one click"); button: L.t("Games"); onChosen: root.openPage("games") }
+                Choice { visible: game.found.includes("driverkey"); text: L.t("It takes two minutes."); button: L.t("Show"); onChosen: root.openPage("driver") }
                 Choice { visible: game.found.includes("full"); text: L.t("What takes the room"); button: L.t("Make room"); onChosen: root.openPage("room") }
                 Choice { visible: root.said("game") === "ready"; text: L.t("Steam, all games and all Windows programs"); button: L.t("Close all"); onChosen: root.repair("stuck") }
                 Choice { visible: root.said("game") === "ready"; text: L.t("Some online games do not allow Linux. Others wrote down what works:"); button: L.t("Look it up"); onChosen: root.openWeb("https://www.protondb.com/") }

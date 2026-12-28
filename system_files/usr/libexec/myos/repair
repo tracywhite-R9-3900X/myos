@@ -96,7 +96,7 @@ stuck() {
 
 # --- A game that does not start. Only what this PC can find out by itself.
 game() {
-    local one card version part place found=()
+    local one version part place found=()
     for one in com.valvesoftware.Steam com.heroicgameslauncher.hgl net.lutris.Lutris com.usebottles.bottles ""; do limit 10 flatpak info "$one" >/dev/null && break; done
     [[ -n "$one" ]] || { answer none; return; }
     # Without NVIDIA's own driver, nothing below says anything about the card.
@@ -108,10 +108,13 @@ game() {
             if limit 10 flatpak info "$part" >/dev/null; then found+=(partback); else found+=(part); fi
         fi
     else
-        card=$(limit 10 /usr/libexec/myos/which-graphics)
-        if [[ "$card" == nvidia* ]]; then found+=(driver); fi
+        case "$(limit 10 /usr/libexec/myos/graphics-driver state)" in
+            key | waiting) found+=(driverkey) ;;
+            update) found+=(driver) ;;
+            broken) found+=(driverbroken) ;;
+        esac
     fi
-    if [[ " ${found[*]} " != *" driver "* ]]; then
+    if [[ " ${found[*]} " != *" driver"* ]]; then
         version=$(limit 20 python3 -I /usr/share/myos/vulkan.py)
         case "$version" in "" | none) found+=(novulkan) ;; 1.[012]) found+=(oldvulkan) ;; esac
     fi

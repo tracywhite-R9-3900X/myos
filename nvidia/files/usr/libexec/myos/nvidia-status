@@ -1,7 +1,6 @@
 #!/usr/bin/bash
 # What "myos nvidia" shows: is NVIDIA's driver working, and if not, what to do about it.
 set -euo pipefail
-key=/usr/share/myos/nvidia-key.der
 
 say() { printf '%s\n' "$*"; }
 as_admin() { if ((EUID == 0)); then "$@"; else sudo -- "$@"; fi; }
@@ -16,29 +15,22 @@ if [[ -r /sys/module/nvidia/version ]]; then
 fi
 say "NVIDIA's driver is NOT running. The basic driver is used instead, so games will be slow."
 
-if [[ "$(mokutil --sb-state 2>/dev/null)" != *enabled* ]]; then
-    say "Secure Boot is not the cause."
-    if [[ "$(/usr/libexec/myos/which-graphics)" == "$(cat /usr/share/myos/graphics-version)" ]]; then
-        say "This version should fit your card, so something else is wrong. Run: myos report"
-    else
-        say "Your card needs another version of the OS. Get it with: myos update"
-    fi
-    exit 1
-fi
-if [[ "$(mokutil --test-key "$key" 2>/dev/null)" == *"already enrolled"* ]]; then
-    say "Secure Boot already accepts this driver, so something else is wrong. Run: myos report"
-    exit 1
-fi
+case "$(/usr/libexec/myos/graphics-driver state)" in
+    update) say "Secure Boot is not the cause. Your card needs another version of the OS. Get it with: myos update"; exit 1 ;;
+    none) say "NVIDIA no longer makes drivers for this card that work here."; exit 1 ;;
+    broken) say "Secure Boot is not the cause, and this version should fit your card, so something else is wrong. Run: myos report"; exit 1 ;;
+esac
 cat <<'TXT'
 
 Secure Boot is on and does not know this driver's signature yet. You only have to do this once:
-  1. Choose a short password now. You need it one time, after the restart.
-  2. Restart. A blue screen appears for 10 seconds: press a key.
-  3. Choose "Enroll MOK", "Continue", "Yes", type the password, then "Reboot".
+  1. You get a number now. Write it down.
+  2. Restart. A blue screen appears. Use the arrow keys and Enter there.
+  3. Choose "Enroll MOK", "Continue", "Yes", type the number, then "Reboot".
 This makes your PC trust drivers signed by the Universal Blue project.
 
 TXT
 read -rp "Continue? [y/N] " answer
 [[ "$answer" == [yY]* ]] || { say "Nothing was changed."; exit 1; }
-as_admin mokutil --import "$key"
+number=$(as_admin /usr/libexec/myos/graphics-driver allow 2>/dev/null) || { say "That did not work. Run: myos report"; exit 1; }
+say "Your number: $number"
 say "Now restart your PC and follow steps 2 and 3."

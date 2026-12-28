@@ -6,7 +6,7 @@
 set -uo pipefail
 
 area=$1 disk=$(realpath "$2") key=$3 next_image=$4
-declare -A numbers=([old-pc]=1 [desktop]=2 [windows]=3 [apps]=4 [update]=5 [nvidia]=6 [rollback]=7 [auto-update]=8 [no-3d]=9 [print]=10 [easier]=11 [repair]=13 [dual-boot]=15 [bring]=16 [fresh]=17 [games]=18 [look]=19 [erase]=14 [full]=21 [everyday]=12 [secure-boot]=22 [probe]=20)
+declare -A numbers=([old-pc]=1 [desktop]=2 [windows]=3 [apps]=4 [update]=5 [nvidia]=6 [rollback]=7 [auto-update]=8 [no-3d]=9 [print]=10 [easier]=11 [repair]=13 [dual-boot]=15 [bring]=16 [fresh]=17 [games]=18 [look]=19 [erase]=14 [full]=21 [everyday]=12 [secure-boot]=22 [nvidia-key]=23 [probe]=20)
 number=${numbers[$area]:?unknown area}
 port=$((2220 + number)) screen=:$((90 + number))
 out=results/$area; mkdir -p "$out"
@@ -69,6 +69,11 @@ start_modern_vm() { # extra qemu options...
         photo boot-failed; note "Starts up" "❌ FAIL"; tail -40 "$out/serial.log" "$out/qemu.log"; exit 1
     fi
     root "echo 'Defaults lecture=never' > /etc/sudoers.d/test" 2>/dev/null
+}
+start_secure_vm() { # a modern PC with Secure Boot on, as they are sold: it only starts what Microsoft signed
+    cp /usr/share/OVMF/OVMF_VARS_4M.ms.fd "$out/vars.fd"
+    first=,bootindex=1 firmware=/usr/share/OVMF/OVMF_CODE_4M.ms.fd start_modern_vm -machine smm=on -global ICH9-LPC.disable_s3=1 \
+        -global driver=cfi.pflash01,property=secure,value=on "$@"
 }
 login_ready() { # not just running, but drawn on the screen. Before that, nobody could log in.
     wait_for 90 root 'systemctl is-active greetd && pid=$(pgrep -u greeter -x niri) && s=$(ls /run/user/*/niri.*."$pid".sock) && NIRI_SOCKET=$s niri msg --json layers | jq -e "length > 0"'
@@ -302,8 +307,9 @@ test_easier() { # the page "Easier to see and use", with only the keyboard
 
 test_old_pc() { # BIOS mode and a 2008-era processor, like a Xeon X3460
     tests/pretend-windows.sh old-drive "$out/windows.img"; tests/pretend-linux.sh old "$out/linux.img" 2G 1500M
+    tests/pretend-linux.sh limine "$out/limine.img" 2G 1500M
     # The BIOS has to start our drive first, as after installing next to Windows.
-    first=,bootindex=1 start_vm -cpu Nehalem -drive "file=$out/windows.img,if=ide,format=raw" -drive "file=$out/linux.img,if=ide,format=raw"
+    first=,bootindex=1 start_vm -cpu Nehalem -drive "file=$out/windows.img,if=ide,format=raw" -drive "file=$out/linux.img,if=ide,format=raw" -drive "file=$out/limine.img,if=ide,format=raw"
     check "Starts on an old PC (BIOS mode)" wait_for 240 vm "test ! -d /sys/firmware/efi"
     check "Login screen works on an old PC" login_ready
     no_background_downloads
@@ -318,8 +324,11 @@ test_old_pc() { # BIOS mode and a 2008-era processor, like a Xeon X3460
     power_cut; wait_for 240 vm true
     check "The other Linux is in the start menu of an old PC, with its name" root 'grep -F "menuentry \"Arch Linux\"" /boot/grub2/custom.cfg'
     check "Looking for it did not change its drive" other_linux_untouched
-    pick_linux
+    pick_line end up up
     check "The other Linux starts from the start menu of an old PC, with its own settings" wait_for 60 linux_started 1
+    power_cut; wait_for 240 vm true
+    pick_linux # the one before Windows
+    check "So does one that has Limine instead of GRUB" wait_for 90 linux_started 2
     power_cut; wait_for 240 vm true
     root "systemctl start --no-block myos-restart-to-windows" >>"$out/log.txt" 2>&1
     check "Restart to Windows works on an old PC" wait_for 120 windows_started 2
@@ -378,10 +387,9 @@ test_dual_boot() { # Windows and another Linux, each on a drive of its own in th
     check "Without both, nothing is left in the start menu" root '! ls /boot/grub2/custom.cfg'
 }
 
-test_secure_boot() { # as PCs are sold: they only start what Microsoft signed. Another Linux that is signed too is on a second drive.
-    cp /usr/share/OVMF/OVMF_VARS_4M.ms.fd "$out/vars.fd"; tests/pretend-linux.sh signed "$out/linux.img" 2G 1500M >>"$out/log.txt" 2>&1
-    first=,bootindex=1 firmware=/usr/share/OVMF/OVMF_CODE_4M.ms.fd start_modern_vm -machine smm=on -global ICH9-LPC.disable_s3=1 \
-        -global driver=cfi.pflash01,property=secure,value=on -drive "file=$out/linux.img,if=virtio,format=raw"
+test_secure_boot() { # another Linux that is signed too is on a second drive
+    tests/pretend-linux.sh signed "$out/linux.img" 2G 1500M >>"$out/log.txt" 2>&1
+    start_secure_vm -drive "file=$out/linux.img,if=virtio,format=raw"
     check "It starts with Secure Boot, and Secure Boot is really on" root 'od -An -t u1 -j 4 /sys/firmware/efi/efivars/SecureBoot-* | tee /dev/stderr | grep -w 1 && grep -F "[integrity]" /sys/kernel/security/lockdown'
     check "The PC would refuse a driver that nobody signed" root 'd=$(mktemp -d); f=$(modinfo -n dummy); xz -dc "$f" >"$d/dummy.ko" 2>/dev/null || zstd -qdc "$f" >"$d/dummy.ko"; strip -g "$d/dummy.ko" 2>/dev/null || truncate -s -40 "$d/dummy.ko"
         ls -la "$d"; ! insmod "$d/dummy.ko" && modprobe dummy && rmmod dummy'
@@ -1757,6 +1765,33 @@ test_nvidia() { # no NVIDIA card in here, so this proves everything except the p
     check "The basic driver can still be loaded when needed" root 'modprobe nouveau && grep "^nouveau " /proc/modules'
     check "The NVIDIA command says there is no card" vm "myos nvidia | grep -q 'no NVIDIA graphics card'"
     save nvidia.txt root 'cat /usr/share/myos/nvidia-version /proc/cmdline; dmesg | grep -i -E "nvrm|nvidia|nouveau"; systemctl list-unit-files "*nvidia*" --no-pager; cat /usr/lib/modprobe.d/*nvidia*; df -h /boot; ls -la /boot/ostree/*; flatpak list'
+}
+
+test_nvidia_key() { # with Secure Boot, the PC refuses NVIDIA's driver until its owner allows it on a blue screen before Linux starts
+    start_secure_vm
+    # There is no card in here, so only the answer "a card for this version" is pretended. Everything else is real.
+    local number card='printf "#!/bin/sh\ncat /usr/share/myos/graphics-version\n" >/run/card; chmod 755 /run/card; mount --bind /run/card /usr/libexec/myos/which-graphics'
+    root "$card"
+    check "The PC refuses the driver as long as nobody allowed it" root '! modprobe nvidia && [ ! -e /sys/module/nvidia ]'
+    log_in; no_background_downloads
+    check "A message says that one step is missing" wait_for 60 vm "pgrep -af 'notify-send.*one more step'"
+    photo nvidia-key-1-message
+    desk "niri msg action spawn -- /usr/libexec/myos/welcome driver"; sleep 8; photo nvidia-key-2-page
+    keys tab tab ret; sleep 5; photo nvidia-key-3-password; keys t e s t e r ret
+    check "The window \"Graphics driver\" asks the PC to allow it" wait_for 40 vm "mokutil --list-new | grep -i 'subject:'"
+    sleep 2; photo nvidia-key-4-number
+    number=$(root "/usr/libexec/myos/graphics-driver allow 2>/dev/null") # a new number, because only the window knows the one it shows
+    check "A lost number can be replaced" test "${#number}" = 4
+    check "The PC knows that it will ask for it" vm "/usr/libexec/myos/graphics-driver state | tee /dev/stderr | grep -x waiting"
+    root "systemctl reboot" >>"$out/log.txt" 2>&1
+    check "The blue screen comes, and stays until someone is there" blue_screen; sleep 15; photo nvidia-key-5-blue-screen
+    keys down ret; sleep 2; photo nvidia-key-6-enroll; keys down ret; sleep 2; photo nvidia-key-7-sure
+    keys down ret; sleep 2; photo nvidia-key-8-number; keys "${number:0:1}" "${number:1:1}" "${number:2:1}" "${number:3:1}" ret; sleep 2; photo nvidia-key-9-end; keys ret
+    check "It starts again after that" wait_for 240 vm true
+    root "$card; modprobe nvidia" >>"$out/log.txt" 2>&1
+    check "Now the PC accepts the driver" wait_for 20 root 'dmesg | grep -i "NVRM: No NVIDIA.*found"'
+    check "It says that the driver is allowed" root '! /usr/libexec/myos/graphics-driver state | grep -x -e key -e waiting && mokutil --test-key /usr/share/myos/nvidia-key.der | grep "already enrolled"'
+    save nvidia-key.txt root 'dmesg | grep -i -E "nvrm|nvidia|secure|integrity|lockdown"; mokutil --list-enrolled | grep -i subject; systemctl --failed --no-pager'
 }
 
 "test_${area//-/_}"

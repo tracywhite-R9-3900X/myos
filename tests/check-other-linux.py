@@ -86,4 +86,32 @@ check("a name that wants to be a command", [("Evil insmod x linux evil", "multib
       ("ext4", "b1", "sda", {"etc/os-release": 'PRETTY_NAME="Evil\\"; insmod x; {linux $evil}"\n', CORE: "x"}))
 check("a link that leads into our own system", [], False, OURS, ("ext4", "b1", "sda", {"etc/os-release": "->/etc/os-release", "cat.jpg": "x"}))
 check("a folder with a strange name", [], True, OURS, ("efi", "E1", "sda", {'EFI/a"; reboot/grubx64.efi': "x"}), ("ext4", "b1", "sda", {"etc/os-release": ARCH}))
+KERNEL = "\0" * 0x202 + "HdrS"
+LIMINE = "timeout: 5\n\n/Arch Linux\n    protocol: linux\n    path: boot():/vmlinuz-linux\n    cmdline: root=UUID=b1 rw rootflags=subvol=/@\n    module_path: boot():/initramfs-linux.img\n"
+KERNELS = {"vmlinuz-linux": KERNEL, "initramfs-linux.img": "x"}
+SYSLINUX = "DEFAULT arch\nLABEL arch\n    MENU LABEL Arch Linux\n    LINUX ../vmlinuz-linux\n    APPEND root=/dev/sda3 rw\n    INITRD ../intel-ucode.img,../initramfs-linux.img\nLABEL hdt\n    COM32 hdt.c32\n"
+check("old PC, Limine, /boot of its own", [("Arch Linux", "linux /vmlinuz-linux root=UUID=b1 rw rootflags=subvol=/@\ninitrd /initramfs-linux.img")], False, OURS,
+      ("vfat", "F1", "sda", {"limine.conf": LIMINE, **KERNELS}), ("btrfs", "b1", "sda", {"@/etc/os-release": ARCH}))
+check("old PC, Limine as CachyOS sets it up", [("CachyOS", "linux /4f/linux-cachyos/vmlinuz-linux-cachyos quiet root=UUID=b1\ninitrd /4f/linux-cachyos/initramfs")], False, OURS,
+      ("vfat", "F1", "sda", {"limine.conf": "/+CachyOS\n  //linux-cachyos\n  protocol: linux\n  module_path: boot():/4f/linux-cachyos/initramfs#ab12\n  path: boot():/4f/linux-cachyos/vmlinuz-linux-cachyos#cd34\n  cmdline: quiet root=UUID=b1\n",
+                             "4f/linux-cachyos/initramfs": "x", "4f/linux-cachyos/vmlinuz-linux-cachyos": KERNEL}), ("btrfs", "b1", "sda", {"@/etc/os-release": CACHY}))
+check("old PC, an older Limine", [("Arch Linux", "linux /vmlinuz-linux root=/dev/sda2 rw\ninitrd /initramfs-linux.img")], False, OURS,
+      ("ext4", "F1", "sda", {"limine/limine.cfg": "TIMEOUT=5\n:Arch Linux\nPROTOCOL=linux\nKERNEL_PATH=boot:///vmlinuz-linux\nCMDLINE=root=/dev/sda2 rw\nMODULE_PATH=boot:///initramfs-linux.img\n", **KERNELS}),
+      ("ext4", "b1", "sda", {"etc/os-release": ARCH}))
+check("old PC, Syslinux in the system", [("Arch Linux", "linux /boot/vmlinuz-linux root=/dev/sda3 rw\ninitrd /boot/intel-ucode.img /boot/initramfs-linux.img")], False, OURS,
+      ("ext4", "b1", "sda", {"etc/os-release": ARCH, "boot/syslinux/syslinux.cfg": SYSLINUX, "boot/intel-ucode.img": "x", **{f"boot/{k}": v for k, v in KERNELS.items()}}))
+check("old PC, Syslinux with everything in one line", [("Arch Linux", "linux /vmlinuz-linux root=/dev/sda3 rw\ninitrd /initramfs-linux.img")], False, OURS,
+      ("ext4", "F1", "sda", {"syslinux/syslinux.cfg": "LABEL arch\n    KERNEL ../vmlinuz-linux\n    APPEND initrd=../initramfs-linux.img root=/dev/sda3 rw\n", **KERNELS}), ("ext4", "b1", "sda", {"etc/os-release": ARCH}))
+check("old PC, no menu that we know", [("Arch Linux", "linux /@/boot/vmlinuz-linux root=UUID=b1 rw rootflags=subvol=/@\ninitrd /@/boot/amd-ucode.img /@/boot/initramfs-linux.img")], False, OURS,
+      ("btrfs", "b1", "sda", {"@/etc/os-release": ARCH, "@/boot/amd-ucode.img": "x", **{f"@/boot/{k}": v for k, v in KERNELS.items()}}))
+check("old PC, GRUB goes first", [("Arch Linux", "multiboot")], False, OURS, ("btrfs", "b1", "sda", {"@/etc/os-release": ARCH, "@/" + CORE: "x", **{f"@/boot/{k}": v for k, v in KERNELS.items()}}))
+check("old PC, a locked system with Limine", [("Another Linux", "root=/dev/mapper/root")], False, OURS,
+      ("vfat", "F1", "sda", {"limine.conf": LIMINE.replace("root=UUID=b1", "cryptdevice=UUID=c1:root root=/dev/mapper/root"), **KERNELS}), ("crypto_LUKS", "c1", "sda", {}))
+check("old PC, a menu that wants to be a command", [], False, OURS,
+      ("vfat", "F1", "sda", {"limine.conf": LIMINE.replace("rw", "rw; reboot"), **KERNELS}), ("btrfs", "b1", "sda", {"@/etc/os-release": ARCH}))
+check("old PC, a menu that leads into our own system", [], False, OURS,
+      ("ext4", "F1", "sda", {"limine.conf": LIMINE.replace("/vmlinuz-linux", "/../../../../../../etc/hostname"), **KERNELS}), ("btrfs", "b1", "sda", {"@/etc/os-release": ARCH}))
+check("old PC, a file that is no kernel", [], False, OURS, ("vfat", "F1", "sda", {"limine.conf": LIMINE, **KERNELS, "vmlinuz-linux": "x"}), ("btrfs", "b1", "sda", {"@/etc/os-release": ARCH}))
+check("old PC, a USB stick with only files", [], False, OURS, ("vfat", "F1", "usb", {"limine.conf": LIMINE, **KERNELS}), ("btrfs", "b1", "sda", {"@/etc/os-release": ARCH}))
+check("modern PC: kernels are never started directly", [], True, OURS, ("vfat", "F1", "sda", {"limine.conf": LIMINE, **KERNELS}), ("btrfs", "b1", "sda", {"@/etc/os-release": ARCH}))
 sys.exit(failures > 0)

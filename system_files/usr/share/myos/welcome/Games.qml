@@ -6,13 +6,14 @@ import "shades.js" as Shade
 
 Rectangle {
     id: root
-    property var info: null // {steam, heroic: "no" | "coming" | "yes", mode, drives, graphics, room, windows: [{device, name, size, open, games, used}]}
+    property var info: null // {steam, heroic: "no" | "coming" | "yes", mode, drives, driver, graphics, room, windows: [{device, name, size, open, games, used}]}
     property string problem
     property real big: 1
     signal install(string app)
     signal open(string app)
     signal choose(string what, bool on)
     signal openDrive(string device)
+    signal openPage(string page)
     property string opening // this drive, right now
     // A button that was just used can be gone. The keyboard must not hang in the air then.
     onInfoChanged: Qt.callLater(() => { const now = root.Window.activeFocusItem; if (!now || !now.visible) root.forceActiveFocus() })
@@ -64,6 +65,12 @@ Rectangle {
             width: scroll.room; spacing: 14
             Text { text: L.t("Games"); color: Shade.of("#ffffff"); font.pixelSize: 30 * root.big; font.weight: Font.DemiBold }
             Body { visible: text !== ""; text: root.info && root.info.graphics ? L.t("Your graphics card: %1", root.info.graphics) : "" }
+            Line {
+                visible: root.info !== null && (root.info.driver === "key" || root.info.driver === "waiting")
+                title: L.t("One more step for fast games"); text: L.t("It takes two minutes.")
+                button.text: L.t("Show"); button.strong: true
+                onClicked: root.openPage("driver")
+            }
             App { app: "steam"; title: "Steam"; about: L.t("Your Steam games, also those made for Windows. Volunteers at Flathub pack it for Linux, not Valve itself.") }
             App { app: "heroic"; title: L.t("Epic, GOG and Amazon games"); about: L.t("With the app Heroic, packed by its own makers. Plays the games you own there.") }
             Toggle {
