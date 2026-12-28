@@ -4,6 +4,7 @@ on:
 permissions: { contents: read }
 jobs:
   room:
+    strategy: { fail-fast: false, matrix: { how: [old, new], n: [1, 2, 3] } }
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -12,6 +13,6 @@ jobs:
       - run: (sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends btrfs-progs ntfs-3g fdisk xfsprogs cryptsetup-bin) >/dev/null
       - name: Try
         run: |
-          df -h / /tmp; losetup -a; bad=0
-          for n in 1 2 3 4 5; do echo "== $n"; tests/check-room.sh >"room-$n.txt" 2>&1 || bad=1; grep -c "✅" "room-$n.txt"; grep -A12 "❌" "room-$n.txt" | cut -c1-300 | head -60; done
+          bad=0; script=tests/check-room.sh; [ "${{ matrix.how }}" = new ] || { script=tests/check-room-old.sh; sed -i 's|^\[\[ $failures -eq 0 \]\] .*|&\nif [[ $failures -gt 0 ]]; then for p in "${loops[@]}"; do for q in "$p"p*; do echo "PROBE $q udev=$(udevadm info -q property "$q" \| grep ^ID_FS_TYPE=) really=$(sudo blkid -p -o value -s TYPE "$q")"; done; sudo udevadm trigger --action=change --settle "$p"p*; for q in "$p"p*; do echo "AGAIN $q udev=$(udevadm info -q property "$q" \| grep ^ID_FS_TYPE=)"; done; done; fi|' $script; tail -4 $script; }
+          for n in 1 2 3; do echo "== $n"; $script >"room-$n.txt" 2>&1 || bad=1; echo "ok $(grep -c "✅" "room-$n.txt") bad $(grep -c "❌" "room-$n.txt")"; grep "❌\|PROBE\|AGAIN" "room-$n.txt" | cut -c1-200; done
           exit $bad

@@ -24,7 +24,10 @@ same() { # PARTITION HOW: is every file still the same?
     local at=$work/at ok; sudo mount -t "$2" -o ro "$1" "$at" || return 1
     (cd "$at" && sudo find . -type f -name 'file*' -exec sha256sum {} +) | sort | cmp - "$work/${1##*/}.sums"; ok=$?; sudo umount "$at"; return $ok
 }
-of() { sudo udevadm settle; room info | tee "$work/info.json" | jq -r --arg part "$1" ".parts[] | select(.part == \$part) | $2"; }
+# While mkfs is still busy, the PC may look at a partition already, and then keep "nothing in there" for good. On a real PC, whatever is on
+# the drive was there before the PC started. So everything gets looked at again, like then.
+look_again() { sudo udevadm trigger --action=change --settle "$loop"p*; sudo udevadm settle; }
+of() { room info | tee "$work/info.json" | jq -r --arg part "$1" ".parts[] | select(.part == \$part) | $2"; }
 size=$((60 * 1000 ** 3 / 1048576 * 1048576))
 start_of() { sudo sfdisk --dump "$1" | sed "s/size=[^,]*,//"; }
 
@@ -32,12 +35,15 @@ start_of() { sudo sfdisk --dump "$1" | sed "s/size=[^,]*,//"; }
 drive arch 'label: gpt' 'size=300M, type=U' 'type=L, name=root'; arch=$loop
 sudo mkfs.btrfs -q "${arch}p2"; mkdir -p "$work/at"; sudo mount "${arch}p2" "$work/at"; sudo btrfs -q subvolume create "$work/at/@"; sudo mkdir -p "$work/at/@/etc"; sudo umount "$work/at"
 files "${arch}p2" btrfs @ "Arch Linux"
+look_again
 # --- Ubuntu on ext4, on an old PC
 drive ubuntu 'label: dos' 'start=2048, type=83, bootable'; ubuntu=$loop
 sudo mkfs.ext4 -q "${ubuntu}p1"; sudo mount "${ubuntu}p1" "$work/at"; sudo mkdir -p "$work/at/etc"; sudo umount "$work/at"; files "${ubuntu}p1" ext4 . "Ubuntu 26.04 LTS"
+look_again
 # --- Windows, with its small partition for repairs behind it
 drive windows 'label: gpt' 'size=100M, type=U' 'size=16M' 'size=90G, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, name="Basic data partition"' 'size=600M, type=DE94BBA4-06D1-4D40-A16A-BFD50179D6AC'; windows=$loop
 sudo mkfs.ntfs -Q -q "${windows}p3" 2>/dev/null; files "${windows}p3" ntfs-3g Windows
+look_again
 
 for one in "$arch p2 btrfs Arch Linux" "$ubuntu p1 ext4 Ubuntu 26.04 LTS" "$windows p3 ntfs-3g Windows"; do
     read -r disk part how name <<<"$one"; part=$disk$part
@@ -65,6 +71,7 @@ check "Drives with four parts, and the new and the old way of starting" tests/ch
 drive asleep 'label: gpt' 'type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7'; asleep=${loop}p1
 sudo mkfs.ntfs -Q -q "$asleep" 2>/dev/null; sudo mount -t ntfs-3g "$asleep" "$work/at"; sudo mkdir "$work/at/Windows"
 { printf HIBR; head -c 100000 /dev/zero; } | sudo tee "$work/at/hiberfil.sys" >/dev/null; sudo umount "$work/at"
+look_again
 check "A Windows that only sleeps is left alone" test "$(of "$asleep" .problem)" = windows-asleep
 check "Also when someone asks for it anyway" test "$(room make "$asleep" "$size" | jq -r .problem)" = windows-asleep
 check "And its partition did not change" test "$(sudo blockdev --getsize64 "$asleep")" -gt 99000000000
@@ -73,17 +80,19 @@ check "Neither is one that was not shut down properly" test "$(of "$asleep" .pro
 drive full 'label: gpt' 'type=L'; full=${loop}p1
 sudo mkfs.btrfs -q "$full"; sudo mount "$full" "$work/at"; sudo mkdir "$work/at/etc"; echo 'PRETTY_NAME="CachyOS"' | sudo tee "$work/at/etc/os-release" >/dev/null
 sudo fallocate -l 70G "$work/at/games"; sudo umount "$work/at"
+look_again
 check "A full one says so" test "$(of "$full" .problem)" = full
 check "A size that does not fit is refused" test "$(room make "$full" 40000000000 | jq -r .problem)" = full
 drive fixed 'label: gpt' 'size=40G, type=L' 'type=L'; fixed=$loop
 sudo mkfs.xfs -q "${fixed}p1"; sudo mount "${fixed}p1" "$work/at"; sudo mkdir "$work/at/etc"; echo 'PRETTY_NAME="Rocky Linux"' | sudo tee "$work/at/etc/os-release" >/dev/null; sudo umount "$work/at"
 echo secret | sudo cryptsetup luksFormat -q --pbkdf pbkdf2 --iter-time 1 "${fixed}p2"
+look_again
 check "One that cannot get smaller says so" test "$(of "${fixed}p1" '.name + " " + .problem')" = "Rocky Linux fixed"
 check "A locked one says so" test "$(of "${fixed}p2" .problem)" = locked
 drive linux-asleep 'label: gpt' 'size=4G, type=S' 'type=L'; asleep=$loop
 sudo mkswap -q "${asleep}p1"; printf 'S1SUSPEND\0' | sudo dd of="${asleep}p1" bs=1 seek=4086 conv=notrunc status=none
 sudo mkfs.ext4 -q "${asleep}p2"; sudo mount "${asleep}p2" "$work/at"; sudo mkdir "$work/at/etc"; echo 'PRETTY_NAME="Debian"' | sudo tee "$work/at/etc/os-release" >/dev/null; sudo umount "$work/at"
-sudo partprobe "$asleep" 2>/dev/null; sudo udevadm settle
+look_again
 check "A Linux that only sleeps is left alone" test "$(of "${asleep}p2" .problem)" = asleep
 [[ $failures -eq 0 ]] || { cat "$work/said.txt"; jq . "$work/info.json"; sudo lsblk -b -o PATH,TYPE,RM,RO,HOTPLUG,SIZE,MODEL,PTTYPE,FSTYPE,MOUNTPOINTS; for loop in "${loops[@]}"; do sudo sfdisk --list-free --bytes "$loop"; done; }
 exit $((failures > 0))

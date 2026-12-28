@@ -1,0 +1,56 @@
+name: Finish an ISO (runs the tests that its own job skipped)
+# Push the file "finish-run" with the id of that run. The ISO only gets its real name when everything passed: the six installations
+# in its own job, and here what that job skipped.
+on:
+  push: { branches: [probe], paths: [finish-run] }
+permissions: { contents: read, actions: read }
+env: { PLAYWRIGHT_VERSION: 1.66.1 }
+jobs:
+  finish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - name: Did its own job pass all six installations
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          read -r run <finish-run; [[ "$run" =~ ^[0-9]+$ ]]; echo "RUN=$run" >>"$GITHUB_ENV"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs" --jq '.jobs[].steps[] | "\(.conclusion) \(.name)"' | tee steps.txt
+          grep -qx "success Build the ISO" steps.txt; grep -qx "success Install it in six ways and use the installed system" steps.txt
+      - name: Tools
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/share/swift
+          sudo apt-get update -q
+          sudo apt-get install -qy --no-install-recommends qemu-system-x86 qemu-system-gui parted exfatprogs exfat-fuse dosfstools \
+            qemu-system-modules-opengl qemu-utils ovmf xvfb libgl1-mesa-dri libegl-mesa0 libglx-mesa0 imagemagick \
+            socat gdisk ntfs-3g grub-efi-amd64-bin grub-pc-bin grub-common btrfs-progs fdisk xfsprogs cryptsetup-bin >/dev/null
+          npm install --no-save --ignore-scripts "playwright-core@$PLAYWRIGHT_VERSION"
+          sudo chmod 666 /dev/kvm; ssh-keygen -q -t ed25519 -N '' -f key
+          v=1.1.19; curl -fsSL --retry 3 -o ventoy.tar.gz "https://github.com/ventoy/Ventoy/releases/download/v$v/ventoy-$v-linux.tar.gz"
+          echo "7eaa775fc5ecaef75ee81b5f0e98c976560db8e1d4032190ea8d70144da1e4a9  ventoy.tar.gz" | sha256sum -c
+          mkdir ventoy-a ventoy-b; for one in ventoy-a ventoy-b; do tar xzf ventoy.tar.gz -C $one --strip-components=2; done
+      - name: Make other systems smaller, on pretend drives
+        run: set -o pipefail; mkdir -p results/room; tests/check-room.sh | tee results/room/log.txt
+      - name: Get the ISO
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --dir iso; mv "$(find iso -name '*.iso')" .; ls -lh ./*.iso; sha256sum ./*.iso
+      - name: Start it from a USB stick in three ways, and once on a PC that is too old
+        run: |
+          iso=$(ls ./*.iso)
+          VENTOY=$PWD/ventoy-a tests/live-test.sh ventoy-modern "$iso" key & a=$!
+          VENTOY=$PWD/ventoy-b tests/live-test.sh ventoy-old-pc "$iso" key & b=$!
+          ok=0; wait "$a" || ok=1; wait "$b" || ok=1
+          tests/live-test.sh stick-modern "$iso" key & a=$!
+          live/tests/no-3d-test.sh "$iso" key & b=$!
+          wait "$a" || ok=1; wait "$b" || ok=1
+          exit "$ok"
+      - name: Print the details
+        if: always()
+        run: |
+          cat results/*/report.md || true
+          find results -type f \( -name '*.txt' -o -name '*.log' \) -size +0 | sort | while read -r f; do echo "::group::$f"; tail -c 15000 "$f"; echo; echo "::endgroup::"; done
+          find results -type f -name '*.png' -size +0 | sort | while read -r f; do echo "::group::picture $f"; convert "$f" -resize 1000x -quality 55 jpg:- | base64 -w 4000; echo "::endgroup::"; done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: nocturne, path: "*.iso", compression-level: 0, retention-days: 14 }
