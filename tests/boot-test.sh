@@ -1681,7 +1681,7 @@ test_probe() { # only on this branch: why does niri crash with a full drive, and
     sleep 4; keys t e s t e r ret; wait_for 90 vm "systemctl --user is-active dms.service"; vm "mkdir -p ~/.local/state/myos; touch ~/.local/state/myos/welcomed"; sleep 15
     save maps.txt root 'for p in $(pgrep -x niri) $(pgrep -x dms) $(pgrep -f "[d]ms qs"); do echo "== $p $(cat /proc/$p/comm) of $(stat -c %U /proc/$p)"; grep -E " .w.s " /proc/$p/maps | grep -v "/dev/\|/memfd\|/run\|dmabuf" | awk "{print \$2, \$6}" | sort | uniq -c; done; ls -la /home/tester/.cache/mesa_shader_cache /var/cache/dms-greeter/.cache/mesa_shader_cache 2>&1 | head -20'
     scp "${ssh_opts[@]}" -P "$port" tests/no-room-start tester@127.0.0.1:/tmp/nrs >/dev/null 2>&1; root "sysctl -w kernel.sysrq=1 kernel.printk=8 kernel.hung_task_timeout_secs=30; auditctl -e 0; install -m755 /tmp/nrs /var/lib/myos/nrs; chcon -t bin_t /var/lib/myos/nrs; mount -t tmpfs -o size=700M tmpfs /var/lib/systemd/coredump"
-    if [[ no == yes ]]; then
+    if [[ yes == yes ]]; then
         scp "${ssh_opts[@]}" -P "$port" tests/login-screen-new tester@127.0.0.1:/tmp/lsn >/dev/null 2>&1
         root "sed s#/usr/libexec/myos/no-room-start#/var/lib/myos/nrs# /tmp/lsn > /var/lib/myos/lsn; chmod 755 /var/lib/myos/lsn; chcon -t bin_t /var/lib/myos/lsn; mount --bind /var/lib/myos/lsn /usr/libexec/myos/login-screen; tail -2 /usr/libexec/myos/login-screen" | tee "$out/screen.txt"
         vm 'mkdir -p ~/.config/systemd/user/niri.service.d; printf "[Service]\nExecStartPre=-/var/lib/myos/nrs\n" > ~/.config/systemd/user/niri.service.d/z.conf; systemctl --user daemon-reload; systemctl --user show niri.service -p ExecStartPre | cut -c1-300'
