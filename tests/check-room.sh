@@ -11,7 +11,7 @@ trap 'for loop in "${loops[@]}"; do sudo umount "$loop"p* 2>/dev/null; sudo lose
 loops=()
 drive() { # NAME PARTITIONS-FOR-SFDISK...: a drive of 100 GB. Its path ends up in $loop
     truncate -s 100G "$work/$1.img"; printf '%s\n' "${@:2}" | sfdisk -q "$work/$1.img"
-    loop=$(sudo losetup -fP --show "$work/$1.img"); loops+=("$loop")
+    loop=$(sudo losetup -fP --show "$work/$1.img"); loops+=("$loop"); sudo udevadm settle # or the PC does not see what gets put on it
 }
 files() { # PARTITION HOW FOLDER: fills it, also at its very end, and remembers what is in there
     local at=$work/at; mkdir -p "$at"
@@ -24,7 +24,7 @@ same() { # PARTITION HOW: is every file still the same?
     local at=$work/at ok; sudo mount -t "$2" -o ro "$1" "$at" || return 1
     (cd "$at" && sudo find . -type f -name 'file*' -exec sha256sum {} +) | sort | cmp - "$work/${1##*/}.sums"; ok=$?; sudo umount "$at"; return $ok
 }
-of() { room info | tee "$work/info.json" | jq -r --arg part "$1" ".parts[] | select(.part == \$part) | $2"; }
+of() { sudo udevadm settle; room info | tee "$work/info.json" | jq -r --arg part "$1" ".parts[] | select(.part == \$part) | $2"; }
 size=$((60 * 1000 ** 3 / 1048576 * 1048576))
 start_of() { sudo sfdisk --dump "$1" | sed "s/size=[^,]*,//"; }
 
