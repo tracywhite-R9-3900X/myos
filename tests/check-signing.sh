@@ -57,7 +57,9 @@ signing/trust.sh "$work/keys" current.pub >/dev/null
 check "The name points to it now" gives latest "$three"
 check "A PC refuses it" refused fetch latest
 
-check "The backup key works alone" sign backup two "$two" latest
+check "The backup key is not used by mistake" refused sign backup two "$two" latest
+on_purpose() { BACKUP_KEY=yes sign backup "$@"; }
+check "The backup key works alone, for the day it is needed" on_purpose two "$two" latest
 check "It is the right one" gives latest "$two"
 check "A PC that only knows the backup key takes it" fetch latest
 signing/trust.sh "$work/keys" current.pub >/dev/null

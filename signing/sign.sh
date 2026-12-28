@@ -40,6 +40,10 @@ public=$(openssl pkey -inform DER -in "$work/key.der" -pubout) trusted=""
 for file in "${known[@]}"; do [[ "$(openssl pkey -pubin -in "$file" -pubout)" != "$public" ]] || trusted=${file##*/}; done
 [[ -n "$trusted" ]] || stop "The signing key is none of those that PCs trust."
 echo "The signing key belongs to $trusted."
+# The backup key lives on a USB stick and nowhere else, or one break-in costs both. BACKUP_KEY=yes is for the day when the first one is lost.
+if [[ "$trusted" == *backup* && ${#known[@]} -gt 1 && "${BACKUP_KEY:-}" != yes ]]; then
+    stop "This is the backup key. It belongs on the USB stick only. Save the key from step 2 here instead."
+fi
 [[ "$1" != check ]] || exit 0
 
 openssl rand -hex 32 >"$work/password"

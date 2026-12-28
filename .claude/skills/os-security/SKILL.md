@@ -65,6 +65,9 @@ box stays the real protection: a file that passes still gets no access to the us
 - Known gap: someone who controls the server can offer an older version that we did sign. PCs do not compare dates.
 - `tests/check-signing.sh` proves it with a pretend server (stranger's key, none, moved name, backup). The test area `signed` does it on a running PC.
 - `keyPaths` (several keys) needs a newer podman than GitHub's machines have. There, try one key after the other.
+- The keys were made by the owner on 2026-12-28 (`make-keys.html`). `sign.sh` refuses to sign with the backup key: it was pasted into GitHub by mistake once.
+  When the first key is really lost or stolen: add `BACKUP_KEY: yes` next to `SIGNING_KEY` in both workflows, and in the same version swap the lost `.pub` for a new one.
+- The secret on GitHub may be called `SIGNING_KEY` or `SIGNIN_KEY` (the owner's spelling). A secret that is missing shows up as nothing in the log, one that is there as `***`.
 
 ## Arch box (built 2026-12-28): programs from the AUR
 

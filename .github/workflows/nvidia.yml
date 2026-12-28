@@ -133,6 +133,6 @@ jobs:
           LTS: ${{ needs.nvidia.outputs.nvidia-lts }}
         run: |
           sudo skopeo login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<<"$TOKEN"
-          sign() { sudo --preserve-env=SIGNING_KEY signing/sign.sh "ghcr.io/${GITHUB_REPOSITORY,,}" "$1" "$2" "$3"; }
+          sign() { sudo --preserve-env=SIGNING_KEY,BACKUP_KEY signing/sign.sh "ghcr.io/${GITHUB_REPOSITORY,,}" "$1" "$2" "$3"; }
           # shellcheck disable=SC2086 # two words: the name with the date, and what is behind it
           { [[ -z "$NVIDIA" ]] || sign $NVIDIA nvidia; [[ -z "$LTS" ]] || sign $LTS nvidia-lts; }
