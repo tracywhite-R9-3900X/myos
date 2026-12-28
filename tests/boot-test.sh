@@ -1658,6 +1658,11 @@ END
     boot=$(vm "cat /proc/sys/kernel/random/boot_id"); root "systemctl reboot" >/dev/null 2>&1
     check "It starts with a full drive" wait_for 300 vm "[ \"\$(cat /proc/sys/kernel/random/boot_id)\" != '$boot' ]"
     check "The login screen is there" login_ready
+    # The start itself frees or fills a few KB, and with those it could work by luck. On 2026-12-28 niri crashed here (SIGBUS).
+    # So once more to the last byte, for the login screen and for the desktop.
+    save full-fill-again.txt root 'for n in $(seq 20); do cat /dev/zero >/var/rest$n; sync; sleep 1; (($(df --output=avail -k /var | tail -1) > 0)) || break; done; df -k /var; systemctl restart greetd'
+    check "Not a single KB is left" awk 'END {print; exit !($4 == 0)}' "$out/full-fill-again.txt"
+    check "The login screen comes back without a single byte left" login_ready
     sleep 4; keys t e s t e r ret
     check "Logging in works" wait_for 90 vm "systemctl --user is-active dms.service"
     check "The settings are still there after that" settings
