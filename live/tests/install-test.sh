@@ -154,8 +154,11 @@ if [[ "$robot" == 0 ]]; then
     root 'bootc status; lsblk -f; cat /proc/cmdline; localectl; systemctl --failed --no-pager; df -h; efibootmgr; journalctl -b -p warning --no-pager | tail -40' >"$out/system.txt" 2>&1
 fi
 if [[ "$robot" == 0 && "$way" == windows ]]; then
-    root "systemctl reboot" >/dev/null 2>&1; wait_for 60 bash -c "! timeout 5 ssh -i $key -p $port -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null root@127.0.0.1 true"
-    for ((i = 0; i < 25; i++)); do keys end; done # stops the countdown, and goes to the last line
+    # The menu is there for five seconds only, so wait until it is really there. One key stops its countdown and goes to the last line.
+    menus() { grep -ac "GRUB version" "$out/stick-serial.log"; }
+    before=$(menus); root "systemctl reboot" >/dev/null 2>&1
+    for ((i = 0; i < 600; i++)); do if (($(menus) > before)); then break; fi; sleep 0.2; done
+    sleep 1; keys end; sleep 8 # longer than the menu waits when nobody presses a key
     photo 5-start-menu; keys ret
     check "Windows starts from there" wait_for 60 grep -aq "PRETEND WINDOWS HAS STARTED" "$out/stick-serial.log"
     kill "$qemu" # there is nothing in the pretend one that could be shut down
