@@ -44,7 +44,11 @@ esac
 # Windows sets the clock in the PC to the local time, Linux to UTC. Next to Windows, do as Windows does. Otherwise each
 # of them shows a wrong time after the other one ran. This looks for the partition that only Windows makes, or on
 # old PCs for a Windows partition that the PC starts from. Never on something that is plugged in.
+# The drive of a small laptop is soldered in, but for Linux it is like a memory card. Its name gives it away: only those have a part "boot0".
 clock=--utc drives=$(lsblk -rno HOTPLUG,PARTTYPE,PARTFLAGS)
+for soldered in /dev/mmcblk*boot0; do
+    if [[ -b "$soldered" ]]; then drives+=$'\n'$(lsblk -rno RM,PARTTYPE,PARTFLAGS "${soldered%boot0}"); fi
+done
 if grep -qiE '^0 (e3c9e316-0b5c-4db8-817d-f92df00215ae|0x7 0x80)' <<<"$drives"; then clock=; fi
 sudo sed -i '/^timezone /d' "$answers"
 # The installer's own first guess. Without a line here it would also take the clock for local time.
