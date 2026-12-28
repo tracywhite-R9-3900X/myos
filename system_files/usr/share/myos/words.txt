@@ -3978,3 +3978,9 @@ O controlador da própria NVIDIA não arranca. Reinicie o PC uma vez. Continua i
 El controlador de la propia NVIDIA no arranca. Reinicia el PC una vez. ¿Sigue igual? Vuelve a la versión de antes, al final de esta página.
 Le pilote de NVIDIA lui-même ne démarre pas. Redémarrez le PC une fois. Toujours pareil ? Revenez à la version d'avant, à la fin de cette page.
 NVIDIAs eigener Treiber startet nicht. Starten Sie den PC einmal neu. Immer noch so? Gehen Sie am Ende dieser Seite zur Version von vorher zurück.
+
+NVIDIA card and Secure Boot? The PC now tells you the one step that is missing for fast games.
+Placa NVIDIA e Secure Boot? O PC agora diz-lhe qual é o passo que falta para jogos rápidos.
+¿Tarjeta NVIDIA y Secure Boot? El PC te dice ahora el paso que falta para juegos rápidos.
+Carte NVIDIA et Secure Boot ? Le PC vous indique maintenant l'étape qui manque pour des jeux rapides.
+NVIDIA-Karte und Secure Boot? Der PC sagt Ihnen jetzt, welcher Schritt für schnelle Spiele noch fehlt.
