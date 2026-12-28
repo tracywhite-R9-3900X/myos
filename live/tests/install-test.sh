@@ -5,9 +5,10 @@
 #   windows  next to a (pretend) Windows that fills the drive, so our page "Room" has to make room first
 #   linux    next to a (pretend) Linux, in the free space of the same drive      old-linux   the same on an old BIOS PC
 #   old-full-linux   next to a (pretend) Linux that fills the drive of an old BIOS PC
+# "windows" and "old-full-linux" start from a Ventoy stick, one in UEFI and one in BIOS mode. The others from a stick with only our ISO.
 # Each way pretends to have another NVIDIA card, and must end up with the version for that card.
 # There is always a second drive with files on it, which must not change.
-# Needs KVM, qemu, xvfb, imagemagick, ntfs-3g, node with playwright-core, and Chrome.
+# Needs KVM, qemu, xvfb, imagemagick, ntfs-3g, node with playwright-core, and Chrome. VENTOY=folder of the unpacked Ventoy download.
 set -uo pipefail
 way=$1 iso=$(realpath "$2") key=$3 how=erase-all size=50G full=
 case "$way" in
@@ -105,6 +106,10 @@ start_pc() { # name for the logs, then extra options for qemu
         -nic user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:"$port"-:22 \
         -serial file:"$out/$name-serial.log" "$@" >"$out/$name-qemu.log" 2>&1 & qemu=$!
 }
+if [[ "$full" != "" ]]; then # as many people do it, and their one stick stays a normal stick
+    tests/ventoy-stick.sh "$iso" "$out/stick.raw" >"$out/ventoy.txt" 2>&1 || { tail -20 "$out/ventoy.txt"; note "Makes a Ventoy stick" "❌ FAIL"; exit 1; }
+    iso=$out/stick.raw
+fi
 stick=(-device qemu-xhci -drive "file=$iso,if=none,id=stick,format=raw,snapshot=on")
 if [[ "$way" == old-* || "$way" == linux ]]; then
     # The other Linux would start first, and an old BIOS only tries one drive. The person picks the stick in the PC's own menu, and pulls
@@ -115,7 +120,7 @@ else
     start_pc stick "${stick[@]}" -device usb-storage,drive=stick,removable=on,bootindex=3
 fi
 tunnel=
-trap 'kill $qemu $xvfb $tunnel 2>/dev/null; rm -f "${out:?}/target.raw" "${out:?}/other.raw" "${out:?}/vars.fd"' EXIT
+trap 'kill $qemu $xvfb $tunnel 2>/dev/null; rm -f "${out:?}/target.raw" "${out:?}/other.raw" "${out:?}/stick.raw" "${out:?}/vars.fd"' EXIT
 
 wait_for 420 root "test -d /run/initramfs/live" || { photo stuck; note "Starts" "❌ FAIL"; tail -30 "$out/stick-serial.log"; exit 1; }
 check "Asks whether to try or install" wait_for 120 window "org.myos.welcome"

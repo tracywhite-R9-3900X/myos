@@ -116,11 +116,11 @@ jobs:
           live/tests/install-test.sh modern "$ISO.iso" key & a=$!
           live/tests/install-test.sh old-pc "$ISO.iso" key & b=$!
           ok=0; wait "$a" || ok=1; wait "$b" || ok=1
-          live/tests/install-test.sh windows "$ISO.iso" key & a=$!
+          VENTOY=$PWD/ventoy-a live/tests/install-test.sh windows "$ISO.iso" key & a=$!
           live/tests/install-test.sh linux "$ISO.iso" key & b=$!
           wait "$a" || ok=1; wait "$b" || ok=1
           live/tests/install-test.sh old-linux "$ISO.iso" key & a=$!
-          live/tests/install-test.sh old-full-linux "$ISO.iso" key & b=$!
+          VENTOY=$PWD/ventoy-b live/tests/install-test.sh old-full-linux "$ISO.iso" key & b=$!
           wait "$a" || ok=1; wait "$b" || ok=1
           exit "$ok"
 
