@@ -1,7 +1,7 @@
 // "Room": another system fills the drive, and the person can give us a part of it. Only what people see.
 import QtQuick
 
-Item {
+FocusScope { // so that the button with "focus" really has the keyboard when the page opens
     id: page
     property string osName
     property var parts: [] // [{part, name, drive, size, used, most, problem}], from room.py
