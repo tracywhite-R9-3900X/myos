@@ -1,0 +1,14 @@
+name: Make room (not for people)
+on:
+  push: { branches: [probe], paths: [tests/check-room.sh, live/files/usr/share/myos/live/room.py] }
+permissions: { contents: read }
+jobs:
+  room:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - run: (sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends btrfs-progs ntfs-3g fdisk) >/dev/null
+      - name: Try
+        run: time tests/check-room.sh
