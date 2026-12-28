@@ -12,6 +12,8 @@ moment the partition is at least as big as what is in it.
 import importlib.machinery, importlib.util, json, os, re, subprocess, sys, tempfile
 
 GB, MIB = 1000 ** 3, 1024 ** 2
+EFI = os.environ.get("EFI", "1" if os.path.isdir("/sys/firmware/efi") else "")
+ESP, BIOS_BOOT = "c12a7328-f81f-11d2-ba4b-00a0c93ec93b", "21686148-6449-6e6f-744e-656564454649"
 NEED = 30 * GB  # less than this is too small for us, apps and updates
 SPARE = 10 * GB  # what the other system keeps free at least
 WORDS = {"env": {**os.environ, "LC_ALL": "C"}, "text": True, "errors": "replace"}
@@ -112,13 +114,15 @@ def used_ntfs(part):  # without "--force", it also says when Windows did not clo
     return int(found.group(1))
 
 
+# These cannot get smaller at all, or not from here. The person should know before the installer offers to delete them.
+FIXED = {"xfs": None, "f2fs": None, "ext2": None, "lvm2_member": "Linux", "linux_raid_member": "Linux", "bitlocker": "Windows", "crypto_luks": ""}
 USED = {"btrfs": used_btrfs, "ext4": used_ext, "ext3": used_ext, "ntfs": used_ntfs}
 
 
 def name_of(part, kind):
     """The system in there, or nothing when there are only files."""
-    if kind.lower() == "bitlocker":
-        return "Windows"
+    if FIXED.get(kind.lower()) is not None:
+        return FIXED[kind.lower()]
     if kind == "ntfs":
         return "Windows" if "windows" in run("ntfsls", "--force", part).stdout.lower().split("\n") else None
     if kind in other.LINUX:
@@ -146,10 +150,42 @@ def can_be_pulled_out(disk):
     return disk["hotplug"]
 
 
+def number_of(part):
+    return int(re.search(r"(\d+)$", part["path"]).group(1))
+
+
+def is_a(part, *types):
+    return (part["parttype"] or "").lower() in types
+
+
+def no_slot(disk, part):
+    """Old PCs have drives with at most four parts. One of them can be a box with more inside ("extended"). The installer needs two for us:
+    new ones, or one box for both."""
+    if disk["pttype"] != "dos" or number_of(part) > 4:  # more than 4: this one is in the box already, and so is the room it gives away
+        return False
+    first = [p for p in disk["children"] if number_of(p) <= 4]
+    return len(first) > (2 if any(is_a(p, "0x5", "0xf", "0x85") for p in first) else 3)
+
+
+def other_way(disks, found, efi):
+    """PCs start in the new way (UEFI) or in the old one (BIOS), and most sticks can be started in both. Installed in another way than the
+    system next to us, neither start menu could offer the other system. Says which way that one uses, or nothing when it is the same."""
+    parts = {disk["path"]: disk.get("children", []) for disk in disks}
+    esp = {path for path, inside in parts.items() if any(is_a(p, ESP, "0xef") for p in inside)}
+    old = {path for path, inside in parts.items() if any(is_a(p, BIOS_BOOT) for p in inside)}
+    kinds = {disk["path"]: disk["pttype"] for disk in disks}
+    if efi and not esp and any(one["name"] and kinds[one["disk"]] == "dos" for one in found):
+        return "bios"
+    # Only when it is sure: some Linux systems have the part for UEFI and start in the old way.
+    if not efi and any(one["name"] == "Windows" and kinds[one["disk"]] == "gpt" and one["disk"] in esp - old for one in found):
+        return "uefi"
+    return ""
+
+
 def info():
     found = []
     # Only with NAME in it, the partitions are listed inside their drive.
-    keys = "NAME,PATH,TYPE,RM,RO,HOTPLUG,SIZE,MODEL,PTTYPE,FSTYPE,MOUNTPOINTS"
+    keys = "NAME,PATH,TYPE,RM,RO,HOTPLUG,SIZE,MODEL,PTTYPE,PARTTYPE,FSTYPE,MOUNTPOINTS"
     disks = json.loads(run("lsblk", "-J", "-b", "-o", keys).stdout or "{}").get("blockdevices", [])
     # A system that sleeps still remembers all its drives. In a locked Windows, nobody can see whether it does.
     kinds = {p["path"]: p["fstype"] or "" for disk in disks for p in disk.get("children", [])}
@@ -163,21 +199,23 @@ def info():
         room = free_room(disk["path"])
         for part in parts:
             kind = part["fstype"] or ""
-            if (kind not in USED and kind.lower() not in ("bitlocker", "crypto_luks")) or part["size"] < NEED:
+            if (kind not in USED and kind.lower() not in FIXED) or part["size"] < NEED:
                 continue
             one = {"disk": disk["path"], "drive": other.clean(disk["model"] or ""), "part": part["path"], "size": part["size"], "room": room, "kind": kind}
             if kind == "ntfs" and windows == "locked":
                 continue
-            one["name"] = "" if kind == "crypto_LUKS" or any(part["mountpoints"]) else name_of(part["path"], kind) or ""
+            one["name"] = "" if any(part["mountpoints"]) else name_of(part["path"], kind) or ""
             try:
                 if kind not in USED:
-                    raise Problem("bitlocker" if one["name"] else "locked")
+                    raise Problem({"bitlocker": "bitlocker", "crypto_luks": "locked"}.get(kind.lower(), "fixed"))
                 if any(part["mountpoints"]):
                     raise Problem("open")
                 if kind == "ntfs" and windows == "asleep":
                     raise Problem("windows-asleep")
                 if sleeping:
                     raise Problem("asleep")
+                if no_slot(disk, part):
+                    raise Problem("four")
                 one["used"] = USED[kind](part["path"])
                 one["most"] = (part["size"] - one["used"] - max(SPARE, one["used"] // 10)) // MIB * MIB  # what it can give away
                 if one["most"] < NEED:
@@ -189,7 +227,8 @@ def info():
     # First what can give the most.
     found.sort(key=lambda one: ("problem" in one, -one.get("most", 0)))
     # Is there a reason to ask? Something is on a drive, and next to it is no room.
-    return {"need": NEED, "ask": any(one["room"] < NEED for one in found), "parts": [one for one in found if one["room"] < NEED]}
+    start = other_way(disks, found, EFI)
+    return {"need": NEED, "ask": bool(start) or any(one["room"] < NEED for one in found), "start": start, "parts": [one for one in found if one["room"] < NEED]}
 
 
 # --- Making it smaller. Each one makes the file system fit into "size" bytes, and leaves everything as it was when it cannot.
@@ -239,7 +278,7 @@ def make(path, size):
         raise Problem("full")
     say(progress=0)
     SHRINK[part["kind"]](path, size)
-    number = re.search(r"(\d+)$", path).group(1)
+    number = str(number_of({"path": path}))
     sector = int(must("blockdev", "--getss", part["disk"]))
     # Only the size of this one line changes. Its start, its type and its name stay.
     must("sfdisk", "--no-reread", "--no-tell-kernel", "-N", number, part["disk"], give=f", {size // sector}\n")

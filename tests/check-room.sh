@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # "Room" on the stick (live/files/usr/share/myos/live/room.py): makes pretend systems on pretend drives smaller, and compares every file.
-# Needs sudo, loop devices with partitions, fdisk, btrfs-progs, e2fsprogs, ntfs-3g and dosfstools. Takes less than a minute.
+# Needs sudo, loop devices with partitions, fdisk, btrfs-progs, e2fsprogs, xfsprogs, cryptsetup, ntfs-3g and dosfstools. Takes less than a minute.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 work=$(mktemp -d) failures=0
@@ -11,7 +11,7 @@ trap 'for loop in "${loops[@]}"; do sudo umount "$loop"p* 2>/dev/null; sudo lose
 loops=()
 drive() { # NAME PARTITIONS-FOR-SFDISK...: a drive of 100 GB. Its path ends up in $loop
     truncate -s 100G "$work/$1.img"; printf '%s\n' "${@:2}" | sfdisk -q "$work/$1.img"
-    loop=$(sudo losetup -fP --show "$work/$1.img"); loops+=("$loop")
+    loop=$(sudo losetup -fP --show "$work/$1.img"); loops+=("$loop"); sudo udevadm settle # or the PC does not see what gets put on it
 }
 files() { # PARTITION HOW FOLDER: fills it, also at its very end, and remembers what is in there
     local at=$work/at; mkdir -p "$at"
@@ -24,7 +24,7 @@ same() { # PARTITION HOW: is every file still the same?
     local at=$work/at ok; sudo mount -t "$2" -o ro "$1" "$at" || return 1
     (cd "$at" && sudo find . -type f -name 'file*' -exec sha256sum {} +) | sort | cmp - "$work/${1##*/}.sums"; ok=$?; sudo umount "$at"; return $ok
 }
-of() { room info | tee "$work/info.json" | jq -r --arg part "$1" ".parts[] | select(.part == \$part) | $2"; }
+of() { sudo udevadm settle; room info | tee "$work/info.json" | jq -r --arg part "$1" ".parts[] | select(.part == \$part) | $2"; }
 size=$((60 * 1000 ** 3 / 1048576 * 1048576))
 start_of() { sudo sfdisk --dump "$1" | sed "s/size=[^,]*,//"; }
 
@@ -59,6 +59,8 @@ for one in "$arch p2 btrfs Arch Linux" "$ubuntu p1 ext4 Ubuntu 26.04 LTS" "$wind
 done
 check "Afterwards there is nothing left to ask about them" test "$(room info | jq --args '[.parts[] | select(.disk | IN($ARGS.positional[]))] | length' "${loops[@]}")" = 0
 
+check "Drives with four parts, and the new and the old way of starting" tests/check-room-rules.py
+
 # --- When it must not do anything
 drive asleep 'label: gpt' 'type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7'; asleep=${loop}p1
 sudo mkfs.ntfs -Q -q "$asleep" 2>/dev/null; sudo mount -t ntfs-3g "$asleep" "$work/at"; sudo mkdir "$work/at/Windows"
@@ -73,6 +75,11 @@ sudo mkfs.btrfs -q "$full"; sudo mount "$full" "$work/at"; sudo mkdir "$work/at/
 sudo fallocate -l 70G "$work/at/games"; sudo umount "$work/at"
 check "A full one says so" test "$(of "$full" .problem)" = full
 check "A size that does not fit is refused" test "$(room make "$full" 40000000000 | jq -r .problem)" = full
+drive fixed 'label: gpt' 'size=40G, type=L' 'type=L'; fixed=$loop
+sudo mkfs.xfs -q "${fixed}p1"; sudo mount "${fixed}p1" "$work/at"; sudo mkdir "$work/at/etc"; echo 'PRETTY_NAME="Rocky Linux"' | sudo tee "$work/at/etc/os-release" >/dev/null; sudo umount "$work/at"
+echo secret | sudo cryptsetup luksFormat -q --pbkdf pbkdf2 --iter-time 1 "${fixed}p2"
+check "One that cannot get smaller says so" test "$(of "${fixed}p1" '.name + " " + .problem')" = "Rocky Linux fixed"
+check "A locked one says so" test "$(of "${fixed}p2" .problem)" = locked
 drive linux-asleep 'label: gpt' 'size=4G, type=S' 'type=L'; asleep=$loop
 sudo mkswap -q "${asleep}p1"; printf 'S1SUSPEND\0' | sudo dd of="${asleep}p1" bs=1 seek=4086 conv=notrunc status=none
 sudo mkfs.ext4 -q "${asleep}p2"; sudo mount "${asleep}p2" "$work/at"; sudo mkdir "$work/at/etc"; echo 'PRETTY_NAME="Debian"' | sudo tee "$work/at/etc/os-release" >/dev/null; sudo umount "$work/at"

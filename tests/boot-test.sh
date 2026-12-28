@@ -329,6 +329,7 @@ test_old_pc() { # BIOS mode and a 2008-era processor, like a Xeon X3460
     power_cut; wait_for 240 vm true
     pick_linux # the one before Windows
     check "So does one that has Limine instead of GRUB" wait_for 90 linux_started 2
+    photo limine; grep -a -n "PRETEND\|its-own\|^error" "$out/serial.log" >>"$out/log.txt"; tail -c 2500 "$out/serial.log" >>"$out/log.txt"
     power_cut; wait_for 240 vm true
     root "systemctl start --no-block myos-restart-to-windows" >>"$out/log.txt" 2>&1
     check "Restart to Windows works on an old PC" wait_for 120 windows_started 2
