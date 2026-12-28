@@ -10,7 +10,7 @@ if [[ "${1:-}" == remember ]]; then
     lsblk -o NAME,SIZE,TYPE,FSTYPE,LABEL,UUID,PARTTYPE,MODEL,SERIAL >drives.txt
     while read -r disk type removable; do
         [[ "$type $removable" == "disk 0" && "$disk" != zram* && "$disk" != *boot[01] ]] || continue
-        sfdisk --dump "/dev/$disk" >"$disk.txt" 2>/dev/null || continue # an empty drive
+        sfdisk --dump "/dev/$disk" >"$disk.txt" 2>/dev/null || { rm -f -- "$disk.txt"; continue; } # an empty drive
         dd if="/dev/$disk" of="$disk.img" bs=1M count=1 status=none
         while read -r part kind; do # on a drive with the new kind of list, the old way of starting has a part of its own
             [[ "${kind,,}" != 21686148-6449-6e6f-744e-656564454649 ]] || dd if="/dev/$part" of="$part.img" bs=1M count=8 status=none
