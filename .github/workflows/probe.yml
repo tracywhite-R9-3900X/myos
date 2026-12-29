@@ -17,4 +17,4 @@ jobs:
           image=ghcr.io/${GITHUB_REPOSITORY,,}:$TAG
           podman login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<<"$TOKEN"
           podman pull -q "$image"
-          podman run --rm --shm-size 256m --tmpfs /tmp:size=2500m -v ./look.sh:/look.sh:ro "$image" bash /look.sh
+          podman run --rm --shm-size 256m --tmpfs /tmp:size=2500m -v ./look.sh:/look.sh:ro -v ./nv-install.sh:/install.sh:ro "$image" bash /look.sh
