@@ -1954,15 +1954,15 @@ END
     save full.txt root "df -h /var; systemctl --failed --no-pager; journalctl -b -p warning --no-pager | grep -v 'not named after' | tail -50"
 }
 
-test_probe() { # only on this branch: what does the system do between "start files done" and its first service?
-    start_modern_vm; check "Login" login_ready; reboot_vm; login_ready; sleep 3
-    marks() { root "systemctl show | grep -E 'TimestampMonotonic' | grep -E '^(Userspace|Security|Generators|UnitsLoad|Finish)'"; }
-    marks >"$out/a-normal.txt" 2>&1
-    root "mount -o remount,rw /boot; sed -i 's/^options .*/& systemd.log_level=debug systemd.log_target=kmsg log_buf_len=32M printk.devkmsg=on/' /boot/loader/entries/*.conf; cat /boot/loader/entries/*.conf | grep options" >>"$out/log.txt" 2>&1
-    reboot_vm; login_ready; sleep 5
-    marks >"$out/b-debug.txt" 2>&1
-    root "dmesg | grep -v audit | awk -F'[][]' '{t=\$2+0} t>2.8 && t<7' | cut -c1-210 | awk '{split(\$0,a,/[][]/); t=a[2]+0; if (t-last>0.03) print \"------ \" t-last; print; last=t}' | grep -B6 -A4 -e '------' | tail -n 330" >"$out/c-gaps.txt" 2>&1
-    root "sed -i 's/ systemd.log_level=debug systemd.log_target=kmsg log_buf_len=32M printk.devkmsg=on//; s/^options .*/& bpf_jit_enable=1/' /boot/loader/entries/*.conf; ls -laR /etc/selinux/targeted | head -60; ls -la /usr/lib/systemd/system | wc -l; systemd-analyze unit-paths; find /usr/lib/systemd/system /etc/systemd/system /run/systemd -type f | wc -l; cat /sys/kernel/security/lsm" >"$out/d-info.txt" 2>&1
+test_probe() { # only on this branch: how long does it take to restart, with the desktop and some apps open?
+    start_modern_vm; check "Login" login_ready; log_in; wait_for 600 vm "test -s /var/lib/myos/first-boot-done"; sleep 20
+    close_all; for a in "thunar" "foot" "flatpak run org.mozilla.firefox" "/usr/libexec/myos/welcome games"; do desk "niri msg action spawn -- $a"; sleep 6; done; photo before-restart
+    one() { local s; s=$(date +%s%N); keys_or "$2"; while vm true 2>/dev/null; do sleep 0.2; done; echo "$1: no answer any more after $(( ($(date +%s%N)-s)/1000000 )) ms" >>"$out/a-times.txt"; login_ready; echo "$1: login screen after $(( ($(date +%s%N)-s)/1000000 )) ms" >>"$out/a-times.txt"; }
+    keys_or() { root "$1" >>"$out/log.txt" 2>&1; }
+    one "with apps" "systemctl reboot"; sleep 5
+    root "journalctl -b -1 -o short-monotonic --no-pager | grep -v audit | grep -n -m1 -E 'System is rebooting|The system will reboot|Stopped target graphical|Stopping' ; journalctl -b -1 -o short-monotonic --no-pager | grep -v audit | tail -n 260 | cut -c1-170" >"$out/b-stop-apps.txt" 2>&1
+    sleep 25; one "again, straight away" "systemctl reboot"; sleep 5
+    root "journalctl -b -1 -o short-monotonic --no-pager | grep -v audit | tail -n 200 | cut -c1-170" >"$out/c-stop-again.txt" 2>&1
 }
 
 test_nvidia() { # no NVIDIA card in here, so this proves everything except the picture on a real one
