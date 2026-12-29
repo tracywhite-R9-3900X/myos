@@ -44,7 +44,7 @@ Everything also works with the mouse.
 
 ## Trying it in a virtual machine
 
-1. Sign in to GitHub and download [the ISO of 29 December 2026](https://github.com/tracywhite-R9-3900X/myos/actions/runs/52406806346/artifacts/18100943049)
+1. Sign in to GitHub and download [the ISO of 29 December 2026](https://github.com/tracywhite-R9-3900X/myos/actions/runs/52455644919/artifacts/18122328977)
    (4 GB, there until 12 January 2027). Leave it in the Downloads folder. It can stay a zip file.
 2. On a Linux PC with QEMU, run:
 
