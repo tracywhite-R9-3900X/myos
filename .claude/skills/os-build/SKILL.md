@@ -607,6 +607,10 @@ These projects change monthly. Before relying on a detail, read the source in a 
 
 - **The key that wakes a dark screen** went into the password, and Esc on the login screen leads back to the list of people. Now it only
   wakes the screen, there and on the lock screen (`GreeterState.dark`, `IdleService.dark`).
+- **After waking, a virtual screen stays black until something in the picture changes** (10 of 12 times on the login screen). So the login and
+  lock screens fade in for 0.6 s after waking (`wakeFade` in `desktop-changes.py`). niri's own `do-screen-transition` does not help, it waits
+  for a change too. The open desktop needs nothing. Tests: `is_on` counts black as off; `button=none click` only moves the mouse (`mouse_move`
+  of QEMU's monitor does nothing here). A test with a short time until dark must put it back, or the next password loses its first letter.
 - **The title of the app menu** said "Settings" in Portuguese: the desktop takes the first kind of apps in the alphabet, which is "All" only
   in English.
 
