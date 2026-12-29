@@ -1901,39 +1901,27 @@ END
     save full.txt root "df -h /var; systemctl --failed --no-pager; journalctl -b -p warning --no-pager | grep -v 'not named after' | tail -50"
 }
 
-test_probe() { # only on this branch: updates from the real server with the real keys, also for a PC that still has the unsigned version
-    local ours=ghcr.io/tracywhite-r9-3900x/myos old=sha256:8a73774de825e441ebd88e71d25f541695327135acaa30c27eca0fed5d8d91ce new=sha256:1d76bbe1849bfc39fff55bf16f2995d4f93387c250a1a4d69aed84bb27f67807
-    waiting() { root "bootc status --json | jq -r '.status.staged.image.imageDigest // \"nothing\"'"; }
-    running() { root "bootc status --json | jq -r '.status.booted.image.imageDigest // \"nothing\"'"; }
-    look() { root "systemctl start myos-auto-update.service; journalctl -b -u myos-auto-update.service -o cat --no-pager | tail -12; cat /var/lib/myos/last-look"; }
-    start_modern_vm; check "Login" login_ready; no_background_downloads
-    save a-policy.txt root "cat /etc/containers/policy.json /etc/containers/registries.d/myos.yaml; ls -la /usr/share/myos/keys"
-    T=900
-    root "bootc switch $ours@$old" >"$out/b-old.txt" 2>&1
-    check "The old version without a signature is refused" bash -c "grep -i 'signature' $out/b-old.txt && [ '$(waiting)' = nothing ]"
-    check "The signed version from the real server is taken" root "bootc switch $ours:latest"
-    check "It is the one that was signed" [ "$(waiting)" = "$new" ]
-    # Back to a PC as it was before today: the old version, without our rule.
-    root "bootc status; cp -a /etc/containers/policy.json /root/policy; echo '{\"default\":[{\"type\":\"insecureAcceptAnything\"}]}' >/etc/containers/policy.json
-        bootc switch $ours@$old; cp -a /root/policy /etc/containers/policy.json; bootc status; df -h /sysroot" >"$out/c-back.txt" 2>&1
-    check "The old version is there for the test" [ "$(waiting)" = "$old" ]
-    check "Restarts into the old version" reboot_vm; login_ready
-    check "The old version runs" [ "$(running)" = "$old" ]
-    check "It has no rule yet" root "! grep myos /etc/containers/policy.json"
-    root "bootc switch $ours:latest" >"$out/d-forward.txt" 2>&1
-    check "The old PC takes the signed version" [ "$(waiting)" = "$new" ]
-    check "Restarts into it" reboot_vm; login_ready
-    check "The signed version runs" [ "$(running)" = "$new" ]
-    check "Now it has the rule and the keys" root "jq -e '.transports.docker[\"$ours\"][0].keyPaths | length == 2' /etc/containers/policy.json && ls /etc/containers/registries.d/myos.yaml /usr/share/myos/keys/*.pub"
-    root "bootc switch $ours@sha256:3a5fdf2f8d4becf9a942c0ce077d761c95a8a0ca6e05e9412d380d9c1babea68" >"$out/e-other.txt" 2>&1
-    check "From now on an unsigned one is refused there too" bash -c "grep -i 'signature' $out/e-other.txt && [ '$(waiting)' = nothing ]"
-    root "bootc switch $ours:20261228-39e9302" >"$out/e-other2.txt" 2>&1
-    check "By its name as well" bash -c "grep -i 'signature' $out/e-other2.txt && [ '$(waiting)' = nothing ]"
-    look >"$out/e-look.txt" 2>&1
-    check "Looking for updates says: newest version" grep -E 'newest$' "$out/e-look.txt"
-    check "Desktop still starts" log_in; sleep 20; photo after
-    unset T
-    save probe.txt root 'systemctl --failed --no-pager; bootc status; journalctl -b --no-pager -p warning | tail -60'
+test_probe() { # only on this branch: how fast is it?
+    start_modern_vm; check "Login" login_ready
+    # The first start is not like the others: let it get its apps, then measure a normal one.
+    wait_for 600 vm "test -s /var/lib/myos/first-boot-done"
+    scp "${ssh_opts[@]}" -P "$port" tests/speed-*.py tester@127.0.0.1:/tmp/ >>"$out/log.txt" 2>&1
+    root "cp /tmp/speed-watch.py /var/speed-watch.py; printf '[Unit]\nDefaultDependencies=no\nAfter=local-fs.target\n[Service]\nExecStart=/usr/bin/python3 -I /var/speed-watch.py\n[Install]\nWantedBy=sysinit.target\n' >/etc/systemd/system/speed.service; systemctl enable speed.service; mkdir -p /home/tester/.local/state/myos"
+    vm "mkdir -p ~/.local/state/myos; touch ~/.local/state/myos/welcomed"
+    root "printf '\n[initial_session]\ncommand = \"niri-session\"\nuser = \"tester\"\n' >> /etc/greetd/config.toml"
+    for n in 1 2 3; do
+        reboot_vm; sleep 60
+        vm "cat /var/speed.txt; systemd-analyze; systemd-analyze critical-chain --no-pager greetd.service; systemd-analyze blame --no-pager | grep -v device | head -30; echo; systemd-analyze --user blame --no-pager | head -20; systemd-analyze --user critical-chain --no-pager dms.service" >"$out/a-start-$n.txt" 2>&1
+        vm "systemctl show '*.service' -p Id -p CPUUsageNSec | awk -F= '/^Id/{i=\$2} /^CPU/{c=\$2} i&&c{if(c+0>5e7)printf \"%6.2f s  %s\n\",c/1e9,i; i=c=\"\"}' | sort -rn | head -30; echo; systemctl --user show '*.service' -p Id -p CPUUsageNSec | awk -F= '/^Id/{i=\$2} /^CPU/{c=\$2} i&&c{if(c+0>5e7)printf \"%6.2f s  %s\n\",c/1e9,i; i=c=\"\"}' | sort -rn | head -20" >"$out/b-cpu-$n.txt" 2>&1
+        root "rm -f /var/speed.txt"
+    done
+    # And through the login screen, as a person does it.
+    root "sed -i '/initial_session/,\$d' /etc/greetd/config.toml"; reboot_vm; login_ready; sleep 8; photo login; keys t e s t e r ret; sleep 45
+    vm "cat /var/speed.txt; journalctl -b -o short-monotonic --no-pager | grep -v audit | head -1500 | cut -c1-200" >"$out/c-by-hand.txt" 2>&1
+    vm "journalctl --user -b -o short-monotonic --no-pager | head -500 | cut -c1-220" >"$out/c-user.txt" 2>&1
+    photo desktop
+    T=900 desk "python3 -I /tmp/speed-apps.py" >"$out/d-apps.txt" 2>&1
+    vm "systemd-analyze plot --json=short | jq -r '.[]|select(.time>50000)|[.activating/1e6,.activated/1e6,.time/1e6,.name]|@tsv' | sort -n | head -120" >"$out/e-plot.txt" 2>&1
 }
 
 test_nvidia() { # no NVIDIA card in here, so this proves everything except the picture on a real one
