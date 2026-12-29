@@ -86,7 +86,7 @@ idle_memory() { # what the task manager calls "used". Measured while nobody is c
 }
 no_background_downloads() { root "systemctl stop myos-first-boot.timer myos-first-boot.service myos-update-apps.timer myos-update-apps.service" || true; }
 keys() { monitor "$(printf 'sendkey %s\n' "$@")"; }
-click() { # x y [x y]... : with the mouse, on the 1280x800 screen. With more places it draws a line to them. button=right for that one
+click() { # x y [x y]... : with the mouse, on the 1280x800 screen. With more places it draws a line to them. button=right for that one, button=none only moves
     button=${button:-left} python3 - "$out/qmp" "$@" <<'PY'
 import json, os, socket, sys, time
 s = socket.socket(socket.AF_UNIX); s.settimeout(10); s.connect(sys.argv[1]); f = s.makefile("rw"); f.readline()
@@ -97,7 +97,7 @@ def do(what, **more):
 do("qmp_capabilities")
 def move(x, y):
     do("input-send-event", events=[{"type": "abs", "data": {"axis": a, "value": int(int(n) * 32767 / size)}} for a, n, size in (("x", x, 1280), ("y", y, 800))])
-def press(down): do("input-send-event", events=[{"type": "btn", "data": {"down": down, "button": os.environ["button"]}}])
+def press(down): os.environ["button"] == "none" or do("input-send-event", events=[{"type": "btn", "data": {"down": down, "button": os.environ["button"]}}])
 places = list(zip(sys.argv[2::2], sys.argv[3::2]))
 move(*places[0]); press(True)
 for place in places[1:]: move(*place)
@@ -903,6 +903,9 @@ END
     # With a short wait, instead of ten minutes.
     root "systemctl start run-myos-desktop.mount; sed -i 's|^command = \"/usr/libexec/myos/login-screen|command = \"/usr/bin/env MYOS_LOGIN_OFF=20 /usr/libexec/myos/login-screen|' /etc/greetd/config.toml; systemctl restart greetd"; sleep 5; login_ready; sleep 6; photo everyday-7-login-screen
     check "The screen goes off when nobody logs in" wait_for 60 is_off
+    button=none click 640 700 660 690; sleep 3
+    check "Moving the mouse brings the picture back" is_on
+    check "Then it goes off again" wait_for 60 is_off
     keys x; sleep 3 # must not become a part of the password
     check "A key wakes it up" is_on
     root "sed -i 's|/usr/bin/env MYOS_LOGIN_OFF=20 ||' /etc/greetd/config.toml" # or the next one is dark before the password is typed
@@ -1966,21 +1969,21 @@ test_probe() { # only on this branch: how long is the screen black after a key, 
         local n t0 i one
         for n in $(seq "$2"); do
             wait_for 60 is_off >/dev/null 2>&1; sleep $((n % 4 * 3)); echo "--- $1 round $n: before $(look)" >>"$out/a-wake.txt"
-            t0=$(date +%s%N); if [[ "$3" == mouse ]]; then monitor "mouse_move $((n*7)) 3" >/dev/null 2>&1; else keys "$3"; fi
+            t0=$(date +%s%N); if [[ "$3" == mouse ]]; then button=none click $((300+n*40)) 300 $((320+n*40)) 310; else keys "$3"; fi
             for i in $(seq 7); do one=$(look); echo "$(( ($(date +%s%N)-t0)/1000000 )) ms  $one" >>"$out/a-wake.txt"; sleep 0.3; done
             [[ $n != 2 ]] || photo "awake-$1"
         done
     }
     cp /dev/null "$out/a-wake.txt"
     root "sed -i 's|^command = \"/usr/libexec/myos/login-screen|command = \"/usr/bin/env MYOS_LOGIN_OFF=8 /usr/libexec/myos/login-screen|' /etc/greetd/config.toml; systemctl restart greetd"; sleep 5; login_ready; sleep 4
-    rounds login 6 x; rounds login-mouse 3 mouse
+    rounds login 3 x; rounds login-mouse 6 mouse
     sleep 1; keys t e s t e r ret; check "The key was not a part of the password" wait_for 60 vm "systemctl --user is-active niri.service && systemctl --user is-active dms.service"
     root "sed -i 's|MYOS_LOGIN_OFF=8|MYOS_LOGIN_OFF=600|' /etc/greetd/config.toml"
     vm "mkdir -p ~/.local/state/myos; touch ~/.local/state/myos/welcomed"; wait_for 600 vm "test -s /var/lib/myos/first-boot-done"; sleep 15; close_all; sleep 3
     desk "dms ipc call settings set acMonitorTimeout 8" >>"$out/log.txt" 2>&1
-    rounds desktop 5 ctrl; rounds desktop-mouse 3 mouse
+    rounds desktop-mouse 5 mouse
     desk "dms ipc call lock lock" >>"$out/log.txt" 2>&1; sleep 3
-    rounds lock 5 x
+    rounds lock-mouse 5 mouse
 }
 
 test_nvidia() { # no NVIDIA card in here, so this proves everything except the picture on a real one
