@@ -194,6 +194,20 @@ jobs:
           sudo skopeo login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<<"$TOKEN"
           sudo --preserve-env=SIGNING_KEY,BACKUP_KEY signing/sign.sh "ghcr.io/${GITHUB_REPOSITORY,,}" "$NAME" "$DIGEST" latest
 
+  # "NVIDIA versions" follows a build by itself, but GitHub leaves that out when no person started the build (weekly.yml).
+  follow:
+    name: Start the NVIDIA versions
+    needs: publish
+    if: ${{ !failure() && !cancelled() && needs.publish.result == 'success' && github.actor == 'github-actions[bot]' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - run: gh workflow run nvidia.yml -R "$GITHUB_REPOSITORY" --ref main
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
   installer:
     name: Make the installer (ISO)
     needs: publish

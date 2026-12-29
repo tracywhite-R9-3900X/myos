@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Starts a new version when the last one is old. Fedora repairs security holes every day, but that only reaches PCs with a new version of ours.
-# The two with NVIDIA's driver follow by themselves. When they could not (the driver for a new kernel often comes a day later), this starts
+# The two with NVIDIA's driver are started by the last step of that build. When they could not (the driver for a new kernel often comes a day later), this starts
 # them again. It asks the published versions themselves, because a run that says "success" may have published nothing.
 # Ends with an error when something is too old although it was tried: GitHub then sends the owner an email.
 # Usage: weekly.sh [now]     Needs GITHUB_REPOSITORY, and GH_TOKEN with the right to start workflows. "now" does not look at the age.

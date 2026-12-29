@@ -448,6 +448,8 @@ is missing. Portuguese is for Portugal; the owner checks it, the others need a n
 UTC and `tests/weekly.sh` decides: older than five days: "Build and test". Only NVIDIA behind (driver for a new kernel not out yet): "NVIDIA
 versions". Red means nothing came for ten days, and GitHub mails the owner. Try it without GitHub: `tests/check-weekly.sh`.
 - **So what is on `main` goes to people without being asked.** Unfinished work belongs on another branch, also with `[skip ci]`.
+- GitHub's `workflow_run` does not fire after a run that was started with the workflow's own token (seen on 2026-12-29). So the job `follow` in
+  `build.yml` starts the NVIDIA versions then. A run that a person starts still uses `workflow_run`.
 - The ISO is not part of it. A PC installed from an old one gets everything with its first update.
 - GitHub switches it off after 60 days without a change in the project (it mails before). Do not trick that. On the page "Actions" is a button.
 
