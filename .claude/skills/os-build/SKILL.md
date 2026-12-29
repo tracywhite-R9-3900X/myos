@@ -605,6 +605,22 @@ These projects change monthly. Before relying on a detail, read the source in a 
 - **Dark screen**: 30 minutes on a plugged-in PC (`acMonitorTimeout`), 10 on the login screen (`desktop-changes.py`, `MYOS_LOGIN_OFF` for a test).
   The installer keeps it on. Films and games do too.
 
+- **The key that wakes a dark screen** went into the password, and Esc on the login screen leads back to the list of people. Now it only
+  wakes the screen, there and on the lock screen (`GreeterState.dark`, `IdleService.dark`).
+- **The title of the app menu** said "Settings" in Portuguese: the desktop takes the first kind of apps in the alphabet, which is "All" only
+  in English.
+
+## How fast it starts (measured in a VM on 2026-12-29)
+
+- Login screen after about 10 s, desktop 2 to 3 s after the password, menus at once, most apps under 1 s. An old SSD (250 MB/s) is as quick.
+  **A hard drive (150 places in a second): about a minute to the login screen, 9 s more after the password.** Say so when someone asks.
+- **Reading files ahead while the password is typed: tried, no use.** 0.3 s won on an old SSD, and the login screen came 12 s later on a hard
+  drive. Do not try again.
+- **NVIDIA's driver** (`nvidia/install.sh`): the start file holds it unpacked, because `xz` is slow and the start file is packed as a whole. It
+  also leaves out the parts for a network (27 MB). The normal version keeps Fedora's own start file, or every update would bring a new one.
+  In a VM without a card the driver is tried five times, so its start looks much slower there than on a real PC.
+- `/tmp` in the VM is emptied at a restart. To make its drive slow: `monitor "block_set_io_throttle main 0 BYTES BYTES 0 PLACES PLACES"`.
+
 ## Games on drives from Windows
 
 - udisks opens NTFS with `windows_names`, so a file called `c:` is refused, and Proton makes one for every game. The game then

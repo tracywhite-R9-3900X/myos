@@ -122,15 +122,52 @@ change("a found file is the first choice", "Modals/DLauncherV2/Controller.qml",
        'var restoreSelection = preserveSelectionAfterUpdate(searchMode === "files");\n        var fileSections = [];',
        'var restoreSelection = preserveSelectionAfterUpdate(searchMode === "files" || (fileItems.length > 0 && /^myos-(app|web)$/.test(selectedItem?.id || "")));\n        var fileSections = [];')
 
+# The menu in the corner names the first kind of apps in the alphabet as its title. That is "All" only in English: in Portuguese it said
+# "Settings" above every app. The small pictures next to the kinds were missing too.
+change("the title of the app menu", "Services/AppSearchService.qml", "        _cachedCategories = Array.from(categories).sort();\n",
+       '        const all = I18n.tr("All");\n        categories.delete(all);\n'
+       "        _cachedCategories = [all].concat(Array.from(categories).sort((a, b) => a.localeCompare(b)));\n")
+change("the pictures of the kinds of apps", "Services/AppSearchService.qml", '        return categoryIcons[category] || "folder";\n',
+       '        const kind = Object.keys(categoryIcons).find(name => name === category || I18n.tr(name) === category);\n'
+       '        return categoryIcons[kind] || "folder";\n')
+
 # The login screen never let the screen go dark. The time can be made shorter for a test.
 change("the login screen going dark", "login-screen/shell.qml", "    GreeterSurface {}\n", """    GreeterSurface {}
 
     IdleMonitor {
         timeout: Number(Quickshell.env("MYOS_LOGIN_OFF") || 600)
-        onIsIdleChanged: Quickshell.execDetached(["niri", "msg", "action", isIdle ? "power-off-monitors" : "power-on-monitors"])
+        onIsIdleChanged: {
+            Quickshell.execDetached(["niri", "msg", "action", isIdle ? "power-off-monitors" : "power-on-monitors"]);
+            isIdle ? GreeterState.dark = true : lightAgain.start();
+        }
     }
+    Timer { id: lightAgain; interval: 500; onTriggered: GreeterState.dark = false }
 """)
 change("what the login screen needs for that", "login-screen/shell.qml", "import Quickshell\n", "import Quickshell\nimport Quickshell.Wayland\n")
+# People wake a dark screen with any key. That key went into the password, and "back" (Esc) left the place to type it. Now it only wakes
+# the screen, here and on the lock screen. The key comes a moment after "somebody is there", hence the half second.
+change("whether the login screen is dark", "login-screen/Modules/Greetd/GreeterState.qml",
+       '    property string passwordBuffer: ""\n', '    property bool dark: false\n    property string passwordBuffer: ""\n')
+change("the key that wakes the login screen", "login-screen/Modules/Greetd/GreeterAuthWidget.qml",
+       "                        Keys.onPressed: event => {\n                            event.accepted = false;\n",
+       "                        Keys.onPressed: event => {\n                            event.accepted = GreeterState.dark;\n"
+       "                            if (GreeterState.dark) {\n                                GreeterState.dark = false;\n"
+       "                                return;\n                            }\n")
+change("whether the lock screen is dark", "Services/IdleService.qml", "    onMonitorsOffChanged: {\n", """    property bool dark: false
+    Timer { id: lightAgain; interval: 500; onTriggered: root.dark = false }
+    Connections {
+        target: SessionService
+        function onSessionResumed() { root.dark = false; }
+    }
+
+    onMonitorsOffChanged: {
+        monitorsOff ? dark = true : lightAgain.start();
+""")
+change("the key that wakes the lock screen", "Modules/Lock/Widgets/LockAuthWidget.qml",
+       "                        if (root.demoMode)\n                            return;\n\n                        root.pam.retryFprintOnActivity();\n",
+       "                        if (root.demoMode)\n                            return;\n\n                        root.pam.retryFprintOnActivity();\n"
+       "                        if (IdleService.dark) {\n                            IdleService.dark = false;\n"
+       "                            event.accepted = true;\n                            return;\n                        }\n")
 # The health of a drive in the task manager. It names a program for people who test drives by hand. Our own warnings do not need it.
 change("the missing program for drives", "Modules/ProcessList/DriveCard.qml",
        'visible: DriveService.smartctlPath === "" && DriveService.installCommand === ""', "visible: false")

@@ -861,6 +861,10 @@ END
     sleep 2
     keys w r o n g ret; sleep 5; photo everyday-4-wrong
     check "A wrong password does not open it" desk "$locked true"
+    desk "dms ipc call settings set acMonitorTimeout 8" >>"$out/log.txt" 2>&1
+    check "The locked screen goes dark after a while" wait_for 60 is_off
+    keys x; sleep 3 # only wakes it, or the password after it would be wrong
+    desk "dms ipc call settings set acMonitorTimeout 1800" >>"$out/log.txt" 2>&1
     keys t e s t e r ret
     check "The right password opens it" wait_for 15 desk "$locked false"
     sleep 2; photo everyday-5-unlocked
@@ -897,7 +901,7 @@ END
     # With a short wait, instead of ten minutes.
     root "systemctl start run-myos-desktop.mount; sed -i 's|^command = \"/usr/libexec/myos/login-screen|command = \"/usr/bin/env MYOS_LOGIN_OFF=20 /usr/libexec/myos/login-screen|' /etc/greetd/config.toml; systemctl restart greetd"; sleep 5; login_ready; sleep 6; photo everyday-7-login-screen
     check "The screen goes off when nobody logs in" wait_for 60 is_off
-    keys esc; sleep 3
+    keys x; sleep 3 # must not become a part of the password
     check "A key wakes it up" bash -c "$(declare -f photo is_off); $(declare -p out screen); ! is_off"
     keys t e s t e r ret
     check "Logging in again works" wait_for 60 vm "systemctl --user is-active niri.service && systemctl --user is-active dms.service"
