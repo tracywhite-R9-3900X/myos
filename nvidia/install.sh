@@ -96,6 +96,10 @@ sed -i 's/omit_drivers/force_drivers/' "$conf"
 # The basic driver is blocked at start here, so do not pack it and its big firmware files. The
 # fallback loads it from the disk later.
 echo 'omit_drivers+=" nouveau nova_core nova_drm "' >/usr/lib/dracut/dracut.conf.d/98-myos-no-basic-driver.conf
+# Nothing at the start of a home PC comes from the network, so leave out the parts for that: drives on other computers, their
+# passwords from a server, 11 MB of drivers for network cards. All of it stays on the disk. Less to read at every start.
+echo 'omit_dracutmodules+=" network network-manager net-lib kernel-network-modules nfs nvmf lunmask qemu-net virtiofs clevis clevis-pin-file clevis-pin-null clevis-pin-sss clevis-pin-tang clevis-pin-tpm2 "' \
+    >/usr/lib/dracut/dracut.conf.d/97-myos-no-network.conf
 # The driver for older cards also brings 100 MB of firmware that only GTX 16 and newer cards load.
 # Those have their own version of the OS, so keep it out of the start file. It stays on the disk.
 firmware=/usr/lib/firmware/nvidia/$driver
@@ -109,6 +113,12 @@ chmod 0600 "/usr/lib/modules/$kernel/initramfs.img"
 lsinitrd "/usr/lib/modules/$kernel/initramfs.img" >/tmp/start-files
 for needed in 'nvidia\.ko' 'nvidia-drm\.ko' ostree-prepare-root 'btrfs'; do
     grep -q "$needed" /tmp/start-files || fail "$needed is missing from the start files."
+done
+if grep -q NetworkManager /tmp/start-files; then fail "The parts for the network are still in the start files."; fi
+# What a home PC can start from, and what opens a locked drive.
+for needed in nvme ahci xhci-hcd usb-storage uas sdhci-pci virtio_blk dm-crypt raid1 systemd-cryptsetup hid-generic; do
+    grep -qE "/$needed(\.ko|\$|\.xz| )" /tmp/start-files || grep -qE "/$needed\.ko" "/usr/lib/modules/$kernel/modules.builtin" ||
+        fail "$needed is missing from the start files."
 done
 if grep -qE '/(nouveau|nova_core)\.ko' /tmp/start-files; then fail "The basic driver is still in the start files."; fi
 echo "::group::Biggest start files"

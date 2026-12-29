@@ -127,10 +127,38 @@ change("the login screen going dark", "login-screen/shell.qml", "    GreeterSurf
 
     IdleMonitor {
         timeout: Number(Quickshell.env("MYOS_LOGIN_OFF") || 600)
-        onIsIdleChanged: Quickshell.execDetached(["niri", "msg", "action", isIdle ? "power-off-monitors" : "power-on-monitors"])
+        onIsIdleChanged: {
+            Quickshell.execDetached(["niri", "msg", "action", isIdle ? "power-off-monitors" : "power-on-monitors"]);
+            isIdle ? GreeterState.dark = true : lightAgain.start();
+        }
     }
+    Timer { id: lightAgain; interval: 500; onTriggered: GreeterState.dark = false }
 """)
 change("what the login screen needs for that", "login-screen/shell.qml", "import Quickshell\n", "import Quickshell\nimport Quickshell.Wayland\n")
+# People wake a dark screen with any key. That key went into the password, and "back" (Esc) left the place to type it. Now it only wakes
+# the screen, here and on the lock screen. The key comes a moment after "somebody is there", hence the half second.
+change("whether the login screen is dark", "login-screen/Modules/Greetd/GreeterState.qml",
+       '    property string passwordBuffer: ""\n', '    property bool dark: false\n    property string passwordBuffer: ""\n')
+change("the key that wakes the login screen", "login-screen/Modules/Greetd/GreeterAuthWidget.qml",
+       "                        Keys.onPressed: event => {\n                            event.accepted = false;\n",
+       "                        Keys.onPressed: event => {\n                            event.accepted = GreeterState.dark;\n"
+       "                            if (GreeterState.dark) {\n                                GreeterState.dark = false;\n"
+       "                                return;\n                            }\n")
+change("whether the lock screen is dark", "Services/IdleService.qml", "    onMonitorsOffChanged: {\n", """    property bool dark: false
+    Timer { id: lightAgain; interval: 500; onTriggered: root.dark = false }
+    Connections {
+        target: SessionService
+        function onSessionResumed() { root.dark = false; }
+    }
+
+    onMonitorsOffChanged: {
+        monitorsOff ? dark = true : lightAgain.start();
+""")
+change("the key that wakes the lock screen", "Modules/Lock/Widgets/LockAuthWidget.qml",
+       "                        if (root.demoMode)\n                            return;\n\n                        root.pam.retryFprintOnActivity();\n",
+       "                        if (root.demoMode)\n                            return;\n\n                        root.pam.retryFprintOnActivity();\n"
+       "                        if (IdleService.dark) {\n                            IdleService.dark = false;\n"
+       "                            event.accepted = true;\n                            return;\n                        }\n")
 # The health of a drive in the task manager. It names a program for people who test drives by hand. Our own warnings do not need it.
 change("the missing program for drives", "Modules/ProcessList/DriveCard.qml",
        'visible: DriveService.smartctlPath === "" && DriveService.installCommand === ""', "visible: false")
