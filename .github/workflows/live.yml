@@ -83,8 +83,7 @@ jobs:
 
       - name: Get the test tools
         run: |
-          sudo apt-get update -q
-          sudo apt-get install -qy --no-install-recommends qemu-system-x86 qemu-system-gui parted exfatprogs exfat-fuse dosfstools \
+          tests/get-tools.sh qemu-system-x86 qemu-system-gui parted exfatprogs exfat-fuse dosfstools \
             qemu-system-modules-opengl qemu-utils ovmf xvfb libgl1-mesa-dri libegl-mesa0 libglx-mesa0 imagemagick \
             socat gdisk ntfs-3g grub-efi-amd64-bin grub-pc-bin grub-common btrfs-progs fdisk xfsprogs cryptsetup-bin
           npm install --no-save --ignore-scripts "playwright-core@$PLAYWRIGHT_VERSION"

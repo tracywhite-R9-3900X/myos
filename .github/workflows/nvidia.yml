@@ -77,8 +77,7 @@ jobs:
 
       - name: Install the test tools
         run: |
-          sudo apt-get update -q
-          sudo apt-get install -qy --no-install-recommends qemu-system-x86 qemu-system-gui \
+          tests/get-tools.sh qemu-system-x86 qemu-system-gui \
             qemu-system-modules-opengl qemu-utils ovmf xvfb libgl1-mesa-dri libegl-mesa0 libglx-mesa0 imagemagick ntfs-3g dosfstools grub-efi-amd64-bin grub-pc-bin grub-common btrfs-progs gdisk fdisk
           sudo chmod 666 /dev/kvm
 
