@@ -5,6 +5,16 @@
 set -u
 list=/usr/share/flatpak/preinstall.d/myos.preinstall
 installed=/var/lib/myos/first-boot-done # a copy of the list from last time
+
+# A fresh start was undone (see fresh-start): the apps that it had removed come back. Each line: the app, and where it came from.
+again=/var/lib/myos/apps-again
+if [[ -s "$again" ]]; then
+    while read -r app from <&3; do
+        flatpak info --system "$app" >/dev/null 2>&1 || flatpak install --system -y --noninteractive "$from" "$app" >&2 || echo "$app $from"
+    done 3<"$again" >"$again.new"
+    # What did not come is tried again at the next start, for a week. Maybe nobody offers it any more.
+    if [[ -s "$again.new" && -n "$(find "$again" -mtime -7)" ]]; then touch -r "$again" "$again.new"; mv "$again.new" "$again"; else rm -f "$again" "$again.new"; fi
+fi
 cmp -s "$list" "$installed" && exit 0
 
 # Shutting down halfway is not an error. flatpak itself reports one, so answer for it here.

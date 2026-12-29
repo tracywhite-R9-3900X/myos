@@ -793,6 +793,36 @@ Reiniciar y empezar de cero
 Redémarrer et repartir à neuf
 Neu starten und neu anfangen
 
+Was it better before?
+Antes estava melhor?
+¿Antes estaba mejor?
+C'était mieux avant ?
+War es vorher besser?
+
+Gets back your settings and apps from before %1. It takes a restart, and removed apps are downloaded again.
+Traz de volta as suas definições e aplicações de antes de %1. Precisa de reiniciar, e as aplicações removidas são transferidas outra vez.
+Recupera tus ajustes y aplicaciones de antes del %1. Hace falta reiniciar, y las aplicaciones quitadas se descargan otra vez.
+Remet vos réglages et applications d'avant le %1. Il faut redémarrer, et les applications supprimées sont téléchargées à nouveau.
+Holt Ihre Einstellungen und Apps von vor dem %1 zurück. Dazu gehört ein Neustart, und entfernte Apps werden noch einmal geladen.
+
+Get them back
+Trazer de volta
+Recuperar
+Les récupérer
+Zurückholen
+
+Your old settings are back
+As definições antigas voltaram
+Tus ajustes de antes han vuelto
+Vos anciens réglages sont de retour
+Ihre alten Einstellungen sind da
+
+Those from after the fresh start are in the folder "%1".
+As de depois de começar de novo estão na pasta "%1".
+Los de después de empezar de cero están en la carpeta "%1".
+Ceux d'après le nouveau départ sont dans le dossier « %1 ».
+Die von nach dem Neuanfang liegen im Ordner „%1“.
+
 Without your password nothing happens.
 Sem a sua palavra-passe, nada acontece.
 Sin tu contraseña no pasa nada.
@@ -894,6 +924,18 @@ Enquanto um jogo está aberto: velocidade máxima, sem mensagens, sem transferê
 Mientras hay un juego abierto: máxima velocidad, sin mensajes, sin descargas, y la pantalla sigue encendida.
 Pendant qu'un jeu tourne : pleine vitesse, pas de messages, pas de téléchargements, et l'écran reste allumé.
 Während ein Spiel läuft: volles Tempo, keine Nachrichten, keine Downloads, und der Bildschirm bleibt an.
+
+Show FPS in games
+Mostrar FPS nos jogos
+Mostrar FPS en los juegos
+Afficher les FPS dans les jeux
+FPS in Spielen anzeigen
+
+In the corner: frames per second, load and temperature. From the next time Steam or Heroic starts. The right Shift key + F12 hides it. Some older games do not show it.
+No canto: imagens por segundo, carga e temperatura. A partir da próxima vez que o Steam ou o Heroic abrir. A tecla Shift direita + F12 esconde-o. Alguns jogos mais antigos não o mostram.
+En la esquina: imágenes por segundo, carga y temperatura. Desde la próxima vez que se abra Steam o Heroic. La tecla Mayús derecha + F12 lo oculta. Algunos juegos más antiguos no lo muestran.
+Dans le coin : images par seconde, charge et température. Dès le prochain démarrage de Steam ou de Heroic. La touche Maj droite + F12 le cache. Certains jeux plus anciens ne l'affichent pas.
+In der Ecke: Bilder pro Sekunde, Auslastung und Temperatur. Ab dem nächsten Start von Steam oder Heroic. Rechte Umschalttaste + F12 blendet es aus. Manche älteren Spiele zeigen es nicht.
 
 Drive from Windows: %1
 Disco do Windows: %1
@@ -1381,23 +1423,23 @@ Reiniciar
 Redémarrer
 Neu starten
 
-Restart to Windows
-Reiniciar no Windows
-Reiniciar en Windows
-Redémarrer sous Windows
-Neustart in Windows
+Restart to %1
+Reiniciar no %1
+Reiniciar en %1
+Redémarrer sous %1
+Neustart in %1
 
-Starts Windows once
-Inicia o Windows uma vez
-Inicia Windows una vez
-Démarre Windows une fois
-Startet Windows einmal
+Starts %1 once
+Inicia o %1 uma vez
+Inicia %1 una vez
+Démarre %1 une fois
+Startet %1 einmal
 
-Restart to Windows?
-Reiniciar no Windows?
-¿Reiniciar en Windows?
-Redémarrer sous Windows ?
-Windows starten?
+Restart to %1?
+Reiniciar no %1?
+¿Reiniciar en %1?
+Redémarrer sous %1 ?
+%1 starten?
 
 Save your work first.
 Guarde primeiro o seu trabalho.
@@ -4476,3 +4518,21 @@ Um programa que só existe no AUR? Procure "AUR": cada um tem uma caixa fechada,
 ¿Un programa que solo está en el AUR? Busca "AUR": cada uno tiene una caja cerrada, lejos de tus archivos.
 Un programme qui n'existe que dans l'AUR ? Cherchez « AUR » : chacun a sa boîte fermée, loin de vos fichiers.
 Ein Programm, das es nur im AUR gibt? Suchen Sie „AUR“: Jedes bekommt eine geschlossene Box, weit weg von Ihren Dateien.
+
+Fresh start did not help? Open it again: it can bring your old settings and apps back.
+Começar de novo não ajudou? Abra-o outra vez: pode trazer de volta as definições e aplicações antigas.
+¿Empezar de cero no ayudó? Ábrelo otra vez: puede devolverte tus ajustes y aplicaciones de antes.
+Le nouveau départ n'a rien changé ? Ouvrez-le à nouveau : il peut remettre vos anciens réglages et applications.
+Der Neuanfang hat nicht geholfen? Noch einmal öffnen: Er kann Ihre alten Einstellungen und Apps zurückholen.
+
+"Games" can show FPS and temperature in the corner of your games.
+"Jogos" pode mostrar os FPS e a temperatura no canto dos seus jogos.
+"Juegos" puede mostrar los FPS y la temperatura en la esquina de tus juegos.
+« Jeux » peut afficher les FPS et la température dans le coin de vos jeux.
+„Spiele“ kann FPS und Temperatur in der Ecke Ihrer Spiele anzeigen.
+
+The screen goes off after 30 minutes without anyone. The PC keeps running. You can change that in Settings.
+O ecrã desliga-se após 30 minutos sem ninguém. O PC continua a trabalhar. Pode mudar isso nas Definições.
+La pantalla se apaga tras 30 minutos sin nadie. El PC sigue funcionando. Puedes cambiarlo en Ajustes.
+L'écran s'éteint après 30 minutes sans personne. Le PC continue de tourner. Cela se change dans les Réglages.
+Der Bildschirm geht nach 30 Minuten ohne jemanden aus. Der PC läuft weiter. In den Einstellungen lässt sich das ändern.

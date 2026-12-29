@@ -124,6 +124,7 @@ bright() { # name for the picture, condition, part of the picture, mean or maxim
     photo "$1"; local v; v=$(convert "$out/$1.png" -crop "${3:-300x250+900+500}" -colorspace Gray -format "%[fx:${4:-mean}]" info:)
     echo "$1: $v"; awk -v v="$v" "BEGIN {exit !(v $2)}"
 }
+is_off() { photo screen-off; local h; h=$(identify -format %h "$out/screen-off.png"); echo "$h pixels high"; ((h < 100)); }
 window_ids() { desk "niri msg --json windows" | jq -r '.[].id' | sort; }
 new_window() { [[ -n "$(comm -13 <(echo "$1") <(window_ids))" ]]; }
 opens_window() { # command... : opens a window, which is then closed again
@@ -331,10 +332,14 @@ test_old_pc() { # BIOS mode and a 2008-era processor, like a Xeon X3460
     check "So does one that has Limine instead of GRUB" wait_for 90 linux_started 2
     photo limine; grep -a -n "PRETEND\|its-own\|^error" "$out/serial.log" >>"$out/log.txt"; tail -c 2500 "$out/serial.log" >>"$out/log.txt"
     power_cut; wait_for 240 vm true
-    root "systemctl start --no-block myos-restart-to-windows" >>"$out/log.txt" 2>&1
+    root "systemctl start --no-block myos-restart-to@windows" >>"$out/log.txt" 2>&1
     check "Restart to Windows works on an old PC" wait_for 120 windows_started 2
     power_cut
     check "The time after that, our own system starts again on an old PC" wait_for 240 vm true
+    root "systemctl start --no-block myos-restart-to@linux-1" >>"$out/log.txt" 2>&1
+    check "Restart to the other Linux works on an old PC" wait_for 120 linux_started 3
+    power_cut
+    check "After that, our own system starts again too" wait_for 240 vm true
 }
 
 windows_started() { [ "$(grep -ac "PRETEND WINDOWS HAS STARTED" "$out/serial.log")" = "$1" ]; }
@@ -366,8 +371,8 @@ test_dual_boot() { # Windows and another Linux, each on a drive of its own in th
     check "The other Linux is in the start menu, with its name" root 'grep -F "menuentry \"Arch Linux\"" /boot/grub2/custom.cfg'
     check "Looking for it did not change that drive either" other_linux_untouched
     check "Desktop starts next to Windows" log_in
-    check "The app menu can restart to Windows" vm 'cat ~/.local/share/applications/myos-restart-to-windows.desktop'
-    desk "niri msg action spawn -- /usr/libexec/myos/windows-start ask"; sleep 5; photo ask
+    check "The app menu can restart to Windows, and to the other Linux" vm 'cd ~/.local/share/applications; cat myos-restart-to-*.desktop; grep -x "Name=Restart to Windows" myos-restart-to-windows.desktop && grep -x "Name=Restart to Arch Linux" myos-restart-to-linux-1.desktop'
+    desk "niri msg action spawn -- /usr/libexec/myos/windows-start ask windows"; sleep 5; photo ask
     check "It asks first" bash -c "! grep -aq 'PRETEND WINDOWS' $out/serial.log"
     click 1055 176
     check "Then Windows starts" wait_for 90 windows_started 1
@@ -381,6 +386,12 @@ test_dual_boot() { # Windows and another Linux, each on a drive of its own in th
     check "The other Linux starts from the start menu, with its own settings" wait_for 60 linux_started 1
     power_cut
     check "After the other Linux, our own system starts again" wait_for 240 vm true
+    check "Desktop starts again" wait_for 90 vm "systemctl --user is-active dms.service"; sleep 10
+    desk "niri msg action spawn -- /usr/libexec/myos/windows-start ask linux-1"; sleep 6; photo ask-linux
+    click 1055 176
+    check "The app menu starts the other Linux too, without a password" wait_for 90 linux_started 2
+    power_cut
+    check "Only once: the time after that, our own system starts" wait_for 240 vm true
     # Someone removes that drive, or Windows.
     root 'mkdir -p /mnt/w; mount "$(cat /run/myos/windows)" /mnt/w; rm -r /mnt/w/EFI/Microsoft; umount /mnt/w; systemctl restart myos-windows-start' >>"$out/log.txt" 2>&1
     check "Without Windows, it leaves the start menu, and the other Linux stays" root '! ls /run/myos/windows && ! grep -i bootmgfw /boot/grub2/custom.cfg && grep "Arch Linux" /boot/grub2/custom.cfg'
@@ -462,6 +473,8 @@ test_fresh() { # someone broke things and does not know what
     check "Files and what apps saved stay" vm 'grep mine ~/Documents/mine.txt && grep key ~/.ssh-key && grep 100 ~/.var/app/org.example.Game/score && flatpak info org.mozilla.firefox'
     # Now with the apps. The window only passes on another word for that.
     T=300 root "flatpak uninstall -y --noninteractive org.mozilla.firefox; flatpak install -y --noninteractive flathub org.gnome.Mines" >>"$out/log.txt" 2>&1
+    root "echo 'kernel.printk = 2' >/etc/sysctl.d/98-mine.conf; mkdir -m 750 /etc/my-tool; echo mine >/etc/my-tool/conf; rm /etc/GREP_COLORS" >>"$out/log.txt" 2>&1
+    vm 'echo "layout { gaps 44; }" >~/.config/niri/user.kdl'
     root "PKEXEC_UID=1000 /usr/libexec/myos/fresh-start ask apps" >>"$out/log.txt" 2>&1
     check "It restarts, with the apps like new" wait_for 300 restarted 5
     login_ready
@@ -471,6 +484,20 @@ test_fresh() { # someone broke things and does not know what
     check "The desktop starts after that" log_in
     check "Firefox comes back" wait_for 300 vm 'flatpak info org.mozilla.firefox'
     sleep 5; photo fresh-5-after
+    check "Settings from before the fresh start are gone for now" vm '! ls /etc/my-tool && ls /etc/GREP_COLORS && ! grep -s "gaps 44" ~/.config/niri/user.kdl'
+    # It was better before.
+    vm 'echo "layout { gaps 22; }" >~/.config/niri/user.kdl; mkdir -p ~/.var/app/org.example.New; echo 7 >~/.var/app/org.example.New/score'
+    desk "niri msg action spawn -- gtk-launch org.myos.fresh"; wait_for 20 window_open "org.myos.welcome"; sleep 4; photo fresh-6-undo
+    keys tab ret; sleep 4; photo fresh-7-password; keys t e s t e r ret
+    check "The window can undo it, after a restart" wait_for 300 restarted 7
+    # Going in without the password was a setting too, so it is back.
+    check "The desktop is back" wait_for 120 vm "systemctl --user is-active dms.service"; sleep 15; photo fresh-8-back
+    save fresh-undo.txt vm "journalctl -b -1 -u myos-fresh-start --no-pager; find ~/Old* -maxdepth 4; ls -la /etc/my-tool ~/.config; journalctl -b -u myos-first-boot --no-pager | tail"
+    check "The old settings of the person are back" vm 'grep "gaps 44" ~/.config/niri/user.kdl && grep 100 ~/.var/app/org.example.Game/score'
+    check "What was new in between is not lost" vm 'grep 7 ~/.var/app/org.example.New/score && grep "gaps 22" ~/Old*/config/niri/user.kdl && grep mine ~/Documents/mine.txt'
+    check "The old settings of the system are back, with their rights" root 'grep "printk = 2" /etc/sysctl.d/98-mine.conf && [ "$(stat -c %a /etc/my-tool)" = 750 ] && grep mine /etc/my-tool/conf && [ ! -e /etc/GREP_COLORS ] && ! restorecon -Rnv /etc | grep .'
+    check "It is offered only once" vm '/usr/libexec/myos/fresh-start info | tee /dev/stderr | jq -e ".undo == \"\""'
+    check "The app that was removed comes back by itself" wait_for 400 vm 'flatpak info org.gnome.Mines && ! ls /var/lib/myos/apps-again'
 }
 
 test_games() { # Steam with one click, what happens while a game runs, and the drive where Windows keeps its games
@@ -497,6 +524,24 @@ other && says true && /usr/libexec/myos/games drives off && ! other && says fals
 END
     root "mkdir -p /run/media/a-game" >/dev/null 2>&1
     check "The switch for other drives says what is true for Steam, and works" vm 'bash /tmp/drives.sh'
+    # A program that draws with Vulkan, as games do, started inside Steam's box.
+    vm 'cat >/tmp/vkcube; chmod 755 /tmp/vkcube' <"$(command -v vkcube)"
+    cube() { desk "niri msg action spawn -- flatpak run --filesystem=/tmp/vkcube:ro --command=/tmp/vkcube com.valvesoftware.Steam"; wait_for 30 vm 'pgrep -x vkcube'; sleep 6; }
+    numbers() { vm 'grep -c MangoHud "/proc/$(pgrep -x vkcube)/maps"' | tee /dev/stderr | grep -v '^0'; }
+    fps_is() { vm "/usr/libexec/myos/games info | tee /dev/stderr | jq -e '.fps == $1'"; }
+    cube; photo games-3b-without
+    check "Nothing in the corner of a game without asking" bash -c "$(declare -f vm numbers); $(declare -p ssh_opts port); ! numbers"
+    vm 'pkill -x vkcube'; close_all; desk "niri msg action spawn -- gtk-launch org.myos.games"; wait_for 20 window_open "org.myos.welcome"; sleep 4
+    keys down down down down spc; sleep 1; photo games-3c-fps
+    check "One click shows FPS in games" wait_for 120 fps_is true
+    cube; photo games-3d-with
+    check "The numbers are in the game" numbers
+    save games-fps.txt vm 'cat ~/.local/share/flatpak/overrides/com.valvesoftware.Steam; flatpak list --all | grep -i mango; journalctl --user -b --no-pager | grep -i mango | tail'
+    vm 'pkill -x vkcube'
+    # A new version of Steam can want another version of it.
+    check "After updates it still fits the app" root 'HOME=/root /usr/libexec/myos/games fps keep'
+    vm "/usr/libexec/myos/games fps off"
+    check "And off again, without a trace in the settings of the other switch" bash -c "$(declare -f vm fps_is); $(declare -p ssh_opts port); fps_is false && vm '! grep -s MANGOHUD ~/.local/share/flatpak/overrides/com.valvesoftware.Steam && /usr/libexec/myos/games info | jq -e .drives'"
     desk "niri msg action close-window"
     dms() { desk "dms ipc call $*"; }
     quiet() { [[ "$(dms notifications getDoNotDisturb | tee /dev/stderr)" == "$1" ]]; }
@@ -522,7 +567,7 @@ END
     check "A drive inside the PC can be opened with the password" wait_for 15 is_open
     vm "mkdir -p '$library/steamapps/compatdata/730' $steam/config; touch '$library/steamapps/appmanifest_'{730,228980}.acf"
     check "The Games window finds the games on it" vm "/usr/libexec/myos/games info | tee /dev/stderr | jq -e '.windows == [{device: \"$(part 'My.x20Games' PATH)\", name: \"My Games\", size: 7, open: true, games: 1, used: false}]'"
-    desk "niri msg action spawn -- /usr/libexec/myos/welcome games"; sleep 6; keys down down down down down down; sleep 1; photo games-5b-drive; close_all
+    desk "niri msg action spawn -- /usr/libexec/myos/welcome games"; sleep 6; keys down down down down down down down down; sleep 1; photo games-5b-drive; close_all
     vm "echo half >'$library/steamapps/compatdata/730/version'; cat >$steam/config/libraryfolders.vdf" <<VDF
 "libraryfolders"
 {
@@ -849,7 +894,11 @@ END
     check "The login screen speaks the Portuguese of Portugal" eval 'ours && vm "grep -h \"Palavra-passe\\.\\.\\.\" /run/myos/desktop/login-screen/translations/poexports/pt_PT.json"'
     root "umount -l /run/myos/desktop; systemctl restart greetd"; sleep 5
     check "Without our copy of its files, the login screen comes with its own" eval 'login_ready && ! ours && root "pgrep -af dms-greeter-shell"'
-    root "systemctl start run-myos-desktop.mount; systemctl restart greetd"; sleep 5; login_ready; sleep 6; photo everyday-7-login-screen
+    # With a short wait, instead of ten minutes.
+    root "systemctl start run-myos-desktop.mount; sed -i 's|^command = \"/usr/libexec/myos/login-screen|command = \"/usr/bin/env MYOS_LOGIN_OFF=20 /usr/libexec/myos/login-screen|' /etc/greetd/config.toml; systemctl restart greetd"; sleep 5; login_ready; sleep 6; photo everyday-7-login-screen
+    check "The screen goes off when nobody logs in" wait_for 60 is_off
+    keys esc; sleep 3
+    check "A key wakes it up" bash -c "$(declare -f photo is_off); $(declare -p out screen); ! is_off"
     keys t e s t e r ret
     check "Logging in again works" wait_for 60 vm "systemctl --user is-active niri.service && systemctl --user is-active dms.service"
     sleep 10; photo everyday-8-again
@@ -1351,7 +1400,7 @@ HTML
     check "An MP4 video really plays" wait_for 60 magenta
     # With the shortest wait, instead of the ten minutes people have on battery.
     screen_off_after() { vm "f=~/.config/dms/settings.json; jq .acMonitorTimeout=$1 \$f >/tmp/s && cat /tmp/s >\$f"; }
-    is_off() { photo screen-off; local h; h=$(identify -format %h "$out/screen-off.png"); echo "$h pixels high"; ((h < 100)); }
+    check "Without anyone, the screen goes off after half an hour" bash -c "$(declare -f vm desk); $(declare -p ssh_opts port); desk 'dms ipc call settings get acMonitorTimeout' | tee /dev/stderr | grep -x 1800"
     screen_off_after 15; sleep 40
     check "The screen stays on during a film" magenta
     save open-apps.txt desk "niri msg --json windows | jq -r '.[] | [.app_id, .title] | @tsv'"

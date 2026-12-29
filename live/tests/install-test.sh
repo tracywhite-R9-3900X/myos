@@ -160,6 +160,7 @@ check "The first window stays and says that the installer is coming" window "org
 # The installer calls its window "liveinst".
 check "The button opens the installer" wait_for 150 window "liveinst"
 check "The PC cannot fall asleep while the installer is open, also not with the lid closed" root 'systemd-inhibit --list; busctl get-property org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager BlockInhibited | grep sleep | grep handle-lid-switch'
+check "And the screen stays on" root 'd=$(dirname "$(ls /run/user/*/niri.*.sock | head -n1)"); runuser -u "$(stat -c %U "$d")" -- env XDG_RUNTIME_DIR="$d" WAYLAND_DISPLAY=wayland-1 dms ipc call inhibit status | tee /dev/stderr | grep enabled'
 check "Then the first window goes away" wait_for 10 bash -c "$(declare -f root live window); key=$key port=$port; ! window org.myos.welcome"
 sleep 15; photo 2-installer
 ssh -i "$key" -p "$port" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR \

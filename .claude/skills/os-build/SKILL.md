@@ -294,6 +294,9 @@ Ventoy, straight from a stick), and the right NVIDIA version is picked. Installi
 - Windows programs: one shared folder, "Windows files", that they and the user can both see. The rest stays hidden.
 - Customizer: windows and animations first (gaps, borders, blur, how windows open and move; sliders, live preview,
   undo). Offered and not picked as first: ready-made looks, shortcuts.
+- **Asked and answered on 2026-12-29:** yes to a switch that shows FPS in games, "Restart to" another Linux in the app menu, and an undo for the fresh
+  start. The screen of a plugged-in PC goes off after 30 minutes, the PC keeps running. Polish speed first. **No** to a button that removes Nocturne from a
+  PC: do not build it and do not ask again. An ad blocker in Firefox was offered and not picked.
 - Worst things on a daily PC: all four picked (a game does not start, an update breaks something, Wi-Fi/sound/Bluetooth
   drops out or does not come back after sleep, getting stuck). Not tested at all yet: sleep, and a real game.
 

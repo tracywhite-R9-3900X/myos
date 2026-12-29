@@ -6,7 +6,7 @@ import "shades.js" as Shade
 
 Rectangle {
     id: root
-    property var info: null // {steam, heroic: "no" | "coming" | "yes", mode, drives, driver, graphics, room, windows: [{device, name, size, open, games, used}]}
+    property var info: null // {steam, heroic: "no" | "coming" | "yes", mode, drives, fps, driver, graphics, room, windows: [{device, name, size, open, games, used}]}
     property string problem
     property real big: 1
     signal install(string app)
@@ -15,6 +15,7 @@ Rectangle {
     signal openDrive(string device)
     signal openPage(string page)
     property string opening // this drive, right now
+    property bool fpsComing // the part that shows it is being downloaded
     // A button that was just used can be gone. The keyboard must not hang in the air then.
     onInfoChanged: Qt.callLater(() => { const now = root.Window.activeFocusItem; if (!now || !now.visible) root.forceActiveFocus() })
     signal done
@@ -78,6 +79,13 @@ Rectangle {
                 title: L.t("Game mode")
                 text: L.t("While a game runs: full speed, no messages, no downloads, and the screen stays on.")
                 onToggled: on => root.choose("mode", on)
+            }
+            Toggle {
+                visible: root.info !== null && (root.info.steam === "yes" || root.info.heroic === "yes")
+                width: parent.width; big: root.big; on: root.info ? root.info.fps : false
+                title: L.t("Show FPS in games")
+                text: root.fpsComing ? L.t("One moment...") : L.t("In the corner: frames per second, load and temperature. From the next time Steam or Heroic starts. The right Shift key + F12 hides it. Some older games do not show it.")
+                onToggled: on => { if (!root.fpsComing) root.choose("fps", on) }
             }
             Toggle {
                 width: parent.width; big: root.big; on: root.info ? root.info.drives : false

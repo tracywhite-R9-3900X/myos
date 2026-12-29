@@ -35,6 +35,7 @@ ICONS = {
     "org.myos.terminal": f'{line("M17 22L28 32L17 42M33 43H47", 5)}',
     "org.myos.program": WINDOW + '<path fill="#fff" d="M27 30.500V43L38 36.700Z"/>',
     "org.myos.restart-to-windows": f'{line("M12 32H30M23 24L31 32L23 40")}<rect x="36" y="17" width="17" height="30" rx="4" fill="#fff"/><path stroke="#5a3fd0" stroke-width="2.500" d="M44.500 17V47M36 32H53"/>',
+    "org.myos.restart-to-linux": f'{line("M10 32H27M20 24L28 32L20 40")}<rect x="33" y="18" width="21" height="28" rx="5" fill="#fff"/><path fill="none" stroke="#5a3fd0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M38.500 27L43 31.500L38.500 36M45 38H49"/>',
     "org.myos.waiting": f'{line("M32 15V36M23 28L32 37L41 28")}<path stroke="#fff" stroke-opacity=".45" stroke-width="4.5" stroke-linecap="round" d="M17 48H47"/><path stroke="#fff" stroke-width="4.5" stroke-linecap="round" d="M17 48H30"/>',
     "org.myos.check": f'<path fill="#fff" fill-opacity=".16" stroke="#fff" stroke-width="4" stroke-linejoin="round" d="M32 12L49 18V31C49 41 42 48 32 53C22 48 15 41 15 31V18Z"/>{line("M24.500 32L30 37.500L40 27", 4.5)}',
     "org.myos.about": f'<rect x="11" y="14" width="42" height="28" rx="5" fill="#fff" fill-opacity=".16" stroke="#fff" stroke-width="4"/>{line("M24 51H40M32 43V50")}<circle cx="32" cy="21.500" r="2.600" fill="#ffe9a8"/><path stroke="#ffe9a8" stroke-width="4.500" stroke-linecap="round" d="M32 28V35.500"/>',

@@ -25,6 +25,8 @@ if [[ "${1:-}" == run ]]; then
     sudo rm -f /run/myos/installed
     sudo "$0" remember || true # never a reason not to install
     # A laptop must not fall asleep halfway, also not with its lid closed: afterwards the stick can be gone.
+    # A dark screen in the middle of it would look like a PC that stopped.
+    dms ipc call inhibit enable >/dev/null 2>&1 || true
     systemd-inhibit --what=sleep:handle-lid-switch --who=Installer --why="Installing" /usr/bin/liveinst || true
     [[ -e /run/myos/installed ]] || exit 0
     exec env MYOS_INSTALLED=1 QS_APP_ID=org.myos.welcome QT_QPA_PLATFORMTHEME=xdgdesktopportal dms qs -p /usr/share/myos/live

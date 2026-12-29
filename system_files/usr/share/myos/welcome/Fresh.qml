@@ -9,8 +9,10 @@ Rectangle {
     property bool apps: false
     property bool busy: false
     property string problem
+    property string undo // the day of the last fresh start, when it can still be undone: "2026-12-29"
     property real big: 1
     signal start(bool apps)
+    signal goBack
     signal done
 
     color: Shade.of("#0f0e1c")
@@ -39,6 +41,22 @@ Rectangle {
             width: scroll.room; spacing: 14
             Text { text: L.t("Fresh start"); color: Shade.of("#ffffff"); font.pixelSize: 30 * root.big; font.weight: Font.DemiBold }
             Body { text: L.t("For when something is wrong and you do not know what. It takes a restart.") }
+            Rectangle {
+                visible: root.undo !== ""
+                width: parent.width; height: Math.max(before.height, back.height) + 28; radius: 14; color: Shade.of("#1b1930")
+                Column {
+                    id: before
+                    anchors { left: parent.left; right: back.left; leftMargin: 18; rightMargin: 18; verticalCenter: parent.verticalCenter }
+                    spacing: 4
+                    Text { text: L.t("Was it better before?"); color: Shade.of("#ffffff"); font.pixelSize: 18 * root.big; font.weight: Font.DemiBold; width: parent.width; wrapMode: Text.WordWrap }
+                    Body { text: L.t("Gets back your settings and apps from before %1. It takes a restart, and removed apps are downloaded again.", root.undo ? new Date(root.undo + "T12:00:00").toLocaleDateString(Qt.locale(), Locale.LongFormat) : ""); font.pixelSize: 16 * root.big }
+                }
+                PushButton {
+                    id: back
+                    anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }
+                    big: root.big; text: L.t("Get them back"); enabled: !root.busy; onClicked: root.goBack()
+                }
+            }
             Part { title: L.t("This stays"); text: L.t("Your files, your account and password, Wi-Fi, printers, language and keyboard.") }
             Part { title: L.t("This is like new"); text: L.t("The look, the shortcuts and all settings. Your old ones go into the folder \"Old settings\".") }
             Toggle {

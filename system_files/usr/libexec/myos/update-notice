@@ -21,6 +21,10 @@ if [[ -s "$state/fresh-start-done" ]]; then
     tell "$(words "Everything is like new")" "$(words "Your files are where they were. Your old settings are in the folder \"%1\"." "$(<"$state/fresh-start-done")")" --expire-time=30000 || exit 1
     rm -f "$state/fresh-start-done"
 fi
+if [[ -s "$state/fresh-start-undone" ]]; then
+    tell "$(words "Your old settings are back")" "$(words "Those from after the fresh start are in the folder \"%1\"." "$(<"$state/fresh-start-undone")")" --expire-time=30000 || exit 1
+    rm -f "$state/fresh-start-undone"
+fi
 
 # --- Settings of the windows that could not be read: see window-settings
 if [[ -s "$state/set-aside" ]]; then
