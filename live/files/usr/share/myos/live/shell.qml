@@ -4,11 +4,8 @@ import Quickshell
 import Quickshell.Io
 
 ShellRoot {
-    Process {
-        running: true
-        command: ["sh", "-c", ". /etc/os-release; echo \"$NAME\""]
-        stdout: StdioCollector { onStreamFinished: start.osName = text.trim() }
-    }
+    // Read before anything is drawn, or the page says " is installed" for a moment.
+    FileView { id: system; path: "/etc/os-release"; blockLoading: true }
     Process {
         id: language
         running: true
@@ -103,6 +100,7 @@ ShellRoot {
         Start {
             id: start
             anchors.fill: parent
+            osName: (/^NAME="?([^"\n]*)/m.exec(system.text()) || ["", ""])[1]
             opening: install.running || look.running
             // The same window, after the installer: see live-install.
             installed: Quickshell.env("MYOS_INSTALLED") === "1"
