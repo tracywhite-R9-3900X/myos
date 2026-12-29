@@ -139,6 +139,8 @@ change("the login screen going dark", "login-screen/shell.qml", "    GreeterSurf
         onIsIdleChanged: {
             Quickshell.execDetached(["niri", "msg", "action", isIdle ? "power-off-monitors" : "power-on-monitors"]);
             isIdle ? GreeterState.dark = true : lightAgain.start();
+            if (!isIdle)
+                GreeterState.woken();
         }
     }
     Timer { id: lightAgain; interval: 500; onTriggered: GreeterState.dark = false }
@@ -147,7 +149,28 @@ change("what the login screen needs for that", "login-screen/shell.qml", "import
 # People wake a dark screen with any key. That key went into the password, and "back" (Esc) left the place to type it. Now it only wakes
 # the screen, here and on the lock screen. The key comes a moment after "somebody is there", hence the half second.
 change("whether the login screen is dark", "login-screen/Modules/Greetd/GreeterState.qml",
-       '    property string passwordBuffer: ""\n', '    property bool dark: false\n    property string passwordBuffer: ""\n')
+       '    property string passwordBuffer: ""\n', '    property bool dark: false\n    signal woken\n    property string passwordBuffer: ""\n')
+# After that, the picture comes out of the black. A virtual screen shows nothing at all until something in the picture changes, so
+# without this it stayed black until the clock went on. The black part is only there while it fades, so it cannot get stuck.
+WAKE = """
+        Rectangle {
+            id: wake
+            anchors.fill: parent
+            color: "black"
+            opacity: 0
+            visible: opacity > 0
+            NumberAnimation { id: wakeFade; target: wake; property: "opacity"; from: 1; to: 0; duration: 600 }
+            Connections {
+                target: %s
+                function %s
+            }
+        }
+"""
+change("the login screen's picture after the dark", "login-screen/Modules/Greetd/GreeterSurface.qml",
+       "            screen: root.modelData\n        }\n", "            screen: root.modelData\n        }\n" + WAKE % ("GreeterState", "onWoken() { wakeFade.restart(); }"))
+change("the lock screen's picture after the dark", "Modules/Lock/LockSurface.qml", "    Component.onCompleted: forceActiveFocus()\n",
+       WAKE.lstrip("\n") % ("IdleService", "onMonitorsOffChanged() { if (!IdleService.monitorsOff) wakeFade.restart(); }") + "\n    Component.onCompleted: forceActiveFocus()\n")
+change("what the lock screen needs for that", "Modules/Lock/LockSurface.qml", "import qs.Modules.ScreenCorners\n", "import qs.Modules.ScreenCorners\nimport qs.Services\n")
 change("the key that wakes the login screen", "login-screen/Modules/Greetd/GreeterAuthWidget.qml",
        "                        Keys.onPressed: event => {\n                            event.accepted = false;\n",
        "                        Keys.onPressed: event => {\n                            event.accepted = GreeterState.dark;\n"
