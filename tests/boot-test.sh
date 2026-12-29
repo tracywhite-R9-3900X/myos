@@ -1962,28 +1962,30 @@ END
     save full.txt root "df -h /var; systemctl --failed --no-pager; journalctl -b -p warning --no-pager | grep -v 'not named after' | tail -50"
 }
 
-test_probe() { # only on this branch: how long is the screen black after a key, on the login screen, the desktop and the lock screen?
+test_probe() { # only on this branch: does the password work right after waking, with a key and with the mouse, on the login and the lock screen?
     start_modern_vm; check "Login" login_ready; sleep 5
-    look() { import -display "$screen" -window root "$out/now.png"; convert "$out/now.png" -trim +repage -format '%wx%h %[fx:mean]' info: 2>/dev/null | head -1; }
-    rounds() { # name, how many, key
-        local n t0 i one
-        for n in $(seq "$2"); do
-            wait_for 60 is_off >/dev/null 2>&1; sleep $((n % 4 * 3)); echo "--- $1 round $n: before $(look)" >>"$out/a-wake.txt"
-            t0=$(date +%s%N); if [[ "$3" == mouse ]]; then button=none click $((300+n*40)) 300 $((320+n*40)) 310; else keys "$3"; fi
-            for i in $(seq 7); do one=$(look); echo "$(( ($(date +%s%N)-t0)/1000000 )) ms  $one" >>"$out/a-wake.txt"; sleep 0.3; done
-            [[ $n != 2 ]] || photo "awake-$1"
-        done
-    }
-    cp /dev/null "$out/a-wake.txt"
-    root "sed -i 's|^command = \"/usr/libexec/myos/login-screen|command = \"/usr/bin/env MYOS_LOGIN_OFF=8 /usr/libexec/myos/login-screen|' /etc/greetd/config.toml; systemctl restart greetd"; sleep 5; login_ready; sleep 4
-    rounds login 3 x; rounds login-mouse 6 mouse
-    sleep 1; keys t e s t e r ret; check "The key was not a part of the password" wait_for 60 vm "systemctl --user is-active niri.service && systemctl --user is-active dms.service"
-    root "sed -i 's|MYOS_LOGIN_OFF=8|MYOS_LOGIN_OFF=600|' /etc/greetd/config.toml"
-    vm "mkdir -p ~/.local/state/myos; touch ~/.local/state/myos/welcomed"; wait_for 600 vm "test -s /var/lib/myos/first-boot-done"; sleep 15; close_all; sleep 3
-    desk "dms ipc call settings set acMonitorTimeout 8" >>"$out/log.txt" 2>&1
-    rounds desktop-mouse 5 mouse
-    desk "dms ipc call lock lock" >>"$out/log.txt" 2>&1; sleep 3
-    rounds lock-mouse 5 mouse
+    is_in() { vm "systemctl --user is-active niri.service && systemctl --user is-active dms.service"; }
+    unlocked() { desk "dms ipc call lock isLocked" | tee -a "$out/log.txt" | grep -q false; }
+    wake() { if [[ "$1" == mouse ]]; then button=none click 640 700 660 690; else keys x; fi; sleep 1.5; }
+    vm "mkdir -p ~/.local/state/myos; touch ~/.local/state/myos/welcomed"
+    root "sed -i 's|^command = \"/usr/libexec/myos/login-screen|command = \"/usr/bin/env MYOS_LOGIN_OFF=20 /usr/libexec/myos/login-screen|' /etc/greetd/config.toml; systemctl restart greetd"; sleep 5
+    local how
+    for how in mouse key; do
+        login_ready; check "Login screen goes dark ($how)" wait_for 60 is_off
+        wake $how; check "Picture after waking the login screen ($how)" is_on
+        keys t e s t e r ret; check "The password right after waking the login screen works ($how)" wait_for 60 is_in
+        [[ $how == key ]] || { sleep 12; desk "niri msg action quit -s"; sleep 6; }
+    done
+    wait_for 600 vm "test -s /var/lib/myos/first-boot-done"; sleep 15; close_all; sleep 3
+    desk "dms ipc call settings set acMonitorTimeout 20" >>"$out/log.txt" 2>&1
+    local n
+    for n in 1 2 3 4 5; do for how in mouse key; do
+        desk "dms ipc call lock lock" >>"$out/log.txt" 2>&1; check "Lock screen goes dark ($how $n)" wait_for 60 is_off
+        wake $how; check "Picture after waking the lock screen ($how $n)" is_on
+        [[ $n != 1 ]] || photo "awake-lock-$how"
+        keys t e s t e r ret; check "The password right after waking the lock screen works ($how $n)" wait_for 20 unlocked
+    done; done
+    photo desktop-at-the-end
 }
 
 test_nvidia() { # no NVIDIA card in here, so this proves everything except the picture on a real one
