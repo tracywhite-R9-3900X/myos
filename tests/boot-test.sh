@@ -1954,15 +1954,13 @@ END
     save full.txt root "df -h /var; systemctl --failed --no-pager; journalctl -b -p warning --no-pager | grep -v 'not named after' | tail -50"
 }
 
-test_probe() { # only on this branch: how long does it take to restart, with the desktop and some apps open?
-    start_modern_vm; check "Login" login_ready; log_in; wait_for 600 vm "test -s /var/lib/myos/first-boot-done"; sleep 20
-    close_all; for a in "thunar" "foot" "flatpak run org.mozilla.firefox" "/usr/libexec/myos/welcome games"; do desk "niri msg action spawn -- $a"; sleep 6; done; photo before-restart
-    one() { local s; s=$(date +%s%N); keys_or "$2"; while vm true 2>/dev/null; do sleep 0.2; done; echo "$1: no answer any more after $(( ($(date +%s%N)-s)/1000000 )) ms" >>"$out/a-times.txt"; login_ready; echo "$1: login screen after $(( ($(date +%s%N)-s)/1000000 )) ms" >>"$out/a-times.txt"; }
-    keys_or() { root "$1" >>"$out/log.txt" 2>&1; }
-    one "with apps" "systemctl reboot"; sleep 5
-    root "journalctl -b -1 -o short-monotonic --no-pager | grep -v audit | grep -n -m1 -E 'System is rebooting|The system will reboot|Stopped target graphical|Stopping' ; journalctl -b -1 -o short-monotonic --no-pager | grep -v audit | tail -n 260 | cut -c1-170" >"$out/b-stop-apps.txt" 2>&1
-    sleep 25; one "again, straight away" "systemctl reboot"; sleep 5
-    root "journalctl -b -1 -o short-monotonic --no-pager | grep -v audit | tail -n 200 | cut -c1-170" >"$out/c-stop-again.txt" 2>&1
+test_probe() { # only on this branch: how long is a start when the screen is a normal one, not a serial cable?
+    start_modern_vm; check "Login" login_ready; reboot_vm; login_ready; sleep 4
+    marks() { root "systemd-analyze; systemctl show | grep -E 'TimestampMonotonic' | grep -E '^(Userspace|SecurityFinish|GeneratorsStart|UnitsLoadFinish|Finish)'; cat /sys/class/tty/console/active; cat /proc/cmdline; journalctl -b -o short-monotonic -u greetd --no-pager | tail -n 4"; }
+    for i in 1 2; do reboot_vm; login_ready; sleep 4; marks >"$out/a-serial-$i.txt" 2>&1; done
+    root "mount -o remount,rw /boot; sed -i 's/console=tty0 console=ttyS0/console=ttyS0 console=tty0/' /boot/loader/entries/*.conf; grep -h options /boot/loader/entries/*.conf" >>"$out/log.txt" 2>&1
+    for i in 1 2 3; do reboot_vm; login_ready; sleep 4; marks >"$out/b-screen-$i.txt" 2>&1; done
+    root "time (/usr/lib/systemd/system-environment-generators/60-flatpak-system-only); time (/usr/lib/systemd/system-environment-generators/60-flatpak-system-only)" >"$out/c-flatpak.txt" 2>&1
 }
 
 test_nvidia() { # no NVIDIA card in here, so this proves everything except the picture on a real one
