@@ -1954,28 +1954,13 @@ END
     save full.txt root "df -h /var; systemctl --failed --no-pager; journalctl -b -p warning --no-pager | grep -v 'not named after' | tail -50"
 }
 
-test_probe() { # only on this branch: where does the time go?
-    start_modern_vm; check "Login" login_ready
-    wait_for 600 vm "test -s /var/lib/myos/first-boot-done"
-    scp "${ssh_opts[@]}" -P "$port" tests/speed-*.py tester@127.0.0.1: >>"$out/log.txt" 2>&1
-    root "cp /home/tester/speed-*.py /var/; printf '[Unit]\nDefaultDependencies=no\nAfter=local-fs.target\n[Service]\nExecStart=/usr/bin/python3 -I /var/speed-watch.py\n[Install]\nWantedBy=sysinit.target\n' >/etc/systemd/system/speed.service; systemctl enable speed.service" >>"$out/log.txt" 2>&1
-    vm "mkdir -p ~/.local/state/myos; touch ~/.local/state/myos/welcomed"
-    enter() { keys t e s t e r ret; }
-    reboot_vm; login_ready; sleep 6; enter; sleep 40
-    root "python3 -I /var/speed-warm.py list /var/warm.list" >"$out/a-open-files.txt" 2>&1
-    # what the start is made of
-    reboot_vm; login_ready; sleep 5
-    vm "systemctl show | grep -E 'TimestampMonotonic|^NNames' " >"$out/b-pid1.txt"
-    root "journalctl -b -o short-monotonic --no-pager | grep -v -E 'audit(\[|:)' | awk -F'[][]' '\$2<5.7' | tail -n 260 | cut -c1-170" >"$out/c-early.txt" 2>&1
-    root "ls /usr/lib/systemd/system-generators /etc/systemd/system-generators 2>/dev/null; semodule -l | wc -l; cat /proc/cmdline; for g in /usr/lib/systemd/system-generators/*; do mkdir -p /tmp/g; s=\$(date +%s%N); \$g /tmp/g /tmp/g /tmp/g >/dev/null 2>&1; echo \"\$(((\$(date +%s%N)-s)/1000000)) ms \$g\"; done | sort -rn | head -12; s=\$(date +%s%N); load_policy; echo \"load_policy \$(((\$(date +%s%N)-s)/1000000)) ms\"; s=\$(date +%s%N); systemctl daemon-reload; echo \"daemon-reload \$(((\$(date +%s%N)-s)/1000000)) ms\"" >"$out/d-parts.txt" 2>&1
-    # an old hard drive (100 MB in a second, 150 places), then an old SSD (250 MB, 5000 places). Each twice, then with a warm-up.
-    drive() { monitor "block_set_io_throttle main 0 $1 $1 0 $2 $2"; }
-    measure() { reboot_vm; login_ready; sleep 25; enter; sleep "$2"; root "rm -f /var/speed.last; mv /var/speed.txt /var/speed.last"; vm "cat /var/speed.last; systemd-analyze | head -1; journalctl -b -u warm --no-pager -o cat 2>/dev/null | grep MB" >"$out/$1.txt" 2>&1; }
-    root "rm -f /var/speed.txt"
-    drive 100000000 150; measure e-hard-drive-1 60; measure e-hard-drive-2 60
-    drive 250000000 5000; measure f-old-ssd-1 30; measure f-old-ssd-2 30
-    root "printf '[Unit]\nAfter=greetd.service\n[Service]\nIOSchedulingClass=idle\nCPUSchedulingPolicy=idle\nExecStartPre=/usr/bin/sleep 4\nExecStart=/usr/bin/python3 -I /var/speed-warm.py read /var/warm.list\n[Install]\nWantedBy=graphical.target\n' >/etc/systemd/system/warm.service; systemctl enable warm.service" >>"$out/log.txt" 2>&1
-    measure g-old-ssd-warm 30; drive 100000000 150; measure g-hard-drive-warm 60
+test_probe() { # only on this branch: how long does NVIDIA's driver take to load?
+    start_modern_vm; check "Login" login_ready; reboot_vm; login_ready; sleep 5
+    root "systemd-analyze; systemd-analyze blame | head -30; ls -l /boot/ostree/*/init* ; cat /usr/share/myos/nvidia-version" >"$out/a-start.txt" 2>&1
+    root 'cat /sys/module/nvidia/initstate; d=/usr/lib/modules/$(uname -r)/extra/nvidia; mkdir -p /run/n; xz -dkc $d/nvidia.ko.xz >/run/n/nvidia.ko; cp $d/nvidia.ko.xz /run/n/; modprobe -a drm_kms_helper drm_ttm_helper video i2c_core wmi ecc 2>/dev/null
+        for w in xz plain xz plain xz plain; do s=$(date +%s%N); f=/run/n/nvidia.ko; [ $w = plain ] || f=/run/n/nvidia.ko.xz
+          if [ $w = plain ]; then insmod $f 2>/dev/null; else modprobe nvidia 2>/dev/null; fi; echo "$w $(( ($(date +%s%N)-s)/1000000 )) ms"; done; dmesg | grep -i nvrm | tail -5' >"$out/b-load.txt" 2>&1
+    check "The driver was tried from the start files" root "journalctl -b -k --no-pager | grep -m1 -i 'NVRM: No NVIDIA'"
 }
 
 test_nvidia() { # no NVIDIA card in here, so this proves everything except the picture on a real one

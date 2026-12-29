@@ -106,12 +106,22 @@ firmware=/usr/lib/firmware/nvidia/$driver
 if grep -qx 'KERNEL_MODULE_TYPE=kernel' /drivers/kmods/nvidia-vars && [[ -d "$firmware" ]]; then
     mv "$firmware" /tmp/firmware-aside
 fi
+# The driver is packed with xz, which is slow to unpack, and this happened at every start. The start file is packed as a whole anyway, with
+# something much quicker. So it gets the driver unpacked. On the disk it stays small. The signature is inside and does not change.
+modules=/usr/lib/modules/$kernel/extra/nvidia
+cp -a "$modules" /tmp/modules-aside
+xz -d "$modules"/*.ko.xz
+depmod "$kernel"
 DRACUT_NO_XATTR=1 dracut --no-hostonly --kver "$kernel" --reproducible --add ostree --force \
     "/usr/lib/modules/$kernel/initramfs.img"
+rm -r "$modules"
+mv /tmp/modules-aside "$modules"
+depmod "$kernel"
+[[ "$(modinfo -k "$kernel" -F filename nvidia)" == "$modules/nvidia.ko.xz" ]] || fail "The driver is not in its place any more."
 if [[ -d /tmp/firmware-aside ]]; then mv /tmp/firmware-aside "$firmware"; fi
 chmod 0600 "/usr/lib/modules/$kernel/initramfs.img"
 lsinitrd "/usr/lib/modules/$kernel/initramfs.img" >/tmp/start-files
-for needed in 'nvidia\.ko' 'nvidia-drm\.ko' ostree-prepare-root 'btrfs'; do
+for needed in 'nvidia\.ko$' 'nvidia-drm\.ko$' ostree-prepare-root 'btrfs'; do
     grep -q "$needed" /tmp/start-files || fail "$needed is missing from the start files."
 done
 if grep -q NetworkManager /tmp/start-files; then fail "The parts for the network are still in the start files."; fi
