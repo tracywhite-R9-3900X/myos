@@ -117,7 +117,8 @@ DRACUT_NO_XATTR=1 dracut --no-hostonly --kver "$kernel" --reproducible --add ost
 rm -r "$modules"
 mv /tmp/modules-aside "$modules"
 depmod "$kernel"
-[[ "$(modinfo -k "$kernel" -F filename nvidia)" == "$modules/nvidia.ko.xz" ]] || fail "The driver is not in its place any more."
+place=$(modinfo -k "$kernel" -F filename nvidia)
+[[ "$place" == */"$kernel"/extra/nvidia/nvidia.ko.xz && -s "$place" ]] || fail "The driver is not in its place any more: $place"
 if [[ -d /tmp/firmware-aside ]]; then mv /tmp/firmware-aside "$firmware"; fi
 chmod 0600 "/usr/lib/modules/$kernel/initramfs.img"
 lsinitrd "/usr/lib/modules/$kernel/initramfs.img" >/tmp/start-files

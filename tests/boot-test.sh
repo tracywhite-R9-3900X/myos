@@ -1954,12 +1954,13 @@ END
     save full.txt root "df -h /var; systemctl --failed --no-pager; journalctl -b -p warning --no-pager | grep -v 'not named after' | tail -50"
 }
 
-test_probe() { # only on this branch: what runs at the very first start and never again?
-    start_modern_vm; check "Login" login_ready; sleep 3
-    root "systemd-analyze; systemd-analyze blame | grep -v device; systemd-analyze critical-chain graphical.target" >"$out/a-first.txt" 2>&1
-    root 'ls -lad --time-style=full-iso /usr /etc /var /etc/.updated /var/.updated /etc/ld.so.cache /usr/etc/ld.so.cache /etc/udev/hwdb.bin /usr/etc/udev/hwdb.bin /var/lib/systemd/catalog/database; sha256sum /etc/ld.so.cache /usr/etc/ld.so.cache; ostree admin config-diff; ls /etc/ld.so.conf.d; cat /etc/ld.so.conf.d/*; systemctl cat ldconfig.service | head -30
-        for u in ldconfig systemd-hwdb-update systemd-journal-catalog-update systemd-update-done systemd-sysusers systemd-firstboot authselect-apply-changes atomic-update-ca-trust; do systemctl show $u -P ConditionResult -P ActiveState -P ExecMainStartTimestampMonotonic -P ExecMainExitTimestampMonotonic | tr "\n" " "; echo $u; done' >"$out/b-facts.txt" 2>&1
-    root "journalctl -b -o short-monotonic --no-pager | grep -v audit | grep -i -E 'ldconfig|needs|first boot|updated|hwdb|catalog' | cut -c1-200 | head -40" >"$out/c-log.txt" 2>&1
+test_probe() { # only on this branch: how long does NVIDIA's driver take to load?
+    start_modern_vm; check "Login" login_ready; reboot_vm; login_ready; sleep 5
+    root "systemd-analyze; systemd-analyze blame | head -30; ls -l /boot/ostree/*/init* ; cat /usr/share/myos/nvidia-version" >"$out/a-start.txt" 2>&1
+    root 'cat /sys/module/nvidia/initstate; d=/usr/lib/modules/$(uname -r)/extra/nvidia; mkdir -p /run/n; xz -dkc $d/nvidia.ko.xz >/run/n/nvidia.ko; cp $d/nvidia.ko.xz /run/n/; modprobe -a drm_kms_helper drm_ttm_helper video i2c_core wmi ecc 2>/dev/null
+        for w in xz plain xz plain xz plain; do s=$(date +%s%N); f=/run/n/nvidia.ko; [ $w = plain ] || f=/run/n/nvidia.ko.xz
+          if [ $w = plain ]; then insmod $f 2>/dev/null; else modprobe nvidia 2>/dev/null; fi; echo "$w $(( ($(date +%s%N)-s)/1000000 )) ms"; done; dmesg | grep -i nvrm | tail -5' >"$out/b-load.txt" 2>&1
+    check "The driver was tried from the start files" root "journalctl -b -k --no-pager | grep -m1 -i 'NVRM: No NVIDIA'"
 }
 
 test_nvidia() { # no NVIDIA card in here, so this proves everything except the picture on a real one
