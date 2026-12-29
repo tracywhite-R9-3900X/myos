@@ -1,7 +1,7 @@
-// "Restart to Windows" needs no password. Restarting does not either, for someone who sits at the PC.
+// "Restart to Windows" and "Restart to Arch Linux" need no password. Restarting does not either, for someone who sits at the PC.
 polkit.addRule(function (action, subject) {
     if (action.id == "org.freedesktop.systemd1.manage-units" &&
-        action.lookup("unit") == "myos-restart-to-windows.service" && action.lookup("verb") == "start" &&
+        /^myos-restart-to@(windows|linux-[0-9])\.service$/.test(action.lookup("unit")) && action.lookup("verb") == "start" &&
         subject.active && subject.local) {
         return polkit.Result.YES;
     }

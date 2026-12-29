@@ -4,15 +4,35 @@
 # games get steam|heroic      install it in the background. A message says when it is done
 # games mode on|off           game mode by itself while a game runs, see game-mode
 # games drives on|off         may the game apps use other drives in this PC?
+# games fps on|off            FPS, load and temperature in the corner of games
+# games fps keep              as root, after apps were updated: the part that shows it has to fit the app's runtime
 # games open DEVICE           opens a drive from Windows, to find the games on it. Asks for the password
 # games install APP NAME      the part in the background
 set -uo pipefail
 state=${XDG_STATE_HOME:-$HOME/.local/state}/myos
 declare -A app=([steam]=com.valvesoftware.Steam [heroic]=com.heroicgameslauncher.hgl) name=([steam]=Steam [heroic]=Heroic)
 places=(/run/media /media /mnt /var/mnt)
+# MangoHud, an addition to Flathub's runtime. It draws in everything that uses Vulkan, so also in games for Windows with DirectX.
+fps=org.freedesktop.Platform.VulkanLayer.MangoHud
+fps_look=fps,frame_timing=0,gpu_stats,gpu_temp,cpu_stats,cpu_temp,position=top-left,font_size=22,background_alpha=0.5,round_corners=8
+overrides=$HOME/.local/share/flatpak/overrides
 
 words() { /usr/libexec/myos/words "$@"; }
 there() { flatpak info "$1" >/dev/null 2>&1; }
+fps_fits() { # APP: the version of it that belongs to the runtime of this app
+    local branch; branch=$(flatpak info --show-runtime "$1") && branch=${branch##*/} || return
+    there "$fps//$branch" || flatpak install --system -y --noninteractive flathub "$fps//$branch"
+}
+fps_shown() { grep -qsx 'MANGOHUD=1' "$overrides"/{"${app[steam]}","${app[heroic]}"}; }
+show_fps() {
+    local one look=(--env="MANGOHUD_CONFIG=$fps_look")
+    [[ ! -s "$HOME/.config/MangoHud/MangoHud.conf" ]] || look=() # someone made their own
+    for one in "${app[@]}"; do
+        there "$one" || continue
+        fps_fits "$one" && flatpak override --user --env=MANGOHUD=1 "${look[@]}" "$one" || return 1
+    done
+}
+not_empty() { [[ -n "$(grep -v '^\[' "$1" | tr -d '\n')" ]] || rm -f "$1"; }
 graphics() {
     local card
     card=$(lspci -mm | awk -F'"' '$2 ~ /VGA|3D|Display/ {print $4 "|" $6; exit}')
@@ -59,13 +79,14 @@ case "${1:-}" in
         done
         mode=true other=true
         [[ ! -e "$state/no-game-mode" ]] || mode=false
-        ! grep -qs '!/run/media' "$HOME/.local/share/flatpak/overrides/${app[steam]}" || other=false
+        ! grep -qs '!/run/media' "$overrides/${app[steam]}" || other=false
+        shown=false; ! fps_shown || shown=true
         room=$(df --output=avail -B 1000000000 /var | tail -n 1)
         windows='[]' # only a question for someone with Steam
         ! there "${app[steam]}" || windows=$(windows_drives) || windows='[]'
         driver=$(/usr/libexec/myos/graphics-driver state)
-        jq -c --arg driver "$driver" --argjson mode "$mode" --argjson drives "$other" --arg graphics "$(graphics)" --argjson room "${room:-0}" --argjson windows "$windows" \
-            '. + {driver: $driver, mode: $mode, drives: $drives, graphics: $graphics, room: $room, windows: $windows}' <<<"$out" ;;
+        jq -c --arg driver "$driver" --argjson mode "$mode" --argjson drives "$other" --argjson fps "$shown" --arg graphics "$(graphics)" --argjson room "${room:-0}" --argjson windows "$windows" \
+            '. + {driver: $driver, mode: $mode, drives: $drives, fps: $fps, graphics: $graphics, room: $room, windows: $windows}' <<<"$out" ;;
     open)
         [[ "${2:-}" =~ ^/dev/[A-Za-z0-9_/-]+$ ]] || exit 2
         udisksctl mount --block-device "$2" ;;
@@ -81,7 +102,9 @@ case "${1:-}" in
             flatpak install --system -y --noninteractive flathub "${app[$2]}" && break
             sleep $((try * 10))
         done
-        if there "${app[$2]}"; then /usr/libexec/myos/tell Games "$(words "%1 is ready" "${name[$2]}")" "You find it in the app menu." --icon=org.myos.games
+        if there "${app[$2]}"; then
+            ! fps_shown || show_fps
+            /usr/libexec/myos/tell Games "$(words "%1 is ready" "${name[$2]}")" "You find it in the app menu." --icon=org.myos.games
         else /usr/libexec/myos/tell Games "$(words "%1 could not be installed" "${name[$2]}")" "Check your internet and the free space on your drive, then try again." --icon=org.myos.games; exit 1; fi ;;
     mode)
         mkdir -p "$state"
@@ -90,16 +113,29 @@ case "${1:-}" in
             off) touch "$state/no-game-mode" ;;
             *) exit 2 ;;
         esac ;;
+    fps)
+        case "${2:-}" in
+            on) show_fps || exit 1 ;;
+            off)
+                for file in "${app[@]/#/$overrides/}"; do
+                    [[ -e "$file" ]] || continue
+                    sed -i '/^MANGOHUD\(_CONFIG\)\?=/d' "$file"; not_empty "$file"
+                done ;;
+            keep)
+                flatpak list --system --runtime --columns=application | grep -xF "$fps" >/dev/null || exit 0
+                for one in "${app[@]}"; do ! there "$one" || fps_fits "$one" || exit 1; done ;;
+            *) exit 2 ;;
+        esac ;;
     drives)
         for one in steam heroic; do
             case "${2:-}" in
                 off) flatpak override --user "${places[@]/#/--nofilesystem=}" "${app[$one]}" || exit 1 ;;
                 on) # Both come from their makers with the other drives open. So only our "no" goes away.
-                    file=$HOME/.local/share/flatpak/overrides/${app[$one]}
+                    file=$overrides/${app[$one]}
                     [[ -e "$file" ]] || continue
                     for place in "${places[@]}"; do sed -i "/^filesystems=/s#!$place\\(;\\|\$\\)##" "$file"; done
                     sed -i '/^filesystems=;*$/d' "$file"
-                    [[ -n "$(grep -v '^\[' "$file" | tr -d '\n')" ]] || rm -f "$file" ;;
+                    not_empty "$file" ;;
                 *) exit 2 ;;
             esac
         done ;;

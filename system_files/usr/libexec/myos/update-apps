@@ -7,6 +7,7 @@ if [[ "${1:-}" != now ]]; then
 fi
 result=0
 flatpak update --system -y --noninteractive || result=1
+HOME=/root /usr/libexec/myos/games fps keep || result=1
 # What only old versions of apps needed. Otherwise it stays on the drive forever. Not while a new version of the system
 # waits for a restart: its graphics driver for apps is here already, and flatpak would not know what it is for.
 [[ -e /run/ostree/staged-deployment ]] || flatpak uninstall --system --unused -y --noninteractive || result=1

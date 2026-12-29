@@ -1,11 +1,15 @@
 #!/usr/bin/bash
 # Fresh start: the system and its settings like new, personal files stay. Nothing is deleted except apps, and those only
 # when asked: old settings go into the folder "Old settings" and into /var/lib/myos/old-settings.
-# fresh-start ask settings|apps   writes down what is wanted and restarts (as root, through pkexec, for who asked)
-# fresh-start do                  at the next start, before the login screen, then restarts once more
-# fresh-start home settings|apps  the part in a home folder, as that person
+# "undo" puts all of that back, for 30 days. What was there in between goes into a folder of its own.
+# fresh-start info                       can the last one be undone? As JSON, for the window
+# fresh-start ask settings|apps|undo     writes down what is wanted and restarts (as root, through pkexec, for who asked)
+# fresh-start do                         at the next start, before the login screen, then restarts once more
+# fresh-start home settings|apps|undo STAMP   the part in a home folder, as that person
 set -euo pipefail
 wanted=/var/lib/myos/fresh-start
+kept=/var/lib/myos/old-settings
+last=/var/lib/myos/fresh-start-last # the one that can be undone: its stamp (day and time), and whose it was
 
 # What belongs to the desktop, in the settings of a person. Settings of other programs stay, unless apps are wanted too.
 desktop=(niri dms DankMaterialShell quickshell myos gtk-3.0 gtk-4.0 gtkrc gtkrc-2.0 qt5ct qt6ct Kvantum dconf fontconfig environment.d systemd autostart
@@ -26,30 +30,46 @@ stays() {
     esac
 }
 
-home() { # as the person
-    local mode=$1 day old name count=2
-    cd ~
-    day=$(date +%F)
+new_folder() { # sets "old", in the home folder
+    local count=2
     old="Old settings ($day)"
     while [[ -e "$old" || -L "$old" ]]; do old="Old settings ($day, $count)"; count=$((count + 1)); done
-    mkdir -- "$old"
+    mkdir -p -- "$old/.undo"
+}
+# Without the dot in front, or the file manager would not show it. Its real name is written down for "undo".
+put_away() {
+    [[ -e "$1" || -L "$1" ]] || return 0
+    mkdir -p -- "$old/$(dirname -- "${1#.}")"
+    printf '%s\0' "$1" >>"$old/.undo/names"
+    mv -T -- "$1" "$old/${1#.}"
+}
+folder_of() { # STAMP: the folder that belongs to it. People may have given it another name, or deleted it.
+    local one
+    for one in ~/*/.undo/stamp; do
+        if [[ -f "$one" && "$(<"$one")" == "$1" && -s "${one%stamp}names" ]]; then echo "${one%/.undo/stamp}"; return; fi
+    done
+    return 1
+}
+
+home() { # as the person
+    local mode=$1 stamp=$2 day old name
+    cd ~
+    day=$(date +%F)
+    [[ "$mode" != undo ]] || { home_undo "$stamp"; return; }
+    new_folder
+    echo "$stamp" >"$old/.undo/stamp"
     cat >"$old/What is this.txt" <<TXT
 These are your settings from before the fresh start of $day.
-Is something missing? It is in here. Nothing missing after a while? Then delete this folder.
+Is something missing? It is in here. To get everything back at once, open "Fresh start" again: there is a button for it, for 30 days.
+Nothing missing after a while? Then delete this folder.
 
 config        was .config       settings
 local         was .local        what programs keep for themselves
 var           was .var          what apps from the app store keep: logins, game progress, downloads inside the app
 TXT
-    # Without the dot in front, or the file manager would not show it.
-    put_away() {
-        [[ -e "$1" || -L "$1" ]] || return 0
-        mkdir -p -- "$old/$(dirname -- "${1#.}")"
-        mv -T -- "$1" "$old/${1#.}"
-    }
     if [[ "$mode" == apps ]]; then
         # The bin with deleted files, own fonts and boxes for developers are not settings.
-        for name in .config/* .config/.[!.]* .local/state .local/share/* .local/share/.[!.]* .var; do
+        for name in .config/* .config/.[!.]* .local/state .local/share/* .local/share/.[!.]* .var/app/*; do
             case "$name" in
                 .config/user-dirs.* | .local/share/Trash | .local/share/fonts | .local/share/containers) ;;
                 *) put_away "$name" ;;
@@ -70,15 +90,44 @@ TXT
     mkdir -p .local/state/myos; printf '%s\n' "$old" >.local/state/myos/fresh-start-done
 }
 
-system() {
-    local keep what path added=()
-    keep="/var/lib/myos/old-settings/$(date +%F-%H%M%S)"
-    mkdir -p -- "$keep"; chmod 700 /var/lib/myos/old-settings
+home_undo() { # uses "day" and "old" from above
+    local from names
+    from=$(folder_of "$1")
+    mapfile -d '' -t names <"$from/.undo/names"
+    new_folder
+    printf '%s\n' "These are the settings from between the fresh start and the day it was undone ($day)." \
+        "Nothing missing after a while? Then delete this folder." >"$old/What is this.txt"
+    for name in "${names[@]}"; do
+        [[ "$name" == .* && "/$name/" != */../* && (-e "$from/${name#.}" || -L "$from/${name#.}") ]] || continue
+        put_away "$name"
+        mkdir -p -- "$(dirname -- "$name")"
+        mv -T -- "$from/${name#.}" "$name"
+    done
+    rm -rf -- "$old/.undo" "$from/.undo"; rm -f -- "$from/What is this.txt"
+    find "$from" -depth -type d -empty -delete # what someone put in there themselves stays
+    mkdir -p .local/state/myos; rm -f .local/state/myos/fresh-start-done; printf '%s\n' "$old" >.local/state/myos/fresh-start-undone
+}
+
+like() { mkdir -p -- "$2"; chmod --reference="$1" "$2"; chown --reference="$1" "$2"; } # FOLDER NEW-FOLDER
+replace() { # FROM TO: in one step, so there is never a moment without the file
+    rm -rf -- "$2.fresh"
+    cp -aT -- "$1" "$2.fresh" || return
+    [[ ! -d "$2" || -L "$2" ]] || rm -rf -- "${2:?}"
+    mv -T -- "$2.fresh" "$2"
+    restorecon -R "$2" || true
+}
+keep_folder() { mkdir -p -- "$keep/.undo"; chmod 700 "$kept"; }
+
+system() { # uses "keep", the folder for what was there
+    local what path added=()
+    keep_folder
     # M: changed, D: gone, A: new
     while read -r what path; do
         [[ -n "$path" ]] && ! stays "$path" || continue
         echo "$what /etc/$path"
+        echo "$what $path" >>"$keep/.undo/etc"
         # Files in a new folder have lines of their own, and some of them may stay.
+        if [[ "$what" != D && -d "/etc/$path" && ! -L "/etc/$path" ]]; then like "/etc/$path" "$keep/$path"; fi
         if [[ "$what" == A && -d "/etc/$path" && ! -L "/etc/$path" ]]; then added+=("/etc/$path"); continue; fi
         if [[ "$what" == M && -d "/etc/$path" && -d "/usr/etc/$path" && ! -L "/etc/$path" ]]; then
             chmod --reference="/usr/etc/$path" "/etc/$path"; chown --reference="/usr/etc/$path" "/etc/$path"; continue
@@ -88,32 +137,63 @@ system() {
             cp -aT -- "/etc/$path" "$keep/$path" || continue
         fi
         if [[ "$what" == A ]]; then rm -f -- "/etc/$path"; continue; fi
-        # The new one takes the place of the old one in one step, so there is never a moment without the file.
-        rm -rf -- "/etc/$path.fresh"
-        cp -aT -- "/usr/etc/$path" "/etc/$path.fresh" || continue
-        [[ ! -d "/etc/$path" || -L "/etc/$path" ]] || rm -rf -- "/etc/${path:?}"
-        mv -T -- "/etc/$path.fresh" "/etc/$path"
-        restorecon -R "/etc/$path" || true
+        replace "/usr/etc/$path" "/etc/$path" || true
     done < <(ostree admin config-diff | sed -E 's/^([MAD]) +/\1 /')
     for ((what = ${#added[@]} - 1; what >= 0; what--)); do rmdir -- "${added[what]}" 2>/dev/null || true; done
 }
 
+system_undo() { # FROM: what the fresh start wrote down in there
+    local from=$1 what path
+    keep_folder
+    while read -r what path; do
+        [[ -n "$path" && "/$path/" != */../* ]] && ! stays "$path" || continue
+        echo "back: $what /etc/$path"
+        if [[ "$what" != D && -d "$from/$path" && ! -L "$from/$path" ]]; then like "$from/$path" "/etc/$path"; restorecon "/etc/$path" || true; continue; fi
+        if [[ -e "/etc/$path" || -L "/etc/$path" ]]; then
+            mkdir -p -- "$keep/$(dirname -- "$path")"
+            cp -aT -- "/etc/$path" "$keep/$path" || continue
+        fi
+        if [[ "$what" == D ]]; then rm -rf -- "/etc/${path:?}"; continue; fi
+        [[ -e "$from/$path" || -L "$from/$path" ]] || continue
+        mkdir -p -- "/etc/$(dirname -- "$path")"
+        replace "$from/$path" "/etc/$path" || true
+    done < <(cat -- "$from/.undo/etc" 2>/dev/null)
+}
+
 apps() { # only what someone added. What the system brings stays, and what is missing of that comes back.
-    local app list=/usr/share/flatpak/preinstall.d/myos.preinstall
-    while read -r app; do
-        grep -qxF "[Flatpak Preinstall $app]" "$list" || flatpak uninstall --system -y --noninteractive "$app" || true
-    done < <(flatpak list --system --app --columns=application)
+    local app from list=/usr/share/flatpak/preinstall.d/myos.preinstall
+    keep_folder
+    while read -r app from; do
+        grep -qxF "[Flatpak Preinstall $app]" "$list" || { echo "$app $from" >>"$keep/.undo/apps"; flatpak uninstall --system -y --noninteractive "$app" || true; }
+    done < <(flatpak list --system --app --columns=application,origin)
     flatpak uninstall --system -y --noninteractive --unused || true
-    rm -rf /var/lib/flatpak/overrides
+    if [[ -d /var/lib/flatpak/overrides ]]; then cp -aT /var/lib/flatpak/overrides "$keep/.undo/overrides" || true; rm -rf /var/lib/flatpak/overrides; fi
     # flatpak remembers which of our apps someone removed. The first-start service then installs those again.
     ostree config --repo=/var/lib/flatpak/repo unset core.xa.preinstalled || true
     rm -f /var/lib/myos/first-boot-done
 }
 
+apps_undo() { # FROM: first-apps gets the apps again, a moment after the start
+    if [[ -d "$1/.undo/overrides" ]]; then rm -rf /var/lib/flatpak/overrides; cp -aT "$1/.undo/overrides" /var/lib/flatpak/overrides; restorecon -R /var/lib/flatpak/overrides || true; fi
+    [[ ! -s "$1/.undo/apps" ]] || { cp "$1/.undo/apps" /var/lib/myos/apps-again; chmod 644 /var/lib/myos/apps-again; }
+}
+
+can_undo() { # UID: sets "stamp", when this person had a fresh start in the last 30 days
+    local uid
+    read -r stamp uid 2>/dev/null <"$last" || return 1
+    [[ "$uid" == "$1" && "$stamp" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{6}$ ]] || return 1
+    (($(date +%s) - $(date -d "${stamp:0:10}" +%s) < 31 * 86400))
+}
+
 case "${1:-}" in
+    info)
+        day=""
+        if can_undo "$EUID" && folder_of "$stamp" >/dev/null; then day=${stamp:0:10}; fi
+        jq -cn --arg day "$day" '{undo: $day}' ;;
     ask)
-        [[ "${2:-}" =~ ^(settings|apps)$ && "${PKEXEC_UID:-}" =~ ^[0-9]+$ ]] || exit 2
+        [[ "${2:-}" =~ ^(settings|apps|undo)$ && "${PKEXEC_UID:-}" =~ ^[0-9]+$ ]] || exit 2
         ((PKEXEC_UID >= 1000)) || exit 2
+        [[ "$2" != undo ]] || can_undo "$PKEXEC_UID" || exit 1
         mkdir -p /var/lib/myos
         printf '%s %s\n' "$2" "$PKEXEC_UID" >"$wanted.new"; mv -- "$wanted.new" "$wanted"
         systemctl reboot ;;
@@ -121,17 +201,26 @@ case "${1:-}" in
         read -r mode uid <"$wanted"
         # First of all, so that it can never happen again and again.
         rm -f -- "$wanted"; sync
-        [[ "$mode" =~ ^(settings|apps)$ && "$uid" =~ ^[0-9]+$ ]] || exit 1
+        [[ "$mode" =~ ^(settings|apps|undo)$ && "$uid" =~ ^[0-9]+$ ]] || exit 1
+        now=$(date +%F-%H%M%S)
+        keep="$kept/$now" stamp=$now
+        if [[ "$mode" == undo ]]; then can_undo "$uid" || exit 1; rm -f -- "$last"; fi
         name=$(getent passwd "$uid" | cut -d: -f1); folder=$(getent passwd "$uid" | cut -d: -f6)
         # One part that does not work must not stop the others.
-        runuser -u "$name" -- env -i HOME="$folder" PATH=/usr/bin LANG=C.UTF-8 /usr/libexec/myos/fresh-start home "$mode" || echo "The home folder is only partly done." >&2
+        runuser -u "$name" -- env -i HOME="$folder" PATH=/usr/bin LANG=C.UTF-8 /usr/libexec/myos/fresh-start home "$mode" "$stamp" || echo "The home folder is only partly done." >&2
         restorecon -R "$folder/.config" "$folder/.local/state" || true
         restorecon "$folder"/.bash* "$folder/Old settings"* || true
-        [[ "$mode" != apps ]] || (apps) || echo "The apps are only partly done." >&2
-        (system) || echo "The system is only partly done." >&2
+        if [[ "$mode" == undo ]]; then
+            (apps_undo "$kept/$stamp") || echo "The apps are only partly done." >&2
+            (system_undo "$kept/$stamp") || echo "The system is only partly done." >&2
+        else
+            [[ "$mode" != apps ]] || (apps) || echo "The apps are only partly done." >&2
+            (system) || echo "The system is only partly done." >&2
+            echo "$stamp $uid" >"$last"; chmod 644 "$last"
+        fi
         sync
         # Services read their settings before this ran.
         systemctl --no-block reboot ;;
-    home) [[ "${2:-}" =~ ^(settings|apps)$ && $EUID != 0 ]] || exit 2; home "$2" ;;
+    home) [[ "${2:-}" =~ ^(settings|apps|undo)$ && "${3:-}" =~ ^[0-9-]+$ && $EUID != 0 ]] || exit 2; home "$2" "$3" ;;
     *) exit 2 ;;
 esac

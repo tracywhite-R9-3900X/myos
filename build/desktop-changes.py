@@ -122,6 +122,15 @@ change("a found file is the first choice", "Modals/DLauncherV2/Controller.qml",
        'var restoreSelection = preserveSelectionAfterUpdate(searchMode === "files");\n        var fileSections = [];',
        'var restoreSelection = preserveSelectionAfterUpdate(searchMode === "files" || (fileItems.length > 0 && /^myos-(app|web)$/.test(selectedItem?.id || "")));\n        var fileSections = [];')
 
+# The login screen never let the screen go dark. The time can be made shorter for a test.
+change("the login screen going dark", "login-screen/shell.qml", "    GreeterSurface {}\n", """    GreeterSurface {}
+
+    IdleMonitor {
+        timeout: Number(Quickshell.env("MYOS_LOGIN_OFF") || 600)
+        onIsIdleChanged: Quickshell.execDetached(["niri", "msg", "action", isIdle ? "power-off-monitors" : "power-on-monitors"])
+    }
+""")
+change("what the login screen needs for that", "login-screen/shell.qml", "import Quickshell\n", "import Quickshell\nimport Quickshell.Wayland\n")
 # The health of a drive in the task manager. It names a program for people who test drives by hand. Our own warnings do not need it.
 change("the missing program for drives", "Modules/ProcessList/DriveCard.qml",
        'visible: DriveService.smartctlPath === "" && DriveService.installCommand === ""', "visible: false")

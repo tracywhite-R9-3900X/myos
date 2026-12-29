@@ -239,6 +239,7 @@
   "soundsEnabled": true,
   "lockBeforeSuspend": true,
   "batteryNotifyLow": true,
+  "acMonitorTimeout": 1800,
   "batteryMonitorTimeout": 600,
   "batterySuspendTimeout": 1800,
   "terminalsAlwaysDark": true,
