@@ -125,6 +125,7 @@ bright() { # name for the picture, condition, part of the picture, mean or maxim
     echo "$1: $v"; awk -v v="$v" "BEGIN {exit !(v $2)}"
 }
 is_off() { photo screen-off; local h; h=$(identify -format %h "$out/screen-off.png"); echo "$h pixels high"; ((h < 100)); }
+is_on() { ! is_off; } # with something on it: a screen that is on but black counts as off
 window_ids() { desk "niri msg --json windows" | jq -r '.[].id' | sort; }
 new_window() { [[ -n "$(comm -13 <(echo "$1") <(window_ids))" ]]; }
 opens_window() { # command... : opens a window, which is then closed again
@@ -864,6 +865,7 @@ END
     desk "dms ipc call settings set acMonitorTimeout 8" >>"$out/log.txt" 2>&1
     check "The locked screen goes dark after a while" wait_for 60 is_off
     keys x; sleep 3 # only wakes it, or the password after it would be wrong
+    check "A key brings the picture back on the locked screen" is_on
     desk "dms ipc call settings set acMonitorTimeout 1800" >>"$out/log.txt" 2>&1
     keys t e s t e r ret
     check "The right password opens it" wait_for 15 desk "$locked false"
@@ -902,7 +904,7 @@ END
     root "systemctl start run-myos-desktop.mount; sed -i 's|^command = \"/usr/libexec/myos/login-screen|command = \"/usr/bin/env MYOS_LOGIN_OFF=20 /usr/libexec/myos/login-screen|' /etc/greetd/config.toml; systemctl restart greetd"; sleep 5; login_ready; sleep 6; photo everyday-7-login-screen
     check "The screen goes off when nobody logs in" wait_for 60 is_off
     keys x; sleep 3 # must not become a part of the password
-    check "A key wakes it up" bash -c "$(declare -f photo is_off); $(declare -p out screen); ! is_off"
+    check "A key wakes it up" is_on
     root "sed -i 's|/usr/bin/env MYOS_LOGIN_OFF=20 ||' /etc/greetd/config.toml" # or the next one is dark before the password is typed
     keys t e s t e r ret
     check "Logging in again works" wait_for 60 vm "systemctl --user is-active niri.service && systemctl --user is-active dms.service"
@@ -1412,7 +1414,9 @@ HTML
     sleep 5; photo basic-apps
     desk "niri msg --json windows | jq -r '.[] | select(.app_id | test(\"Showtime\")) | .id' | xargs -n1 niri msg action close-window --id"
     check "Without a film it goes off" wait_for 60 is_off
-    screen_off_after 0; keys esc; sleep 3
+    keys ctrl; sleep 3
+    check "A key brings the picture back on the desktop" is_on
+    screen_off_after 0; sleep 1
 
     # What people do who come from another system: download an app from a website and open it.
     printf '!<arch>\ndebian-binary   1410122664  0     0     100644  4         `\n2.0\n' | vm "cat > ~/Documents/vlc-3.0.20_amd64.deb"
