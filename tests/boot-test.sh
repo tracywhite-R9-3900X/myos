@@ -567,7 +567,7 @@ END
     check "A drive inside the PC can be opened with the password" wait_for 15 is_open
     vm "mkdir -p '$library/steamapps/compatdata/730' $steam/config; touch '$library/steamapps/appmanifest_'{730,228980}.acf"
     check "The Games window finds the games on it" vm "/usr/libexec/myos/games info | tee /dev/stderr | jq -e '.windows == [{device: \"$(part 'My.x20Games' PATH)\", name: \"My Games\", size: 7, open: true, games: 1, used: false}]'"
-    desk "niri msg action spawn -- /usr/libexec/myos/welcome games"; sleep 6; keys down down down down down down down down; sleep 1; photo games-5b-drive; close_all
+    desk "niri msg action spawn -- /usr/libexec/myos/welcome games"; sleep 6; keys down down down down down down; sleep 1; photo games-5b-drive; close_all
     vm "echo half >'$library/steamapps/compatdata/730/version'; cat >$steam/config/libraryfolders.vdf" <<VDF
 "libraryfolders"
 {
