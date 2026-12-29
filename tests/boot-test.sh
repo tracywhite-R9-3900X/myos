@@ -903,6 +903,7 @@ END
     check "The screen goes off when nobody logs in" wait_for 60 is_off
     keys x; sleep 3 # must not become a part of the password
     check "A key wakes it up" bash -c "$(declare -f photo is_off); $(declare -p out screen); ! is_off"
+    root "sed -i 's|/usr/bin/env MYOS_LOGIN_OFF=20 ||' /etc/greetd/config.toml" # or the next one is dark before the password is typed
     keys t e s t e r ret
     check "Logging in again works" wait_for 60 vm "systemctl --user is-active niri.service && systemctl --user is-active dms.service"
     sleep 10; photo everyday-8-again
@@ -945,7 +946,7 @@ END
     new() { vm "echo 'casa azul pequena' | sudo -k -S -p '' $*"; }
     check "The password can be changed" wait_for 15 new true
     check "The old one opens nothing any more" vm "! echo tester | sudo -k -S -p '' true"
-    desk "niri msg action quit -s"; login_ready; sleep 6
+    desk "niri msg action quit -s"; wait_for 60 new pgrep -u greeter -x niri; sleep 8 # "root" does not know the new password
     keys c a s a spc a z u l spc p e q u e n a ret
     check "The new one opens the login screen" wait_for 60 vm "systemctl --user is-active niri.service && systemctl --user is-active dms.service"
     check "And the saved passwords of apps" wait_for 20 vm "busctl --user get-property org.freedesktop.secrets /org/freedesktop/secrets/collection/login org.freedesktop.Secret.Collection Locked | grep -x 'b false'"
