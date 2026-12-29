@@ -1954,33 +1954,24 @@ test_probe() { # only on this branch: where does the time go?
     start_modern_vm; check "Login" login_ready
     wait_for 600 vm "test -s /var/lib/myos/first-boot-done"
     scp "${ssh_opts[@]}" -P "$port" tests/speed-*.py tester@127.0.0.1: >>"$out/log.txt" 2>&1
-    root "cp /home/tester/speed-watch.py /var/speed-watch.py; printf '[Unit]\nDefaultDependencies=no\nAfter=local-fs.target\n[Service]\nExecStart=/usr/bin/python3 -I /var/speed-watch.py\n[Install]\nWantedBy=sysinit.target\n' >/etc/systemd/system/speed.service; systemctl enable speed.service" >>"$out/log.txt" 2>&1
+    root "cp /home/tester/speed-*.py /var/; printf '[Unit]\nDefaultDependencies=no\nAfter=local-fs.target\n[Service]\nExecStart=/usr/bin/python3 -I /var/speed-watch.py\n[Install]\nWantedBy=sysinit.target\n' >/etc/systemd/system/speed.service; systemctl enable speed.service" >>"$out/log.txt" 2>&1
     vm "mkdir -p ~/.local/state/myos; touch ~/.local/state/myos/welcomed"
-    cat >"$out/cached.sh" <<'END'
-# what is in memory of the files on the drive, biggest first
-find /usr /etc /run/myos /home/tester /var/lib /var/cache /boot -type f -size +60k -print0 2>/dev/null | xargs -0 fincore -b -n -r -o RES,SIZE,FILE 2>/dev/null | awk '$1>300000{printf "%7.1f of %7.1f MB  ", $1/1e6, $2/1e6; $1=$2=""; print}' | sort -rn | awk '!seen[$0]++' | head -110
-END
-    vm "cat >cached.sh" <"$out/cached.sh"
     enter() { keys t e s t e r ret; }
-    # 1. a login after the first one, quick drive
     reboot_vm; login_ready; sleep 6; enter; sleep 40
-    # 2. the same, looked at closely
-    reboot_vm; login_ready; sleep 10; root "bash /home/tester/cached.sh" >"$out/a-cached-login.txt" 2>&1
-    vm "cat /proc/meminfo | head -8; cat /var/speed.txt" >"$out/a-before.txt"
-    enter; sleep 30; root "bash /home/tester/cached.sh" >"$out/b-cached-desktop.txt" 2>&1
-    vm "cat /var/speed.txt" >"$out/c-quick.txt"
-    root "journalctl -b -o short-monotonic --no-pager | awk -F'[][]' '\$2>3.3 && \$2<9.3' | cut -c1-190" >"$out/d-early.txt" 2>&1
-    root "journalctl -b -o short-monotonic --no-pager | awk -F'[][]' '\$2>9.3 && \$2<14' | cut -c1-190" >"$out/d-greeter.txt" 2>&1
-    vm "journalctl --user -b -o short-monotonic --no-pager | tail -n 330 | cut -c1-200" >"$out/e-login.txt" 2>&1
-    vm "ls -la ~/.cache ~/.cache/fontconfig ~/.cache/quickshell /usr/lib/fontconfig/cache 2>&1 | head -60; time fc-match sans; time fc-match -s sans | wc -l; FC_DEBUG=16 fc-match sans | grep -v '^Fc.*cache:' | head -40; fc-list | wc -l" >"$out/f-fonts.txt" 2>&1
-    vm "lsinitrd 2>/dev/null | head -5; ls -la /usr/lib/modules/*/ | head -30; du -shL /etc/selinux/targeted/policy; systemd-analyze dump 2>/dev/null | head -5" >"$out/g-sizes.txt" 2>&1
-    # 3. a slow drive, as in an old PC: 100 MB in a second, and 150 places
-    slow() { printf 'block_set_io_throttle %s 0 100000000 100000000 0 %s %s\n' "$(printf 'info block\n' | timeout 5 socat - "unix-connect:$out/monitor" | tr -d '\r' | sed -n 's/^\([^ ]*\) (#block.*disk.qcow2.*/\1/p' | head -1)" "$1" "$1" | tee -a "$out/log.txt" | timeout 5 socat - "unix-connect:$out/monitor" >>"$out/log.txt"; }
-    slow 150; reboot_vm; login_ready; sleep 20; enter; sleep 60; vm "cat /var/speed.txt; systemd-analyze" >"$out/h-slow.txt" 2>&1
-    slow 0
-    printf 'block_set_io_throttle %s 0 0 0 0 0 0\n' "$(printf 'info block\n' | timeout 5 socat - "unix-connect:$out/monitor" | tr -d '\r' | sed -n 's/^\([^ ]*\) (#block.*disk.qcow2.*/\1/p' | head -1)" | timeout 5 socat - "unix-connect:$out/monitor" >>"$out/log.txt"
-    printf 'info block\n' | timeout 5 socat - "unix-connect:$out/monitor" >>"$out/log.txt"
-    T=900 desk "python3 -I speed-apps.py" >"$out/i-apps.txt" 2>&1
+    root "python3 -I /var/speed-warm.py list /var/warm.list" >"$out/a-open-files.txt" 2>&1
+    # what the start is made of
+    reboot_vm; login_ready; sleep 5
+    vm "systemctl show | grep -E 'TimestampMonotonic|^NNames' " >"$out/b-pid1.txt"
+    root "journalctl -b -o short-monotonic --no-pager | grep -v -E 'audit(\[|:)' | awk -F'[][]' '\$2<5.7' | tail -n 260 | cut -c1-170" >"$out/c-early.txt" 2>&1
+    root "ls /usr/lib/systemd/system-generators /etc/systemd/system-generators 2>/dev/null; semodule -l | wc -l; cat /proc/cmdline; for g in /usr/lib/systemd/system-generators/*; do mkdir -p /tmp/g; s=\$(date +%s%N); \$g /tmp/g /tmp/g /tmp/g >/dev/null 2>&1; echo \"\$(((\$(date +%s%N)-s)/1000000)) ms \$g\"; done | sort -rn | head -12; s=\$(date +%s%N); load_policy; echo \"load_policy \$(((\$(date +%s%N)-s)/1000000)) ms\"; s=\$(date +%s%N); systemctl daemon-reload; echo \"daemon-reload \$(((\$(date +%s%N)-s)/1000000)) ms\"" >"$out/d-parts.txt" 2>&1
+    # an old hard drive (100 MB in a second, 150 places), then an old SSD (250 MB, 5000 places). Each twice, then with a warm-up.
+    drive() { monitor "block_set_io_throttle main 0 $1 $1 0 $2 $2"; }
+    measure() { reboot_vm; login_ready; sleep 25; enter; sleep "$2"; root "rm -f /var/speed.last; mv /var/speed.txt /var/speed.last"; vm "cat /var/speed.last; systemd-analyze | head -1; journalctl -b -u warm --no-pager -o cat 2>/dev/null | grep MB" >"$out/$1.txt" 2>&1; }
+    root "rm -f /var/speed.txt"
+    drive 100000000 150; measure e-hard-drive-1 60; measure e-hard-drive-2 60
+    drive 250000000 5000; measure f-old-ssd-1 30; measure f-old-ssd-2 30
+    root "printf '[Unit]\nAfter=greetd.service\n[Service]\nIOSchedulingClass=idle\nCPUSchedulingPolicy=idle\nExecStartPre=/usr/bin/sleep 4\nExecStart=/usr/bin/python3 -I /var/speed-warm.py read /var/warm.list\n[Install]\nWantedBy=graphical.target\n' >/etc/systemd/system/warm.service; systemctl enable warm.service" >>"$out/log.txt" 2>&1
+    measure g-old-ssd-warm 30; drive 100000000 150; measure g-hard-drive-warm 60
 }
 
 test_nvidia() { # no NVIDIA card in here, so this proves everything except the picture on a real one
