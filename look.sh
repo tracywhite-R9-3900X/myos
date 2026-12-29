@@ -1,17 +1,12 @@
-k=$(ls /usr/lib/modules); i=/usr/lib/modules/$k/initramfs.img; kernel=$k
-fail() { echo "FAIL $*"; }
-sed -n '/^echo .omit_dracutmodules/,/97-myos-no-network.conf$/p' /install.sh >/tmp/omit.sh; cat /tmp/omit.sh; bash /tmp/omit.sh
-driver=$(ls /usr/lib/firmware/nvidia 2>/dev/null | grep -E '^580' | head -1)
-[[ -n "$driver" ]] && mv /usr/lib/firmware/nvidia/$driver /tmp/aside
-lsinitrd $i >/tmp/old-files
-DRACUT_NO_XATTR=1 dracut --no-hostonly --kver "$k" --reproducible --add ostree --force /tmp/lean.img 2>&1 | grep -E "\[E\]|ERROR|FAILED"
-DRACUT_NO_XATTR=1 dracut --no-hostonly --kver "$k" --reproducible --add ostree --force /tmp/lean2.img >/dev/null 2>&1; sha256sum /tmp/lean.img /tmp/lean2.img
-echo "$(stat -c %s $i) -> $(stat -c %s /tmp/lean.img) bytes"
-lsinitrd /tmp/lean.img >/tmp/start-files
-grep NetworkManager /tmp/start-files
-sed -n '/^for needed in nvme/,/^done/p' /install.sh >/tmp/check.sh; cat /tmp/check.sh; . /tmp/check.sh
-echo "== kernel modules gone, apart from network cards"
-comm -23 <(grep -oE 'kernel/[^ ]*\.ko' /tmp/old-files | sort -u) <(grep -oE 'kernel/[^ ]*\.ko' /tmp/start-files | sort -u) | grep -v drivers/net/ | tr '\n' ' '
-echo; echo "== other files gone"
-comm -23 <(awk '{print $9}' /tmp/old-files | sort -u) <(awk '{print $9}' /tmp/start-files | sort -u) | grep -v "\.ko\|firmware" | tr '\n' ' ' | cut -c1-7000
-echo; echo "== units"; comm -3 <(grep -oE 'system/[^ ]*\.(service|target|path|socket)' /tmp/old-files | sort -u) <(grep -oE 'system/[^ ]*\.(service|target|path|socket)' /tmp/start-files | sort -u) | tr '\n' ' '
+k=$(ls /usr/lib/modules); d=/usr/lib/modules/$k
+grep -E "MODULE_COMPRESS|MODULE_DECOMPRESS|MODULE_SIG|RD_ZSTD|RD_XZ" $d/config; kmod --version; cat /usr/lib/dracut/dracut.conf.d/*compress* 2>/dev/null; rpm -q dracut kmod zstd xz
+find $d -path '*extra*' -name '*.ko*' -exec ls -l {} +
+grep -n "xz\|zstd\|decompress" /usr/bin/dracut | head -40
+mkdir -p /tmp/m; for f in $(find $d/extra -name '*.ko.xz'); do n=/tmp/m/$(basename ${f%.xz}); s=$(date +%s%N); xz -dc $f >$n; e=$(date +%s%N)
+  zstd -q -19 -T0 -f $n -o $n.zst; s2=$(date +%s%N); zstd -qdc $n.zst >/dev/null; e2=$(date +%s%N)
+  zstd -q -3 -f $n -o $n.3.zst; s3=$(date +%s%N); zstd -qdc $n.3.zst >/dev/null; e3=$(date +%s%N)
+  echo "$(basename $f): $(stat -c %s $f) xz, $(stat -c %s $n) plain, $(stat -c %s $n.zst) zstd19, $(stat -c %s $n.3.zst) zstd3; unpack xz $(((e-s)/1000000)) ms, zstd $(((e2-s2)/1000000)) ms, zstd3 $(((e3-s3)/1000000)) ms"; done
+nproc; grep -m1 "model name" /proc/cpuinfo
+file /tmp/m/nvidia.ko 2>/dev/null; tail -c 60 /tmp/m/nvidia.ko | tr -c '[:print:]' .; echo; modinfo -F signer /tmp/m/nvidia.ko; modinfo -F signer /tmp/m/nvidia.ko.zst
+grep -rn "nvidia" /usr/lib/modules-load.d /usr/lib/dracut/modules.d/*/ 2>/dev/null | head
+grep -n "force_drivers" -A12 /usr/bin/dracut | head -60
