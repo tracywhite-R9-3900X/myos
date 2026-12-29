@@ -619,6 +619,15 @@ These projects change monthly. Before relying on a detail, read the source in a 
 - **NVIDIA's driver** (`nvidia/install.sh`): the start file holds it unpacked, because `xz` is slow and the start file is packed as a whole. It
   also leaves out the parts for a network (27 MB). The normal version keeps Fedora's own start file, or every update would bring a new one.
   In a VM without a card the driver is tried five times, so its start looks much slower there than on a real PC.
+  Measured per load: 3.1 s before and 1.0 s now (driver 580), 0.5 s and 0.23 s (driver 620). Not measured on a real card.
+  Idea for when a real card is there: do not load the driver in the start file at all, as RPM Fusion does. That saves another 100 MB that the
+  start menu has to read, which counts on old PCs. Not without a real card: the login screen could come before the driver.
+- **Shutting down** takes about 1.5 s with Firefox, files, a terminal and Games open. Nothing to win.
+- **Our tests start 1.5 s slower than a normal PC**: with `console=ttyS0` last, systemd asks the serial cable for its kind and size, and waits
+  0.33 s each time without an answer. The same VM with `console=tty0` last: 9.6 s instead of 11.2 s (kernel to all services).
+  The rest of the gap after "Switch Root" is many small steps (SELinux, generators, 540 unit files), no single cause.
+- **`ldconfig.service`** runs only at the very first start (`/etc/.updated`), and writes the same file that is there. Leave it alone.
+- After `log_in` the VM logs in by itself at every start, so `login_ready` never comes true and waits 90 s.
 - `/tmp` in the VM is emptied at a restart. To make its drive slow: `monitor "block_set_io_throttle main 0 BYTES BYTES 0 PLACES PLACES"`.
 
 ## Games on drives from Windows
