@@ -592,6 +592,19 @@ These projects change monthly. Before relying on a detail, read the source in a 
 - The keyboard is a setting of the system (`localectl`), niri follows it at once unless one was typed into the desktop's Settings.
 - In QML, a property that depends on `step` is still the old one inside `onStepChanged`. Use its own `on...Changed` and `Qt.callLater`.
 
+## Things built on 2026-12-29
+
+- **FPS in games** (`games fps on|off|keep`): MangoHud, an extension of Flathub's runtime, switched on by `MANGOHUD=1` in the overrides of
+  Steam and Heroic. Its branch must be the one of the app's runtime, so `update-apps` runs `games fps keep`. It only draws with Vulkan, which
+  is every game for Windows with DirectX. OpenGL (Geometry Dash) would need `LD_PRELOAD` for all of Steam: not done, that can break Steam.
+  Steam has its own monitor for those (Settings, In Game). A config of someone's own (`~/.config/MangoHud`) wins.
+- **Undo for Fresh start** (`fresh-start ask undo`, 30 days, only who did it): each "Old settings" folder has `.undo/names` and `.undo/stamp`,
+  the system's part is in `/var/lib/myos/old-settings/STAMP/.undo`. The folder may be renamed. Removed apps come back through `first-apps`.
+- **"Restart to" another Linux**: `windows-start look` writes `/run/myos/other-linux`, the start menu takes `next_entry=linux-1`. On a modern PC
+  it also asks the PC for our own start menu once (`efibootmgr -n`), or its first choice could be another one.
+- **Dark screen**: 30 minutes on a plugged-in PC (`acMonitorTimeout`), 10 on the login screen (`desktop-changes.py`, `MYOS_LOGIN_OFF` for a test).
+  The installer keeps it on. Films and games do too.
+
 ## Games on drives from Windows
 
 - udisks opens NTFS with `windows_names`, so a file called `c:` is refused, and Proton makes one for every game. The game then
