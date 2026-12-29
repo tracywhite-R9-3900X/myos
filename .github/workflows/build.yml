@@ -3,9 +3,11 @@ name: Build and test
 on:
   push:
     branches: [main]
-    paths-ignore: ["**.md", "docs/**", ".claude/**", "nvidia/**", "Containerfile.nvidia", "live/**", "Containerfile.live", ".github/workflows/nvidia.yml", ".github/workflows/live.yml"]
+    paths-ignore: ["**.md", "docs/**", ".claude/**", "nvidia/**", "Containerfile.nvidia", "live/**", "Containerfile.live", ".github/workflows/nvidia.yml", ".github/workflows/live.yml", ".github/workflows/weekly.yml", "tests/*weekly.sh"]
   pull_request:
   workflow_dispatch:
+    inputs:
+      installer: { description: Also make the old installer (ISO), type: boolean, default: false }
 
 permissions:
   contents: read
@@ -30,6 +32,7 @@ jobs:
       - run: python3 -I tests/check-other-linux.py
       - run: python3 -I tests/check-room-rules.py
       - run: python3 -I tests/check-arch-rules.py
+      - run: tests/check-weekly.sh
       - run: node tests/check-sums.js
       - run: node tests/check-find.js
       - run: node tests/check-shades.js
@@ -195,7 +198,7 @@ jobs:
     name: Make the installer (ISO)
     needs: publish
     # Only when asked for: the ISO from live.yml takes its place. It goes away once that one has proven itself.
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    if: inputs.installer && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:

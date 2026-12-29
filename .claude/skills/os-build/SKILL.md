@@ -444,6 +444,13 @@ own unpacked files with a hash, so the build takes them out once, changes them, 
 **Texts** are English in the code. `words.txt` has the other four languages, `tests/check-words.py` stops a build when one
 is missing. Portuguese is for Portugal; the owner checks it, the others need a native speaker before the release.
 
+**A new version every week without anyone (the owner said yes on 2026-12-29):** `weekly.yml` looks on Monday, Wednesday and Friday at 02:17
+UTC and `tests/weekly.sh` decides: older than five days: "Build and test". Only NVIDIA behind (driver for a new kernel not out yet): "NVIDIA
+versions". Red means nothing came for ten days, and GitHub mails the owner. Try it without GitHub: `tests/check-weekly.sh`.
+- **So what is on `main` goes to people without being asked.** Unfinished work belongs on another branch, also with `[skip ci]`.
+- The ISO is not part of it. A PC installed from an old one gets everything with its first update.
+- GitHub switches it off after 60 days without a change in the project (it mails before). Do not trick that. On the page "Actions" is a button.
+
 **Small updates:** `build/split-layers.py` cuts the image into about 128 layers that stay the same between builds: 33 MB
 instead of 914 MB when only our own files changed. rpm-ostree's own tool for this crashes on our image.
 

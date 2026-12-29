@@ -9,7 +9,7 @@ and you can always go back. Built on Fedora, with the niri desktop and support f
 
 GitHub builds the OS, starts it in a virtual machine, and checks the login screen, desktop, a Windows
 program, updates that install themselves, and going back by itself after a bad one. It is published only if everything passes. Open the **Actions** tab
-to see results and screenshots.
+to see results and screenshots. Once a week it does the same without a change, so Fedora's security fixes arrive.
 
 ## What is in here
 
