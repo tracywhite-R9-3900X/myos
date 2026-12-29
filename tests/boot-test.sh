@@ -903,6 +903,7 @@ END
     check "The screen goes off when nobody logs in" wait_for 60 is_off
     keys x; sleep 3 # must not become a part of the password
     check "A key wakes it up" bash -c "$(declare -f photo is_off); $(declare -p out screen); ! is_off"
+    root "sed -i 's|/usr/bin/env MYOS_LOGIN_OFF=20 ||' /etc/greetd/config.toml" # or the next one is dark before the password is typed
     keys t e s t e r ret
     check "Logging in again works" wait_for 60 vm "systemctl --user is-active niri.service && systemctl --user is-active dms.service"
     sleep 10; photo everyday-8-again
@@ -945,7 +946,7 @@ END
     new() { vm "echo 'casa azul pequena' | sudo -k -S -p '' $*"; }
     check "The password can be changed" wait_for 15 new true
     check "The old one opens nothing any more" vm "! echo tester | sudo -k -S -p '' true"
-    desk "niri msg action quit -s"; login_ready; sleep 6
+    desk "niri msg action quit -s"; wait_for 60 new pgrep -u greeter -x niri; sleep 8 # "root" does not know the new password
     keys c a s a spc a z u l spc p e q u e n a ret
     check "The new one opens the login screen" wait_for 60 vm "systemctl --user is-active niri.service && systemctl --user is-active dms.service"
     check "And the saved passwords of apps" wait_for 20 vm "busctl --user get-property org.freedesktop.secrets /org/freedesktop/secrets/collection/login org.freedesktop.Secret.Collection Locked | grep -x 'b false'"
@@ -1954,13 +1955,18 @@ END
     save full.txt root "df -h /var; systemctl --failed --no-pager; journalctl -b -p warning --no-pager | grep -v 'not named after' | tail -50"
 }
 
-test_probe() { # only on this branch: how long is a start when the screen is a normal one, not a serial cable?
-    start_modern_vm; check "Login" login_ready; reboot_vm; login_ready; sleep 4
-    marks() { root "systemd-analyze; systemctl show | grep -E 'TimestampMonotonic' | grep -E '^(Userspace|SecurityFinish|GeneratorsStart|UnitsLoadFinish|Finish)'; cat /sys/class/tty/console/active; cat /proc/cmdline; journalctl -b -o short-monotonic -u greetd --no-pager | tail -n 4"; }
-    for i in 1 2; do reboot_vm; login_ready; sleep 4; marks >"$out/a-serial-$i.txt" 2>&1; done
-    root "mount -o remount,rw /boot; sed -i 's/console=tty0 console=ttyS0/console=ttyS0 console=tty0/' /boot/loader/entries/*.conf; grep -h options /boot/loader/entries/*.conf" >>"$out/log.txt" 2>&1
-    for i in 1 2 3; do reboot_vm; login_ready; sleep 4; marks >"$out/b-screen-$i.txt" 2>&1; done
-    root "time (/usr/lib/systemd/system-environment-generators/60-flatpak-system-only); time (/usr/lib/systemd/system-environment-generators/60-flatpak-system-only)" >"$out/c-flatpak.txt" 2>&1
+test_probe() { # only on this branch: how long is the login screen black after a key?
+    start_modern_vm; check "Login" login_ready; sleep 5
+    root "sed -i 's|^command = \"/usr/libexec/myos/login-screen|command = \"/usr/bin/env MYOS_LOGIN_OFF=8 /usr/libexec/myos/login-screen|' /etc/greetd/config.toml; systemctl restart greetd"; sleep 5; login_ready; sleep 4
+    look() { import -display "$screen" -window root "$out/now.png"; convert "$out/now.png" -trim +repage -format '%wx%h %[fx:mean]' info: 2>/dev/null | head -1; }
+    local n t0 i one
+    for n in $(seq 12); do
+        wait_for 40 is_off >/dev/null 2>&1; sleep $((n % 4 * 3)); echo "--- round $n: before $(look)" >>"$out/a-wake.txt"
+        t0=$(date +%s%N); keys x
+        for i in $(seq 14); do one=$(look); echo "$(( ($(date +%s%N)-t0)/1000000 )) ms  $one" >>"$out/a-wake.txt"; sleep 0.3; done
+        [[ $n != 3 ]] || photo awake
+    done
+    root "journalctl -b --no-pager -o short-monotonic _UID=968 | grep -v 'WARN niri_config' | tail -n 150; journalctl -b --no-pager -o short-monotonic -k | tail -n 30" >"$out/b-log.txt" 2>&1
 }
 
 test_nvidia() { # no NVIDIA card in here, so this proves everything except the picture on a real one
