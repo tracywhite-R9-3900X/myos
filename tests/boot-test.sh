@@ -1954,13 +1954,15 @@ END
     save full.txt root "df -h /var; systemctl --failed --no-pager; journalctl -b -p warning --no-pager | grep -v 'not named after' | tail -50"
 }
 
-test_probe() { # only on this branch: how long does NVIDIA's driver take to load?
-    start_modern_vm; check "Login" login_ready; reboot_vm; login_ready; sleep 5
-    root "systemd-analyze; systemd-analyze blame | head -30; ls -l /boot/ostree/*/init* ; cat /usr/share/myos/nvidia-version" >"$out/a-start.txt" 2>&1
-    root 'cat /sys/module/nvidia/initstate; d=/usr/lib/modules/$(uname -r)/extra/nvidia; mkdir -p /run/n; xz -dkc $d/nvidia.ko.xz >/run/n/nvidia.ko; cp $d/nvidia.ko.xz /run/n/; modprobe -a drm_kms_helper drm_ttm_helper video i2c_core wmi ecc 2>/dev/null
-        for w in xz plain xz plain xz plain; do s=$(date +%s%N); f=/run/n/nvidia.ko; [ $w = plain ] || f=/run/n/nvidia.ko.xz
-          if [ $w = plain ]; then insmod $f 2>/dev/null; else modprobe nvidia 2>/dev/null; fi; echo "$w $(( ($(date +%s%N)-s)/1000000 )) ms"; done; dmesg | grep -i nvrm | tail -5' >"$out/b-load.txt" 2>&1
-    check "The driver was tried from the start files" root "journalctl -b -k --no-pager | grep -m1 -i 'NVRM: No NVIDIA'"
+test_probe() { # only on this branch: what does the system do between "start files done" and its first service?
+    start_modern_vm; check "Login" login_ready; reboot_vm; login_ready; sleep 3
+    marks() { root "systemctl show | grep -E 'TimestampMonotonic' | grep -E '^(Userspace|Security|Generators|UnitsLoad|Finish)'"; }
+    marks >"$out/a-normal.txt" 2>&1
+    root "mount -o remount,rw /boot; sed -i 's/^options .*/& systemd.log_level=debug systemd.log_target=kmsg log_buf_len=32M printk.devkmsg=on/' /boot/loader/entries/*.conf; cat /boot/loader/entries/*.conf | grep options" >>"$out/log.txt" 2>&1
+    reboot_vm; login_ready; sleep 5
+    marks >"$out/b-debug.txt" 2>&1
+    root "dmesg | grep -v audit | awk -F'[][]' '{t=\$2+0} t>2.8 && t<7' | cut -c1-210 | awk '{split(\$0,a,/[][]/); t=a[2]+0; if (t-last>0.03) print \"------ \" t-last; print; last=t}' | grep -B6 -A4 -e '------' | tail -n 330" >"$out/c-gaps.txt" 2>&1
+    root "sed -i 's/ systemd.log_level=debug systemd.log_target=kmsg log_buf_len=32M printk.devkmsg=on//; s/^options .*/& bpf_jit_enable=1/' /boot/loader/entries/*.conf; ls -laR /etc/selinux/targeted | head -60; ls -la /usr/lib/systemd/system | wc -l; systemd-analyze unit-paths; find /usr/lib/systemd/system /etc/systemd/system /run/systemd -type f | wc -l; cat /sys/kernel/security/lsm" >"$out/d-info.txt" 2>&1
 }
 
 test_nvidia() { # no NVIDIA card in here, so this proves everything except the picture on a real one
