@@ -44,8 +44,8 @@ Everything also works with the mouse.
 
 ## Trying it in a virtual machine
 
-1. Sign in to GitHub and download [the ISO of 28 December 2026](https://github.com/tracywhite-R9-3900X/myos/actions/runs/52250692857/artifacts/18031687564)
-   (4 GB, there until 11 January 2027). Leave it in the Downloads folder. It can stay a zip file.
+1. Sign in to GitHub and download [the ISO of 29 December 2026](https://github.com/tracywhite-R9-3900X/myos/actions/runs/52406806346/artifacts/18100943049)
+   (4 GB, there until 12 January 2027). Leave it in the Downloads folder. It can stay a zip file.
 2. On a Linux PC with QEMU, run:
 
 ```bash
@@ -65,6 +65,4 @@ Everything above is tested in virtual machines only. On real PCs, nobody has che
 
 ## Not done yet
 
-- Signed updates: built, waiting for the keys (`signing/`)
-- The box for programs from the AUR: built, being tested
 - A name, a logo and a license
