@@ -86,7 +86,7 @@ idle_memory() { # what the task manager calls "used". Measured while nobody is c
 }
 no_background_downloads() { root "systemctl stop myos-first-boot.timer myos-first-boot.service myos-update-apps.timer myos-update-apps.service" || true; }
 keys() { monitor "$(printf 'sendkey %s\n' "$@")"; }
-click() { # x y [x y]... : with the mouse, on the 1280x800 screen. With more places it draws a line to them. button=right for that one
+click() { # x y [x y]... : with the mouse, on the 1280x800 screen. With more places it draws a line to them. button=right for that one, button=none only moves
     button=${button:-left} python3 - "$out/qmp" "$@" <<'PY'
 import json, os, socket, sys, time
 s = socket.socket(socket.AF_UNIX); s.settimeout(10); s.connect(sys.argv[1]); f = s.makefile("rw"); f.readline()
@@ -97,7 +97,7 @@ def do(what, **more):
 do("qmp_capabilities")
 def move(x, y):
     do("input-send-event", events=[{"type": "abs", "data": {"axis": a, "value": int(int(n) * 32767 / size)}} for a, n, size in (("x", x, 1280), ("y", y, 800))])
-def press(down): do("input-send-event", events=[{"type": "btn", "data": {"down": down, "button": os.environ["button"]}}])
+def press(down): os.environ["button"] == "none" or do("input-send-event", events=[{"type": "btn", "data": {"down": down, "button": os.environ["button"]}}])
 places = list(zip(sys.argv[2::2], sys.argv[3::2]))
 move(*places[0]); press(True)
 for place in places[1:]: move(*place)
@@ -903,6 +903,9 @@ END
     # With a short wait, instead of ten minutes.
     root "systemctl start run-myos-desktop.mount; sed -i 's|^command = \"/usr/libexec/myos/login-screen|command = \"/usr/bin/env MYOS_LOGIN_OFF=20 /usr/libexec/myos/login-screen|' /etc/greetd/config.toml; systemctl restart greetd"; sleep 5; login_ready; sleep 6; photo everyday-7-login-screen
     check "The screen goes off when nobody logs in" wait_for 60 is_off
+    button=none click 640 700 660 690; sleep 3
+    check "Moving the mouse brings the picture back" is_on
+    check "Then it goes off again" wait_for 60 is_off
     keys x; sleep 3 # must not become a part of the password
     check "A key wakes it up" is_on
     root "sed -i 's|/usr/bin/env MYOS_LOGIN_OFF=20 ||' /etc/greetd/config.toml" # or the next one is dark before the password is typed
