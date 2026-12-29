@@ -1955,18 +1955,22 @@ END
     save full.txt root "df -h /var; systemctl --failed --no-pager; journalctl -b -p warning --no-pager | grep -v 'not named after' | tail -50"
 }
 
-test_probe() { # only on this branch: how long is the login screen black after a key?
-    start_modern_vm; check "Login" login_ready; sleep 5
-    root "sed -i 's|^command = \"/usr/libexec/myos/login-screen|command = \"/usr/bin/env MYOS_LOGIN_OFF=8 /usr/libexec/myos/login-screen|' /etc/greetd/config.toml; systemctl restart greetd"; sleep 5; login_ready; sleep 4
+test_probe() { # only on this branch: how long is the screen black after a key, on the desktop and on the lock screen?
+    start_modern_vm; check "Login" login_ready; log_in; wait_for 600 vm "test -s /var/lib/myos/first-boot-done"; sleep 15; close_all; sleep 3
     look() { import -display "$screen" -window root "$out/now.png"; convert "$out/now.png" -trim +repage -format '%wx%h %[fx:mean]' info: 2>/dev/null | head -1; }
-    local n t0 i one
-    for n in $(seq 12); do
-        wait_for 40 is_off >/dev/null 2>&1; sleep $((n % 4 * 3)); echo "--- round $n: before $(look)" >>"$out/a-wake.txt"
-        t0=$(date +%s%N); keys x
-        for i in $(seq 14); do one=$(look); echo "$(( ($(date +%s%N)-t0)/1000000 )) ms  $one" >>"$out/a-wake.txt"; sleep 0.3; done
-        [[ $n != 3 ]] || photo awake
-    done
-    root "journalctl -b --no-pager -o short-monotonic _UID=968 | grep -v 'WARN niri_config' | tail -n 150; journalctl -b --no-pager -o short-monotonic -k | tail -n 30" >"$out/b-log.txt" 2>&1
+    rounds() { # name, how many, key
+        local n t0 i
+        for n in $(seq "$2"); do
+            wait_for 60 is_off >/dev/null 2>&1; sleep $((n % 4 * 3)); echo "--- $1 round $n: before $(look)" >>"$out/a-wake.txt"
+            t0=$(date +%s%N); if [[ "$3" == mouse ]]; then monitor "mouse_move $((n*7)) 3" >/dev/null 2>&1; else keys "$3"; fi
+            for i in $(seq 9); do echo "$(( ($(date +%s%N)-t0)/1000000 )) ms  $(look)" >>"$out/a-wake.txt"; sleep 0.3; done
+        done
+    }
+    desk "dms ipc call settings set acMonitorTimeout 8" >>"$out/log.txt" 2>&1; desk "dms ipc call settings get acLockTimeout" >>"$out/log.txt" 2>&1
+    rounds desktop 6 ctrl
+    rounds desktop-mouse 4 mouse
+    desk "dms ipc call lock lock" >>"$out/log.txt" 2>&1; sleep 3
+    rounds lock 6 x
 }
 
 test_nvidia() { # no NVIDIA card in here, so this proves everything except the picture on a real one
