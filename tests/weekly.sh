@@ -6,11 +6,17 @@
 # Usage: weekly.sh [now]     Needs GITHUB_REPOSITORY, and GH_TOKEN with the right to start workflows. "now" does not look at the age.
 set -euo pipefail
 shopt -s inherit_errexit
-new=5 late=10 # days
+new=7 late=10 # days
 about() { skopeo inspect --retry-times 3 --config "docker://ghcr.io/${GITHUB_REPOSITORY,,}:$1"; }
 age() { local made; made=$(jq -er .created <<<"$1"); made=$(date -d "$made" +%s); echo $((($(date +%s) - made) / 86400)); }
-running() { gh run list -R "$GITHUB_REPOSITORY" --workflow "$1" --branch main --limit 20 --json status --jq '.[] | select(.status != "completed") | .status' | grep -q .; }
-begin() { echo "Starting: $1"; gh workflow run "$1" -R "$GITHUB_REPOSITORY" --ref main; }
+# What was tried in the last 20 hours, good or bad. No run takes longer than that, so one that hangs is forgotten. Not the pull requests of
+# strangers: they publish nothing, and their branch can also be called main.
+tries() {
+    local all; all=$(gh run list -R "$GITHUB_REPOSITORY" --workflow "$1" --branch main --limit 40 --json status,conclusion,createdAt,event)
+    jq -ce --arg since "$(date -u -d '20 hours ago' +%Y-%m-%dT%H:%M:%SZ)" '[.[] | select(.createdAt > $since and .conclusion != "skipped" and .event != "pull_request")]' <<<"$all"
+}
+running() { jq -e 'any(.[]; .status != "completed")' <<<"$1" >/dev/null; }
+begin() { echo "Starting: $1"; started=$1; gh workflow run "$1" -R "$GITHUB_REPOSITORY" --ref main; }
 
 # One per line: when two are on one line, bash only notices that the last one failed.
 normal=$(about latest)
@@ -31,9 +37,14 @@ for version in nvidia nvidia-lts; do
     fi
 done
 
-if running build.yml || running nvidia.yml; then echo "One is being made right now."
-elif [[ "${1:-}" == now ]] || ((days >= new)); then begin build.yml
-elif ((${#behind[@]})); then begin nvidia.yml
+build=$(tries build.yml)
+nvidia=$(tries nvidia.yml)
+started="" now=${1:-}
+if running "$build" || running "$nvidia"; then echo "One is being made right now."
+elif [[ "$now" == now ]] || { ((days >= new)) && [[ "$build" == "[]" ]]; }; then begin build.yml
+elif ((${#behind[@]})) && [[ "$nvidia" == "[]" ]]; then begin nvidia.yml
+elif ((days >= new || ${#behind[@]})); then echo "The last try was less than a day ago. Waiting."
 else echo "Nothing to do."; fi
 
-((${#old[@]} == 0)) || { printf '::error::%s PCs get no security fixes. Look at the last runs that failed.\n' "${old[@]}"; exit 1; }
+# Only together with a new try, so there is one email a day and not four.
+((${#old[@]} == 0)) || [[ -z "$started" ]] || { printf '::error::%s PCs get no security fixes. Look at the last runs that failed.\n' "${old[@]}"; exit 1; }

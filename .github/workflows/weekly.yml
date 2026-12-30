@@ -1,11 +1,12 @@
 name: A new version every week
 
-# Security fixes from Fedora only reach PCs with a new version of ours. This looks three times a week and starts one when the last is five days
-# old or older, so what fails once gets another try two days later. When it turns red, nothing came for ten days.
+# Security fixes from Fedora only reach PCs with a new version of ours. This starts one when the last is a week old, and tries again a day later
+# when that fails. When it turns red, nothing came for ten days. It looks four times a day, because GitHub is often late with timers and
+# sometimes leaves one out (the very first one, on 2026-12-30).
 # GitHub switches this off after 60 days without any change in the project, and sends an email before.
 on:
   schedule:
-    - cron: "17 2 * * 1,3,5" # Monday, Wednesday, Friday, at night
+    - cron: "23 1,7,13,19 * * *"
   workflow_dispatch: # by hand: starts one right away
 
 permissions:
