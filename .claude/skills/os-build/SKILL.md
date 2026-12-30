@@ -445,7 +445,7 @@ own unpacked files with a hash, so the build takes them out once, changes them, 
 is missing. Portuguese is for Portugal; the owner checks it, the others need a native speaker before the release.
 
 **A new version every week without anyone (the owner said yes on 2026-12-29):** `weekly.yml` looks four times a day (GitHub
-left out the very first timer) and `tests/weekly.sh` decides: a week old: "Build and test", again after a day when that failed. Only NVIDIA behind (driver for a new kernel not out yet): "NVIDIA
+is hours late with it and leaves some out: in the first two days, one of four ran, at 15:20) and `tests/weekly.sh` decides: a week old: "Build and test", again after a day when that failed. Only NVIDIA behind (driver for a new kernel not out yet): "NVIDIA
 versions". Red means nothing came for ten days, and GitHub mails the owner. Try it without GitHub: `tests/check-weekly.sh`.
 - **So what is on `main` goes to people without being asked.** Unfinished work belongs on another branch, also with `[skip ci]`.
 - GitHub's `workflow_run` does not fire after a run that was started with the workflow's own token (seen on 2026-12-29). So the job `follow` in
